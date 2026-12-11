@@ -1,0 +1,2142 @@
+# =====================================================================
+#  KolajTool - Rekuperator
+#  Płytka: JC3248W535 (ESP32-S3, 16MB flash, 8MB PSRAM, 3.5" 320x480,
+#          sterownik AXS15231B po QSPI, dotyk pojemnościowy AXS15231 po I2C)
+#
+#  Złącze P2 (8 pin, Extended IO) - same sygnały, bez zasilania:
+#    1 IO5  - UWAGA: na płytce jest tu dzielnik napięcia baterii, nie używać
+#    2 IO6  - DHT czerpnia (powietrze z zewnątrz)
+#    3 IO7  - DHT wyrzut (powietrze wyrzucane na zewnątrz)
+#    4 IO15 - DHT wyciąg z domu (kuchnia/łazienki -> rekuperator)
+#    5 IO16 - DHT nawiew do domu (rekuperator -> pokoje)
+#    6 IO46 - przekaźnik BIEG 1 (domyślnie 70 m3/h)
+#    7 IO9  - przekaźnik BIEG 2 (domyślnie 100 m3/h)
+#    8 IO14 - przekaźnik BIEG 3 (domyślnie 150 m3/h)
+#  Gniazdo karty SD (TF) na płytce: CS IO10, MOSI IO11, CLK IO12, MISO IO13
+#  Przepływy biegów muszą odpowiadać U1/U2/U3 w sterowniku Brink Renovent.
+#  Złącza P3/P4 (4 pin): GND, 3.3V, IO17, IO18 -> zasilanie czujników
+#    + zapas na I2C (np. PCA9685 do serw)
+#
+#  Biegi są blokowane wzajemnie: zawsze najwyżej jeden przekaźnik załączony,
+#  przy zmianie biegu jest 0,5 s przerwy (ochrona silnika wentylatora).
+#
+#  Auto boost: gdy wilgotność wyciągu przekroczy próg (domyślnie 70%),
+#  rekuperator wchodzi na bieg 3; wraca do poprzedniego biegu, gdy wilgotność
+#  spadnie 5% poniżej progu na 5 minut. Ręczna zmiana biegu przerywa boost.
+#  "Auto" = wszystkie przekaźniki rozwarte -> Renovent pracuje wg własnego
+#  sterownika (bez sygnału: bieg 1 / U1). Boost działa także z trybu Auto.
+#
+#  Ekran: kliknięcie kafelka -> szczegóły (min/max/średnia, kiedy,
+#  wykres; okresy 24h / 3d / 7d / 30d).
+#  Przycisk "Obroc" lub BOOT: obrót co 90° (4 pozycje, pamiętane po restarcie).
+#  Na ekranie szczegółów BOOT działa jak "Wroc".
+# =====================================================================
+
+substitutions:
+  device_name: rekuperator
+  friendly_name: Rekuperator
+  # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
+  wersja: "0.10"
+  # Moduły przekaźników sterowane stanem niskim (najczęstsze) -> "true"
+  relay_inverted: "false"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  project:
+    name: kolajtool.rekuperator
+    version: ${wersja}
+  includes:
+    - historia.h
+    - info.h
+    - dziennik.h
+  build_flags:
+    - -DLV_USE_CHART=1
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          kolaj::historia.init();
+          kolaj::utworz_wykres(id(wykres_box));
+          kolaj::info_utworz(id(info_lista));
+          lv_label_set_recolor(id(lbl_dziennik), true);
+          id(licznik_startow) += 1;
+          // karta SD + dziennik (po starcie wczytujemy wcześniejsze wpisy z karty)
+          if (kolaj::sd.zamontuj()) kolaj::dziennik.wczytaj_z_sd();
+          kolaj::loguj(kolaj::K_INFO, str_sprintf("Start v${wersja} (nr %d): %s", id(licznik_startow),
+                       kolaj::przyczyna_startu()), 0);
+          if (kolaj::sd.ok())
+            kolaj::loguj(kolaj::K_OK, str_sprintf("Karta SD: %u MB, wolne %u MB", (unsigned) kolaj::sd.rozmiar_mb(),
+                         (unsigned) kolaj::sd.wolne_mb()), 0);
+          else
+            kolaj::loguj(kolaj::K_UWAGA, "Brak karty SD - dziennik tylko w pamieci", 0);
+          id(ui_gotowe) = true;
+      - script.execute: ustaw_orientacje
+      - script.execute: odswiez_ekran
+      - script.execute: odswiez_naglowek
+      - script.execute: odswiez_minmax
+      - script.execute: odswiez_przeplywy
+  on_shutdown:
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          kolaj::loguj(kolaj::K_INFO, "Restart / wylaczenie", t.is_valid() ? t.timestamp : 0);
+          kolaj::historia.zapisz();
+
+esp32:
+  variant: esp32s3
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_FATFS_LFN_HEAP: y
+      CONFIG_FATFS_MAX_LFN: "255"
+    advanced:
+      # karta SD: ESPHome domyślnie wycina te komponenty z kompilacji
+      include_builtin_idf_components: [fatfs, sdmmc, esp_driver_sdspi, esp_driver_sdmmc, wear_levelling]
+      # karta SD: potrzebne mkdir/stat (ESPHome domyślnie wyłącza obsługę katalogów)
+      disable_vfs_support_dir: false
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+wifi:
+  id: wifi_comp
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+  ap:
+    ssid: !secret ap_ssid
+    password: !secret ap_password
+  on_connect:
+    - lambda: |-
+        id(wifi_od) = millis() / 1000.0f;
+        auto t = id(czas).now();
+        kolaj::loguj(kolaj::K_OK, "Wi-Fi polaczone", t.is_valid() ? t.timestamp : 0);
+  on_disconnect:
+    - lambda: |-
+        if (!std::isnan(id(wifi_od))) {
+          auto t = id(czas).now();
+          kolaj::loguj(kolaj::K_UWAGA, "Wi-Fi rozlaczone", t.is_valid() ? t.timestamp : 0);
+          id(wifi_zaniki) += 1;
+        }
+        id(wifi_od) = NAN;
+
+captive_portal:
+
+api:
+  id: api_srv
+  # Połączenia API: Home Assistant, a także np. podgląd logów z komputera
+  on_client_connected:
+    - lambda: |-
+        auto t = id(czas).now();
+        kolaj::loguj(kolaj::K_OK, kolaj::opis_klienta(client_info, client_address, true),
+                     t.is_valid() ? t.timestamp : 0);
+  on_client_disconnected:
+    - lambda: |-
+        auto t = id(czas).now();
+        bool ha = client_info.find("Home Assistant") != std::string::npos;
+        kolaj::loguj(ha ? kolaj::K_UWAGA : kolaj::K_INFO, kolaj::opis_klienta(client_info, client_address, false),
+                     t.is_valid() ? t.timestamp : 0);
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+    on_begin:
+      - lambda: |-
+          auto t = id(czas).now();
+          kolaj::loguj(kolaj::K_INFO, "Aktualizacja OTA...", t.is_valid() ? t.timestamp : 0);
+
+# Czas i data z internetu (serwery NTP), strefa PL z automatyczną zmianą czasu
+time:
+  - platform: sntp
+    id: czas
+    timezone: Europe/Warsaw
+    servers:
+      - 0.pl.pool.ntp.org
+      - 1.pl.pool.ntp.org
+      - pool.ntp.org
+    on_time_sync:
+      - lambda: |-
+          static bool pierwszy = true;
+          auto t = id(czas).now();
+          kolaj::dziennik.ustal_czas(t.timestamp);
+          if (pierwszy) {
+            pierwszy = false;
+            kolaj::loguj(kolaj::K_OK, "Zegar zsynchronizowany (NTP)", t.timestamp);
+          }
+      - script.execute: odswiez_naglowek
+  - platform: homeassistant
+    id: czas_ha
+    timezone: Europe/Warsaw
+
+globals:
+  # 0 = 0°, 1 = 90°, 2 = 180°, 3 = 270°
+  - id: orientacja
+    type: int
+    restore_value: true
+    initial_value: "0"
+  # ekran: 0 = główny, 1 = szczegóły, 2 = informacje, 3 = ustawienia, 4 = dziennik
+  - id: ekran
+    type: int
+    initial_value: "0"
+  - id: ui_gotowe
+    type: bool
+    initial_value: "false"
+  - id: przyciemniony
+    type: bool
+    initial_value: "false"
+  - id: dziennik_pokazany
+    type: uint32_t
+    initial_value: "0"
+  - id: licznik_startow
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: wifi_od
+    type: float
+    initial_value: "NAN"
+  - id: wifi_zaniki
+    type: int
+    initial_value: "0"
+  - id: boost_aktywny
+    type: bool
+    initial_value: "false"
+  - id: bieg_przed_boost
+    type: int
+    initial_value: "1"
+  - id: boost_licznik
+    type: int
+    initial_value: "0"
+
+interval:
+  # Co minutę dopisujemy odczyty do historii
+  - interval: 60s
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          if (!t.is_valid()) return;
+          kolaj::historia.dodaj(0, id(t_czerpnia).state, id(h_czerpnia).state, t.timestamp);
+          kolaj::historia.dodaj(1, id(t_wyrzut).state,   id(h_wyrzut).state,   t.timestamp);
+          kolaj::historia.dodaj(2, id(t_wyciag).state,   id(h_wyciag).state,   t.timestamp);
+          kolaj::historia.dodaj(3, id(t_nawiew).state,   id(h_nawiew).state,   t.timestamp);
+          kolaj::historia.dodaj(4, id(sprawnosc).state,  NAN,                  t.timestamp);
+
+          float T[4] = {id(t_czerpnia).state, id(t_wyrzut).state, id(t_wyciag).state, id(t_nawiew).state};
+          float H[4] = {id(h_czerpnia).state, id(h_wyrzut).state, id(h_wyciag).state, id(h_nawiew).state};
+          int b = id(bieg1).state ? 1 : id(bieg2).state ? 2 : id(bieg3).state ? 3 : 0;
+          int q = b == 1 ? (int) id(przeplyw1).state : b == 2 ? (int) id(przeplyw2).state
+                : b == 3 ? (int) id(przeplyw3).state : (int) id(przeplyw1).state;
+
+          // karta SD: wyjęta / włożona?
+          int zm = kolaj::sd.sprawdz_okresowo();
+          if (zm < 0) kolaj::loguj(kolaj::K_UWAGA, "Karta SD wyjeta", t.timestamp);
+          if (zm > 0) {
+            kolaj::loguj(kolaj::K_OK, str_sprintf("Karta SD wlozona: %u MB, wolne %u MB",
+                         (unsigned) kolaj::sd.rozmiar_mb(), (unsigned) kolaj::sd.wolne_mb()), t.timestamp);
+            kolaj::dziennik.zapisz_na_sd(t.timestamp);
+          }
+          if (zm != 0 && id(ekran) == 3) id(odswiez_ustawienia).execute();
+
+          // pomiary na kartę SD (plik CSV na każdy dzień)
+          static bool sd_bylo = kolaj::sd.ok();
+          if (id(zapis_sd).state) kolaj::zapisz_pomiar(t.timestamp, T, H, id(sprawnosc).state, b, q);
+          std::string blad;
+          if (kolaj::sd.wez_blad(blad)) kolaj::loguj(kolaj::K_UWAGA, "Blad SD: " + blad, t.timestamp);
+          if (sd_bylo && !kolaj::sd.ok())
+            kolaj::loguj(kolaj::K_UWAGA, "Karta SD wyjeta lub blad zapisu", t.timestamp);
+          sd_bylo = kolaj::sd.ok();
+
+          // awarie / powrót czujników
+          static const char *const NAZWA[4] = {"Czerpnia", "Wyrzut", "Wyciag", "Nawiew"};
+          static bool bylo_ok[4] = {true, true, true, true};
+          for (int i = 0; i < 4; i++) {
+            bool ok = !std::isnan(T[i]);
+            if (ok != bylo_ok[i])
+              kolaj::loguj(ok ? kolaj::K_OK : kolaj::K_UWAGA,
+                           str_sprintf("Czujnik %s: %s", NAZWA[i], ok ? "odczyt OK" : "brak odczytu"), t.timestamp);
+            bylo_ok[i] = ok;
+          }
+
+          // co pełną godzinę krótkie podsumowanie
+          if (t.minute == 0) {
+            auto v = [](float x, const char *f) { return std::isnan(x) ? std::string("--") : str_sprintf(f, x); };
+            std::string l;
+            static const char *const SKR[4] = {"Cz", "Wy", "Wc", "Nw"};
+            for (int i = 0; i < 4; i++) l += std::string(SKR[i]) + " " + v(T[i], "%.1f") + "/" + v(H[i], "%.0f") + "  ";
+            l += "Spr " + v(id(sprawnosc).state, "%.0f%%") + "  B" + (b == 0 ? std::string("A") : std::to_string(b));
+            kolaj::loguj(kolaj::K_CYKL, l, t.timestamp);
+            std::string bl;
+            for (int i = 0; i < 4; i++) {
+              if (kolaj::bledy_dht[i]) bl += str_sprintf("  %s %d", SKR[i], kolaj::bledy_dht[i]);
+              kolaj::bledy_dht[i] = 0;
+            }
+            if (!bl.empty()) kolaj::loguj(kolaj::K_CYKL, "Bledne odczyty DHT w godzinie:" + bl, t.timestamp);
+          }
+      - script.execute: odswiez_minmax
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 1;'
+          then:
+            - script.execute: odswiez_szczegoly
+
+  # Zegar i ikona Wi-Fi
+  - interval: 5s
+    then:
+      - script.execute: odswiez_naglowek
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 2;'
+          then:
+            - script.execute: odswiez_info
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 4 && kolaj::dziennik.zmiana() != id(dziennik_pokazany);'
+          then:
+            - script.execute: odswiez_dziennik
+
+  # Auto boost od wilgotności wyciągu
+  - interval: 30s
+    then:
+      - lambda: |-
+          int bieg = id(bieg1).state ? 1 : id(bieg2).state ? 2 : id(bieg3).state ? 3 : 0;
+          float h = id(h_wyciag).state;
+          if (!id(auto_boost).state) {
+            if (id(boost_aktywny)) {
+              id(boost_aktywny) = false;
+              id(ustaw_bieg).execute(id(bieg_przed_boost));
+            }
+            return;
+          }
+          if (std::isnan(h)) return;
+          float prog = id(prog_boost).state;
+          if (!id(boost_aktywny)) {
+            if (h >= prog && bieg != 3) {
+              id(bieg_przed_boost) = bieg;
+              id(boost_aktywny) = true;
+              id(boost_licznik) = 0;
+              kolaj::loguj(kolaj::K_INFO, str_sprintf("Boost: wilgotnosc %.0f%% >= %.0f%% - bieg 3", h, prog),
+                           id(czas).now().timestamp);
+              id(ustaw_bieg).execute(3);
+            }
+          } else if (h < prog - 5.0f) {
+            if (++id(boost_licznik) >= 10) {  // 10 x 30 s = 5 min
+              id(boost_aktywny) = false;
+              kolaj::loguj(kolaj::K_INFO, id(bieg_przed_boost) == 0 ? std::string("Koniec boost - powrot na Auto")
+                           : str_sprintf("Koniec boost - powrot na bieg %d", id(bieg_przed_boost)),
+                           id(czas).now().timestamp);
+              id(ustaw_bieg).execute(id(bieg_przed_boost));
+            }
+          } else {
+            id(boost_licznik) = 0;
+          }
+      - script.execute: odswiez_ekran
+
+# ---------------------------------------------------------------------
+# Ekran, podświetlenie, dotyk
+# ---------------------------------------------------------------------
+output:
+  - platform: ledc
+    pin: GPIO1
+    id: backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Podświetlenie"
+    id: backlight
+    restore_mode: ALWAYS_ON
+
+i2c:
+  - id: bus_touch
+    sda: GPIO4
+    scl: GPIO8
+    frequency: 400kHz
+
+spi:
+  - id: spi_lcd
+    type: quad
+    clk_pin: GPIO47
+    data_pins: [GPIO21, GPIO48, GPIO40, GPIO39]
+
+display:
+  - platform: mipi_spi
+    model: JC3248W535
+    id: lcd
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: axs15231
+    id: touch
+    i2c_id: bus_touch
+    display: lcd
+    on_touch:
+      - if:
+          condition:
+            lambda: 'return id(przyciemniony);'
+          then:
+            - lambda: 'id(przyciemniony) = false;'
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda 'return id(jasnosc).state / 100.0f;'
+
+# ---------------------------------------------------------------------
+# Skrypty
+# ---------------------------------------------------------------------
+script:
+  - id: ustaw_orientacje
+    then:
+      - lvgl.display.set_rotation: !lambda 'return id(orientacja) * 90;'
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 1;'
+          then:
+            - lvgl.page.show: { id: strona_szczegoly, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 2;'
+          then:
+            - lvgl.page.show: { id: strona_info, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 3;'
+          then:
+            - lvgl.page.show: { id: strona_ustawienia, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 4;'
+          then:
+            - lvgl.page.show: { id: strona_dziennik, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 0;'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(orientacja) % 2 == 1;'
+                then:
+                  - lvgl.page.show: { id: strona_poziom, animation: NONE }
+                else:
+                  - lvgl.page.show: { id: strona_pion, animation: NONE }
+
+  - id: obroc
+    then:
+      - lambda: 'id(orientacja) = (id(orientacja) + 1) % 4;'
+      - script.execute: ustaw_orientacje
+      - script.execute: odswiez_ekran
+      - script.execute: odswiez_naglowek
+
+  # Nagłówek: zegar, data, ikona Wi-Fi
+  #   zielona = Wi-Fi + internet (czas z NTP), żółta = Wi-Fi bez internetu,
+  #   czerwona = brak Wi-Fi
+  - id: odswiez_naglowek
+    then:
+      - lambda: |-
+          static const char *const DNI[7] = {"nd", "pn", "wt", "sr", "cz", "pt", "sb"};
+          auto t = id(czas).now();
+          bool internet = t.is_valid();
+          if (!internet) t = id(czas_ha).now();
+          std::string hm = "--:--", data = "", pelny = "--:--";
+          if (t.is_valid()) {
+            hm = t.strftime("%H:%M");
+            data = std::string(DNI[(t.day_of_week + 6) % 7]) + " " + t.strftime("%d.%m");
+            pelny = data + " " + hm;
+          }
+          lv_label_set_text(id(lbl_czas), hm.c_str());
+          lv_label_set_text(id(lbl_data), data.c_str());
+          lv_label_set_text(id(lbl_czas2), pelny.c_str());
+          bool wifi = id(wifi_comp).is_connected();
+          uint32_t kolor = !wifi ? 0xFF5050 : internet ? 0x60C060 : 0xFFD166;
+          lv_obj_set_style_text_color(id(lbl_wifi), lv_color_hex(kolor), 0);
+          lv_obj_set_style_text_color(id(lbl_wifi2), lv_color_hex(kolor), 0);
+
+  # Min/max z ostatnich 12 h na kafelkach strony głównej
+  - id: odswiez_minmax
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          bool ok = t.is_valid();
+          lv_obj_t *TP[4] = {id(lbl_tm0), id(lbl_tm1), id(lbl_tm2), id(lbl_tm3)};
+          lv_obj_t *HP[4] = {id(lbl_hm0), id(lbl_hm1), id(lbl_hm2), id(lbl_hm3)};
+          lv_obj_t *TL[4] = {id(lbl_tm0b), id(lbl_tm1b), id(lbl_tm2b), id(lbl_tm3b)};
+          lv_obj_t *HL[4] = {id(lbl_hm0b), id(lbl_hm1b), id(lbl_hm2b), id(lbl_hm3b)};
+          for (int s = 0; s < 4; s++) {
+            lv_label_set_text(TP[s], kolaj::minmax_kafelek(s, false, 12, t.timestamp, ok, false).c_str());
+            lv_label_set_text(HP[s], kolaj::minmax_kafelek(s, true, 12, t.timestamp, ok, false).c_str());
+            lv_label_set_text(TL[s], kolaj::minmax_kafelek(s, false, 12, t.timestamp, ok, true).c_str());
+            lv_label_set_text(HL[s], kolaj::minmax_kafelek(s, true, 12, t.timestamp, ok, true).c_str());
+          }
+
+  # --- ekran serwisowy ---
+  - id: otworz_info
+    then:
+      - lambda: 'id(ekran) = 2;'
+      - script.execute: odswiez_info
+      - lvgl.page.show: { id: strona_info, animation: FADE_IN, time: 150ms }
+
+  - id: odswiez_info
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          auto t = id(czas).now();
+          bool ntp = t.is_valid();
+          if (!ntp) t = id(czas_ha).now();
+          float up = id(uptime_s).state;
+
+          info_ustaw(I_NAZWA, "${friendly_name}  (${device_name})");
+          info_ustaw(I_PROGRAM, "KolajTool Rekuperator v${wersja}");
+          info_ustaw(I_KOMPILACJA, data_kompilacji());
+          info_ustaw(I_ESPHOME, id(esphome_wersja).state);
+          info_ustaw(I_PLYTKA, "JC3248W535  3.5\" 320x480");
+          info_ustaw(I_UKLAD, opis_ukladu());
+          info_ustaw(I_FLASH, opis_pamieci());
+          info_ustaw(I_RAM, opis_ram());
+          float tc = id(temp_uklad).state;
+          info_ustaw(I_TEMP, std::isnan(tc) ? std::string("--") : str_sprintf("%.1f°C", tc));
+          info_kolor(I_TEMP, tc > 75 ? 0xFF5050 : tc > 60 ? 0xFFD166 : 0xFFFFFF);
+
+          if (!std::isnan(up) && t.is_valid())
+            info_ustaw(I_START, data_godzina(t.timestamp - (time_t) up));
+          else
+            info_ustaw(I_START, "--");
+          info_ustaw(I_UPTIME, std::isnan(up) ? std::string("--") : czas_trwania((uint32_t) up));
+          info_ustaw(I_PRZYCZYNA, przyczyna_startu());
+          info_ustaw(I_RESTARTY, str_sprintf("%d", id(licznik_startow)));
+          if (t.is_valid())
+            info_ustaw(I_CZAS, data_godzina(t.timestamp) + (ntp ? "  NTP" : "  HA"));
+          else
+            info_ustaw(I_CZAS, "brak synchronizacji");
+          info_kolor(I_CZAS, ntp ? 0x9BE38F : 0xFFD166);
+
+          bool wifi = id(wifi_comp).is_connected();
+          info_ustaw(I_SSID, wifi ? id(wifi_ssid).state : std::string("brak polaczenia"));
+          info_kolor(I_SSID, wifi ? 0xFFFFFF : 0xFF5050);
+          float od = id(wifi_od);
+          if (wifi && !std::isnan(od) && t.is_valid()) {
+            uint32_t ile = (uint32_t) (millis() / 1000.0f - od);
+            std::string hm = data_godzina(t.timestamp - ile).substr(11);  // HH:MM
+            info_ustaw(I_POLACZONO, hm + "  (" + czas_trwania(ile) + ")");
+          } else {
+            info_ustaw(I_POLACZONO, "--");
+          }
+          uint32_t kol;
+          info_ustaw(I_SYGNAL, opis_sygnalu(wifi ? id(wifi_rssi).state : NAN, kol));
+          info_kolor(I_SYGNAL, kol);
+          info_ustaw(I_IP, wifi ? id(wifi_ip).state : std::string("--"));
+          info_ustaw(I_MAC, id(wifi_mac).state);
+          bool ha = id(api_srv).is_connected();
+          info_ustaw(I_HA, ha ? "polaczony" : "brak polaczenia");
+          info_kolor(I_HA, ha ? 0x9BE38F : 0xFFD166);
+          info_ustaw(I_ROZLACZENIA, str_sprintf("%d od startu", id(wifi_zaniki)));
+
+          // karta SD
+          bool sdok = kolaj::sd.ok();
+          info_ustaw(I_SD_STAN, sdok ? "zamontowana" : "brak karty");
+          info_kolor(I_SD_STAN, sdok ? 0x9BE38F : 0xFFD166);
+          info_ustaw(I_SD_KARTA, sdok ? kolaj::sd.opis_karty() : std::string("--"));
+          info_ustaw(I_SD_POJ, sdok ? str_sprintf("%.2f GB", kolaj::sd.rozmiar_mb() / 1024.0f) : std::string("--"));
+          info_ustaw(I_SD_WOLNE, sdok ? str_sprintf("%.2f GB (%.0f%%)", kolaj::sd.wolne_mb() / 1024.0f,
+                     kolaj::sd.rozmiar_mb() ? 100.0f * kolaj::sd.wolne_mb() / kolaj::sd.rozmiar_mb() : 0.0f)
+                     : std::string("--"));
+          info_ustaw(I_SD_ZAPIS, id(zapis_sd).state ? "pomiary co 1 min + dziennik" : "tylko dziennik");
+
+  # --- ustawienia ---
+  - id: otworz_ustawienia
+    then:
+      - lambda: 'id(ekran) = 3;'
+      - script.execute: odswiez_ustawienia
+      - lvgl.page.show: { id: strona_ustawienia, animation: FADE_IN, time: 150ms }
+
+  - id: odswiez_ustawienia
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          lv_label_set_text(id(lbl_u_q1), str_sprintf("%.0f m3/h", id(przeplyw1).state).c_str());
+          lv_label_set_text(id(lbl_u_q2), str_sprintf("%.0f m3/h", id(przeplyw2).state).c_str());
+          lv_label_set_text(id(lbl_u_q3), str_sprintf("%.0f m3/h", id(przeplyw3).state).c_str());
+          lv_label_set_text(id(lbl_u_boost), str_sprintf("%.0f %%", id(prog_boost).state).c_str());
+          lv_label_set_text(id(lbl_u_obl), str_sprintf("%.1f C", id(prog_obl).state).c_str());
+          lv_slider_set_value(id(sl_jasnosc), (int) id(jasnosc).state, LV_ANIM_OFF);
+          auto zaznacz = [](lv_obj_t *o, bool on) {
+            if (on) lv_obj_add_state(o, LV_STATE_CHECKED); else lv_obj_remove_state(o, LV_STATE_CHECKED);
+          };
+          zaznacz(id(sw_boost), id(auto_boost).state);
+          zaznacz(id(sw_wygas), id(wygaszanie).state);
+          zaznacz(id(sw_zapis), id(zapis_sd).state);
+          kolaj::sd.odswiez_miejsce();
+          std::string sdt = kolaj::sd.ok()
+              ? str_sprintf("%.1f GB, wolne %.1f GB", kolaj::sd.rozmiar_mb() / 1024.0f, kolaj::sd.wolne_mb() / 1024.0f)
+              : std::string("brak karty");
+          lv_label_set_text(id(lbl_u_sd), sdt.c_str());
+          lv_obj_set_style_text_color(id(lbl_u_sd), lv_color_hex(kolaj::sd.ok() ? 0x9BE38F : 0xFFD166), 0);
+
+  # Napisy przepływu pod numerami biegów
+  - id: odswiez_przeplywy
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          float Q[3] = {id(przeplyw1).state, id(przeplyw2).state, id(przeplyw3).state};
+          lv_obj_t *P[3] = {id(q1p), id(q2p), id(q3p)};
+          lv_obj_t *L[3] = {id(q1l), id(q2l), id(q3l)};
+          for (int i = 0; i < 3; i++) {
+            std::string s = str_sprintf("%.0f m3/h", Q[i]);
+            lv_label_set_text(P[i], s.c_str());
+            lv_label_set_text(L[i], s.c_str());
+          }
+      - script.execute: odswiez_ekran
+      - script.execute: odswiez_ustawienia
+
+  # --- dziennik ---
+  - id: otworz_dziennik
+    then:
+      - lambda: 'id(ekran) = 4;'
+      - script.execute: odswiez_dziennik
+      - lvgl.page.show: { id: strona_dziennik, animation: FADE_IN, time: 150ms }
+
+  - id: odswiez_dziennik
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          lv_label_set_text(id(lbl_dziennik), kolaj::dziennik.na_ekran(t.timestamp, t.is_valid(), 100).c_str());
+          id(dziennik_pokazany) = kolaj::dziennik.zmiana();
+          std::string g = str_sprintf("%d wpisow  |  ", kolaj::dziennik.ile());
+          g += kolaj::sd.ok() ? "zapis na karte SD" : "bez karty SD";
+          lv_label_set_text(id(lbl_dz_stan), g.c_str());
+
+  - id: sprawdz_sd
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          time_t ts = t.is_valid() ? t.timestamp : 0;
+          if (kolaj::sd.zamontuj_ponownie()) {
+            kolaj::loguj(kolaj::K_OK, str_sprintf("Sprawdzenie karty SD: %u MB, wolne %u MB",
+                         (unsigned) kolaj::sd.rozmiar_mb(), (unsigned) kolaj::sd.wolne_mb()), ts);
+            kolaj::dziennik.zapisz_na_sd(ts);
+          } else {
+            kolaj::loguj(kolaj::K_UWAGA, "Sprawdzenie karty SD: brak karty", ts);
+          }
+          std::string blad;
+          if (kolaj::sd.wez_blad(blad)) kolaj::loguj(kolaj::K_UWAGA, "Blad SD: " + blad, t.timestamp);
+      - script.execute: odswiez_ustawienia
+
+  # --- szczegóły ---
+  - id: otworz_szczegoly
+    parameters:
+      nr: int
+    then:
+      - lambda: |-
+          kolaj::sz.czujnik = nr;
+          kolaj::sz.okres = 0;
+          kolaj::sz.wilg = false;
+          id(ekran) = 1;
+      - script.execute: odswiez_szczegoly
+      - lvgl.page.show: { id: strona_szczegoly, animation: FADE_IN, time: 150ms }
+
+  - id: zamknij_szczegoly
+    then:
+      - lambda: 'id(ekran) = 0;'
+      - script.execute: ustaw_orientacje
+
+  - id: wybierz_okres
+    parameters:
+      nr: int
+    then:
+      - lambda: 'kolaj::sz.okres = nr;'
+      - script.execute: odswiez_szczegoly
+
+  - id: odswiez_szczegoly
+    then:
+      - lambda: |-
+          sensor::Sensor *T[5] = {id(t_czerpnia), id(t_wyrzut), id(t_wyciag), id(t_nawiew), id(sprawnosc)};
+          sensor::Sensor *H[5] = {id(h_czerpnia), id(h_wyrzut), id(h_wyciag), id(h_nawiew), nullptr};
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          int s = kolaj::sz.czujnik;
+          kolaj::odswiez_szczegoly(t.timestamp, t.is_valid(), T[s]->state, H[s] ? H[s]->state : NAN,
+                                   id(lbl_sz_tytul), id(lbl_sz_teraz), id(lbl_karta_t), id(lbl_karta_h),
+                                   id(karta_t), id(karta_h), id(lbl_karta_t_tytul), id(lbl_sz_info));
+          lv_obj_t *B[4] = {id(okres0), id(okres1), id(okres2), id(okres3)};
+          for (int i = 0; i < 4; i++) {
+            if (i == kolaj::sz.okres) lv_obj_add_state(B[i], LV_STATE_CHECKED);
+            else lv_obj_remove_state(B[i], LV_STATE_CHECKED);
+          }
+
+  # --- biegi ---
+  - id: ustaw_bieg
+    parameters:
+      nr: int
+    then:
+      - lambda: |-
+          if (nr == 1) id(bieg1).turn_on();
+          else if (nr == 2) id(bieg2).turn_on();
+          else if (nr == 3) id(bieg3).turn_on();
+          else { id(bieg1).turn_off(); id(bieg2).turn_off(); id(bieg3).turn_off(); }
+
+  # Ręczna zmiana biegu (ekran / Home Assistant) - przerywa auto boost
+  - id: bieg_reczny
+    parameters:
+      nr: int
+    then:
+      - lambda: |-
+          id(boost_aktywny) = false;
+          int q = nr == 1 ? (int) id(przeplyw1).state : nr == 2 ? (int) id(przeplyw2).state
+                : nr == 3 ? (int) id(przeplyw3).state : 0;
+          auto t = id(czas).now();
+          kolaj::loguj(kolaj::K_INFO, nr == 0 ? std::string("Bieg: Auto - sterownik Renovent (recznie)")
+                       : str_sprintf("Bieg %d - %d m3/h (recznie)", nr, q), t.is_valid() ? t.timestamp : 0);
+      - script.execute:
+          id: ustaw_bieg
+          nr: !lambda 'return nr;'
+
+  # Wpisuje aktualne odczyty do etykiet obu układów (pion i poziom)
+  - id: odswiez_ekran
+    then:
+      - lambda: |-
+          auto temp = [](float v) {
+            return std::isnan(v) ? std::string("--.-°C") : str_sprintf("%.1f°C", v);
+          };
+          auto wilg = [](float v) {
+            return std::isnan(v) ? std::string("-- %") : str_sprintf("%.0f %%", v);
+          };
+          auto ustaw = [](lv_obj_t *a, lv_obj_t *b, const std::string &s) {
+            lv_label_set_text(a, s.c_str());
+            lv_label_set_text(b, s.c_str());
+          };
+          ustaw(id(lbl_t_czerpnia), id(lbl_t_czerpnia2), temp(id(t_czerpnia).state));
+          ustaw(id(lbl_h_czerpnia), id(lbl_h_czerpnia2), wilg(id(h_czerpnia).state));
+          ustaw(id(lbl_t_wyrzut),   id(lbl_t_wyrzut2),   temp(id(t_wyrzut).state));
+          ustaw(id(lbl_h_wyrzut),   id(lbl_h_wyrzut2),   wilg(id(h_wyrzut).state));
+          ustaw(id(lbl_t_wyciag),   id(lbl_t_wyciag2),   temp(id(t_wyciag).state));
+          ustaw(id(lbl_h_wyciag),   id(lbl_h_wyciag2),   wilg(id(h_wyciag).state));
+          ustaw(id(lbl_t_nawiew),   id(lbl_t_nawiew2),   temp(id(t_nawiew).state));
+          ustaw(id(lbl_h_nawiew),   id(lbl_h_nawiew2),   wilg(id(h_nawiew).state));
+          float e = id(sprawnosc).state;
+          lv_label_set_text(id(lbl_sprawnosc), (std::isnan(e) ? std::string("-- %") : str_sprintf("%.0f %%", e)).c_str());
+          lv_label_set_text(id(lbl_sprawnosc2),
+                (std::isnan(e) ? std::string("Sprawnosc: --") : str_sprintf("Sprawnosc: %.0f %%", e)).c_str());
+
+          // linia stanu: bieg + alarm / boost
+          int b = id(bieg1).state ? 1 : id(bieg2).state ? 2 : id(bieg3).state ? 3 : 0;
+          static const char *const OPCJE[4] = {"Auto", "1", "2", "3"};
+          int q = b == 1 ? (int) id(przeplyw1).state : b == 2 ? (int) id(przeplyw2).state
+                : b == 3 ? (int) id(przeplyw3).state : 0;
+          std::string st = b == 0 ? str_sprintf("Bieg: Auto (sterownik, ~%.0f m3/h)    ", id(przeplyw1).state)
+                                  : str_sprintf("Bieg %d: %d m3/h    ", b, q);
+          uint32_t kolor;
+          if (id(oblodzenie).state) {
+            st += "UWAGA: ryzyko oblodzenia!";
+            kolor = 0xFF5050;
+          } else if (id(boost_aktywny)) {
+            st += str_sprintf("Boost: wilgotnosc %.0f%%", id(h_wyciag).state);
+            kolor = 0xFFB74D;
+          } else {
+            st += "Brak alarmow";
+            kolor = 0x60C060;
+          }
+          ustaw(id(lbl_alarm), id(lbl_alarm2), st);
+          id(przeplyw).update();
+          lv_obj_set_style_text_color(id(lbl_alarm), lv_color_hex(kolor), 0);
+          lv_obj_set_style_text_color(id(lbl_alarm2), lv_color_hex(kolor), 0);
+
+          // przyciski biegów: zaznaczony aktualny bieg
+          lv_obj_t *P[4] = {id(bieg_p0), id(bieg_p1), id(bieg_p2), id(bieg_p3)};
+          lv_obj_t *L[4] = {id(bieg_l0), id(bieg_l1), id(bieg_l2), id(bieg_l3)};
+          for (int i = 0; i < 4; i++) {
+            if (i == b) { lv_obj_add_state(P[i], LV_STATE_CHECKED); lv_obj_add_state(L[i], LV_STATE_CHECKED); }
+            else { lv_obj_remove_state(P[i], LV_STATE_CHECKED); lv_obj_remove_state(L[i], LV_STATE_CHECKED); }
+          }
+          if (id(bieg_select).current_option() != std::string(OPCJE[b]))
+            id(bieg_select).publish_state(OPCJE[b]);
+
+# ---------------------------------------------------------------------
+# Czujniki
+# ---------------------------------------------------------------------
+sensor:
+  - platform: dht
+    pin:
+      number: GPIO6
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 10s
+    temperature:
+      id: t_czerpnia
+      filters:
+        # pojedynczy błędny odczyt DHT pomijamy (zliczamy do diagnostyki),
+        # brak odczytu dopiero, gdy przez 150 s nie ma żadnej dobrej wartości
+        - lambda: 'if (std::isnan(x)) { kolaj::bledy_dht[0]++; return {}; } return x;'
+        - timeout: 150s
+      name: "Czerpnia temperatura"
+      on_value: { then: [script.execute: odswiez_ekran] }
+    humidity:
+      id: h_czerpnia
+      filters:
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
+      name: "Czerpnia wilgotność"
+
+  - platform: dht
+    pin:
+      number: GPIO7
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 10s
+    temperature:
+      id: t_wyrzut
+      filters:
+        # pojedynczy błędny odczyt DHT pomijamy (zliczamy do diagnostyki),
+        # brak odczytu dopiero, gdy przez 150 s nie ma żadnej dobrej wartości
+        - lambda: 'if (std::isnan(x)) { kolaj::bledy_dht[1]++; return {}; } return x;'
+        - timeout: 150s
+      name: "Wyrzut temperatura"
+      on_value: { then: [script.execute: odswiez_ekran] }
+    humidity:
+      id: h_wyrzut
+      filters:
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
+      name: "Wyrzut wilgotność"
+
+  - platform: dht
+    pin:
+      number: GPIO15
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 10s
+    temperature:
+      id: t_wyciag
+      filters:
+        # pojedynczy błędny odczyt DHT pomijamy (zliczamy do diagnostyki),
+        # brak odczytu dopiero, gdy przez 150 s nie ma żadnej dobrej wartości
+        - lambda: 'if (std::isnan(x)) { kolaj::bledy_dht[2]++; return {}; } return x;'
+        - timeout: 150s
+      name: "Wyciąg z domu temperatura"
+      on_value: { then: [script.execute: odswiez_ekran] }
+    humidity:
+      id: h_wyciag
+      filters:
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
+      name: "Wyciąg z domu wilgotność"
+
+  - platform: dht
+    pin:
+      number: GPIO16
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 10s
+    temperature:
+      id: t_nawiew
+      filters:
+        # pojedynczy błędny odczyt DHT pomijamy (zliczamy do diagnostyki),
+        # brak odczytu dopiero, gdy przez 150 s nie ma żadnej dobrej wartości
+        - lambda: 'if (std::isnan(x)) { kolaj::bledy_dht[3]++; return {}; } return x;'
+        - timeout: 150s
+      name: "Nawiew do domu temperatura"
+      on_value: { then: [script.execute: odswiez_ekran] }
+    humidity:
+      id: h_nawiew
+      filters:
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
+      name: "Nawiew do domu wilgotność"
+
+  # Sprawność odzysku ciepła (po stronie nawiewu):
+  #   η = (T_nawiew - T_czerpnia) / (T_wyciąg - T_czerpnia)
+  # Przy małej różnicy temperatur (< 3°C) wynik nie ma sensu -> brak wartości.
+  - platform: template
+    id: sprawnosc
+    name: "Sprawność odzysku"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      float tc = id(t_czerpnia).state, tn = id(t_nawiew).state, tw = id(t_wyciag).state;
+      if (std::isnan(tc) || std::isnan(tn) || std::isnan(tw)) return NAN;
+      float d = tw - tc;
+      if (fabsf(d) < 3.0f) return NAN;
+      return (tn - tc) / d * 100.0f;
+
+  # Przepływ wynikający z aktualnego biegu (wartości z ustawień)
+  - platform: template
+    id: przeplyw
+    name: "Przepływ powietrza"
+    icon: mdi:fan
+    unit_of_measurement: "m³/h"
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      if (id(bieg1).state) return id(przeplyw1).state;
+      if (id(bieg2).state) return id(przeplyw2).state;
+      if (id(bieg3).state) return id(przeplyw3).state;
+      return id(przeplyw1).state;  // Auto: Renovent bez sygnału = bieg 1 (U1)
+
+  # Szacunek z pomiarów Renovent HR Small 180: 80 m3/h ~36 W, 105 ~52 W, 150 ~80 W
+  - platform: template
+    id: moc
+    name: "Pobór mocy (szacunek)"
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      float q = id(przeplyw).state;
+      if (std::isnan(q)) return NAN;
+      return std::max(5.0f, 0.63f * q - 14.0f);
+
+  - platform: total_daily_energy
+    name: "Energia dziś (szacunek)"
+    power_id: moc
+    time_id: czas
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: wifi_signal
+    id: wifi_rssi
+    name: "WiFi sygnał"
+    update_interval: 15s
+
+  - platform: uptime
+    id: uptime_s
+    name: "Czas pracy"
+    update_interval: 10s
+    entity_category: diagnostic
+
+  - platform: internal_temperature
+    id: temp_uklad
+    name: "Temperatura układu"
+    update_interval: 30s
+    entity_category: diagnostic
+
+  - platform: template
+    name: "Liczba startów"
+    icon: mdi:restart
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 300s
+    lambda: 'return id(licznik_startow);'
+
+text_sensor:
+  - platform: template
+    name: "Wersja oprogramowania"
+    icon: mdi:information-outline
+    entity_category: diagnostic
+    update_interval: never
+    lambda: 'return {"Rekuperator v${wersja}"};'
+  - platform: version
+    id: esphome_wersja
+    name: "Wersja ESPHome"
+    hide_timestamp: true
+  - platform: wifi_info
+    ip_address:
+      id: wifi_ip
+      name: "Adres IP"
+    ssid:
+      id: wifi_ssid
+      name: "Sieć Wi-Fi"
+    mac_address:
+      id: wifi_mac
+      name: "Adres MAC"
+  - platform: template
+    name: "Przyczyna startu"
+    icon: mdi:restart-alert
+    entity_category: diagnostic
+    update_interval: never
+    lambda: 'return {std::string(kolaj::przyczyna_startu())};'
+
+binary_sensor:
+  # Ryzyko oblodzenia wymiennika: powietrze wyrzucane blisko 0°C
+  - platform: template
+    id: oblodzenie
+    name: "Ryzyko oblodzenia"
+    device_class: cold
+    lambda: |-
+      float t = id(t_wyrzut).state;
+      return !std::isnan(t) && t < id(prog_obl).state;
+    on_state: { then: [script.execute: odswiez_ekran] }
+    on_press:
+      - lambda: |-
+          kolaj::loguj(kolaj::K_ALARM, str_sprintf("Ryzyko oblodzenia: wyrzut %.1f C", id(t_wyrzut).state),
+                       id(czas).now().timestamp);
+    on_release:
+      - lambda: 'kolaj::loguj(kolaj::K_OK, "Koniec ryzyka oblodzenia", id(czas).now().timestamp);'
+
+  - platform: template
+    name: "Boost wilgotności aktywny"
+    icon: mdi:fan-plus
+    lambda: 'return id(boost_aktywny);'
+
+  # Fizyczny przycisk BOOT: na ekranie głównym obraca, w szczegółach = "Wroc"
+  - platform: gpio
+    id: przycisk_boot
+    pin:
+      number: GPIO0
+      inverted: true
+      mode: { input: true, pullup: true }
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on: 50ms
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(ekran) != 0;'
+          then:
+            - script.execute: zamknij_szczegoly
+          else:
+            - script.execute: obroc
+
+# ---------------------------------------------------------------------
+# Biegi rekuperatora - 3 przekaźniki, zawsze najwyżej jeden załączony
+# ---------------------------------------------------------------------
+switch:
+  - platform: gpio
+    id: bieg1
+    internal: true
+    pin:
+      number: GPIO46
+      inverted: ${relay_inverted}
+      ignore_strapping_warning: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    interlock: [bieg1, bieg2, bieg3]
+    interlock_wait_time: 500ms
+    on_state: { then: [script.execute: odswiez_ekran] }
+  - platform: gpio
+    id: bieg2
+    internal: true
+    pin:
+      number: GPIO9
+      inverted: ${relay_inverted}
+    restore_mode: RESTORE_DEFAULT_OFF
+    interlock: [bieg1, bieg2, bieg3]
+    interlock_wait_time: 500ms
+    on_state: { then: [script.execute: odswiez_ekran] }
+  - platform: gpio
+    id: bieg3
+    internal: true
+    pin:
+      number: GPIO14
+      inverted: ${relay_inverted}
+    restore_mode: RESTORE_DEFAULT_OFF
+    interlock: [bieg1, bieg2, bieg3]
+    interlock_wait_time: 500ms
+    on_state: { then: [script.execute: odswiez_ekran] }
+
+  - platform: template
+    id: auto_boost
+    name: "Auto boost (wilgotność)"
+    icon: mdi:water-percent-alert
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: odswiez_ustawienia] }
+
+  - platform: template
+    id: wygaszanie
+    name: "Przyciemnianie ekranu po 5 min"
+    icon: mdi:brightness-4
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: odswiez_ustawienia] }
+
+  - platform: template
+    id: zapis_sd
+    name: "Zapis pomiarów na kartę SD"
+    icon: mdi:sd
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: odswiez_ustawienia] }
+
+number:
+  - platform: template
+    id: prog_boost
+    name: "Boost - próg wilgotności"
+    icon: mdi:water-percent
+    unit_of_measurement: "%"
+    min_value: 50
+    max_value: 95
+    step: 1
+    initial_value: 70
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_ustawienia] }
+
+  - platform: template
+    id: przeplyw1
+    name: "Bieg 1 - przepływ"
+    icon: mdi:fan-speed-1
+    unit_of_measurement: "m³/h"
+    entity_category: config
+    min_value: 30
+    max_value: 180
+    step: 5
+    initial_value: 70
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_przeplywy] }
+
+  - platform: template
+    id: przeplyw2
+    name: "Bieg 2 - przepływ"
+    icon: mdi:fan-speed-2
+    unit_of_measurement: "m³/h"
+    entity_category: config
+    min_value: 30
+    max_value: 180
+    step: 5
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_przeplywy] }
+
+  - platform: template
+    id: przeplyw3
+    name: "Bieg 3 - przepływ"
+    icon: mdi:fan-speed-3
+    unit_of_measurement: "m³/h"
+    entity_category: config
+    min_value: 30
+    max_value: 180
+    step: 5
+    initial_value: 150
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_przeplywy] }
+
+  - platform: template
+    id: prog_obl
+    name: "Alarm oblodzenia - próg wyrzutu"
+    icon: mdi:snowflake-alert
+    unit_of_measurement: "°C"
+    entity_category: config
+    min_value: -5
+    max_value: 5
+    step: 0.5
+    initial_value: 1
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_ustawienia] }
+
+  - platform: template
+    id: jasnosc
+    name: "Jasność ekranu"
+    icon: mdi:brightness-6
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    on_value:
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda 'return x / 100.0f;'
+      - script.execute: odswiez_ustawienia
+
+button:
+  - platform: template
+    name: "Sprawdź kartę SD"
+    icon: mdi:sd
+    entity_category: diagnostic
+    on_press:
+      - script.execute: sprawdz_sd
+
+# Bieg widoczny w Home Assistant / telefonie jako lista wyboru
+select:
+  - platform: template
+    id: bieg_select
+    name: "Bieg"
+    icon: mdi:fan
+    options: ["Auto", "1", "2", "3"]
+    initial_option: "Auto"
+    set_action:
+      - script.execute:
+          id: bieg_reczny
+          nr: !lambda 'return x == "Auto" ? 0 : atoi(x.c_str());'
+
+# ---------------------------------------------------------------------
+# Interfejs na ekranie
+# Wbudowana czcionka nie ma polskich znaków, stąd napisy bez ogonków.
+# ---------------------------------------------------------------------
+lvgl:
+  displays: [lcd]
+  touchscreens: [touch]
+  buffer_size: 25%
+  on_idle:
+    - timeout: 90s
+      then:
+        - if:
+            condition:
+              lambda: 'return id(ekran) != 0;'
+            then:
+              - script.execute: zamknij_szczegoly
+    - timeout: 300s
+      then:
+        - if:
+            condition:
+              lambda: 'return id(wygaszanie).state && !id(przyciemniony);'
+            then:
+              - lambda: 'id(przyciemniony) = true;'
+              - light.turn_on: { id: backlight, brightness: 8% }
+  style_definitions:
+    - id: tile
+      bg_color: 0x1E2630
+      border_width: 0
+      radius: 10
+      pad_all: 6
+    - id: btn_szary
+      bg_color: 0x37474F
+      radius: 8
+    - id: btn_bieg
+      bg_color: 0x37474F
+      radius: 10
+    - id: karta
+      bg_color: 0x1E2630
+      radius: 10
+      pad_all: 8
+      border_color: 0x8AB4F8
+      border_width: 0
+    - id: wiersz
+      bg_color: 0x1E2630
+      radius: 8
+      border_width: 0
+      pad_left: 10
+      pad_right: 6
+      pad_top: 0
+      pad_bottom: 0
+    - id: przezroczysty
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      radius: 0
+
+  pages:
+    # ================= PION 320x480 =================
+    - id: strona_pion
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        # --- nagłówek ---
+        - obj:
+            x: 0
+            y: 0
+            width: 166
+            height: 42
+            styles: przezroczysty
+            scrollable: false
+            pressed: { bg_opa: COVER, bg_color: 0x1E2630 }
+            on_click: { then: [script.execute: otworz_info] }
+            widgets:
+              - label: { x: 8, y: 3, text: "Rekuperator", text_font: montserrat_20, text_color: 0xFFFFFF }
+              - label: { x: 8, y: 26, text: "v${wersja}  \uF013", text_font: montserrat_12, text_color: 0x8AB4F8 }
+        - label: { id: lbl_czas, x: 170, y: 4, text: "--:--", text_font: montserrat_20, text_color: 0xFFFFFF }
+        - label: { id: lbl_data, x: 170, y: 26, text: "", text_font: montserrat_12, text_color: 0x8A949E }
+        - label: { id: lbl_wifi, x: 236, y: 10, text: "", text_font: montserrat_20, text_color: 0xFF5050 }
+        - button:
+            x: 268
+            y: 3
+            width: 48
+            height: 36
+            styles: btn_szary
+            widgets: [label: { align: CENTER, text: "", text_font: montserrat_20 }]
+            on_click: { then: [script.execute: obroc] }
+
+        # --- 4 kafelki ---
+        - obj:
+            x: 6
+            y: 44
+            width: 150
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 0 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Czerpnia", text_color: 0x8AB4F8 }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_czerpnia, align: TOP_MID, y: 19, text: "--.-°C", text_font: montserrat_28, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm0, align: TOP_MID, y: 50, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_czerpnia, align: TOP_MID, y: 68, text: "-- %", text_font: montserrat_28, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm0, align: TOP_MID, y: 99, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+        - obj:
+            x: 164
+            y: 44
+            width: 150
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 1 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Wyrzut", text_color: 0x8AB4F8 }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_wyrzut, align: TOP_MID, y: 19, text: "--.-°C", text_font: montserrat_28, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm1, align: TOP_MID, y: 50, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_wyrzut, align: TOP_MID, y: 68, text: "-- %", text_font: montserrat_28, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm1, align: TOP_MID, y: 99, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+        - obj:
+            x: 6
+            y: 180
+            width: 150
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 2 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Wyciag z domu", text_color: 0xF8B48A }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_wyciag, align: TOP_MID, y: 19, text: "--.-°C", text_font: montserrat_28, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm2, align: TOP_MID, y: 50, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_wyciag, align: TOP_MID, y: 68, text: "-- %", text_font: montserrat_28, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm2, align: TOP_MID, y: 99, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+        - obj:
+            x: 164
+            y: 180
+            width: 150
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 3 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Nawiew do domu", text_color: 0xF8B48A }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_nawiew, align: TOP_MID, y: 19, text: "--.-°C", text_font: montserrat_28, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm3, align: TOP_MID, y: 50, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_nawiew, align: TOP_MID, y: 68, text: "-- %", text_font: montserrat_28, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm3, align: TOP_MID, y: 99, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+
+        # --- sprawność (klikalna, pół szerokości) + ustawienia + dziennik ---
+        - obj:
+            x: 6
+            y: 316
+            width: 150
+            height: 52
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 4 }] }
+            widgets:
+              - label: { align: TOP_LEFT, y: -3, text: "Sprawnosc", text_font: montserrat_12, text_color: 0xA0A8B0 }
+              - label: { id: lbl_sprawnosc, align: BOTTOM_LEFT, y: 3, text: "-- %", text_font: montserrat_24, text_color: 0xFFFFFF }
+              - label: { align: RIGHT_MID, text: "\uF054", text_color: 0x56606B }
+        - button:
+            x: 164
+            y: 316
+            width: 72
+            height: 52
+            styles: btn_szary
+            pad_all: 2
+            on_click: { then: [script.execute: otworz_ustawienia] }
+            widgets:
+              - label: { align: TOP_MID, y: 2, text: "\uF013", text_font: montserrat_20 }
+              - label: { align: BOTTOM_MID, y: -1, text: "Ustawienia", text_font: montserrat_12 }
+        - button:
+            x: 242
+            y: 316
+            width: 72
+            height: 52
+            styles: btn_szary
+            pad_all: 2
+            on_click: { then: [script.execute: otworz_dziennik] }
+            widgets:
+              - label: { align: TOP_MID, y: 2, text: "\uF00B", text_font: montserrat_20 }
+              - label: { align: BOTTOM_MID, y: -1, text: "Dziennik", text_font: montserrat_12 }
+        - label:
+            id: lbl_alarm
+            x: 10
+            y: 374
+            width: 300
+            long_mode: DOT
+            text: ""
+            text_color: 0x60C060
+
+        # --- biegi ---
+        - button:
+            id: bieg_p0
+            x: 6
+            y: 398
+            width: 74
+            height: 76
+            styles: btn_bieg
+            checked: { bg_color: 0x1E88E5 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "Auto", text_font: montserrat_18 }
+              - label: { align: BOTTOM_MID, y: -2, text: "sterownik", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 0 }] }
+        - button:
+            id: bieg_p1
+            x: 84
+            y: 398
+            width: 74
+            height: 76
+            styles: btn_bieg
+            checked: { bg_color: 0x2E7D32 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "1", text_font: montserrat_28 }
+              - label: { id: q1p, align: BOTTOM_MID, y: -2, text: "-- m3/h", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 1 }] }
+        - button:
+            id: bieg_p2
+            x: 162
+            y: 398
+            width: 74
+            height: 76
+            styles: btn_bieg
+            checked: { bg_color: 0x2E7D32 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "2", text_font: montserrat_28 }
+              - label: { id: q2p, align: BOTTOM_MID, y: -2, text: "-- m3/h", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 2 }] }
+        - button:
+            id: bieg_p3
+            x: 240
+            y: 398
+            width: 74
+            height: 76
+            styles: btn_bieg
+            checked: { bg_color: 0x2E7D32 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "3", text_font: montserrat_28 }
+              - label: { id: q3p, align: BOTTOM_MID, y: -2, text: "-- m3/h", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 3 }] }
+
+    # ================= POZIOM 480x320 =================
+    - id: strona_poziom
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            x: 0
+            y: 0
+            width: 226
+            height: 42
+            styles: przezroczysty
+            scrollable: false
+            pressed: { bg_opa: COVER, bg_color: 0x1E2630 }
+            on_click: { then: [script.execute: otworz_info] }
+            widgets:
+              - label: { id: lbl_tytul2, x: 10, y: 8, text: "Rekuperator", text_font: montserrat_24, text_color: 0xFFFFFF }
+              - label:
+                  text: "v${wersja} \uF013"
+                  text_font: montserrat_14
+                  text_color: 0x8AB4F8
+                  align_to: { id: lbl_tytul2, align: OUT_RIGHT_BOTTOM, x: 10, y: -3 }
+        - label: { id: lbl_czas2, x: 244, y: 11, text: "--:--", text_font: montserrat_18, text_color: 0xFFFFFF }
+        - label: { id: lbl_wifi2, x: 394, y: 10, text: "", text_font: montserrat_20, text_color: 0xFF5050 }
+        - button:
+            x: 426
+            y: 3
+            width: 50
+            height: 36
+            styles: btn_szary
+            widgets: [label: { align: CENTER, text: "", text_font: montserrat_20 }]
+            on_click: { then: [script.execute: obroc] }
+
+        - obj:
+            x: 4
+            y: 44
+            width: 115
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 0 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Czerpnia", text_color: 0x8AB4F8 }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_czerpnia2, align: TOP_MID, y: 21, text: "--.-°C", text_font: montserrat_24, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm0b, align: TOP_MID, y: 48, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_czerpnia2, align: TOP_MID, y: 66, text: "-- %", text_font: montserrat_24, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm0b, align: TOP_MID, y: 94, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+        - obj:
+            x: 123
+            y: 44
+            width: 115
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 1 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Wyrzut", text_color: 0x8AB4F8 }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_wyrzut2, align: TOP_MID, y: 21, text: "--.-°C", text_font: montserrat_24, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm1b, align: TOP_MID, y: 48, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_wyrzut2, align: TOP_MID, y: 66, text: "-- %", text_font: montserrat_24, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm1b, align: TOP_MID, y: 94, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+        - obj:
+            x: 242
+            y: 44
+            width: 115
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 2 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Wyciag", text_color: 0xF8B48A }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_wyciag2, align: TOP_MID, y: 21, text: "--.-°C", text_font: montserrat_24, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm2b, align: TOP_MID, y: 48, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_wyciag2, align: TOP_MID, y: 66, text: "-- %", text_font: montserrat_24, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm2b, align: TOP_MID, y: 94, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+        - obj:
+            x: 361
+            y: 44
+            width: 115
+            height: 130
+            styles: tile
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 3 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "Nawiew", text_color: 0xF8B48A }
+              - label: { align: TOP_RIGHT, text: "", text_color: 0x56606B }
+              - label: { id: lbl_t_nawiew2, align: TOP_MID, y: 21, text: "--.-°C", text_font: montserrat_24, text_color: 0xFFFFFF }
+              - label: { id: lbl_tm3b, align: TOP_MID, y: 48, text: "max --  min --", text_font: montserrat_14, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h_nawiew2, align: TOP_MID, y: 66, text: "-- %", text_font: montserrat_24, text_color: 0x8FD3FF }
+              - label: { id: lbl_hm3b, align: TOP_MID, y: 94, text: "max --  min --", text_font: montserrat_14, text_color: 0xB4E2FF }
+
+        - obj:
+            x: 4
+            y: 180
+            width: 232
+            height: 40
+            styles: tile
+            pad_top: 2
+            pad_bottom: 2
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 4 }] }
+            widgets:
+              - label: { id: lbl_sprawnosc2, align: LEFT_MID, text: "Sprawnosc: --", text_font: montserrat_20, text_color: 0xFFFFFF }
+              - label: { align: RIGHT_MID, text: "\uF054", text_color: 0x56606B }
+        - button:
+            x: 240
+            y: 180
+            width: 116
+            height: 40
+            styles: btn_szary
+            pad_all: 2
+            on_click: { then: [script.execute: otworz_ustawienia] }
+            widgets: [label: { align: CENTER, text: "\uF013 Ustawienia" }]
+        - button:
+            x: 360
+            y: 180
+            width: 116
+            height: 40
+            styles: btn_szary
+            pad_all: 2
+            on_click: { then: [script.execute: otworz_dziennik] }
+            widgets: [label: { align: CENTER, text: "\uF00B Dziennik" }]
+        - label:
+            id: lbl_alarm2
+            x: 10
+            y: 225
+            width: 460
+            long_mode: DOT
+            text: ""
+            text_color: 0x60C060
+
+        - button:
+            id: bieg_l0
+            x: 4
+            y: 246
+            width: 115
+            height: 70
+            styles: btn_bieg
+            checked: { bg_color: 0x1E88E5 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "Auto", text_font: montserrat_18 }
+              - label: { align: BOTTOM_MID, y: -2, text: "sterownik", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 0 }] }
+        - button:
+            id: bieg_l1
+            x: 123
+            y: 246
+            width: 115
+            height: 70
+            styles: btn_bieg
+            checked: { bg_color: 0x2E7D32 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "1", text_font: montserrat_28 }
+              - label: { id: q1l, align: BOTTOM_MID, y: -2, text: "-- m3/h", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 1 }] }
+        - button:
+            id: bieg_l2
+            x: 242
+            y: 246
+            width: 115
+            height: 70
+            styles: btn_bieg
+            checked: { bg_color: 0x2E7D32 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "2", text_font: montserrat_28 }
+              - label: { id: q2l, align: BOTTOM_MID, y: -2, text: "-- m3/h", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 2 }] }
+        - button:
+            id: bieg_l3
+            x: 361
+            y: 246
+            width: 115
+            height: 70
+            styles: btn_bieg
+            checked: { bg_color: 0x2E7D32 }
+            pad_all: 2
+            widgets:
+              - label: { align: CENTER, y: -8, text: "3", text_font: montserrat_28 }
+              - label: { id: q3l, align: BOTTOM_MID, y: -2, text: "-- m3/h", text_font: montserrat_12, text_color: 0xD0D8E0 }
+            on_click: { then: [script.execute: { id: bieg_reczny, nr: 3 }] }
+
+    # ============ SZCZEGÓŁY (pion i poziom - układ elastyczny) ============
+    # Wszystkie kontenery mają jawne szerokości i są nieprzewijalne,
+    # żeby dotyk zawsze był kliknięciem, a nie przesunięciem.
+    - id: strona_szczegoly
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 6
+            widgets:
+              # --- nagłówek: wróć, nazwa, aktualny odczyt ---
+              - obj:
+                  width: 100%
+                  height: 44
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        width: 96
+                        height: 42
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: " Wroc", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: zamknij_szczegoly] }
+                    - label:
+                        id: lbl_sz_tytul
+                        flex_grow: 1
+                        text: ""
+                        text_font: montserrat_18
+                        text_color: 0xFFFFFF
+                        long_mode: DOT
+                    - label:
+                        id: lbl_sz_teraz
+                        text: ""
+                        text_font: montserrat_18
+                        text_color: 0xFFD166
+
+              # --- wybór okresu ---
+              - obj:
+                  width: 100%
+                  height: 40
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    pad_column: 6
+                  widgets:
+                    - button:
+                        id: okres0
+                        flex_grow: 1
+                        height: 40
+                        styles: btn_bieg
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "24h", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 0 }] }
+                    - button:
+                        id: okres1
+                        flex_grow: 1
+                        height: 40
+                        styles: btn_bieg
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "3d", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 1 }] }
+                    - button:
+                        id: okres2
+                        flex_grow: 1
+                        height: 40
+                        styles: btn_bieg
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "7d", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 2 }] }
+                    - button:
+                        id: okres3
+                        flex_grow: 1
+                        height: 40
+                        styles: btn_bieg
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "30d", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 3 }] }
+
+              # --- karty statystyk (kliknięcie = pokaż ten parametr na wykresie) ---
+              - obj:
+                  width: 100%
+                  height: SIZE_CONTENT
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row_wrap
+                    pad_row: 6
+                    pad_column: 6
+                  widgets:
+                    - obj:
+                        id: karta_t
+                        width: 49%
+                        min_width: 220
+                        flex_grow: 1
+                        height: SIZE_CONTENT
+                        styles: karta
+                        scrollable: false
+                        pressed: { bg_color: 0x2C3846 }
+                        on_click:
+                          then:
+                            - lambda: 'kolaj::sz.wilg = false;'
+                            - script.execute: odswiez_szczegoly
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 2
+                        widgets:
+                          - label: { id: lbl_karta_t_tytul, width: 100%, text: "TEMPERATURA", text_color: 0xFF9F80 }
+                          - label: { id: lbl_karta_t, width: 100%, text: "", text_color: 0xFFFFFF }
+                    - obj:
+                        id: karta_h
+                        width: 49%
+                        min_width: 220
+                        flex_grow: 1
+                        height: SIZE_CONTENT
+                        styles: karta
+                        scrollable: false
+                        pressed: { bg_color: 0x2C3846 }
+                        on_click:
+                          then:
+                            - lambda: 'kolaj::sz.wilg = true;'
+                            - script.execute: odswiez_szczegoly
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 2
+                        widgets:
+                          - label: { width: 100%, text: "WILGOTNOSC", text_color: 0x80C8FF }
+                          - label: { id: lbl_karta_h, width: 100%, text: "", text_color: 0xFFFFFF }
+
+              # --- wykres ---
+              - obj:
+                  id: wykres_box
+                  width: 100%
+                  flex_grow: 1
+                  styles: karta
+                  pad_all: 4
+                  scrollable: false
+
+              # --- legenda / info ---
+              - obj:
+                  width: 100%
+                  height: 18
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    pad_column: 10
+                  widgets:
+                    - label: { id: lbl_sz_info, flex_grow: 1, text: "", text_color: 0x8A949E, long_mode: DOT }
+                    - label: { text: "max", text_color: 0xFF7A59 }
+                    - label: { text: "min", text_color: 0x4FA3FF }
+
+    # ============ INFORMACJE SERWISOWE (klik w tytuł / wersję) ============
+    - id: strona_info
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 6
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 44
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 10
+                  widgets:
+                    - button:
+                        width: 96
+                        height: 42
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: "\uF053 Wroc", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: zamknij_szczegoly] }
+                    - label:
+                        flex_grow: 1
+                        text: "\uF013 Informacje"
+                        text_font: montserrat_20
+                        text_color: 0xFFFFFF
+              # przewijana lista kart (wypełniana w info.h)
+              - obj:
+                  id: info_lista
+                  width: 100%
+                  pad_right: 18
+                  flex_grow: 1
+                  styles: przezroczysty
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 8
+                  widgets:
+                    # karty i wiersze dodaje info.h (kolaj::info_utworz)
+                    - label: { text: "", height: 0 }
+
+    - id: strona_ustawienia
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 6
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 44
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 10
+                  widgets:
+                    - button:
+                        width: 96
+                        height: 42
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: "\uF053 Wroc", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: zamknij_szczegoly] }
+                    - label:
+                        flex_grow: 1
+                        text: "\uF013 Ustawienia"
+                        text_font: montserrat_20
+                        text_color: 0xFFFFFF
+              - obj:
+                  width: 100%
+                  flex_grow: 1
+                  styles: przezroczysty
+                  pad_right: 8
+                  scroll_dir: VER
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 6
+                  widgets:
+                  - label: { text: "BIEGI REKUPERATORA  (zgodnie z U1/U2/U3 w Renovent)", text_color: 0x8AB4F8, pad_top: 6 }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Bieg 1", text_color: 0xE0E6EC }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF068" }]
+                            on_click: { then: [number.decrement: { id: przeplyw1, cycle: false }] }
+                        - label: { id: lbl_u_q1, width: 72, text: "--", text_align: CENTER, text_font: montserrat_16, text_color: 0xFFFFFF }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF067" }]
+                            on_click: { then: [number.increment: { id: przeplyw1, cycle: false }] }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Bieg 2", text_color: 0xE0E6EC }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF068" }]
+                            on_click: { then: [number.decrement: { id: przeplyw2, cycle: false }] }
+                        - label: { id: lbl_u_q2, width: 72, text: "--", text_align: CENTER, text_font: montserrat_16, text_color: 0xFFFFFF }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF067" }]
+                            on_click: { then: [number.increment: { id: przeplyw2, cycle: false }] }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Bieg 3", text_color: 0xE0E6EC }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF068" }]
+                            on_click: { then: [number.decrement: { id: przeplyw3, cycle: false }] }
+                        - label: { id: lbl_u_q3, width: 72, text: "--", text_align: CENTER, text_font: montserrat_16, text_color: 0xFFFFFF }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF067" }]
+                            on_click: { then: [number.increment: { id: przeplyw3, cycle: false }] }
+                  - label: { text: "AUTOMATYKA", text_color: 0x9BE38F, pad_top: 6 }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Auto boost (wilgotnosc)", text_color: 0xE0E6EC }
+                        - switch:
+                            id: sw_boost
+                            width: 56
+                            height: 30
+                            on_change:
+                              then:
+                                - lambda: 'if (x) id(auto_boost).turn_on(); else id(auto_boost).turn_off();'
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Prog boost - wyciag", text_color: 0xE0E6EC }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF068" }]
+                            on_click: { then: [number.decrement: { id: prog_boost, cycle: false }] }
+                        - label: { id: lbl_u_boost, width: 72, text: "--", text_align: CENTER, text_font: montserrat_16, text_color: 0xFFFFFF }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF067" }]
+                            on_click: { then: [number.increment: { id: prog_boost, cycle: false }] }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Alarm oblodzenia ponizej", text_color: 0xE0E6EC }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF068" }]
+                            on_click: { then: [number.decrement: { id: prog_obl, cycle: false }] }
+                        - label: { id: lbl_u_obl, width: 72, text: "--", text_align: CENTER, text_font: montserrat_16, text_color: 0xFFFFFF }
+                        - button:
+                            width: 44
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF067" }]
+                            on_click: { then: [number.increment: { id: prog_obl, cycle: false }] }
+                  - label: { text: "EKRAN", text_color: 0xFFD166, pad_top: 6 }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Jasnosc", text_color: 0xE0E6EC }
+                        - slider:
+                            id: sl_jasnosc
+                            width: 38%
+                            min_value: 10
+                            max_value: 100
+                            on_release:
+                              then:
+                                - number.set:
+                                    id: jasnosc
+                                    value: !lambda 'return x;'
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Przyciemniaj po 5 min", text_color: 0xE0E6EC }
+                        - switch:
+                            id: sw_wygas
+                            width: 56
+                            height: 30
+                            on_change:
+                              then:
+                                - lambda: 'if (x) id(wygaszanie).turn_on(); else id(wygaszanie).turn_off();'
+                  - label: { text: "KARTA SD", text_color: 0x8FD3FF, pad_top: 6 }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Stan", text_color: 0xE0E6EC }
+                        - label: { id: lbl_u_sd, text: "--", text_color: 0xFFFFFF }
+                        - button:
+                            width: 86
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "Sprawdz" }]
+                            on_click: { then: [script.execute: sprawdz_sd] }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Zapis pomiarow co 1 min", text_color: 0xE0E6EC }
+                        - switch:
+                            id: sw_zapis
+                            width: 56
+                            height: 30
+                            on_change:
+                              then:
+                                - lambda: 'if (x) id(zapis_sd).turn_on(); else id(zapis_sd).turn_off();'
+                  - label: { text: "URZADZENIE", text_color: 0xFF9F80, pad_top: 6 }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Restart (przytrzymaj)", text_color: 0xE0E6EC }
+                        - button:
+                            width: 110
+                            height: 36
+                            styles: btn_szary
+                            bg_color: 0xB23A3A
+                            widgets: [label: { align: CENTER, text: "\uF011 Restart" }]
+                            on_long_press:
+                              then:
+                                - lambda: |-
+                                    kolaj::loguj(kolaj::K_INFO, "Restart z ekranu ustawien", id(czas).now().timestamp);
+                                    App.safe_reboot();
+
+    - id: strona_dziennik
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 6
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 44
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 10
+                  widgets:
+                    - button:
+                        width: 96
+                        height: 42
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: "\uF053 Wroc", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: zamknij_szczegoly] }
+                    - label:
+                        flex_grow: 1
+                        text: "\uF00B Dziennik"
+                        text_font: montserrat_20
+                        text_color: 0xFFFFFF
+                    - label:
+                        id: lbl_dz_stan
+                        text: ""
+                        text_font: montserrat_12
+                        text_color: 0x8A949E
+              - obj:
+                  width: 100%
+                  flex_grow: 1
+                  styles: karta
+                  scroll_dir: VER
+                  widgets:
+                    - label:
+                        id: lbl_dziennik
+                        width: 100%
+                        text: ""
+                        text_font: montserrat_12
+                        text_color: 0xFFFFFF

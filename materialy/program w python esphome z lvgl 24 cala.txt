@@ -1,0 +1,1825 @@
+// ten program powstał dla innej płytki 2,4 cala z wyświetlaczem graficznym dotykowym rezystancyjnym z małą ilością portów więc modył na i2c dla wejść
+//zapis na karcie sd, kilka czujników ds, 4 czujniki dht max, wejścia dla określenia działania i spalania kotła na ekogroszek, 
+//zintegrowane z homeasistant dla lepszego zarządzaqnia i współgrania z innymi urządzeniami, i fajne wykresy są :) 
+// coś z tą wersją na koniec przekombinowałem, poza tym moduł ma nieproecyzyjny dotyk i za mało wejść wolnych. 
+
+
+
+
+esphome:
+  name: esp32minia
+  friendly_name: ESP32MiniA
+  project: {name: "morock.ESP32MiniA", version: "0.44"}
+  platformio_options:
+    lib_deps:
+      - SD
+    lib_ldf_mode: chain+
+    board_build.partitions: './partitions_ota.csv'
+  includes:
+    - sd_includes.h
+  on_boot:
+    # Skan i logowanie DS18B20 robi teraz dallas_auto (patrz sekcja one_wire/dallas_auto)
+    - priority: -1
+      then: [{lambda: 'id(boot_count) += 1;'}, {delay: 0s}, {globals.set: {id: last_touch_time, value: !lambda 'return millis();'}}, {light.turn_on: {id: backlight, brightness: 100%}}, {delay: 5s}, {lambda: 'id(dht_ready) = true;'}, {delay: 2s}, {script.execute: sd_init}]
+
+esp32: {board: esp32dev, framework: {type: arduino}}
+api: {encryption: {key: xxxxxreboot_timeout: 0s}
+ota: [{platform: esphome, password: xxxxx
+
+wifi: {id: wifi_component_id, networks: [{ssid: xxxxxxpassword: xxxxxx{ssid: xxxxxpassword: xxxxxpower_save_mode: none, ap: {ssid: "ESP32MiniA Setup", password: "ZMIEN_MNIE"}}
+captive_portal:
+
+web_server:
+  port: 80
+  local: true
+  include_internal: true
+  auth: {username: "admin", password: "ZMIEN_MNIE"}
+  version: 3
+  sorting_groups:
+    - id: sorting_group_summary
+      name: "Podsumowanie"
+      sorting_weight: 10
+    - id: sorting_group_system
+      name: "System"
+      sorting_weight: 20
+    - id: sorting_group_controls
+      name: "Sterowanie"
+      sorting_weight: 30
+    - id: sorting_group_dallas
+      name: "Dallas"
+      sorting_weight: 40
+logger:
+  level: INFO
+  logs: {component: ERROR, lvgl: ERROR, esp32: ERROR, perf: ERROR, safe_mode: ERROR, one_wire: INFO, dallas.temp.sensor: WARN, dallas_auto: INFO, dht: ERROR}
+  on_message:
+    then:
+      - lambda: |-
+          static bool internal_emit = false;
+          if (internal_emit) return;
+
+          const uint32_t now_ms = millis();
+
+          if (tag != nullptr && strcmp(tag, "dallas.temp.sensor") == 0 && level == 2) {
+            if (!id(ds_error_throttle_active)) {
+              if (id(ds_error_window_start_ms) == 0 || (uint32_t)(now_ms - id(ds_error_window_start_ms)) > 5 * 60 * 1000) {
+                id(ds_error_window_start_ms) = now_ms;
+                id(ds_error_count) = 0;
+              }
+
+              id(ds_error_count)++;
+              if (id(ds_error_count) < 10) {
+                // allow raw DS warning through until the 10th similar error in the current window
+              } else {
+                id(ds_error_throttle_active) = true;
+                id(ds_error_next_report_ms) = now_ms + 5 * 60 * 1000;
+                id(ds_error_count_since_report) = 0;
+                char throttled_msg[160];
+                snprintf(throttled_msg, sizeof(throttled_msg),
+                         "[DS] Raw DS warnings are now throttled; logs will summarize every 5 minutes after %d similar errors.",
+                         id(ds_error_count));
+                internal_emit = true;
+                ESP_LOGW(tag, "%s", throttled_msg);
+                internal_emit = false;
+              }
+            } else {
+              id(ds_error_count_since_report)++;
+              if ((int32_t)(now_ms - id(ds_error_next_report_ms)) >= 0) {
+                char throttled_msg[180];
+                snprintf(throttled_msg, sizeof(throttled_msg),
+                         "[DS] Throttled DS warnings: %u similar errors detected on the bus in the last 5 minutes; next summary in 5 minutes unless reboot/Search resets it.",
+                         (unsigned)id(ds_error_count_since_report));
+                internal_emit = true;
+                ESP_LOGW(tag, "%s", throttled_msg);
+                internal_emit = false;
+                id(ds_error_count_since_report) = 0;
+                id(ds_error_next_report_ms) = now_ms + 5 * 60 * 1000;
+                return;
+              }
+              return;
+            }
+          }
+
+          if (id(log_buffer).length() > 8000) id(log_buffer).clear();
+          const char *lvl = "?";
+          switch (level) { case 1: lvl = "E"; break; case 2: lvl = "W"; break; case 3: lvl = "I"; break; case 4: lvl = "D"; break; case 5: lvl = "V"; break; case 6: lvl = "VV"; break; }
+          char buf[256];
+          if (id(time_synchronized)) {
+            auto now = id(esptime).now();
+            snprintf(buf, sizeof(buf), "[%02d.%02d.%02d][%02d:%02d:%02d][%s][%s]: %s\n", now.year % 100, now.month, now.day_of_month, now.hour, now.minute, now.second, lvl, tag, message);
+          } else {
+            snprintf(buf, sizeof(buf), "[--.--.--][%02lu:%02lu:%02lu][%s][%s]: %s\n", (unsigned long)((millis()/3600000)%24), (unsigned long)((millis()/60000)%60), (unsigned long)((millis()/1000)%60), lvl, tag, message);
+          }
+          id(log_buffer) += buf;
+
+external_components:
+  - source:
+      type: local
+      path: local_components
+
+spi: [{id: tft, clk_pin: GPIO14, mosi_pin: GPIO13, miso_pin: GPIO12}, {id: my_touch_spi, clk_pin: GPIO25, mosi_pin: GPIO32, miso_pin: GPIO39}]
+i2c:
+  - id: pcf8575_i2c
+    sda: {number: GPIO16, allow_other_uses: true}
+    scl: {number: GPIO17, allow_other_uses: true}
+    scan: true
+pcf8574:
+  - id: pcf8575_io
+    i2c_id: pcf8575_i2c
+    address: 0x21
+    pcf8575: true
+output: [{platform: ledc, pin: GPIO21, id: backlight_pwm}]
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Podświetlenie LCD"
+    id: backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 1s
+    web_server:
+      sorting_group_id: sorting_group_controls
+      sorting_weight: 10
+display: [{platform: ili9xxx, model: ili9341, id: my_display, spi_id: tft, cs_pin: GPIO15, dc_pin: GPIO2, reset_pin: GPIO4, rotation: 0, invert_colors: false, color_order: RGB, dimensions: {height: 240, width: 320}, auto_clear_enabled: false, update_interval: 1s}]
+
+one_wire:
+  - platform: gpio
+    pin:
+      number: GPIO22
+      allow_other_uses: true
+    id: ow_bus_22
+  - platform: gpio
+    pin:
+      number: GPIO27
+      allow_other_uses: true
+    id: ow_bus_27
+
+# Automatyczne wykrywanie i rejestracja czujników DS18B20 (bez adresów w YAML)
+# Adresy ustawiane raz z preferences, nigdy dynamicznie (stabilne dla API)
+dallas_auto:
+  - id: dallas_auto_22
+    one_wire_id: ow_bus_22
+    update_interval: 10s
+    bus_label: "22"
+    sd_logging: true
+    sd_log_path: "sensors/ESPsensList"
+  - id: dallas_auto_27
+    one_wire_id: ow_bus_27
+    update_interval: 10s
+    bus_label: "27"
+    sd_logging: true
+    sd_log_path: "sensors/ESPsensList"
+
+font:
+  - {file: "gfonts://Roboto", id: roboto_font, size: 20, glyphs: "0123456789: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ°%/|-=+.,ąćęłńóśźżĄĆĘŁŃÓŚŹŻ^()#"}
+  - {file: "gfonts://Roboto", id: huge_font, size: 30, glyphs: "0123456789: BCHTESaynch°%/-=.^v_+()#"}
+  - {file: "gfonts://Roboto", id: small_font, size: 14, glyphs: "0123456789: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ°%/|-=+.,ąćęłńóśźżĄĆĘŁŃÓŚŹŻ^()#"}
+  - {file: "gfonts://Roboto", id: ds_font, size: 17, glyphs: "0123456789: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ°%/|-=+.,^()#"}
+  - {file: "gfonts://Noto Sans Symbols", id: symbols_font, size: 20, glyphs: "→←↑↓↖↗↘↙"}
+  - {file: "gfonts://Roboto", id: ds_line_font, size: 13, glyphs: "0123456789: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'%()/|-=+.,^_#"}
+
+globals:
+  - {id: last_touch_time, type: unsigned long, initial_value: '0'}
+  - {id: device_name, type: std::string, initial_value: '"ESP32MiniA"'}
+  - {id: software_version, type: std::string, initial_value: '"V0.44"'}
+  - {id: boot_count, type: int, initial_value: '0', restore_value: true}
+  - {id: last_known_time, type: std::string, initial_value: '"00:00:00   01.09.2026"', restore_value: true}
+  - {id: time_synchronized, type: bool, initial_value: 'false'}
+  - {id: dht1_temp_max, type: float, initial_value: '-100', restore_value: true}
+  - {id: dht1_temp_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht1_hum_max, type: float, initial_value: '0', restore_value: true}
+  - {id: dht1_hum_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht2_temp_max, type: float, initial_value: '-100', restore_value: true}
+  - {id: dht2_temp_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht2_hum_max, type: float, initial_value: '0', restore_value: true}
+  - {id: dht2_hum_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht3_temp_max, type: float, initial_value: '-100', restore_value: true}
+  - {id: dht3_temp_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht3_hum_max, type: float, initial_value: '0', restore_value: true}
+  - {id: dht3_hum_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht4_temp_max, type: float, initial_value: '-100', restore_value: true}
+  - {id: dht4_temp_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht4_hum_max, type: float, initial_value: '0', restore_value: true}
+  - {id: dht4_hum_min, type: float, initial_value: '100', restore_value: true}
+  - {id: dht22_seen, type: bool, initial_value: 'false', restore_value: true}
+  - {id: dht27_seen, type: bool, initial_value: 'false', restore_value: true}
+  - {id: dht16_seen, type: bool, initial_value: 'false', restore_value: true}
+  - {id: dht17_seen, type: bool, initial_value: 'false', restore_value: true}
+  - {id: dht1_bed, type: bool, initial_value: 'false', restore_value: false}
+  - {id: dht2_bed, type: bool, initial_value: 'false', restore_value: false}
+  - {id: dht3_bed, type: bool, initial_value: 'false', restore_value: false}
+  - {id: dht4_bed, type: bool, initial_value: 'false', restore_value: false}
+  - {id: last_reset_day, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_day_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_night_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_total_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_hourly_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_prev_day_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_prev_night_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_prev_total_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_prev_hourly_count, type: int, initial_value: '0', restore_value: true}
+  - {id: x02_reload_count, type: int, initial_value: '0', restore_value: true}
+  - {id: grams_per_pulse, type: float, initial_value: '32.0', restore_value: true}
+  - {id: coal_hopper_capacity, type: float, initial_value: '0.0', restore_value: true}
+  - {id: coal_refill_date, type: std::string, initial_value: '"Nigdy"', restore_value: true}
+  - {id: coal_day1_total, type: int, initial_value: '0', restore_value: true}
+  - {id: coal_day2_total, type: int, initial_value: '0', restore_value: true}
+  - {id: coal_day3_total, type: int, initial_value: '0', restore_value: true}
+  - {id: coal_total_burned, type: int, initial_value: '0', restore_value: true}
+  - {id: coal_refill_input_value, type: std::string, initial_value: '""', restore_value: false}
+  - {id: coal_last_refill, type: std::string, initial_value: '"Brak"', restore_value: true}
+  - {id: coal_previous_refill, type: std::string, initial_value: '"Brak"', restore_value: true}
+  - {id: coal_count_impulses, type: int, initial_value: '0', restore_value: true}
+  - {id: coal_count_date, type: std::string, initial_value: '"Brak"', restore_value: true}
+  - {id: coal_previous_count_date, type: std::string, initial_value: '"Brak"', restore_value: true}
+  - {id: coal_previous_count_impulses, type: int, initial_value: '0', restore_value: true}
+  - {id: piec_last_log_day, type: int, initial_value: '0', restore_value: true}
+  - {id: dht_ready, type: bool, initial_value: 'false'}  # nowy global — oznacza że DHT może aktualizować min/max
+  - {id: dht1_temp_1h_ago, type: float, initial_value: 'NAN'}
+  - {id: dht1_hum_1h_ago, type: float, initial_value: 'NAN'}
+  - {id: dht2_temp_1h_ago, type: float, initial_value: 'NAN'}
+  - {id: dht2_hum_1h_ago, type: float, initial_value: 'NAN'}
+  - {id: dht1_temp_trend_history, type: std::string, initial_value: '""'}
+  - {id: dht1_hum_trend_history, type: std::string, initial_value: '""'}
+  - {id: dht2_temp_trend_history, type: std::string, initial_value: '""'}
+  - {id: dht2_hum_trend_history, type: std::string, initial_value: '""'}
+  - {id: trend_arrows_count, type: int, initial_value: '1', restore_value: true}
+  - {id: trend_interval_minutes, type: int, initial_value: '10', restore_value: true}
+  - {id: trend_minutes_counter, type: int, initial_value: '0', restore_value: false}
+  - {id: sd_ok, type: bool, initial_value: 'false'}
+  - {id: sd_init_attempted, type: bool, initial_value: 'false'}
+  - {id: ds_topology_changed, type: bool, initial_value: 'false'}
+  - {id: log_buffer, type: std::string, initial_value: '""'}
+  - {id: sensors_log_path, type: std::string, initial_value: '""'}
+  - {id: system_log_path, type: std::string, initial_value: '""'}
+  - {id: log_files_ready, type: bool, initial_value: 'false'}
+  - {id: dht1_temp_stale, type: bool, initial_value: 'false'}
+  - {id: dht1_hum_stale, type: bool, initial_value: 'false'}
+  - {id: dht2_temp_stale, type: bool, initial_value: 'false'}
+  - {id: dht2_hum_stale, type: bool, initial_value: 'false'}
+  - {id: sd_sensors_ok, type: bool, initial_value: 'true'}
+  - {id: sd_syslog_ok, type: bool, initial_value: 'true'}
+  - {id: ds_error_throttle_active, type: bool, initial_value: 'false'}
+  - {id: ds_error_window_start_ms, type: unsigned long, initial_value: '0'}
+  - {id: ds_error_count, type: int, initial_value: '0'}
+  - {id: ds_error_count_since_report, type: int, initial_value: '0'}
+  - {id: ds_error_next_report_ms, type: unsigned long, initial_value: '0'}
+
+touchscreen: [{platform: xpt2046, id: my_touch, spi_id: my_touch_spi, cs_pin: GPIO33, interrupt_pin: GPIO36, update_interval: 100ms, threshold: 400, calibration: {x_min: 280, x_max: 3800, y_min: 320, y_max: 3700}, transform: {mirror_x: true, mirror_y: true, swap_xy: true}, on_touch: [{globals.set: {id: last_touch_time, value: !lambda 'return millis();'}}, 
+  {light.turn_on: {id: backlight, brightness: 100%}}, {lvgl.label.update: {id: touch_status, text: "Touch: Active"}}, {lvgl.label.update: {id: last_coordinates_label, text: !lambda 'return ("Last: " + to_string(touch.x) + "," + to_string(touch.y)).c_str();'}}], on_release: [{lvgl.label.update: {id: touch_status, text: "Touch: Ready"}}]}]
+
+lvgl:
+  displays: [my_display]
+  buffer_size: 15%
+  log_level: ERROR
+  color_depth: 16
+  bg_color: 0x000000
+  touchscreens: [{touchscreen_id: my_touch, long_press_time: 400ms}]
+  
+  pages:
+    - id: main_page
+      bg_color: 0x000000
+      widgets:
+        - tabview:
+            id: main_tabs
+            height: 240
+            width: 320
+            bg_color: 0x000000
+            tabs:
+              - name: "Home"
+                widgets:
+                  - label: {id: big_time_date_label, align: TOP_LEFT, x: -5, y: -10, text_font: huge_font, text_color: 0xFFFFFF, text: !lambda 'return id(last_known_time).substr(0, 8) + "   Synch...";'}
+                  - label: {id: home_temp_label, align: TOP_LEFT, x: -5, y: 25, text_font: huge_font, text_color: 0xFFB300, text: "--°C"}
+                  - label: {id: dht1_temp_trend, align: TOP_LEFT, x: 90, y: 15, text_font: symbols_font, text_color: 0xFFB300, text: ""}
+                  - label: {id: dht2_temp_label, align: TOP_RIGHT, x: -10, y: 25, text_font: huge_font, text_color: 0xFFB300, text: "--°C"}
+                  - label: {id: dht2_temp_trend, align: TOP_RIGHT, x: -115, y: 40, text_font: symbols_font, text_color: 0xFFB300, text: ""}
+                  - label: {id: home_humidity_label, align: TOP_LEFT, x: -5, y: 80, text_font: huge_font, text_color: 0x4FC3F7, text: "--%"}
+                  - label: {id: dht1_hum_trend, align: TOP_LEFT, x: 90, y: 70, text_font: symbols_font, text_color: 0x4FC3F7, text: ""}
+                  - label: {id: dht2_humidity_label, align: TOP_RIGHT, x: -10, y: 80, text_font: huge_font, text_color: 0x4FC3F7, text: "--%"}
+                  - label: {id: dht2_hum_trend, align: TOP_RIGHT, x: -115, y: 100, text_font: symbols_font, text_color: 0x4FC3F7, text: ""}
+                  - label: {id: dht1_minmax_label, align: TOP_LEFT, x: -5, y: 55, text_font: roboto_font, text_color: 0xFFB300, text: "--/--°C"}
+                  - label: {id: dht2_minmax_label, align: TOP_RIGHT, x: -10, y: 55, text_font: roboto_font, text_color: 0xFFB300, text: "--/--°C"}
+                  - label: {id: dht1_hum_minmax_label, align: TOP_LEFT, x: -5, y: 110, text_font: roboto_font, text_color: 0x4FC3F7, text: "--/--%"}
+                  - label: {id: dht2_hum_minmax_label, align: TOP_RIGHT, x: -10, y: 110, text_font: roboto_font, text_color: 0x4FC3F7, text: "--/--%"}
+                  - label: {id: uptime_home_label, align: TOP_LEFT, x: -5, y: 140, text_font: roboto_font, text_color: 0x8BC34A, text: "Uptime: ---"}
+                  - label: {id: device_name_label, align: TOP_LEFT, x: -5, y: 165, text_font: roboto_font, text_color: 0x81C784, text: !lambda 'return id(device_name).c_str();'}
+                  - label: {id: software_version_label_home, align: TOP_RIGHT, x: -10, y: 165, text_font: roboto_font, text_color: 0x81C784, text: !lambda 'return ("Soft: " + id(software_version)).c_str();'}
+
+              - name: "Temp"
+                widgets:
+                  - label: {id: temp_summary, align: TOP_LEFT, x: 0, y: -8, width: 320, height: 245, text_font: ds_line_font, text_color: 0xFFFFFF, text: "DHT / DS"}
+                  - label: {id: t22_line0, hidden: true, text: ""}
+                  - label: {id: t22_ds_1, hidden: true, text: ""}
+                  - label: {id: t22_ds_2, hidden: true, text: ""}
+                  - label: {id: t22_ds_3, hidden: true, text: ""}
+                  - label: {id: t22_ds_4, hidden: true, text: ""}
+                  - label: {id: t22_ds_5, hidden: true, text: ""}
+                  - label: {id: t22_ds_6, hidden: true, text: ""}
+                  - label: {id: t22_ds_7, hidden: true, text: ""}
+                  - label: {id: t22_ds_8, hidden: true, text: ""}
+                  - label: {id: t27_line0, hidden: true, text: ""}
+                  - label: {id: t27_ds_1, hidden: true, text: ""}
+                  - label: {id: t27_ds_2, hidden: true, text: ""}
+                  - label: {id: t27_ds_3, hidden: true, text: ""}
+                  - label: {id: t27_ds_4, hidden: true, text: ""}
+                  - label: {id: t27_ds_5, hidden: true, text: ""}
+                  - label: {id: t27_ds_6, hidden: true, text: ""}
+                  - label: {id: t27_ds_7, hidden: true, text: ""}
+                  - label: {id: t27_ds_8, hidden: true, text: ""}
+
+              - name: "Status"
+                widgets:
+                  - label: {id: wifi_ssid_label, align: TOP_LEFT, x: 0, y: 0, text_font: roboto_font, text_color: 0xFFB300, text: "WiFi: ---"}
+                  - label: {id: ip_label, align: TOP_LEFT, x: 0, y: 20, text_font: roboto_font, text_color: 0xCCCCCC, text: "IP: ---"}
+                  - label: {id: touch_status, align: TOP_LEFT, x: 0, y: 50, text_font: roboto_font, text_color: 0xFFD600, text: "Touch: Ready"}
+                  - label: {id: last_coordinates_label, align: TOP_LEFT, x: 0, y: 70, text_font: roboto_font, text_color: 0x00B8D4, text: "Last: 0,0"}
+                  - label: {id: wifi_mac_label, align: TOP_LEFT, x: 0, y: 100, text_font: roboto_font, text_color: 0xCCCCCC, text: "MAC: ---"}
+                  - label: {id: system_time_label, align: TOP_LEFT, x: 0, y: 120, text_font: roboto_font, text_color: 0xCCCCCC, text: "Czas: ---"}
+                  - label: {id: boot_count_label, align: TOP_RIGHT, x: 0, y: 70, text_font: roboto_font, text_color: 0xFFB300, text: "Boots: --"}
+                  - label: {id: uptime_label, align: TOP_LEFT, x: 0, y: 160, text_font: roboto_font, text_color: 0xCCCCCC, text: "Uptime: ---"}
+                  - label: {id: software_version_label_status, align: TOP_LEFT, x: 0, y: 180, text_font: roboto_font, text_color: 0x81C784, text: !lambda 'return ("Soft: " + id(software_version)).c_str();'}
+                  - label: {id: sd_status_label, align: TOP_LEFT, x: 0, y: 140, text_font: roboto_font, text_color: 0xCCCCCC, text: "SD: ---"}
+                  - label: {id: dht16_status_label, align: TOP_LEFT, x: 0, y: 200, text_font: small_font, text_color: 0xFFB300, text: "DHT16: OFF"}
+                  - label: {id: dht17_status_label, align: TOP_LEFT, x: 160, y: 200, text_font: small_font, text_color: 0xFFB300, text: "DHT17: OFF"}
+
+              - name: "IOE"
+                widgets:
+                  - label: {id: ioe_module_label, align: TOP_LEFT, x: 0, y: 0, text_font: small_font, text_color: 0xFFFFFF, text: "PCF8575  I2C: 0x21"}
+                  - label: {id: ioe_bus_label, align: TOP_LEFT, x: 0, y: 20, text_font: small_font, text_color: 0x81C784, text: "SDA: GPIO16  SCL: GPIO17"}
+                  - label: {id: ioe_pin0_label, align: TOP_LEFT, x: 0, y: 42, text_font: small_font, text_color: 0xFFFFFF, text: "P00: --"}
+                  - label: {id: ioe_pin1_label, align: TOP_LEFT, x: 80, y: 42, text_font: small_font, text_color: 0xFFFFFF, text: "P01: --"}
+                  - label: {id: ioe_pin2_label, align: TOP_LEFT, x: 160, y: 42, text_font: small_font, text_color: 0xFFFFFF, text: "P02: --"}
+                  - label: {id: ioe_pin3_label, align: TOP_LEFT, x: 240, y: 42, text_font: small_font, text_color: 0xFFFFFF, text: "P03: --"}
+                  - label: {id: ioe_pin4_label, align: TOP_LEFT, x: 0, y: 60, text_font: small_font, text_color: 0xFFFFFF, text: "P04: --"}
+                  - label: {id: ioe_pin5_label, align: TOP_LEFT, x: 80, y: 60, text_font: small_font, text_color: 0xFFFFFF, text: "P05: --"}
+                  - label: {id: ioe_pin6_label, align: TOP_LEFT, x: 160, y: 60, text_font: small_font, text_color: 0xFFFFFF, text: "P06: --"}
+                  - label: {id: ioe_pin7_label, align: TOP_LEFT, x: 240, y: 60, text_font: small_font, text_color: 0xFFFFFF, text: "P07: --"}
+                  - label: {id: ioe_pin8_label, align: TOP_LEFT, x: 0, y: 78, text_font: small_font, text_color: 0xFFFFFF, text: "P08: --"}
+                  - label: {id: ioe_pin9_label, align: TOP_LEFT, x: 80, y: 78, text_font: small_font, text_color: 0xFFFFFF, text: "P09: --"}
+                  - label: {id: ioe_pin10_label, align: TOP_LEFT, x: 160, y: 78, text_font: small_font, text_color: 0xFFFFFF, text: "P10: --"}
+                  - label: {id: ioe_pin11_label, align: TOP_LEFT, x: 240, y: 78, text_font: small_font, text_color: 0xFFFFFF, text: "P11: --"}
+                  - label: {id: ioe_pin12_label, align: TOP_LEFT, x: 0, y: 96, text_font: small_font, text_color: 0xFFFFFF, text: "P12: --"}
+                  - label: {id: ioe_pin13_label, align: TOP_LEFT, x: 80, y: 96, text_font: small_font, text_color: 0xFFFFFF, text: "P13: --"}
+                  - label: {id: ioe_pin14_label, align: TOP_LEFT, x: 160, y: 96, text_font: small_font, text_color: 0xFFFFFF, text: "P14: --"}
+                  - label: {id: ioe_pin15_label, align: TOP_LEFT, x: 240, y: 96, text_font: small_font, text_color: 0xFFFFFF, text: "P15: --"}
+                  - label: {id: ioe_photo_label, align: TOP_LEFT, x: 0, y: 122, text_font: small_font, text_color: 0xFFB300, text: "LDR GPIO34: -- V"}
+
+              - name: "Piec"
+                widgets:
+                  - label: {id: coal_empty_date_label, align: TOP_LEFT, x: 125, y: 102, width: 190, text_font: small_font, text_color: 0x4FC3F7, text: "do --.--.-- --:--"}
+                  - textarea:
+                      id: coal_refill_input
+                      align: TOP_LEFT
+                      x: 0
+                      y: -10
+                      width: 90
+                      height: 23
+                      text: ""
+                      placeholder_text: "000.0"
+                      one_line: true
+                      max_length: 5
+                      accepted_chars: "0123456789."
+                      on_focus:
+                        - lvgl.widget.show: coal_keyboard
+                      on_defocus:
+                        - lvgl.widget.hide: coal_keyboard
+                  - label: {align: TOP_LEFT, x: 95, y: 0, text_font: small_font, text_color: 0xFFFFFF, text: "g/imp"}
+                  - textarea:
+                      id: grams_per_pulse_input
+                      align: TOP_LEFT
+                      x: 140
+                      y: -10
+                      width: 60
+                      height: 23
+                      text: "32.0"
+                      placeholder_text: "32.0"
+                      one_line: true
+                      max_length: 4
+                      accepted_chars: "0123456789."
+                      on_focus:
+                        - lvgl.widget.hide: coal_keyboard
+                        - lvgl.widget.show: grams_keyboard
+                      on_defocus:
+                        - script.execute: apply_grams_per_pulse
+                        - lvgl.widget.hide: grams_keyboard
+                  - keyboard:
+                      id: grams_keyboard
+                      hidden: true
+                      align: BOTTOM_MID
+                      width: 270
+                      height: 105
+                      mode: NUMBER
+                      textarea: grams_per_pulse_input
+                      on_ready:
+                        - script.execute: apply_grams_per_pulse
+                        - lvgl.widget.hide: grams_keyboard
+                  - keyboard:
+                      id: coal_keyboard
+                      hidden: true
+                      align: BOTTOM_MID
+                      width: 270
+                      height: 105
+                      mode: NUMBER
+                      textarea: coal_refill_input
+                      on_ready:
+                        - lvgl.widget.hide: coal_keyboard
+                  - label: {id: coal_today_label, align: TOP_LEFT, x: 0, y: 30, text_font: small_font, text_color: 0xFFB300, text: "Dzien: 0.0 kg pop. 0.0 kg"}
+                  - label: {id: coal_night_label, align: TOP_LEFT, x: 0, y: 48, text_font: small_font, text_color: 0x81C784, text: "Noc: 0.0 kg pop. 0.0 kg"}
+                  - label: {id: coal_total_label, align: TOP_LEFT, x: 0, y: 66, text_font: small_font, text_color: 0xFFFFFF, text: "Razem: 0.0 kg pop. 0.0 kg"}
+                  - label: {id: coal_hopper_label, align: TOP_LEFT, x: 0, y: 84, text_font: small_font, text_color: 0x4FC3F7, text: "Zasobnik: --/-- kg"}
+                  - label: {id: coal_forecast_label, align: TOP_LEFT, x: 0, y: 102, text_font: small_font, text_color: 0x4FC3F7, text: "Wystarczy na: -- dni"}
+                  - label: {id: coal_count_label, align: TOP_LEFT, x: 0, y: 120, width: 320, text_font: small_font, text_color: 0xFFFFFF, text: "Data Licz: Brak - Zliczyłem: 0.0 kg."}
+                  - label: {id: coal_previous_count_label, align: TOP_LEFT, x: 0, y: 138, width: 320, text_font: small_font, text_color: 0xCCCCCC, text: "Data pop. Licz: Brak"}
+                  - label: {id: coal_last_refill_label, align: TOP_LEFT, x: 0, y: 158, text_font: small_font, text_color: 0xCCCCCC, text: "1. Brak"}
+                  - label: {id: coal_previous_refill_label, align: TOP_LEFT, x: 0, y: 176, text_font: small_font, text_color: 0x999999, text: "2. Brak"}
+                  - button: {align: TOP_LEFT, x: 210, y: -10, width: 77, height: 28, bg_color: 0x455A64, on_click: [{lvgl.widget.hide: coal_keyboard}, {lvgl.widget.hide: grams_keyboard}, {script.execute: refill_coal}], widgets: [{label: {align: CENTER, text: "Napełniono", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 210, y: 24, width: 77, height: 28, bg_color: 0x333333, on_click: [{lvgl.widget.hide: coal_keyboard}, {lvgl.widget.hide: grams_keyboard}, {script.execute: reset_coal_current}], widgets: [{label: {align: CENTER, text: "Reset", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 210, y: 58, width: 77, height: 28, bg_color: 0xB71C1C, on_click: [{lvgl.widget.hide: coal_keyboard}, {lvgl.widget.hide: grams_keyboard}, {script.execute: reset_coal_all}], widgets: [{label: {align: CENTER, text: "Reset ALL", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 210, y: 92, width: 77, height: 28, bg_color: 0x8D6E63, on_click: [{lvgl.widget.hide: coal_keyboard}, {lvgl.widget.hide: grams_keyboard}, {script.execute: reset_coal_hopper}], widgets: [{label: {align: CENTER, text: "Reset Zas", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 210, y: 160, width: 77, height: 28, bg_color: 0x607D8B, on_click: [{lvgl.widget.hide: coal_keyboard}, {lvgl.widget.hide: grams_keyboard}, {script.execute: reset_coal_counter}], widgets: [{label: {align: CENTER, text: "Reset Licz", text_color: 0xFFFFFF, text_font: small_font}}]}
+
+              - name: "Conf"
+                widgets:
+                  - label: {align: TOP_LEFT, x: 0, y: 3, text_font: small_font, text_color: 0xFFFFFF, text: "Jasność"}
+                  - slider: {id: brightness_slider, align: TOP_LEFT, x: 75, y: 0, width: 200, height: 18, min_value: 0, max_value: 100, bg_color: 0x333333, value: 100, on_value: [{light.turn_on: {id: backlight, brightness: !lambda 'return x / 100.0;'}}]}
+
+                  - label: {align: TOP_LEFT, x: 0, y: 38, text_font: small_font, text_color: 0xFFFFFF, text: "Ilość trendu"}
+                  - button: {align: TOP_LEFT, x: 110, y: 32, width: 28, height: 28, bg_color: 0x333333, on_click: [{lambda: 'if (id(trend_arrows_count) > 0) id(trend_arrows_count)--;'}, {lvgl.label.update: {id: trend_arrows_display, text: !lambda 'return to_string(id(trend_arrows_count)).c_str();'}}], 
+                      widgets: [{label: {align: CENTER, text: "-", text_color: 0xFFFFFF, text_font: roboto_font}}]}
+                  - label: {id: trend_arrows_display, align: TOP_LEFT, x: 148, y: 36, text_font: roboto_font, text_color: 0xFFB300, text: !lambda 'return to_string(id(trend_arrows_count)).c_str();'}
+                  - button: {align: TOP_LEFT, x: 180, y: 32, width: 28, height: 28, bg_color: 0x333333, on_click: [{lambda: 'if (id(trend_arrows_count) < 4) id(trend_arrows_count)++;'}, {lvgl.label.update: {id: trend_arrows_display, text: !lambda 'return to_string(id(trend_arrows_count)).c_str();'}}], 
+                      widgets: [{label: {align: CENTER, text: "+", text_color: 0xFFFFFF, text_font: roboto_font}}]}
+
+                  - label: {align: TOP_LEFT, x: 0, y: 70, text_font: small_font, text_color: 0xFFFFFF, text: "Odstęp (min)"}
+                  - button: {align: TOP_LEFT, x: 110, y: 64, width: 28, height: 28, bg_color: 0x333333, on_click: [{lambda: 'if (id(trend_interval_minutes) > 1) id(trend_interval_minutes)--;'}, {lvgl.label.update: {id: trend_interval_display, text: !lambda 'return to_string(id(trend_interval_minutes)).c_str();'}}], 
+                      widgets: [{label: {align: CENTER, text: "-", text_color: 0xFFFFFF, text_font: roboto_font}}]}
+                  - label: {id: trend_interval_display, align: TOP_LEFT, x: 148, y: 68, text_font: roboto_font, text_color: 0x4FC3F7, text: !lambda 'return to_string(id(trend_interval_minutes)).c_str();'}
+                  - button: {align: TOP_LEFT, x: 180, y: 64, width: 28, height: 28, bg_color: 0x333333, on_click: [{lambda: 'if (id(trend_interval_minutes) < 60) id(trend_interval_minutes)++;'}, {lvgl.label.update: {id: trend_interval_display, text: !lambda 'return to_string(id(trend_interval_minutes)).c_str();'}}], 
+                      widgets: [{label: {align: CENTER, text: "+", text_color: 0xFFFFFF, text_font: roboto_font}}]}
+
+                  # Siatka 3x3 - same przyciski, bez opisowych labelek nad nimi (punkt 9)
+                  - button: {align: TOP_LEFT, x: 5, y: 100, width: 95, height: 30, bg_color: 0x333333, on_click: [{script.execute: reset_ds_minmax}, {lvgl.label.update: {id: touch_status, text: "Touch: Reset M/M"}}], widgets: [{label: {align: CENTER, text: "Reset M/M", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 110, y: 100, width: 95, height: 30, bg_color: 0x333333, on_click: [{script.execute: reset_dht_minmax}, {lvgl.label.update: {id: touch_status, text: "Touch: Reset DHT"}}], widgets: [{label: {align: CENTER, text: "Reset DHT", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 215, y: 100, width: 95, height: 30, bg_color: 0xB71C1C, on_click: [{script.execute: reset_ds_full}], widgets: [{label: {align: CENTER, text: "Reset DS", text_color: 0xFFFFFF, text_font: small_font}}]}
+
+                  - button:
+                      align: TOP_LEFT
+                      x: 5
+                      y: 136
+                      width: 95
+                      height: 30
+                      bg_color: 0x3F51B5
+                      on_click:
+                        - lambda: |-
+                            id(wifi_component_id).disable();
+                            delay(200);
+                            WiFi.mode(WIFI_AP);
+                            WiFi.softAP("ESP32MiniA Setup", "ZMIEN_MNIE");
+                            ESP_LOGI("wifi", "WiFi component disabled, manual AP started at 192.168.4.1");
+                        - lvgl.widget.show: ap_mode_info_label
+                      widgets:
+                        - label: {align: CENTER, text: "AP MODE", text_color: 0xFFFFFF, text_font: small_font}
+                  - button: {align: TOP_LEFT, x: 110, y: 136, width: 95, height: 30, bg_color: 0x333333, on_click: [{script.execute: search_sensors}], widgets: [{label: {align: CENTER, text: "Search", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 215, y: 136, width: 95, height: 30, bg_color: 0x333333, on_click: [{switch.turn_on: restart_switch}, {lvgl.label.update: {id: touch_status, text: "Touch: Restart"}}], widgets: [{label: {align: CENTER, text: "Restart", text_color: 0xFFFFFF, text_font: small_font}}]}
+
+                  - button: {align: TOP_LEFT, x: 5, y: 172, width: 95, height: 30, bg_color: 0x555555, on_click: [{script.execute: placeholder_noop}], widgets: [{label: {align: CENTER, text: "---", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 110, y: 172, width: 95, height: 30, bg_color: 0x555555, on_click: [{script.execute: placeholder_noop}], widgets: [{label: {align: CENTER, text: "---", text_color: 0xFFFFFF, text_font: small_font}}]}
+                  - button: {align: TOP_LEFT, x: 215, y: 172, width: 95, height: 30, bg_color: 0x555555, on_click: [{script.execute: placeholder_noop}], widgets: [{label: {align: CENTER, text: "---", text_color: 0xFFFFFF, text_font: small_font}}]}
+
+                  - label: {id: ap_mode_info_label, hidden: true, align: TOP_LEFT, x: 0, y: 208, width: 300, height: 16, text_font: small_font, text_color: 0xFFEB3B, text: "SSID: ESP32MiniA Setup, otworz 192.168.4.1 (restart cofa zmiane)."}
+
+time:
+  - platform: sntp
+    id: esptime
+    timezone: "Europe/Warsaw"
+    servers: ["pool.ntp.org", "time.google.com"]
+    update_interval: 120min
+    on_time_sync: [{lambda: 'id(time_synchronized) = true;'}, {script.execute: sd_setup_logs}]
+    on_time:
+      - seconds: /1
+        then: [{lvgl.label.update: {id: big_time_date_label, text: !lambda 'if (!id(time_synchronized)) return id(last_known_time).substr(0, 8) + "   Synch..."; 
+          auto now = id(esptime).now(); char buf[32]; snprintf(buf, sizeof(buf), "%02d:%02d:%02d   %02d.%02d.%04d", now.hour, now.minute, now.second, now.day_of_month, now.month, now.year); return std::string(buf);'}}]
+      - seconds: 0
+        minutes: /10
+        then: [{lambda: 'if (id(time_synchronized)) { auto now = id(esptime).now(); char buf[32]; snprintf(buf, sizeof(buf), "%02d:%02d:%02d   %02d.%02d.%04d", now.hour, now.minute, now.second, now.day_of_month, now.month, now.year); id(last_known_time) = std::string(buf); }'}]
+      - seconds: /5
+        then:
+          - lvgl.label.update: {id: device_name_label, text: !lambda 'return id(device_name).c_str();'}
+          - lvgl.label.update: {id: software_version_label_home, text: !lambda 'return ("Soft: " + id(software_version)).c_str();'}
+          - lvgl.label.update: {id: boot_count_label, text: !lambda 'return ("Boots: " + to_string(id(boot_count))).c_str();'}
+          - lvgl.label.update: {id: software_version_label_status, text: !lambda 'return ("Soft: " + id(software_version)).c_str();'}
+
+text_sensor:
+  - platform: wifi_info
+    ssid:
+      name: "WiFi SSID"
+      id: wifi_ssid
+      web_server:
+        sorting_group_id: sorting_group_system
+        sorting_weight: 10
+      on_value: [{lvgl.label.update: {id: wifi_ssid_label, text: !lambda 'return ("WiFi: " + x).c_str();'}}]
+    ip_address:
+      name: "IP Address"
+      id: wifi_ip
+      update_interval: 60s
+      web_server:
+        sorting_group_id: sorting_group_system
+        sorting_weight: 20
+      on_value: [{lvgl.label.update: {id: ip_label, text: !lambda 'return ("IP: " + x).c_str();'}}]
+    mac_address:
+      name: "MAC Address"
+      id: wifi_mac
+      web_server:
+        sorting_group_id: sorting_group_system
+        sorting_weight: 30
+      on_value: [{lvgl.label.update: {id: wifi_mac_label, text: !lambda 'return ("MAC: " + x).c_str();'}}]
+  - platform: template
+    name: "Program Version"
+    id: software_version_text
+    icon: mdi:application-cog
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: 'return id(software_version);'
+    web_server:
+      sorting_group_id: sorting_group_summary
+      sorting_weight: 5
+  - platform: template
+    name: "System Time"
+    id: system_time
+    internal: true
+    update_interval: 1s
+    web_server:
+      sorting_group_id: sorting_group_system
+      sorting_weight: 40
+    lambda: 'auto now = id(esptime).now(); char buf[32]; snprintf(buf, sizeof(buf), "%02d:%02d:%02d %02d.%02d.%04d", now.hour, now.minute, now.second, now.day_of_month, now.month, now.year); return std::string(buf);'
+    on_value: [{lvgl.label.update: {id: system_time_label, text: !lambda 'return ("Czas: " + x).c_str();'}}]
+  - platform: template
+    name: "Piec data napełnienia"
+    id: coal_refill_date_sensor
+    update_interval: 60s
+    lambda: 'return id(coal_refill_date);'
+  - platform: template
+    name: "Piec przewidywane opróżnienie"
+    id: coal_empty_date_sensor
+    update_interval: 60s
+    lambda: |-
+      float average = (id(coal_day1_total) + id(coal_day2_total) + id(coal_day3_total)) * id(grams_per_pulse) / 3000.0f;
+      if (average <= 0.0f || id(coal_hopper_capacity) <= 0.0f) return std::string("Nieznane");
+      float remaining = id(coal_hopper_capacity) - id(x02_reload_count) * id(grams_per_pulse) / 1000.0f;
+      auto now = id(esptime).now();
+      if (!now.is_valid()) return std::string("Nieznane");
+      time_t future_ts = now.timestamp + (int)((remaining / average) * 86400.0f);
+      struct tm *future = localtime(&future_ts);
+      char buf[24];
+      strftime(buf, sizeof(buf), "%d.%m.%Y", future);
+      return std::string(buf);
+
+binary_sensor:
+  - platform: gpio
+    name: "PCF8575 P00"
+    id: pcf8575_p00
+    pin: {pcf8574: pcf8575_io, number: 0, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P01"
+    id: pcf8575_p01
+    pin: {pcf8574: pcf8575_io, number: 1, mode: INPUT}
+    on_state:
+      then:
+        - lambda: |-
+            if (!x) return;
+            auto now = id(esptime).now();
+            id(x02_total_count)++;
+            id(x02_hourly_count)++;
+            id(x02_reload_count)++;
+            id(coal_total_burned)++;
+            id(coal_count_impulses)++;
+            if (now.is_valid() && now.hour >= 5 && now.hour < 20) id(x02_day_count)++;
+            else id(x02_night_count)++;
+            ESP_LOGI("COAL", "P01 impulse: total=%d day=%d night=%d", id(x02_total_count), id(x02_day_count), id(x02_night_count));
+  - platform: gpio
+    name: "PCF8575 P02"
+    id: pcf8575_p02
+    pin: {pcf8574: pcf8575_io, number: 2, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P03"
+    id: pcf8575_p03
+    pin: {pcf8574: pcf8575_io, number: 3, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P04"
+    id: pcf8575_p04
+    pin: {pcf8574: pcf8575_io, number: 4, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P05"
+    id: pcf8575_p05
+    pin: {pcf8574: pcf8575_io, number: 5, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P06"
+    id: pcf8575_p06
+    pin: {pcf8574: pcf8575_io, number: 6, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P07"
+    id: pcf8575_p07
+    pin: {pcf8574: pcf8575_io, number: 7, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P08"
+    id: pcf8575_p08
+    pin: {pcf8574: pcf8575_io, number: 8, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P09"
+    id: pcf8575_p09
+    pin: {pcf8574: pcf8575_io, number: 9, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P10"
+    id: pcf8575_p10
+    pin: {pcf8574: pcf8575_io, number: 10, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P11"
+    id: pcf8575_p11
+    pin: {pcf8574: pcf8575_io, number: 11, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P12"
+    id: pcf8575_p12
+    pin: {pcf8574: pcf8575_io, number: 12, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P13"
+    id: pcf8575_p13
+    pin: {pcf8574: pcf8575_io, number: 13, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P14"
+    id: pcf8575_p14
+    pin: {pcf8574: pcf8575_io, number: 14, mode: INPUT}
+  - platform: gpio
+    name: "PCF8575 P15"
+    id: pcf8575_p15
+    pin: {pcf8574: pcf8575_io, number: 15, mode: INPUT}
+
+sensor:
+  - platform: adc
+    pin: GPIO34
+    name: "Fotorezystor GPIO34"
+    id: photoresistor_gpio34
+    attenuation: 11db
+    update_interval: 1s
+    unit_of_measurement: V
+    accuracy_decimals: 2
+    web_server:
+      sorting_group_id: sorting_group_system
+      sorting_weight: 70
+    on_value:
+      - lvgl.label.update:
+          id: ioe_photo_label
+          text: !lambda |-
+            char buf[32];
+            snprintf(buf, sizeof(buf), "LDR GPIO34: %.2f V", x);
+            return std::string(buf);
+
+  - platform: template
+    name: "Piec impulsy dzisiaj"
+    id: coal_day_count_sensor
+    unit_of_measurement: "imp"
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(x02_day_count);'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 91}
+  - platform: template
+    name: "Piec impulsy noc"
+    id: coal_night_count_sensor
+    unit_of_measurement: "imp"
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(x02_night_count);'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 92}
+  - platform: template
+    name: "Piec impulsy razem"
+    id: coal_total_count_sensor
+    unit_of_measurement: "imp"
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 10s
+    lambda: 'return id(x02_total_count);'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 93}
+  - platform: template
+    name: "Piec zuzycie dzisiaj"
+    id: coal_day_kg
+    unit_of_measurement: kg
+    accuracy_decimals: 2
+    update_interval: 10s
+    lambda: 'return id(x02_day_count) * id(grams_per_pulse) / 1000.0f;'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 101}
+  - platform: template
+    name: "Piec zuzycie noc"
+    id: coal_night_kg
+    unit_of_measurement: kg
+    accuracy_decimals: 2
+    update_interval: 10s
+    lambda: 'return id(x02_night_count) * id(grams_per_pulse) / 1000.0f;'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 102}
+  - platform: template
+    name: "Piec zuzycie razem"
+    id: coal_total_kg
+    unit_of_measurement: kg
+    accuracy_decimals: 2
+    state_class: total_increasing
+    update_interval: 10s
+    lambda: 'return id(x02_total_count) * id(grams_per_pulse) / 1000.0f;'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 103}
+  - platform: template
+    name: "Piec liczba zasypow"
+    id: coal_reload_count_sensor
+    unit_of_measurement: "razy"
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(x02_reload_count);'
+  - platform: template
+    name: "Piec spalone razem"
+    id: coal_total_burned_kg
+    unit_of_measurement: kg
+    accuracy_decimals: 2
+    state_class: total_increasing
+    update_interval: 10s
+    lambda: 'return id(coal_total_burned) * id(grams_per_pulse) / 1000.0f;'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 106}
+  - platform: template
+    name: "Piec pozostalo kg"
+    id: coal_remaining_kg
+    unit_of_measurement: kg
+    accuracy_decimals: 2
+    update_interval: 10s
+    lambda: 'return id(coal_hopper_capacity) - id(x02_reload_count) * id(grams_per_pulse) / 1000.0f;'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 104}
+  - platform: template
+    name: "Piec pozostalo dni"
+    id: coal_days_left
+    unit_of_measurement: dni
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: |-
+      float average = (id(coal_day1_total) + id(coal_day2_total) + id(coal_day3_total)) * id(grams_per_pulse) / 3000.0f;
+      if (average <= 0.0f) return 999.0f;
+      float remaining = id(coal_hopper_capacity) - id(x02_reload_count) * id(grams_per_pulse) / 1000.0f;
+      return remaining / average;
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 105}
+
+  - platform: dht
+    id: dht22_dev
+    pin:
+      number: GPIO22
+      allow_other_uses: true
+    model: DHT22
+    update_interval: 10s
+    setup_priority: -10
+    temperature: {name: "DHT22 Temperature", id: dht22_temperature, accuracy_decimals: 1, filters: [{filter_out: nan}, {filter_out: -50}, {sliding_window_moving_average: {window_size: 3, send_every: 1}}, {throttle: 20s}, {lambda: 'if (isnan(x)) { id(dht1_temp_stale) = true; return {}; } static float pending = NAN; static int confirm = 0; float prev = id(dht22_temperature).state; if (isnan(prev)) { id(dht1_temp_stale) = false; return x; } float diff = fabsf(x - prev); if (diff <= 3.0f) { id(dht1_temp_stale) = false; pending = NAN; confirm = 0; return x; } if (!isnan(pending) && fabsf(x - pending) <= 3.0f) { confirm++; } else { pending = x; confirm = 1; } if (confirm >= 2) { id(dht1_temp_stale) = false; pending = NAN; confirm = 0; return x; } id(dht1_temp_stale) = true; return {};'}], 
+    on_value: [{lambda: 'if (!id(dht_ready)) return; if (isnan(x)) return; if (x > -50 && x < 100) { if (x > id(dht1_temp_max)) { id(dht1_temp_max) = x; id(dht1_temp_max_sensor).publish_state(x); } if (x < id(dht1_temp_min)) { id(dht1_temp_min) = x; id(dht1_temp_min_sensor).publish_state(x); } }'}]}
+    humidity: {name: "DHT22 Humidity", id: dht22_humidity, accuracy_decimals: 1, filters: [{filter_out: nan}, {filter_out: 0}, {filter_out: 255}, {sliding_window_moving_average: {window_size: 3, send_every: 1}}, {throttle: 20s}, {lambda: 'if (isnan(x)) { id(dht1_hum_stale) = true; return {}; } static float pending = NAN; static int confirm = 0; float prev = id(dht22_humidity).state; if (isnan(prev)) { id(dht1_hum_stale) = false; return x; } float diff = fabsf(x - prev); if (diff <= 8.0f) { id(dht1_hum_stale) = false; pending = NAN; confirm = 0; return x; } if (!isnan(pending) && fabsf(x - pending) <= 8.0f) { confirm++; } else { pending = x; confirm = 1; } if (confirm >= 2) { id(dht1_hum_stale) = false; pending = NAN; confirm = 0; return x; } id(dht1_hum_stale) = true; return {};'}], 
+    on_value: [{lambda: 'if (!id(dht_ready)) return; if (isnan(x)) return; if (x > 0 && x < 100) { if (x > id(dht1_hum_max)) { id(dht1_hum_max) = x; id(dht1_hum_max_sensor).publish_state(x); } if (x < id(dht1_hum_min)) { id(dht1_hum_min) = x; id(dht1_hum_min_sensor).publish_state(x); } }'}]}
+  - platform: dht
+    id: dht2_dev
+    pin:
+      number: GPIO27
+      allow_other_uses: true
+    model: DHT22
+    update_interval: 10s
+    setup_priority: -10
+    temperature: {name: "DHT22_2 Temperature", id: dht2_temperature, accuracy_decimals: 1, filters: [{filter_out: nan}, {filter_out: -50}, {sliding_window_moving_average: {window_size: 3, send_every: 1}}, {throttle: 20s}, {lambda: 'if (isnan(x)) { id(dht2_temp_stale) = true; return {}; } static float pending = NAN; static int confirm = 0; float prev = id(dht2_temperature).state; if (isnan(prev)) { id(dht2_temp_stale) = false; return x; } float diff = fabsf(x - prev); if (diff <= 3.0f) { id(dht2_temp_stale) = false; pending = NAN; confirm = 0; return x; } if (!isnan(pending) && fabsf(x - pending) <= 3.0f) { confirm++; } else { pending = x; confirm = 1; } if (confirm >= 2) { id(dht2_temp_stale) = false; pending = NAN; confirm = 0; return x; } id(dht2_temp_stale) = true; return {};'}], on_value: [{lambda: 'if (!id(dht_ready)) return; if (isnan(x)) return; 
+    if (x > -50 && x < 100) { if (x > id(dht2_temp_max)) { id(dht2_temp_max) = x; id(dht2_temp_max_sensor).publish_state(x); } if (x < id(dht2_temp_min)) { id(dht2_temp_min) = x; id(dht2_temp_min_sensor).publish_state(x); } }'}]}
+    humidity: {name: "DHT22_2 Humidity", id: dht2_humidity, accuracy_decimals: 1, filters: [{filter_out: nan}, {filter_out: 0}, {filter_out: 255}, {sliding_window_moving_average: {window_size: 3, send_every: 1}}, {throttle: 20s}, {lambda: 'if (isnan(x)) { id(dht2_hum_stale) = true; return {}; } static float pending = NAN; static int confirm = 0; float prev = id(dht2_humidity).state; if (isnan(prev)) { id(dht2_hum_stale) = false; return x; } float diff = fabsf(x - prev); if (diff <= 8.0f) { id(dht2_hum_stale) = false; pending = NAN; confirm = 0; return x; } if (!isnan(pending) && fabsf(x - pending) <= 8.0f) { confirm++; } else { pending = x; confirm = 1; } if (confirm >= 2) { id(dht2_hum_stale) = false; pending = NAN; confirm = 0; return x; } id(dht2_hum_stale) = true; return {};'}], on_value: [{lambda: 'if (!id(dht_ready)) return; if (isnan(x)) return; 
+    if (x > 0 && x < 100) { if (x > id(dht2_hum_max)) { id(dht2_hum_max) = x; id(dht2_hum_max_sensor).publish_state(x); } if (x < id(dht2_hum_min)) { id(dht2_hum_min) = x; id(dht2_hum_min_sensor).publish_state(x); } }'}]}
+  - platform: dht
+    id: dht16_dev
+    pin:
+      number: GPIO16
+      allow_other_uses: true
+    model: DHT22
+    update_interval: never
+    setup_priority: -10
+    temperature: {name: "DHT22_3 Temperature", id: dht16_temperature, accuracy_decimals: 1, on_value: [{lambda: 'if (!isnan(x) && x > id(dht3_temp_max)) { id(dht3_temp_max) = x; } if (!isnan(x) && x < id(dht3_temp_min)) { id(dht3_temp_min) = x; } ESP_LOGI("dht", "GPIO16 temperature: %.1f C", x);'}]}
+    humidity: {name: "DHT22_3 Humidity", id: dht16_humidity, accuracy_decimals: 1, on_value: [{lambda: 'if (!isnan(x) && x > id(dht3_hum_max)) { id(dht3_hum_max) = x; } if (!isnan(x) && x < id(dht3_hum_min)) { id(dht3_hum_min) = x; } ESP_LOGI("dht", "GPIO16 humidity: %.1f %%", x);'}]}
+  - platform: dht
+    id: dht17_dev
+    pin:
+      number: GPIO17
+      allow_other_uses: true
+    model: DHT22
+    update_interval: never
+    setup_priority: -10
+    temperature: {name: "DHT22_4 Temperature", id: dht17_temperature, accuracy_decimals: 1, on_value: [{lambda: 'if (!isnan(x) && x > id(dht4_temp_max)) { id(dht4_temp_max) = x; } if (!isnan(x) && x < id(dht4_temp_min)) { id(dht4_temp_min) = x; } ESP_LOGI("dht", "GPIO17 temperature: %.1f C", x);'}]}
+    humidity: {name: "DHT22_4 Humidity", id: dht17_humidity, accuracy_decimals: 1, on_value: [{lambda: 'if (!isnan(x) && x > id(dht4_hum_max)) { id(dht4_hum_max) = x; } if (!isnan(x) && x < id(dht4_hum_min)) { id(dht4_hum_min) = x; } ESP_LOGI("dht", "GPIO17 humidity: %.1f %%", x);'}]}
+  - platform: template
+    name: "Uptime"
+    id: uptime_sensor
+    internal: true
+    update_interval: 1s
+    web_server:
+      sorting_group_id: sorting_group_system
+      sorting_weight: 50
+    lambda: 'return (millis() / 1000.0);'
+    on_value:
+      - lvgl.label.update: {id: uptime_label, text: !lambda 'int total = (int)(x + 0.5f); int hours = total / 3600; int minutes = (total / 60) - (hours * 60); int seconds = total - (hours * 3600) - (minutes * 60); char buf[32]; snprintf(buf, sizeof(buf), "Uptime: %dh %dm %ds", hours, minutes, seconds); return std::string(buf);'}
+      - lvgl.label.update: {id: uptime_home_label, text: !lambda 'int total = (int)(x + 0.5f); int hours = total / 3600; int minutes = (total / 60) - (hours * 60); int seconds = total - (hours * 3600) - (minutes * 60); char buf[32]; snprintf(buf, sizeof(buf), "Uptime: %dh %dm %ds", hours, minutes, seconds); return std::string(buf);'}
+      - lvgl.label.update: {id: big_time_date_label, text: !lambda 'if (!id(time_synchronized)) return id(last_known_time).substr(0, 8) + "   Synch..."; auto now = id(esptime).now(); char buf[32]; 
+          snprintf(buf, sizeof(buf), "%02d:%02d:%02d   %02d.%02d.%04d", now.hour, now.minute, now.second, now.day_of_month, now.month, now.year); return std::string(buf);'}
+
+  - platform: template
+    name: "Boot Count"
+    id: boot_count_sensor
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'return (float)id(boot_count);'
+    web_server:
+      sorting_group_id: sorting_group_system
+      sorting_weight: 60
+
+  # Sensory min/max dla DHT1 i DHT2
+  - {platform: template, name: "DHT1 Temperatura MIN", id: dht1_temp_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 110}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht1_temp_min);'}
+  - {platform: template, name: "DHT1 Temperatura MAX", id: dht1_temp_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 111}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht1_temp_max);'}
+  - {platform: template, name: "DHT1 Wilgotność MIN", id: dht1_hum_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 112}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht1_hum_min);'}
+  - {platform: template, name: "DHT1 Wilgotność MAX", id: dht1_hum_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 113}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht1_hum_max);'}
+  - {platform: template, name: "DHT2 Temperatura MIN", id: dht2_temp_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 114}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht2_temp_min);'}
+  - {platform: template, name: "DHT2 Temperatura MAX", id: dht2_temp_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 115}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht2_temp_max);'}
+  - {platform: template, name: "DHT2 Wilgotność MIN", id: dht2_hum_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 116}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht2_hum_min);'}
+  - {platform: template, name: "DHT2 Wilgotność MAX", id: dht2_hum_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 117}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht2_hum_max);'}
+  - {platform: template, name: "DHT3 Temperatura MIN", id: dht3_temp_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 118}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht3_temp_min);'}
+  - {platform: template, name: "DHT3 Temperatura MAX", id: dht3_temp_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 119}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht3_temp_max);'}
+  - {platform: template, name: "DHT3 Wilgotność MIN", id: dht3_hum_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 120}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht3_hum_min);'}
+  - {platform: template, name: "DHT3 Wilgotność MAX", id: dht3_hum_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 121}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht3_hum_max);'}
+  - {platform: template, name: "DHT4 Temperatura MIN", id: dht4_temp_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 122}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht4_temp_min);'}
+  - {platform: template, name: "DHT4 Temperatura MAX", id: dht4_temp_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 123}, unit_of_measurement: "°C", accuracy_decimals: 1, device_class: temperature, state_class: measurement, lambda: 'return id(dht4_temp_max);'}
+  - {platform: template, name: "DHT4 Wilgotność MIN", id: dht4_hum_min_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 124}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht4_hum_min);'}
+  - {platform: template, name: "DHT4 Wilgotność MAX", id: dht4_hum_max_sensor, internal: true, web_server: {sorting_group_id: sorting_group_summary, sorting_weight: 125}, unit_of_measurement: "%", accuracy_decimals: 1, device_class: humidity, state_class: measurement, lambda: 'return id(dht4_hum_max);'}
+
+  # Widoczne odczyty DS na web UI - odzwierciedlają aktualne sloty dallas_auto
+  - platform: template
+    name: "DS22 1"
+    id: ds22_1_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(0);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 10
+  - platform: template
+    name: "DS22 2"
+    id: ds22_2_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(1);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 20
+  - platform: template
+    name: "DS22 3"
+    id: ds22_3_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(2);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 30
+  - platform: template
+    name: "DS22 4"
+    id: ds22_4_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(3);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 40
+  - platform: template
+    name: "DS22 5"
+    id: ds22_5_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(4);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 50
+  - platform: template
+    name: "DS22 6"
+    id: ds22_6_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(5);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 60
+  - platform: template
+    name: "DS22 7"
+    id: ds22_7_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(6);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 70
+  - platform: template
+    name: "DS22 8"
+    id: ds22_8_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_22).get_temperature(7);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 80
+  - platform: template
+    name: "DS27 1"
+    id: ds27_1_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(0);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 90
+  - platform: template
+    name: "DS27 2"
+    id: ds27_2_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(1);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 100
+  - platform: template
+    name: "DS27 3"
+    id: ds27_3_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(2);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 110
+  - platform: template
+    name: "DS27 4"
+    id: ds27_4_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(3);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 120
+  - platform: template
+    name: "DS27 5"
+    id: ds27_5_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(4);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 130
+  - platform: template
+    name: "DS27 6"
+    id: ds27_6_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(5);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 140
+  - platform: template
+    name: "DS27 7"
+    id: ds27_7_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(6);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 150
+  - platform: template
+    name: "DS27 8"
+    id: ds27_8_web
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 10s
+    lambda: 'return id(dallas_auto_27).get_temperature(7);'
+    web_server:
+      sorting_group_id: sorting_group_dallas
+      sorting_weight: 160
+
+switch:
+  - platform: restart
+    name: "Restart ESP32"
+    id: restart_switch
+    web_server:
+      sorting_group_id: sorting_group_controls
+      sorting_weight: 90
+button:
+  - platform: template
+    name: "Reset DHT MIN/MAX"
+    id: reset_dht_button
+    web_server:
+      sorting_group_id: sorting_group_controls
+      sorting_weight: 20
+    on_press:
+      - script.execute: reset_dht_minmax
+  - platform: template
+    name: "Reset M/M"
+    id: reset_ds_button
+    web_server:
+      sorting_group_id: sorting_group_controls
+      sorting_weight: 30
+    on_press:
+      - script.execute: reset_ds_minmax
+  - platform: template
+    name: "Reset DS"
+    id: reset_ds_full_button
+    web_server:
+      sorting_group_id: sorting_group_controls
+      sorting_weight: 40
+    on_press:
+      - script.execute: reset_ds_full
+  - platform: template
+    name: "Piec reset dzisiaj"
+    id: reset_coal_current_button
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 51}
+    on_press:
+      - script.execute: reset_coal_current
+  - platform: template
+    name: "Piec napełniono zasobnik"
+    id: refill_coal_button
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 52}
+    on_press:
+      - script.execute: refill_coal
+  - platform: template
+    name: "Piec reset wszystko"
+    id: reset_coal_all_button
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 53}
+    on_press:
+      - script.execute: reset_coal_all
+  - platform: template
+    name: "Piec Reset Licz"
+    id: reset_coal_counter_button
+    web_server:
+      sorting_group_id: sorting_group_controls
+      sorting_weight: 55
+    on_press:
+      - script.execute: reset_coal_counter
+  - platform: template
+    name: "Piec Reset Zasobnika"
+    id: reset_coal_hopper_button
+    web_server:
+      sorting_group_id: sorting_group_controls
+      sorting_weight: 56
+    on_press:
+      - script.execute: reset_coal_hopper
+
+script:
+  - id: apply_grams_per_pulse
+    then:
+      - lambda: |-
+          const char *input_text = lv_textarea_get_text(id(grams_per_pulse_input));
+          float grams = atof(input_text != nullptr ? input_text : "");
+          if (grams >= 1.0f && grams <= 100.0f) {
+            id(grams_per_pulse) = grams;
+            id(grams_per_pulse_number).publish_state(grams);
+            ESP_LOGI("COAL", "Grams per impulse set to %.1f", grams);
+          } else {
+            ESP_LOGW("COAL", "Invalid grams per impulse: %s", input_text != nullptr ? input_text : "");
+          }
+  - id: reset_coal_counter
+    then:
+      - lambda: |-
+          id(coal_previous_count_date) = id(coal_count_date);
+          id(coal_previous_count_impulses) = id(coal_count_impulses);
+          auto now = id(esptime).now();
+          if (now.is_valid()) {
+            char date_str[24];
+            snprintf(date_str, sizeof(date_str), "%02d.%02d.%02d %02d:%02d", now.day_of_month, now.month, now.year % 100, now.hour, now.minute);
+            id(coal_count_date) = date_str;
+          } else {
+            id(coal_count_date) = "Teraz";
+          }
+          id(coal_count_impulses) = 0;
+          std::string current_text = std::string("Licz: ") + id(coal_count_date) + " - : 0.0 kg.";
+          lv_label_set_text(id(coal_count_label), current_text.c_str());
+          float previous_kg = id(coal_previous_count_impulses) * id(grams_per_pulse) / 1000.0f;
+          char previous_text[96];
+          snprintf(previous_text, sizeof(previous_text), "pop. Licz: %s - : %.1f kg.", id(coal_previous_count_date).c_str(), previous_kg);
+          lv_label_set_text(id(coal_previous_count_label), previous_text);
+  - id: reset_coal_hopper
+    then:
+      - lambda: |-
+          id(coal_hopper_capacity) = 0.0f;
+          id(x02_reload_count) = 0;
+          id(coal_remaining_kg).publish_state(0.0f);
+          id(coal_hopper_capacity_number).publish_state(0.0f);
+          id(coal_reload_count_sensor).publish_state(0);
+          ESP_LOGI("COAL", "Hopper state reset");
+  - id: reset_coal_current
+    then:
+      - lambda: |-
+          id(x02_day_count) = 0;
+          id(x02_night_count) = 0;
+          id(x02_total_count) = 0;
+          id(x02_hourly_count) = 0;
+          id(coal_day1_total) = 0;
+          id(coal_day2_total) = 0;
+          id(coal_day3_total) = 0;
+          id(coal_day_count_sensor).publish_state(0);
+          id(coal_night_count_sensor).publish_state(0);
+          id(coal_total_count_sensor).publish_state(0);
+          id(coal_day_kg).publish_state(0);
+          id(coal_night_kg).publish_state(0);
+          id(coal_total_kg).publish_state(0);
+  - id: refill_coal
+    then:
+      - lambda: |-
+          const char *input_text = lv_textarea_get_text(id(coal_refill_input));
+          std::string input_value = input_text != nullptr ? input_text : "";
+          float added_kg = atof(input_value.c_str());
+          if (added_kg <= 0.0f || added_kg > 999.9f) {
+            ESP_LOGW("COAL", "Nieprawidlowa ilosc zasypu: %s", input_value.c_str());
+            return;
+          }
+          id(coal_previous_refill) = id(coal_last_refill);
+          auto now = id(esptime).now();
+          char refill_record[64];
+          if (now.is_valid()) {
+            snprintf(refill_record, sizeof(refill_record), "%02d.%02d.%04d %.1f kg", now.day_of_month, now.month, now.year, added_kg);
+            char date_str[24];
+            snprintf(date_str, sizeof(date_str), "%02d.%02d.%04d %02d:%02d", now.day_of_month, now.month, now.year, now.hour, now.minute);
+            id(coal_refill_date) = date_str;
+          } else {
+            snprintf(refill_record, sizeof(refill_record), "Teraz %.1f kg", added_kg);
+            id(coal_refill_date) = "Teraz";
+          }
+          id(coal_last_refill) = refill_record;
+          id(coal_hopper_capacity) = id(coal_hopper_capacity) + added_kg;
+          id(x02_reload_count) = 0;
+          id(coal_refill_date_sensor).publish_state(id(coal_refill_date));
+          id(coal_reload_count_sensor).publish_state(0);
+  - id: reset_coal_all
+    then:
+      - script.execute: reset_coal_current
+      - lambda: |-
+          id(x02_prev_day_count) = 0;
+          id(x02_prev_night_count) = 0;
+          id(x02_prev_total_count) = 0;
+          id(x02_prev_hourly_count) = 0;
+          id(x02_reload_count) = 0;
+          id(coal_total_burned) = 0;
+          id(coal_refill_date) = "Nigdy";
+          id(coal_last_refill) = "Brak";
+          id(coal_previous_refill) = "Brak";
+          id(coal_count_impulses) = 0;
+          id(coal_previous_count_impulses) = 0;
+          id(coal_count_date) = "Brak";
+          id(coal_previous_count_date) = "Brak";
+
+  - id: reset_dht_minmax
+    then:
+      - lambda: |-
+          float t1 = id(dht22_temperature).state, h1 = id(dht22_humidity).state;
+          float t2 = id(dht2_temperature).state, h2 = id(dht2_humidity).state;
+          float t3 = id(dht16_temperature).state, h3 = id(dht16_humidity).state;
+          float t4 = id(dht17_temperature).state, h4 = id(dht17_humidity).state;
+          id(dht1_temp_min) = id(dht1_temp_max) = isnan(t1) ? -100 : t1;
+          id(dht1_hum_min) = id(dht1_hum_max) = isnan(h1) ? 0 : h1;
+          id(dht2_temp_min) = id(dht2_temp_max) = isnan(t2) ? -100 : t2;
+          id(dht2_hum_min) = id(dht2_hum_max) = isnan(h2) ? 0 : h2;
+          id(dht3_temp_min) = id(dht3_temp_max) = isnan(t3) ? -100 : t3;
+          id(dht3_hum_min) = id(dht3_hum_max) = isnan(h3) ? 0 : h3;
+          id(dht4_temp_min) = id(dht4_temp_max) = isnan(t4) ? -100 : t4;
+          id(dht4_hum_min) = id(dht4_hum_max) = isnan(h4) ? 0 : h4;
+          id(dht1_temp_min_sensor).publish_state(id(dht1_temp_min));
+          id(dht1_temp_max_sensor).publish_state(id(dht1_temp_max));
+          id(dht1_hum_min_sensor).publish_state(id(dht1_hum_min));
+          id(dht1_hum_max_sensor).publish_state(id(dht1_hum_max));
+          id(dht2_temp_min_sensor).publish_state(id(dht2_temp_min));
+          id(dht2_temp_max_sensor).publish_state(id(dht2_temp_max));
+          id(dht2_hum_min_sensor).publish_state(id(dht2_hum_min));
+          id(dht2_hum_max_sensor).publish_state(id(dht2_hum_max));
+          id(dht3_temp_min_sensor).publish_state(id(dht3_temp_min));
+          id(dht3_temp_max_sensor).publish_state(id(dht3_temp_max));
+          id(dht3_hum_min_sensor).publish_state(id(dht3_hum_min));
+          id(dht3_hum_max_sensor).publish_state(id(dht3_hum_max));
+          id(dht4_temp_min_sensor).publish_state(id(dht4_temp_min));
+          id(dht4_temp_max_sensor).publish_state(id(dht4_temp_max));
+          id(dht4_hum_min_sensor).publish_state(id(dht4_hum_min));
+          id(dht4_hum_max_sensor).publish_state(id(dht4_hum_max));
+          if (id(time_synchronized)) { auto now = id(esptime).now(); char buf[32]; snprintf(buf, sizeof(buf), "%02d:%02d:%02d   %02d.%02d.%04d", now.hour, now.minute, now.second, now.day_of_month, now.month, now.year); id(last_known_time) = std::string(buf); }
+  - id: reset_ds_minmax
+    then:
+      - lambda: |-
+          id(dallas_auto_22).reset_all_minmax();
+          id(dallas_auto_27).reset_all_minmax();
+  - id: reset_ds_full
+    then:
+      - lambda: |-
+          id(dallas_auto_22).clear_slots();
+          id(dallas_auto_27).clear_slots();
+      - lvgl.label.update: {id: touch_status, text: "Touch: Reset DS (pelny)"}
+  - id: placeholder_noop
+    then: []
+  - id: search_sensors
+    then:
+      - lvgl.label.update: {id: touch_status, text: "Touch: Search"}
+      - lambda: |-
+          id(ds_error_throttle_active) = false;
+          id(ds_error_window_start_ms) = 0;
+          id(ds_error_count) = 0;
+          id(ds_error_count_since_report) = 0;
+          id(ds_error_next_report_ms) = 0;
+          id(dht22_dev).update();
+          id(dht2_dev).update();
+          ESP_LOGI("DHT", "=== DHT SEARCH RESULT ===");
+          bool dht22_ok = !isnan(id(dht22_temperature).state) && !isnan(id(dht22_humidity).state);
+          bool dht27_ok = !isnan(id(dht2_temperature).state) && !isnan(id(dht2_humidity).state);
+          bool dht16_ok = !isnan(id(dht16_temperature).state) && !isnan(id(dht16_humidity).state);
+          bool dht17_ok = !isnan(id(dht17_temperature).state) && !isnan(id(dht17_humidity).state);
+          if (dht22_ok) { id(dht22_seen) = true; id(dht1_bed) = false; ESP_LOGI("DHT", "GPIO22: T=%.1f C H=%.0f%%", id(dht22_temperature).state, id(dht22_humidity).state); }
+          else if (id(dht22_seen)) { id(dht1_bed) = true; ESP_LOGW("DHT", "GPIO22: DHT OFF (previously detected)"); }
+          if (dht27_ok) { id(dht27_seen) = true; id(dht2_bed) = false; ESP_LOGI("DHT", "GPIO27: T=%.1f C H=%.0f%%", id(dht2_temperature).state, id(dht2_humidity).state); }
+          else if (id(dht27_seen)) { id(dht2_bed) = true; ESP_LOGW("DHT", "GPIO27: DHT OFF (previously detected)"); }
+          if (dht16_ok) { id(dht16_seen) = true; id(dht3_bed) = false; ESP_LOGI("DHT", "GPIO16: T=%.1f C H=%.0f%%", id(dht16_temperature).state, id(dht16_humidity).state); }
+          else if (id(dht16_seen)) { id(dht3_bed) = true; ESP_LOGW("DHT", "GPIO16: DHT OFF (previously detected)"); }
+          if (dht17_ok) { id(dht17_seen) = true; id(dht4_bed) = false; ESP_LOGI("DHT", "GPIO17: T=%.1f C H=%.0f%%", id(dht17_temperature).state, id(dht17_humidity).state); }
+          else if (id(dht17_seen)) { id(dht4_bed) = true; ESP_LOGW("DHT", "GPIO17: DHT OFF (previously detected)"); }
+          id(dallas_auto_22).rescan();
+          id(dallas_auto_27).rescan();
+      - script.execute: ds_scan_script
+      - lambda: |-
+          bool changed22 = id(dallas_auto_22).consume_topology_changed();
+          bool changed27 = id(dallas_auto_27).consume_topology_changed();
+          id(ds_topology_changed) = changed22 || changed27;
+  - id: ds_scan_script
+    then:
+      - lambda: |-
+          auto d22 = id(ow_bus_22).get_devices();
+          auto d27 = id(ow_bus_27).get_devices();
+          ESP_LOGI("DS", "=== SCAN RESULT ===");
+          ESP_LOGI("DS", "GPIO22: %d device(s) found", (int)d22.size());
+          for (size_t i = 0; i < d22.size(); i++) { 
+            char buf[64]; snprintf(buf, sizeof(buf), "  [%d] 0x%016llX", (int)i+1, (unsigned long long)d22[i]); 
+            ESP_LOGI("DS", "%s", buf); 
+          }
+          ESP_LOGI("DS", "GPIO27: %d device(s) found", (int)d27.size());
+          for (size_t i = 0; i < d27.size(); i++) { 
+            char buf[64]; snprintf(buf, sizeof(buf), "  [%d] 0x%016llX", (int)i+1, (unsigned long long)d27[i]); 
+            ESP_LOGI("DS", "%s", buf); 
+          }
+          for (int i = 0; i < 8; i++) {
+            float value = id(dallas_auto_22).get_temperature(i);
+            if (!isnan(value)) ESP_LOGI("DS", "GPIO22 DS (%08X): %.1f C max %.1f C min %.1f C", id(dallas_auto_22).get_short_address(i), value, id(dallas_auto_22).get_max(i), id(dallas_auto_22).get_min(i));
+          }
+          for (int i = 0; i < 8; i++) {
+            float value = id(dallas_auto_27).get_temperature(i);
+            if (!isnan(value)) ESP_LOGI("DS", "GPIO27 DS (%08X): %.1f C max %.1f C min %.1f C", id(dallas_auto_27).get_short_address(i), value, id(dallas_auto_27).get_max(i), id(dallas_auto_27).get_min(i));
+          }
+  - id: sd_init
+    then:
+      - lambda: |-
+          if (id(sd_init_attempted)) return;
+          id(sd_init_attempted) = true;
+          static SPIClass sdSPI(VSPI);
+          sdSPI.begin(18, 19, 23, 5);
+          if (!SD.begin(5, sdSPI)) {
+            ESP_LOGE("sd", "SD card mount failed");
+            id(sd_ok) = false;
+          } else {
+            ESP_LOGI("sd", "SD card mounted successfully");
+            id(sd_ok) = true;
+          }
+  - id: sd_setup_logs
+    then:
+      - lambda: |-
+          if (!id(sd_ok) || id(log_files_ready) || !id(time_synchronized)) return;
+          SD.mkdir("/sensors");
+          SD.mkdir("/Log");
+          auto now = id(esptime).now();
+          char p1[48], p2[48];
+          snprintf(p1, sizeof(p1), "/sensors/ESPsens_%02d-%02d-%02d.txt", now.year % 100, now.month, now.day_of_month);
+          snprintf(p2, sizeof(p2), "/Log/ESPlog_%02d-%02d-%02d.txt", now.year % 100, now.month, now.day_of_month);
+          id(sensors_log_path) = p1;
+          id(system_log_path) = p2;
+          id(log_files_ready) = true;
+  - id: sd_log_sensors
+    then:
+      - lambda: |-
+          if (!id(sd_ok) || !id(log_files_ready)) return;
+          auto now = id(esptime).now();
+          char datebuf[24];
+          snprintf(datebuf, sizeof(datebuf), "%04d.%02d.%02d %02d:%02d:%02d", now.year, now.month, now.day_of_month, now.hour, now.minute, now.second);
+          std::string line = std::string("data (") + datebuf + ")";
+          char b[128];
+          const float dht_temp[] = {id(dht22_temperature).state, id(dht2_temperature).state, id(dht16_temperature).state, id(dht17_temperature).state};
+          const float dht_hum[] = {id(dht22_humidity).state, id(dht2_humidity).state, id(dht16_humidity).state, id(dht17_humidity).state};
+          const float dht_tmax[] = {id(dht1_temp_max), id(dht2_temp_max), id(dht3_temp_max), id(dht4_temp_max)};
+          const float dht_tmin[] = {id(dht1_temp_min), id(dht2_temp_min), id(dht3_temp_min), id(dht4_temp_min)};
+          const float dht_hmax[] = {id(dht1_hum_max), id(dht2_hum_max), id(dht3_hum_max), id(dht4_hum_max)};
+          const float dht_hmin[] = {id(dht1_hum_min), id(dht2_hum_min), id(dht3_hum_min), id(dht4_hum_min)};
+          const bool dht_seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)};
+          const bool dht_bed[] = {id(dht1_bed), id(dht2_bed), id(dht3_bed), id(dht4_bed)};
+          for (int i = 0; i < 4; i++) {
+            if (!dht_seen[i]) continue;
+            const int dht_pins[] = {22, 27, 16, 17};
+            if (isnan(dht_temp[i]) || isnan(dht_hum[i])) snprintf(b, sizeof(b), ",DHT%d(GPIO%d) OFF max %.1f'C %.0f%% min %.1f'C %.0f%%%s", i + 1, dht_pins[i], dht_tmax[i], dht_hmax[i], dht_tmin[i], dht_hmin[i], dht_bed[i] ? " B" : "");
+            else snprintf(b, sizeof(b), ",DHT%d(GPIO%d) T %.1f'C H %.0f%% max %.1f'C %.0f%% min %.1f'C %.0f%%%s", i + 1, dht_pins[i], dht_temp[i], dht_hum[i], dht_tmax[i], dht_hmax[i], dht_tmin[i], dht_hmin[i], dht_bed[i] ? " B" : "");
+            line += b;
+          }
+          for (int bus = 0; bus < 2; bus++) {
+            auto &dallas = bus == 0 ? id(dallas_auto_22) : id(dallas_auto_27);
+            for (int i = 0; i < 8; i++) {
+              uint64_t address = dallas->get_slot_address(i);
+              if (address == 0) continue;
+              float value = dallas->get_temperature(i);
+              if (isnan(value)) snprintf(b, sizeof(b), ",DS(%08X) OFF max %.1f'C min %.1f'C B", dallas->get_short_address(i), dallas->get_max(i), dallas->get_min(i));
+              else snprintf(b, sizeof(b), ",DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", dallas->get_short_address(i), value, dallas->get_max(i), dallas->get_min(i), dallas->is_stale(i) ? " B" : "");
+              line += b;
+            }
+          }
+          line += "\n";
+          File f = SD.open(id(sensors_log_path).c_str(), FILE_APPEND);
+          if (f) { f.print(line.c_str()); f.close(); id(sd_sensors_ok) = true; } else { ESP_LOGE("sd", "Failed to open %s", id(sensors_log_path).c_str()); id(sd_sensors_ok) = false; }
+  - id: sd_log_flush
+    then:
+      - lambda: |-
+          if (!id(sd_ok) || !id(log_files_ready) || id(log_buffer).empty()) return;
+          File f = SD.open(id(system_log_path).c_str(), FILE_APPEND);
+          if (f) { f.print(id(log_buffer).c_str()); f.close(); id(log_buffer).clear(); id(sd_syslog_ok) = true; } else { ESP_LOGE("sd", "Failed to open %s", id(system_log_path).c_str()); id(sd_syslog_ok) = false; }
+
+interval:
+  - interval: 1s
+    then:
+      - lvgl.label.update: {id: home_temp_label, text: !lambda 'const float t[] = {id(dht22_temperature).state, id(dht2_temperature).state, id(dht16_temperature).state, id(dht17_temperature).state}; const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const bool bed[] = {id(dht1_bed), id(dht2_bed), id(dht3_bed), id(dht4_bed)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 0) { char buf[32]; snprintf(buf, sizeof(buf), "%.1f°C%s", t[i], bed[i] ? " B" : ""); return std::string(buf); } return std::string("--°C");'}
+      - lvgl.label.update: {id: ioe_pin0_label, text: !lambda 'return std::string("P00: ") + (id(pcf8575_p00).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin1_label, text: !lambda 'return std::string("P01: ") + (id(pcf8575_p01).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin2_label, text: !lambda 'return std::string("P02: ") + (id(pcf8575_p02).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin3_label, text: !lambda 'return std::string("P03: ") + (id(pcf8575_p03).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin4_label, text: !lambda 'return std::string("P04: ") + (id(pcf8575_p04).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin5_label, text: !lambda 'return std::string("P05: ") + (id(pcf8575_p05).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin6_label, text: !lambda 'return std::string("P06: ") + (id(pcf8575_p06).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin7_label, text: !lambda 'return std::string("P07: ") + (id(pcf8575_p07).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin8_label, text: !lambda 'return std::string("P08: ") + (id(pcf8575_p08).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin9_label, text: !lambda 'return std::string("P09: ") + (id(pcf8575_p09).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin10_label, text: !lambda 'return std::string("P10: ") + (id(pcf8575_p10).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin11_label, text: !lambda 'return std::string("P11: ") + (id(pcf8575_p11).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin12_label, text: !lambda 'return std::string("P12: ") + (id(pcf8575_p12).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin13_label, text: !lambda 'return std::string("P13: ") + (id(pcf8575_p13).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin14_label, text: !lambda 'return std::string("P14: ") + (id(pcf8575_p14).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: ioe_pin15_label, text: !lambda 'return std::string("P15: ") + (id(pcf8575_p15).state ? "ON" : "OFF");'}
+      - lvgl.label.update: {id: dht1_minmax_label, text: !lambda 'const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const float mn[] = {id(dht1_temp_min), id(dht2_temp_min), id(dht3_temp_min), id(dht4_temp_min)}; const float mx[] = {id(dht1_temp_max), id(dht2_temp_max), id(dht3_temp_max), id(dht4_temp_max)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 0) { if (mx[i] == -100.0f) return std::string("--/--°C"); char buf[32]; snprintf(buf, sizeof(buf), "%.1f/%.1f°C", mn[i], mx[i]); return std::string(buf); } return std::string("--/--°C");'}
+      - lvgl.label.update: {id: dht1_hum_minmax_label, text: !lambda 'const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const float mn[] = {id(dht1_hum_min), id(dht2_hum_min), id(dht3_hum_min), id(dht4_hum_min)}; const float mx[] = {id(dht1_hum_max), id(dht2_hum_max), id(dht3_hum_max), id(dht4_hum_max)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 0) { if (mx[i] == 0.0f) return std::string("--/--%"); char buf[32]; snprintf(buf, sizeof(buf), "%.1f/%.1f%%", mn[i], mx[i]); return std::string(buf); } return std::string("--/--%");'}
+      - lvgl.label.update: {id: home_humidity_label, text: !lambda 'const float h[] = {id(dht22_humidity).state, id(dht2_humidity).state, id(dht16_humidity).state, id(dht17_humidity).state}; const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const bool bed[] = {id(dht1_bed), id(dht2_bed), id(dht3_bed), id(dht4_bed)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 0) { char buf[32]; snprintf(buf, sizeof(buf), "%.0f%%%s", h[i], bed[i] ? " B" : ""); return std::string(buf); } return std::string("--%");'}
+      - lvgl.label.update: {id: dht2_temp_label, text: !lambda 'const float t[] = {id(dht22_temperature).state, id(dht2_temperature).state, id(dht16_temperature).state, id(dht17_temperature).state}; const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const bool bed[] = {id(dht1_bed), id(dht2_bed), id(dht3_bed), id(dht4_bed)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 1) { char buf[32]; snprintf(buf, sizeof(buf), "%.1f°C%s", t[i], bed[i] ? " B" : ""); return std::string(buf); } return std::string("--°C");'}
+      - lvgl.label.update: {id: dht2_minmax_label, text: !lambda 'const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const float mn[] = {id(dht1_temp_min), id(dht2_temp_min), id(dht3_temp_min), id(dht4_temp_min)}; const float mx[] = {id(dht1_temp_max), id(dht2_temp_max), id(dht3_temp_max), id(dht4_temp_max)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 1) { if (mx[i] == -100.0f) return std::string("--/--°C"); char buf[32]; snprintf(buf, sizeof(buf), "%.1f/%.1f°C", mn[i], mx[i]); return std::string(buf); } return std::string("--/--°C");'}
+      - lvgl.label.update: {id: dht2_hum_minmax_label, text: !lambda 'const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const float mn[] = {id(dht1_hum_min), id(dht2_hum_min), id(dht3_hum_min), id(dht4_hum_min)}; const float mx[] = {id(dht1_hum_max), id(dht2_hum_max), id(dht3_hum_max), id(dht4_hum_max)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 1) { if (mx[i] == 0.0f) return std::string("--/--%"); char buf[32]; snprintf(buf, sizeof(buf), "%.1f/%.1f%%", mn[i], mx[i]); return std::string(buf); } return std::string("--/--%");'}
+      - lvgl.label.update: {id: dht2_humidity_label, text: !lambda 'const float h[] = {id(dht22_humidity).state, id(dht2_humidity).state, id(dht16_humidity).state, id(dht17_humidity).state}; const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)}; const bool bed[] = {id(dht1_bed), id(dht2_bed), id(dht3_bed), id(dht4_bed)}; int found = 0; for (int i = 0; i < 4; i++) if (seen[i] && found++ == 1) { char buf[32]; snprintf(buf, sizeof(buf), "%.0f%%%s", h[i], bed[i] ? " B" : ""); return std::string(buf); } return std::string("--%");'}
+      - lvgl.label.update: {id: boot_count_label, text: !lambda 'char buf[32]; snprintf(buf, sizeof(buf), "Boots: %d", id(boot_count)); return std::string(buf);'}
+      - lvgl.label.update:
+          id: t22_line0
+          text: !lambda |-
+            float dt = id(dht22_temperature).state;
+            float dh = id(dht22_humidity).state;
+            if (isnan(dt) || isnan(dh)) return std::string("Pin22 : DHT OFF");
+            bool stale = id(dht1_temp_stale) || id(dht1_hum_stale);
+            char b[56]; snprintf(b, sizeof(b), "Pin22 : DHT %.1f'C %.0f%%%s", dt, dh, stale ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_1
+          text: !lambda |-
+            if (id(dallas_auto_22).get_sensor_count() == 0) return std::string("DS OFF");
+            int idx = id(dallas_auto_22).get_visible_slot_index(0);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_2
+          text: !lambda |-
+            int idx = id(dallas_auto_22).get_visible_slot_index(1);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_3
+          text: !lambda |-
+            int idx = id(dallas_auto_22).get_visible_slot_index(2);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_4
+          text: !lambda |-
+            int idx = id(dallas_auto_22).get_visible_slot_index(3);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_5
+          text: !lambda |-
+            int idx = id(dallas_auto_22).get_visible_slot_index(4);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_6
+          text: !lambda |-
+            int idx = id(dallas_auto_22).get_visible_slot_index(5);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_7
+          text: !lambda |-
+            int idx = id(dallas_auto_22).get_visible_slot_index(6);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t22_ds_8
+          text: !lambda |-
+            int idx = id(dallas_auto_22).get_visible_slot_index(7);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_22).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_22).get_short_address(idx), v, id(dallas_auto_22).get_max(idx), id(dallas_auto_22).get_min(idx), id(dallas_auto_22).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_line0
+          text: !lambda |-
+            float dt = id(dht2_temperature).state;
+            float dh = id(dht2_humidity).state;
+            if (isnan(dt) || isnan(dh)) return std::string("Pin27 : DHT OFF");
+            bool stale = id(dht2_temp_stale) || id(dht2_hum_stale);
+            char b[56]; snprintf(b, sizeof(b), "Pin27 : DHT %.1f'C %.0f%%%s", dt, dh, stale ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_1
+          text: !lambda |-
+            if (id(dallas_auto_27).get_sensor_count() == 0) return std::string("DS OFF");
+            int idx = id(dallas_auto_27).get_visible_slot_index(0);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_2
+          text: !lambda |-
+            int idx = id(dallas_auto_27).get_visible_slot_index(1);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_3
+          text: !lambda |-
+            int idx = id(dallas_auto_27).get_visible_slot_index(2);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_4
+          text: !lambda |-
+            int idx = id(dallas_auto_27).get_visible_slot_index(3);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_5
+          text: !lambda |-
+            int idx = id(dallas_auto_27).get_visible_slot_index(4);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_6
+          text: !lambda |-
+            int idx = id(dallas_auto_27).get_visible_slot_index(5);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_7
+          text: !lambda |-
+            int idx = id(dallas_auto_27).get_visible_slot_index(6);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: t27_ds_8
+          text: !lambda |-
+            int idx = id(dallas_auto_27).get_visible_slot_index(7);
+            if (idx < 0) return std::string("");
+            float v = id(dallas_auto_27).get_temperature(idx);
+            if (isnan(v)) return std::string("");
+            char b[72]; snprintf(b, sizeof(b), "DS(%08X) %.1f'C max %.1f'C min %.1f'C%s", id(dallas_auto_27).get_short_address(idx), v, id(dallas_auto_27).get_max(idx), id(dallas_auto_27).get_min(idx), id(dallas_auto_27).is_stale(idx) ? " B" : "");
+            return std::string(b);
+      - lvgl.label.update:
+          id: temp_summary
+          text: !lambda |-
+            const float temperatures[] = {id(dht22_temperature).state, id(dht2_temperature).state, id(dht16_temperature).state, id(dht17_temperature).state};
+            const float humidities[] = {id(dht22_humidity).state, id(dht2_humidity).state, id(dht16_humidity).state, id(dht17_humidity).state};
+            const float temp_max[] = {id(dht1_temp_max), id(dht2_temp_max), id(dht3_temp_max), id(dht4_temp_max)};
+            const float temp_min[] = {id(dht1_temp_min), id(dht2_temp_min), id(dht3_temp_min), id(dht4_temp_min)};
+            const float hum_max[] = {id(dht1_hum_max), id(dht2_hum_max), id(dht3_hum_max), id(dht4_hum_max)};
+            const float hum_min[] = {id(dht1_hum_min), id(dht2_hum_min), id(dht3_hum_min), id(dht4_hum_min)};
+            const bool seen[] = {id(dht22_seen), id(dht27_seen), id(dht16_seen), id(dht17_seen)};
+            const bool bed[] = {id(dht1_bed), id(dht2_bed), id(dht3_bed), id(dht4_bed)};
+            std::string result;
+            char line[128];
+            int dht_number = 0;
+            for (int i = 0; i < 4; i++) {
+              if (!seen[i]) continue;
+              dht_number++;
+              if (isnan(temperatures[i]) || isnan(humidities[i])) {
+                snprintf(line, sizeof(line), "%d: OFF max %.1f'C %.0f%% min %.1f'C %.0f%%%s\n", dht_number, temp_max[i], hum_max[i], temp_min[i], hum_min[i], bed[i] ? " B" : "");
+              } else {
+                snprintf(line, sizeof(line), "%d: %.1f'C %.0f%% max %.1f'C %.0f%% min %.1f'C %.0f%%%s\n", dht_number, temperatures[i], humidities[i], temp_max[i], hum_max[i], temp_min[i], hum_min[i], bed[i] ? " B" : "");
+              }
+              result += line;
+            }
+            int ds_number = dht_number;
+            for (int bus = 0; bus < 2; bus++) {
+              auto &dallas = bus == 0 ? id(dallas_auto_22) : id(dallas_auto_27);
+              for (int i = 0; i < 8; i++) {
+                uint64_t address = dallas->get_slot_address(i);
+                if (address == 0) continue;
+                float value = dallas->get_temperature(i);
+                ds_number++;
+                if (isnan(value)) {
+                  snprintf(line, sizeof(line), "%d: (%08X): OFF max %.1f'C min %.1f'C B\n", ds_number, dallas->get_short_address(i), dallas->get_max(i), dallas->get_min(i));
+                } else {
+                  snprintf(line, sizeof(line), "%d: (%08X): %.1f'C max %.1f'C min %.1f'C\n", ds_number, dallas->get_short_address(i), value, dallas->get_max(i), dallas->get_min(i));
+                }
+                result += line;
+              }
+            }
+            if (result.empty()) result = "Brak wykrytych czujnikow";
+            return result;
+  
+  - interval: 1min
+    then:
+      - lambda: |-
+          auto now = id(esptime).now();
+          if (now.is_valid()) {
+            int day_key = now.year * 372 + now.month * 31 + now.day_of_month;
+            if (now.hour == 5 && now.minute == 0 && id(piec_last_log_day) != day_key) {
+              if (id(sd_ok)) {
+                SD.mkdir("/sensors");
+                float day_kg = id(x02_day_count) * id(grams_per_pulse) / 1000.0f;
+                float night_kg = id(x02_night_count) * id(grams_per_pulse) / 1000.0f;
+                float total_kg = id(x02_total_count) * id(grams_per_pulse) / 1000.0f;
+                float previous_day_kg = id(x02_prev_day_count) * id(grams_per_pulse) / 1000.0f;
+                float previous_night_kg = id(x02_prev_night_count) * id(grams_per_pulse) / 1000.0f;
+                float previous_total_kg = id(x02_prev_total_count) * id(grams_per_pulse) / 1000.0f;
+                float counted_kg = id(coal_count_impulses) * id(grams_per_pulse) / 1000.0f;
+                float hopper_used = id(x02_reload_count) * id(grams_per_pulse) / 1000.0f;
+                float hopper_remaining = id(coal_hopper_capacity) - hopper_used;
+                float average = (id(coal_day1_total) + id(coal_day2_total) + id(coal_day3_total)) * id(grams_per_pulse) / 3000.0f;
+                float days_left = (average > 0.0f) ? hopper_remaining / average : -1.0f;
+                File piec_file = SD.open("/sensors/Piec_data", FILE_APPEND);
+                if (piec_file) {
+                  char piec_line[512];
+                  snprintf(piec_line, sizeof(piec_line),
+                           "%04d-%02d-%02d %02d:%02d;Dzien=%.2f kg;Noc=%.2f kg;Razem=%.2f kg;PopDzien=%.2f kg;PopNoc=%.2f kg;PopRazem=%.2f kg;Zasobnik=%.2f/%.2f kg;Licz=%.2f kg;DataLicz=%s;DataPopLicz=%s;g_imp=%.1f;Dni=%.1f;LDR=%.2f V;P01=%s\n",
+                           now.year, now.month, now.day_of_month, now.hour, now.minute,
+                           day_kg, night_kg, total_kg, previous_day_kg, previous_night_kg, previous_total_kg,
+                           hopper_remaining, id(coal_hopper_capacity), counted_kg,
+                           id(coal_count_date).c_str(), id(coal_previous_count_date).c_str(),
+                           id(grams_per_pulse), days_left, id(photoresistor_gpio34).state,
+                           id(pcf8575_p01).state ? "ON" : "OFF");
+                  piec_file.print(piec_line);
+                  piec_file.close();
+                  id(piec_last_log_day) = day_key;
+                  ESP_LOGI("sd", "Piec data saved to /sensors/Piec_data");
+                } else {
+                  ESP_LOGE("sd", "Failed to open /sensors/Piec_data");
+                }
+              }
+              id(coal_day3_total) = id(coal_day2_total);
+              id(coal_day2_total) = id(coal_day1_total);
+              id(coal_day1_total) = id(x02_day_count);
+              id(x02_prev_day_count) = id(x02_day_count);
+              id(x02_prev_night_count) = id(x02_night_count);
+              id(x02_prev_total_count) = id(x02_total_count);
+              id(x02_prev_hourly_count) = id(x02_hourly_count);
+              id(x02_day_count) = 0;
+              id(x02_night_count) = 0;
+              id(x02_total_count) = 0;
+              id(x02_hourly_count) = 0;
+              id(last_reset_day) = day_key;
+            }
+          }
+          id(trend_minutes_counter)++;
+          if (id(trend_minutes_counter) < id(trend_interval_minutes)) {
+            return;
+          }
+          id(trend_minutes_counter) = 0;
+          
+          int max_arrows = id(trend_arrows_count);
+          if (max_arrows == 0) max_arrows = 0;
+          auto add_trend = [max_arrows](std::string &h, const std::string &a) { if(a.empty()) return; std::string t=a; int c=0; int limit=max_arrows-1; for(size_t i=0; i<h.length()&&c<limit;) { if((h[i]&0xE0)==0xE0){t+=h.substr(i,3);i+=3;c++;} else if((h[i]&0x80)==0){t+=h[i];i++;c++;} else{i++;}} h=t; };
+          auto calc_arrow = [](float curr, float prev, float thresh) -> std::string { if(isnan(curr)||isnan(prev)) return ""; float d=curr-prev; return d>thresh?"↗":(d<-thresh?"↘":"→"); };
+          if (max_arrows > 0) {
+            add_trend(id(dht1_temp_trend_history), calc_arrow(id(dht22_temperature).state, id(dht1_temp_1h_ago), 0.5));
+            add_trend(id(dht1_hum_trend_history), calc_arrow(id(dht22_humidity).state, id(dht1_hum_1h_ago), 2.0));
+            add_trend(id(dht2_temp_trend_history), calc_arrow(id(dht2_temperature).state, id(dht2_temp_1h_ago), 0.5));
+            add_trend(id(dht2_hum_trend_history), calc_arrow(id(dht2_humidity).state, id(dht2_hum_1h_ago), 2.0));
+          } else {
+            id(dht1_temp_trend_history) = "";
+            id(dht1_hum_trend_history) = "";
+            id(dht2_temp_trend_history) = "";
+            id(dht2_hum_trend_history) = "";
+          }
+          id(dht1_temp_1h_ago)=id(dht22_temperature).state; id(dht1_hum_1h_ago)=id(dht22_humidity).state; id(dht2_temp_1h_ago)=id(dht2_temperature).state; id(dht2_hum_1h_ago)=id(dht2_humidity).state;
+      - lvgl.label.update: {id: dht1_temp_trend, text: !lambda 'return id(dht1_temp_trend_history).c_str();'}
+      - lvgl.label.update: {id: dht1_hum_trend, text: !lambda 'return id(dht1_hum_trend_history).c_str();'}
+      - lvgl.label.update: {id: dht2_temp_trend, text: !lambda 'return id(dht2_temp_trend_history).c_str();'}
+      - lvgl.label.update: {id: dht2_hum_trend, text: !lambda 'return id(dht2_hum_trend_history).c_str();'}
+  
+  - interval: 10s
+    then:
+      - lvgl.label.update:
+          id: coal_today_label
+          text: !lambda |-
+            char b[32];
+            snprintf(b, sizeof(b), "Dzien: %.2f kg pop. %.2f kg", id(x02_day_count) * id(grams_per_pulse) / 1000.0f, id(x02_prev_day_count) * id(grams_per_pulse) / 1000.0f);
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_night_label
+          text: !lambda |-
+            char b[32];
+            snprintf(b, sizeof(b), "Noc: %.2f kg pop. %.2f kg", id(x02_night_count) * id(grams_per_pulse) / 1000.0f, id(x02_prev_night_count) * id(grams_per_pulse) / 1000.0f);
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_total_label
+          text: !lambda |-
+            char b[36];
+            snprintf(b, sizeof(b), "Razem: %.2f kg pop. %.2f kg", id(x02_total_count) * id(grams_per_pulse) / 1000.0f, id(x02_prev_total_count) * id(grams_per_pulse) / 1000.0f);
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_hopper_label
+          text: !lambda |-
+            float used = id(x02_reload_count) * id(grams_per_pulse) / 1000.0f;
+            float remaining = id(coal_hopper_capacity) - used;
+            char b[48];
+            snprintf(b, sizeof(b), "Zasobnik: %.2f/%.2f kg", remaining, id(coal_hopper_capacity));
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_forecast_label
+          text: !lambda |-
+            float average = (id(coal_day1_total) + id(coal_day2_total) + id(coal_day3_total)) * id(grams_per_pulse) / 3000.0f;
+            if (average <= 0.0f || id(coal_hopper_capacity) <= 0.0f) return std::string("Wystarczy na: -- dni");
+            float remaining = id(coal_hopper_capacity) - id(x02_reload_count) * id(grams_per_pulse) / 1000.0f;
+            char b[48];
+            snprintf(b, sizeof(b), "Wystarczy na: %.1f dni", remaining / average);
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_count_label
+          text: !lambda |-
+            char b[96];
+            float counted_kg = id(coal_count_impulses) * id(grams_per_pulse) / 1000.0f;
+            snprintf(b, sizeof(b), "Licz: %s - : %.1f kg.", id(coal_count_date).c_str(), counted_kg);
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_previous_count_label
+          text: !lambda |-
+            char b[96];
+            float counted_kg = id(coal_previous_count_impulses) * id(grams_per_pulse) / 1000.0f;
+            snprintf(b, sizeof(b), "pop. Licz: %s - : %.1f kg.", id(coal_previous_count_date).c_str(), counted_kg);
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_empty_date_label
+          text: !lambda |-
+            float average = (id(coal_day1_total) + id(coal_day2_total) + id(coal_day3_total)) * id(grams_per_pulse) / 3000.0f;
+            if (average <= 0.0f || id(coal_hopper_capacity) <= 0.0f) return std::string("do --.--.-- --:--");
+            float remaining = id(coal_hopper_capacity) - id(x02_reload_count) * id(grams_per_pulse) / 1000.0f;
+            auto now = id(esptime).now();
+            if (!now.is_valid()) return std::string("do --.--.-- --:--");
+            time_t future_ts = now.timestamp + (int)((remaining / average) * 86400.0f);
+            struct tm *future = localtime(&future_ts);
+            char b[32];
+            strftime(b, sizeof(b), "do %d.%m.%y %H:%M", future);
+            return std::string(b);
+      - lvgl.label.update:
+          id: coal_last_refill_label
+          text: !lambda 'return std::string("1. ") + id(coal_last_refill);'
+      - lvgl.label.update:
+          id: coal_previous_refill_label
+          text: !lambda 'return std::string("2. ") + id(coal_previous_refill);'
+      - lambda: |-
+          if (!id(sd_ok)) return;
+          if (!id(log_files_ready)) { id(sd_setup_logs).execute(); return; }
+          id(sd_log_sensors).execute();
+          id(dallas_auto_22).write_sensor_list_to_sd();
+          id(dallas_auto_27).write_sensor_list_to_sd();
+          id(sd_log_flush).execute();
+      - lvgl.label.update:
+          id: sd_status_label
+          text: !lambda |-
+            if (!id(sd_ok)) return std::string("SD: not mounted");
+            if (!id(log_files_ready)) return std::string("SD: init...");
+            char b[40]; snprintf(b, sizeof(b), "SD: sens=%s log=%s", id(sd_sensors_ok) ? "OK" : "ERR", id(sd_syslog_ok) ? "OK" : "ERR");
+            return std::string(b);
+      - lvgl.label.update:
+          id: dht16_status_label
+          text: !lambda |-
+            float t = id(dht16_temperature).state;
+            float h = id(dht16_humidity).state;
+            if (isnan(t) || isnan(h)) return std::string("DHT16: OFF");
+            char b[40]; snprintf(b, sizeof(b), "DHT16: %.1f C %.0f%%", t, h); return std::string(b);
+      - lvgl.label.update:
+          id: dht17_status_label
+          text: !lambda |-
+            float t = id(dht17_temperature).state;
+            float h = id(dht17_humidity).state;
+            if (isnan(t) || isnan(h)) return std::string("DHT17: OFF");
+            char b[40]; snprintf(b, sizeof(b), "DHT17: %.1f C %.0f%%", t, h); return std::string(b);
+
+number:
+  - platform: template
+    name: "Piec gramy na impuls"
+    id: grams_per_pulse_number
+    min_value: 1.0
+    max_value: 100.0
+    step: 0.1
+    unit_of_measurement: g
+    optimistic: true
+    restore_value: true
+    initial_value: 32.0
+    set_action:
+      - lambda: 'id(grams_per_pulse) = x;'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 110}
+  - platform: template
+    name: "Piec pojemność zasobnika"
+    id: coal_hopper_capacity_number
+    min_value: 0.0
+    max_value: 1000.0
+    step: 0.1
+    unit_of_measurement: kg
+    optimistic: true
+    restore_value: true
+    initial_value: 0.0
+    set_action:
+      - lambda: 'id(coal_hopper_capacity) = x;'
+    web_server: {sorting_group_id: sorting_group_controls, sorting_weight: 111}

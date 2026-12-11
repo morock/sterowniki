@@ -1,0 +1,371 @@
+// =====================================================================
+//  KolajTool - karta SD + dziennik zdarzeń
+//
+//  Karta SD (gniazdo TF na płytce, SPI3): CS IO10, MOSI IO11, CLK IO12, MISO IO13
+//    /sd/rekuperator/dziennik.txt           - dziennik zdarzeń (dopisywany)
+//    /sd/rekuperator/pomiary/RRRR-MM-DD.csv - pomiary co minutę (Excel: separator ;)
+//  Bez karty dziennik działa tylko w pamięci RAM (ostatnie 150 wpisów).
+//  Po starcie z kartą wczytywane są ostatnie wpisy z pliku - historia
+//  zdarzeń przetrwa restart.
+// =====================================================================
+#pragma once
+#include <cerrno>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <string>
+#include <sys/stat.h>
+#include "driver/sdspi_host.h"
+#include "driver/spi_common.h"
+#include "esp_heap_caps.h"
+#include "esp_vfs_fat.h"
+#include "ff.h"
+#include "sdmmc_cmd.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
+#include "esphome/core/log.h"
+
+namespace kolaj {
+
+static const char *const TAG_D = "dziennik";
+static const char *const SD_KATALOG = "/sd/rekuperator";
+
+// ---------------------------------------------------------------------
+//  Karta SD
+// ---------------------------------------------------------------------
+class KartaSD {
+ public:
+  bool zamontuj() {
+    if (card_) return true;
+    if (!spi_init_) {
+      spi_bus_config_t bus = {};
+      bus.mosi_io_num = 11;
+      bus.miso_io_num = 13;
+      bus.sclk_io_num = 12;
+      bus.quadwp_io_num = -1;
+      bus.quadhd_io_num = -1;
+      bus.max_transfer_sz = 4096;
+      esp_err_t e = spi_bus_initialize(SPI3_HOST, &bus, SDSPI_DEFAULT_DMA);
+      if (e != ESP_OK && e != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(TAG_D, "SPI3 init: %s", esp_err_to_name(e));
+        return false;
+      }
+      spi_init_ = true;
+    }
+    sdmmc_host_t host = SDSPI_HOST_DEFAULT();
+    host.slot = SPI3_HOST;
+    host.max_freq_khz = 20000;
+    sdspi_device_config_t slot = SDSPI_DEVICE_CONFIG_DEFAULT();
+    slot.gpio_cs = GPIO_NUM_10;
+    slot.host_id = SPI3_HOST;
+    esp_vfs_fat_sdmmc_mount_config_t mc = {};
+    mc.format_if_mount_failed = false;
+    mc.max_files = 4;
+    mc.allocation_unit_size = 16 * 1024;
+    esp_err_t e = esp_vfs_fat_sdspi_mount("/sd", &host, &slot, &mc, &card_);
+    if (e != ESP_OK) {
+      card_ = nullptr;
+      ESP_LOGI(TAG_D, "Brak karty SD (%s)", esp_err_to_name(e));
+      return false;
+    }
+    mkdir(SD_KATALOG, 0775);
+    mkdir("/sd/rekuperator/pomiary", 0775);
+    struct stat st;
+    if (stat(SD_KATALOG, &st) != 0)
+      ESP_LOGW(TAG_D, "Nie mozna utworzyc katalogu %s: %s", SD_KATALOG, strerror(errno));
+    odswiez_miejsce();
+    ESP_LOGI(TAG_D, "Karta SD: %u MB, wolne %u MB", (unsigned) rozmiar_mb_, (unsigned) wolne_mb_);
+    return true;
+  }
+
+  void odmontuj() {
+    if (!card_) return;
+    esp_vfs_fat_sdcard_unmount("/sd", card_);
+    card_ = nullptr;
+  }
+
+  // Czy zamontowana karta nadal fizycznie jest w gnieździe (zapytanie CMD13).
+  bool obecna() {
+    if (!card_) return false;
+    return sdmmc_get_status(card_) == ESP_OK;
+  }
+
+  // Montuje od nowa (np. po wymianie karty) - zawsze świeże dane o pojemności.
+  bool zamontuj_ponownie() {
+    odmontuj();
+    return zamontuj();
+  }
+
+  // Wywoływane co minutę: wykrywa wyjęcie i włożenie karty.
+  // Zwraca: 0 = bez zmian, 1 = karta włożona, -1 = karta wyjęta.
+  int sprawdz_okresowo() {
+    if (card_) {
+      if (obecna()) return 0;
+      ESP_LOGW(TAG_D, "Karta SD nie odpowiada - wyjeta");
+      odmontuj();
+      return -1;
+    }
+    // próba montowania bez karty chwilę trwa - jeśli była długa, próbujemy rzadziej
+    uint32_t teraz = esphome::millis();
+    if (teraz - ostatnia_proba_ < przerwa_ms_) return 0;
+    ostatnia_proba_ = teraz;
+    bool ok = zamontuj();
+    uint32_t trwalo = esphome::millis() - teraz;
+    ESP_LOGD(TAG_D, "Proba montowania karty: %u ms", (unsigned) trwalo);
+    przerwa_ms_ = trwalo > 400 ? 600000 : 55000;
+    return ok ? 1 : 0;
+  }
+
+  bool ok() const { return card_ != nullptr; }
+  uint32_t rozmiar_mb() const { return rozmiar_mb_; }
+  uint32_t wolne_mb() const { return wolne_mb_; }
+
+  void odswiez_miejsce() {
+    if (!card_) return;
+    rozmiar_mb_ = (uint32_t) (((uint64_t) card_->csd.capacity * card_->csd.sector_size) >> 20);
+    FATFS *fs;
+    DWORD wolne_kl = 0;
+    if (f_getfree("0:", &wolne_kl, &fs) == FR_OK)
+      wolne_mb_ = (uint32_t) (((uint64_t) wolne_kl * fs->csize * 512) >> 20);
+  }
+
+  // Dopisuje tekst do pliku. Po 3 kolejnych błędach uznaje, że kartę wyjęto.
+  bool dopisz(const std::string &sciezka, const std::string &tekst, const char *naglowek = nullptr) {
+    if (!card_) return false;
+    mkdir(SD_KATALOG, 0775);
+    mkdir("/sd/rekuperator/pomiary", 0775);
+    bool nowy = false;
+    if (naglowek) {
+      struct stat st;
+      nowy = stat(sciezka.c_str(), &st) != 0;
+    }
+    errno = 0;
+    FILE *f = fopen(sciezka.c_str(), "a");
+    bool dobrze = f != nullptr;
+    if (f) {
+      if (nowy) fputs(naglowek, f);
+      dobrze = fputs(tekst.c_str(), f) >= 0;
+      if (fclose(f) != 0) dobrze = false;
+    }
+    if (dobrze) {
+      bledy_ = 0;
+      return true;
+    }
+    ostatni_blad_ = esphome::str_sprintf("%s: %s (errno %d)", sciezka.c_str() + 4, strerror(errno), errno);
+    nowy_blad_ = true;
+    ESP_LOGW(TAG_D, "Blad zapisu SD: %s", ostatni_blad_.c_str());
+    if (++bledy_ >= 3) {
+      ESP_LOGW(TAG_D, "3 bledy zapisu z rzedu - odmontowuje karte");
+      odmontuj();
+      bledy_ = 0;
+    }
+    return false;
+  }
+
+  // "SD32G SDHC, 20 MHz" - nazwa z rejestru CID, typ i prędkość magistrali
+  std::string opis_karty() const {
+    if (!card_) return "--";
+    char nazwa[9] = {0};
+    strncpy(nazwa, card_->cid.name, 8);
+    const char *typ = (card_->ocr & (1UL << 30))  /* bit CCS: karta wysokiej pojemnosci */ ? "SDHC/SDXC" : "SDSC";
+    return esphome::str_sprintf("%s %s, %d MHz", nazwa, typ, card_->real_freq_khz / 1000);
+  }
+
+  // Ostatni błąd do wpisania w dziennik (raz)
+  bool wez_blad(std::string &tekst) {
+    if (!nowy_blad_) return false;
+    nowy_blad_ = false;
+    tekst = ostatni_blad_;
+    return true;
+  }
+
+  sdmmc_card_t *card_ = nullptr;
+
+ private:
+  uint32_t ostatnia_proba_ = 0, przerwa_ms_ = 55000;
+  int bledy_ = 0;
+  bool nowy_blad_ = false;
+  std::string ostatni_blad_;
+  bool spi_init_ = false;
+  uint32_t rozmiar_mb_ = 0, wolne_mb_ = 0;
+};
+inline KartaSD sd;
+
+// ---------------------------------------------------------------------
+//  Dziennik zdarzeń
+// ---------------------------------------------------------------------
+enum Kat : uint8_t { K_INFO, K_OK, K_UWAGA, K_ALARM, K_CYKL };
+static const char *const KAT_TXT[5] = {"INFO", "OK", "UWAGA", "ALARM", "CYKL"};
+static const char *const KAT_KOLOR[5] = {"FFFFFF", "9BE38F", "FFD166", "FF6B6B", "8FD3FF"};
+
+struct Wpis {
+  time_t czas;   // 0 = jeszcze nieznany (przed synchronizacją zegara)
+  uint32_t ms;   // millis() w chwili zdarzenia
+  Kat kat;
+  bool na_sd;
+  char tekst[90];
+};
+
+class Dziennik {
+ public:
+  static const int MAX = 150;
+
+  void dodaj(Kat k, const std::string &t, time_t teraz) {
+    if (!buf_) init_();
+    Wpis &w = buf_[(start_ + ile_) % MAX];
+    if (ile_ == MAX) start_ = (start_ + 1) % MAX;
+    else ile_++;
+    w.czas = teraz;
+    w.ms = esphome::millis();
+    w.kat = k;
+    w.na_sd = false;
+    strncpy(w.tekst, t.c_str(), sizeof(w.tekst) - 1);
+    w.tekst[sizeof(w.tekst) - 1] = 0;
+    for (char *c = w.tekst; *c; c++)
+      if (*c == '#' || *c == '\n' || *c == ';') *c = ' ';  // znaki specjalne ekranu / CSV
+    zmiana_++;
+    ESP_LOGI(TAG_D, "[%s] %s", KAT_TXT[k], w.tekst);
+    zapisz_na_sd(teraz);
+  }
+
+  // Po synchronizacji zegara: uzupełnia czas wpisów sprzed synchronizacji.
+  void ustal_czas(time_t teraz) {
+    if (!buf_ || teraz < 1600000000) return;
+    time_t start = teraz - (time_t) (esphome::millis() / 1000);
+    for (int i = 0; i < ile_; i++) {
+      Wpis &w = buf_[(start_ + i) % MAX];
+      if (w.czas == 0) w.czas = start + w.ms / 1000;
+    }
+    zmiana_++;
+    zapisz_na_sd(teraz);
+  }
+
+  // Zapisuje na kartę wpisy, które mają już ustalony czas.
+  void zapisz_na_sd(time_t teraz) {
+    if (!buf_ || !sd.ok()) return;
+    std::string linie;
+    for (int i = 0; i < ile_; i++) {
+      Wpis &w = buf_[(start_ + i) % MAX];
+      if (w.na_sd || w.czas == 0) continue;
+      char t[24];
+      struct tm a;
+      localtime_r(&w.czas, &a);
+      strftime(t, sizeof(t), "%Y-%m-%d %H:%M:%S", &a);
+      linie += std::string(t) + ";" + KAT_TXT[w.kat] + ";" + w.tekst + "\n";
+      w.na_sd = true;
+    }
+    if (!linie.empty()) sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie);
+  }
+
+  // Wczytuje ostatnie wpisy z karty (po starcie).
+  void wczytaj_z_sd() {
+    if (!sd.ok()) return;
+    if (!buf_) init_();
+    FILE *f = fopen("/sd/rekuperator/dziennik.txt", "r");
+    if (!f) return;
+    fseek(f, 0, SEEK_END);
+    long dl = ftell(f);
+    fseek(f, dl > 12000 ? dl - 12000 : 0, SEEK_SET);
+    char linia[160];
+    if (dl > 12000) fgets(linia, sizeof(linia), f);  // pomiń uciętą linię
+    while (fgets(linia, sizeof(linia), f)) {
+      struct tm a = {};
+      int k = 0;
+      char kat[8] = {0};
+      if (sscanf(linia, "%d-%d-%d %d:%d:%d;%7[^;];%n", &a.tm_year, &a.tm_mon, &a.tm_mday, &a.tm_hour, &a.tm_min,
+                 &a.tm_sec, kat, &k) < 7 || k == 0)
+        continue;
+      a.tm_year -= 1900;
+      a.tm_mon -= 1;
+      a.tm_isdst = -1;
+      Wpis &w = buf_[(start_ + ile_) % MAX];
+      if (ile_ == MAX) start_ = (start_ + 1) % MAX;
+      else ile_++;
+      w.czas = mktime(&a);
+      w.ms = 0;
+      w.kat = K_INFO;
+      for (int i = 0; i < 5; i++)
+        if (strcmp(kat, KAT_TXT[i]) == 0) w.kat = (Kat) i;
+      w.na_sd = true;
+      strncpy(w.tekst, linia + k, sizeof(w.tekst) - 1);
+      w.tekst[sizeof(w.tekst) - 1] = 0;
+      char *nl = strchr(w.tekst, '\n');
+      if (nl) *nl = 0;
+    }
+    fclose(f);
+    zmiana_++;
+  }
+
+  // Tekst na ekran: najnowsze na górze, kolorowane (#RRGGBB tekst#).
+  std::string na_ekran(time_t teraz, bool czas_ok, int max_wpisow) const {
+    std::string s;
+    if (!buf_ || ile_ == 0) return "Brak wpisow";
+    time_t start = czas_ok ? teraz - (time_t) (esphome::millis() / 1000) : 0;
+    int n = 0;
+    for (int i = ile_ - 1; i >= 0 && n < max_wpisow; i--, n++) {
+      const Wpis &w = buf_[(start_ + i) % MAX];
+      time_t c = w.czas ? w.czas : (czas_ok ? start + w.ms / 1000 : 0);
+      char t[20];
+      if (c) {
+        struct tm a;
+        localtime_r(&c, &a);
+        strftime(t, sizeof(t), "%d.%m %H:%M", &a);
+      } else {
+        snprintf(t, sizeof(t), "+%us", (unsigned) (w.ms / 1000));
+      }
+      if (!s.empty()) s += "\n";
+      s += std::string("#8A949E ") + t + "#  #" + KAT_KOLOR[w.kat] + " " + w.tekst + "#";
+    }
+    return s;
+  }
+
+  uint32_t zmiana() const { return zmiana_; }
+  int ile() const { return ile_; }
+
+ private:
+  void init_() {
+    buf_ = (Wpis *) heap_caps_calloc(MAX, sizeof(Wpis), MALLOC_CAP_SPIRAM);
+    if (!buf_) buf_ = (Wpis *) calloc(MAX, sizeof(Wpis));
+  }
+  Wpis *buf_ = nullptr;
+  int start_ = 0, ile_ = 0;
+  uint32_t zmiana_ = 0;
+};
+inline Dziennik dziennik;
+
+// Skrót do wywołań z YAML: czas bierze z przekazanego time_t (0 gdy nieznany)
+inline void loguj(Kat k, const std::string &t, time_t teraz) { dziennik.dodaj(k, t, teraz); }
+
+// Liczniki pominiętych błędnych odczytów DHT (zerowane co godzinę)
+inline int bledy_dht[4] = {0, 0, 0, 0};
+
+// "Home Assistant polaczony" albo "API polaczone: aioesphomeapi (192.168.1.13)"
+inline std::string opis_klienta(const std::string &info, const std::string &adres, bool polaczony) {
+  if (info.find("Home Assistant") != std::string::npos)
+    return polaczony ? "Home Assistant polaczony" : "Home Assistant rozlaczony";
+  std::string nazwa = info.substr(0, info.find(' '));
+  return std::string(polaczony ? "API polaczone: " : "API rozlaczone: ") + nazwa + " (" + adres + ")";
+}
+
+// Wiersz pomiarów do CSV
+inline void zapisz_pomiar(time_t teraz, const float *t, const float *h, float spr, int bieg, int przeplyw) {
+  if (!sd.ok() || teraz < 1600000000) return;
+  struct tm a;
+  localtime_r(&teraz, &a);
+  char plik[64], czas[24];
+  strftime(plik, sizeof(plik), "/sd/rekuperator/pomiary/%Y-%m-%d.csv", &a);
+  strftime(czas, sizeof(czas), "%Y-%m-%d %H:%M", &a);
+  auto f = [](float v, const char *fmt) { return std::isnan(v) ? std::string("") : esphome::str_sprintf(fmt, v); };
+  std::string l = czas;
+  for (int i = 0; i < 4; i++) l += ";" + f(t[i], "%.1f") + ";" + f(h[i], "%.0f");
+  l += ";" + f(spr, "%.0f") + ";" + std::to_string(bieg) + ";" + std::to_string(przeplyw) + "\n";
+  // przecinek dziesiętny dla polskiego Excela
+  for (size_t i = 16; i < l.size(); i++)
+    if (l[i] == '.') l[i] = ',';
+  sd.dopisz(plik, l,
+            "czas;czerpnia_t;czerpnia_h;wyrzut_t;wyrzut_h;wyciag_t;wyciag_h;nawiew_t;nawiew_h;"
+            "sprawnosc;bieg;przeplyw_m3h\n");
+}
+
+}  // namespace kolaj

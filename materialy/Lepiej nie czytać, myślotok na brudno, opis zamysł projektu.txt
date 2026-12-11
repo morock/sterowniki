@@ -1,0 +1,108 @@
+Dla kogo: Dla serwisantów dla lepszego monitorowania urządzeń, dla urzytkowników, naukowców
+
+jak mogę pomóc, Wdrarzać urządzenia, dostosowywać do nowych urządzeń, podłączyć i zbierać dane, dodawać nowe czujniki
+
+co potrzebne, pewnie pcb przejściówka aby podłączać czujniku plug and play
+
+kupić złacza 8 pin i 4 pin
+
+SN65HVD230 - moduł do komunikacji po can w samochodzie, 
+
+
+
+Ja we wrześniu kupowałemn za 62 zł i 80zł a teraz 115zł widzę w oficjalnym sklepie: 
+https://pl.aliexpress.com/item/1005007566332450.html?spm=a2g0o.order_list.order_list_main.35.1d961c24oyOSzd&gatewayAdapt=glo2pol
+
+ESP32-S3 3,5-calowy pojemnościowy dotykowy moduł IPS 8M PSRAM 16M FLASH Arduino LVGL rozwój 320*480 JC3248W535C
+
+Przygotuję Ci paczkę plików gdzie starałem się zebrać jak najwięcej informacji,
+dołączyłem 2 pliki z programem w pytnon dla poprzednich modułów robionych na bazie ESPHome aby działało z home assistantem. 
+Jest też tam projekt druku 3d zaworu sterowanego zwykłym serwem dla rury fi75 typowej do rekuparacji 
+Jest tego dużo aby nauczyć Twojego AI :)
+
+Opis działania urządzeń:
+pierwsze urządzenie będzie u mnie działać z kotłem na ekogroszek, odczytywać temperatury, wilgotność kotła i pomieszczeń
+odczytywać jak pracuje i ile spala kocioł dziennie, tygodniowo, miesięcznie, ile w porze dziennej, ile w nocnej ile godzinowo. 
+KALIBRACJA: odpalam podajnik kotła aby zrzucał węgiel, wkładam tackę, zrzucam węgiel 2 minuty, ważę węgiel i obliczam ile średnio węgla spada na sekundę
+jeśli mam odczyt z zasilania ślimaka, wiem ile pracował ślimak i ile węgla podał na palenisko.
+dzięki tym informacjom mogę także wprowadzić ile kilogramów węgla załadowałem do zasobnika, a mając średnią spalania np z ostatnich 3 dni mogę wyliczyć datę następnego załadunku
+dodatkowo po kilku workach węgla mogę zwarzyć i wprowadzić popiół, także mieć podgląd ile jest w tacce na pipiół i czy nie traszeba wyczyścić. 
+
+
+Drugi będzie pod rekuperator podłączony, będzie odczytywał temperatury czerpnia komin, wejście dom, wyście dom, 4 zujniki DHT
+dzięki temu wyliczam sprawność dla poszczególnych przepływów, mogę monitorować ewentualne oblodzenie, 
+dodatkowo będzie sterowanie za pomocą 2 przekaźników biegami rekuperatora, 
+w przyszłości serwomechanizmami dla nawiewów/wywiewów 
+
+kiedys:
+z trzeciego mogę robić sterownik do zmiany w webasto aby móc samemu z telefonu po wifi sterować, przeprowadzać diagnostykę
+zmieniać parametry pracy, robić profile pod pracę z innymi typami olejów opałowych.
+ 
+inne pomysły:
+sterownik do samochodu, 
+sterownik lodówki, zwykłej, turystycznej
+sterownik do uprawy roślin w szklarni
+sterownik podlewania ogrodu
+
+rozbudowana diagnostyka z wykresami i logami, przypomieniami, alarami
+----------------------------------------------------------------
+Sprzęt i złącza
+
+Urządzenie posiada 8 pinów i/o które wykorzystamy: 
+
+czujniki DTH jeden czujnik na jeden pin i rezerwacja
+czujniki DS, możliwość wykrycia np 87 czujników na jednym pinie
+Serwomechanizm - jeden na każdy pin
+Wejście zliczające jedno na każdy pin
+Moduły z przekażnikami
+moduły mosfet/pwm
+
+dodatkowo moduły na i2c
+roszerzenie IO o 16 dodatkowych pinów
+moduł obsługi 8 serwomechanizmów
+
+przykładowa uniwersalna konfiguracja pinów np: 
+4 pin 4 DTH (temp i wilgotność zewnętrzna, kotłownia, mieszkanie, nawiewu do kotłowni) + 
+1 pin 4 czujniki DS na jednym pinie (temp wody w kotle, temp wody w zasobniku CO, temp wody z powrotu, temp spalin kotła) + 
+2 wejście zliczające impulsowe (np: z podajnika kotła, z pompy CO)
+1 wyjście sterujące (sterwomechanizm, przekaznik sterujący pompą CO) 
+
+rekuperacja: przykładowa konfiguracja pinów np: 
+4 pin 4 DTH (temp wilg czerpnia, wyrzut, zasysanie z kuchni i łazienie, naweiew do pokoi) + 
+** serwomechanizmy 8 szt prze moduł po i2C sterujące klapami nawiewnymi lub zasysającymi
+(dzięki temu można zasysać powietrze w większej ilości z łazenek w których się kąpiemy, 
+lub nawiewać więcej do pokoi w których przebywamy lub nawiewać mniej tam gdzie śpimy i potrzebujemy ciszy. 
+3 piny obsługują sterowanie biegami rekuperatora, najllepiej łączyć piny rekuparatora przez 3 przekażniki
+
+Dodatkowo 2 złącze z 2 pinami pod urządzenia i2c (tak się domyślam, przydatne do obsługi modułów dla 
+	np 8 serwomechanizmów i lub 16 wejść wyśćś lub podobnych modułów)
+
+
+---------------------------------------------------------
+Założenia:
+
+Urządzenie będzie posiadało rozbudowana diagnostyka z wykresami i logami, przypomieniami, alarami
+Główna obsługa za pomocą telefonu, możliwość ustawiania powiadomień, alarmów związanych z działaniem i czujnikami.
+Zapis pracy, logów, konfiguracji, odczytów z czujników na kartę SD
+Obsługa głośnika i podłączonej baterii (opcjonalne)
+Czujniki i moduły będzie można podłączać w trakcie działania urządzenia, oraz
+wyszukiwać za pomocą przycisków, ustawić opisy wykrytych czujników.
+
+
+w przyszłości 
+
+chciałbym aby program kontrolował odczyty, czy czasem czujnik nie generuje błędów, 
+czy nie ma przerwy w pracy, inteligentnie wpisywał odczytane dane z czujników pomijając duże pojedyńcze odchyłki, (także dla odczytywanych wartości MAX/MIN) 
+typowe wartości dla odłączonych/wadliwych czujników, zgłaszał i zapisywał informacje o błędach odczytu poszczególnych czujników, a nawet mógł je przetestować. 
+
+
+Dla diagnostyki chciałby aby program generował mi raporty na rządanie, lub cykliczne: 
+Aktualne wartości
+Max, min wartości czujnikó dzienna, tygodniowa, miesięczna, kiedy były te odczyty
+logi z działania, restarty, czas pracy, wykrete błędy z czujnikami/modułami, braki zasilania
+przekroczenia alarmów z datami wartościami, czasem przekroczenia.
+
+
+
+
+

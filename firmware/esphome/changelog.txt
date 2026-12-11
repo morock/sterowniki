@@ -1,0 +1,159 @@
+KolajTool - Rekuperator - historia zmian
+Płytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy), ESPHome 2026.11
+Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
+==========================================================================
+
+v0.12 - 2026-12-11
+  - Bateria: pomiar napięcia na IO5 (dzielnik 33k/100k na płytce, ADC 12 dB,
+    średnia z 12 pomiarów), procent z krzywej Li-ion 3,30-4,20 V.
+    Ikona baterii po lewej stronie ikony Wi-Fi (5 poziomów, kolor:
+    zielony / żółty / pomarańczowy / czerwony; szara = brak odczytu).
+    Bateria 1S Li-ion/Li-Po do gniazda P5, ładowana z USB przez płytkę.
+  - Informacje: wiersz "Bateria: 3,95 V (78%)". HA: "Bateria" (%) i
+    "Bateria napięcie". Dziennik: "Niski stan baterii" < 20% i
+    "Bateria naładowana" > 30%.
+  - Nagłówek poziomy: data i godzina jako osobne napisy - data bliżej
+    wersji (niebieska), godzina przy prawej krawędzi pola, wyraźny odstęp.
+  - Nagłówek pionowy: tytuł i zegar przesunięte, żeby zmieścić ikonę baterii.
+
+v0.11 - 2026-12-11
+  - Harmonogram (klik w zegar na stronie głównej): 6 przedziałów
+    "godzina startu + tryb", godzina -/+ co 30 min, tryb cyklicznie
+    OFF > Auto > 1 > 2 > 3 > wył. Domyślnie: 08:00 bieg 1, 14:00 bieg 2,
+    18:00 bieg 1, 20:00 OFF. Włącznik harmonogramu na ekranie i w HA.
+    Tryb zmienia się w chwili przejścia; ręczna zmiana obowiązuje do
+    następnej pozycji harmonogramu. Wpisy "Harmonogram HH:MM: tryb" w Dzienniku.
+  - OFF / ON: nowy przekaźnik ZASILANIA rekuperatora na IO17 (złącze P3/P4),
+    podłączany na styk NC - przy awarii sterownika rekuperator pracuje.
+    W HA lista "Bieg" ma opcję OFF; przepływ i moc przy OFF = 0;
+    boost nie włącza rekuperatora, gdy jest OFF.
+  - Wietrzenie 2 / Wietrzenie 3: bieg 2 lub 3 przez 1 h z odliczaniem
+    MM:SS na przycisku; potem powrót do harmonogramu (albo poprzedniego
+    trybu). Ponowne kliknięcie kończy wietrzenie. Przyciski także w HA.
+  - Strona główna: przyciski Auto/1/2/3 niższe, pod nimi drugi rząd
+    OFF / ON / Wietrz. 2 / Wietrz. 3 (ta sama wielkość). Usunięta linia
+    "Bieg ... / Brak alarmów" - stan (OBLODZENIE / OFF / BOOST / WIETRZENIE /
+    Harmonogram) pokazany w belce Sprawność.
+  - HA: nowy czujnik tekstowy "Tryb pracy".
+
+v0.10 - 2026-12-11
+  - Informacje: karty odsunięte od prawej krawędzi o kolejne 10 px (18 px),
+    nie zachodzą na pasek przewijania.
+
+v0.09 - 2026-12-11
+  - Ustawienia: wiersze nie wychodzą już poza ekran - opisy zawijają się
+    (do 2 linii) zamiast rozpychać przyciski, pole wartości węższe (72 px),
+    lista ma 8 px odstępu na pasek przewijania. To samo na ekranie Informacje.
+
+v0.08 - 2026-12-11
+  - Czujniki DHT: pojedyncze błędne odczyty są pomijane (na ekranie zostaje
+    ostatnia dobra wartość); "brak odczytu" dopiero po 150 s bez żadnej dobrej
+    wartości. Co godzinę w Dzienniku liczba pominiętych błędnych odczytów
+    ("Bledne odczyty DHT w godzinie: Cz 3").
+  - Dziennik / API: wpisy pokazują, kto się łączy - "Home Assistant polaczony"
+    tylko dla HA; inne połączenia (podgląd logów z komputera, ESPHome
+    dashboard, skrypty) jako "API polaczone: <program> (<adres IP>)".
+    Wcześniejsze "Home Assistant rozlaczony" to były połączenia diagnostyczne
+    z komputera, nie zerwania HA.
+  - Informacje: nowa karta "KARTA SD" - stan, karta (nazwa, typ SDHC/SDSC,
+    prędkość), pojemność, wolne miejsce (GB i %), tryb zapisu.
+
+v0.07 - 2026-12-11
+  - Ikona przycisku/ekranu Dziennik: poprawny symbol listy (U+F00B) zamiast kwadratu.
+  - Karta SD - wymiana bez restartu: co minutę zapytanie do karty o stan;
+    wyjęcie -> "Karta SD wyjeta", włożenie (nowej) karty -> montowanie
+    i "Karta SD wlozona: ... MB, wolne ... MB". Gdy próba montowania bez karty
+    trwa długo, kolejne próby co 10 min (żeby nie przycinać ekranu).
+  - "Sprawdź" (ekran i HA) zawsze montuje kartę od nowa (świeża pojemność)
+    i zawsze robi wpis w Dzienniku: wynik albo "brak karty".
+  - Ustawienia: napisy i przyciski wyśrodkowane w pionie w belkach
+    (flex_align_track: center); suwak jasności krótszy i nieucięty.
+
+v0.06 - 2026-12-11
+  - Naprawa karty SD: ESPHome domyślnie wyłącza w ESP-IDF obsługę katalogów
+    (CONFIG_VFS_SUPPORT_DIR), przez co mkdir/stat nie działały, nie powstawał
+    katalog /rekuperator i każdy zapis kończył się błędem "No such file or
+    directory" -> karta była odmontowywana ("bez karty SD"). Włączone
+    esp32 > framework > advanced > disable_vfs_support_dir: false.
+
+v0.05 - 2026-12-11
+  - Ustawienia: wartości między - / + (przepływy, progi) i stan karty SD białe.
+  - Poziom: data i godzina odsunięte od wersji.
+  - Kafelki: temperatura, wilgotność i min/max kilka px niżej (dalej od nazwy).
+  - Karta SD: błąd zapisu nie odmontowuje już karty od razu (dopiero po
+    3 kolejnych); przyczyna błędu trafia do logów i Dziennika ("Blad SD: ...");
+    katalogi tworzone przed każdym zapisem; "Sprawdź" bez karty wpisuje
+    "nie wykryto". Przycisk "Sprawdź kartę SD" także w Home Assistant.
+
+v0.04 - 2026-12-11
+  - Biegi z przepływem: 1 = 70, 2 = 100, 3 = 150 m3/h (napis pod numerem
+    biegu, w linii stanu i w HA "Przepływ powietrza"); wartości zmieniane
+    w Ustawieniach (krok 5 m3/h) - muszą odpowiadać U1/U2/U3 w Renovent.
+  - Szacowany pobór mocy (z pomiarów Renovent HR Small 180) i energia
+    dzienna w Home Assistant.
+  - Karta SD (gniazdo TF, SPI3: CS10 MOSI11 CLK12 MISO13, FAT, długie nazwy):
+      /rekuperator/dziennik.txt             - dziennik zdarzeń
+      /rekuperator/pomiary/RRRR-MM-DD.csv   - pomiary co minutę (Excel, ;)
+    Po starcie dziennik wczytuje ostatnie wpisy z karty.
+  - Dziennik zdarzeń (ekran "Dziennik"): start (wersja, przyczyna), karta SD,
+    Wi-Fi, Home Assistant, zegar NTP, OTA, zmiany biegu (ręcznie / boost),
+    alarm oblodzenia, awarie i powrót czujników, co godzinę podsumowanie
+    pomiarów. Kolory: biały info, zielony OK, żółty uwaga, czerwony alarm,
+    niebieski cykliczne. Ostatnie 150 wpisów w pamięci.
+  - Ekran "Ustawienia": przepływy biegów, auto boost + próg, próg alarmu
+    oblodzenia, jasność ekranu, przyciemnianie po 5 min bezczynności,
+    stan karty SD + "Sprawdź", zapis pomiarów na SD, restart (przytrzymaj).
+  - Strona główna: belka Sprawność skrócona o połowę, obok przyciski
+    Ustawienia i Dziennik.
+  - "Stop" zmienione na "Auto" (podpis "sterownik"): wszystkie przekaźniki
+    rozwarte = Renovent pracuje wg własnego sterownika, bez sygnału na biegu 1.
+    Przepływ/moc w trybie Auto liczone jak bieg 1; boost działa także z Auto
+    i wraca do Auto. W HA lista "Bieg": Auto / 1 / 2 / 3.
+
+v0.03 - 2026-12-10
+  - Kafelki: temperatura i wilgotność tą samą, większą czcionką; wilgotność
+    jasnoniebieska; min/max większe (14 px) i jaśniejsze.
+  - Ekran serwisowy "Informacje" - otwierany kliknięciem w tytuł/wersję
+    (ikonka zębatki przy wersji). Karty:
+      URZADZENIE: nazwa, program, data kompilacji, wersja ESPHome, płytka,
+                  układ (rewizja, rdzenie, MHz), pamięć flash/PSRAM, wolny RAM,
+                  temperatura układu
+      PRACA:      ostatni start (data), czas pracy, przyczyna startu
+                  (zasilanie / restart programowy / watchdog / spadek napięcia...),
+                  liczba startów łącznie, zegar (źródło NTP / HA)
+      SIEC:       nazwa Wi-Fi, od kiedy połączone, sygnał (dBm, %, ocena),
+                  adres IP, MAC, połączenie z Home Assistant, liczba zaników Wi-Fi
+    Lista przewijana palcem, odświeżana co 5 s; Wroc / BOOT / 90 s bez dotyku
+    wraca do strony głównej.
+  - Nowe encje w Home Assistant: Czas pracy, Temperatura układu, Liczba startów,
+    Przyczyna startu, Sieć Wi-Fi, Adres MAC.
+
+v0.02 - 2026-12-10
+  - Na kafelkach czujników min/max z ostatnich 12 h, osobno dla temperatury
+    i wilgotności (pion: "max 23.4  min 18.1", poziom: "▲23.4 ▼18.1" - wąskie kafelki).
+  - Układ kafelka: nazwa / temperatura / min-max / wilgotność / min-max.
+  - Wersja w nagłówku (poziom) nie nachodzi już na napis "Rekuperator"
+    - przyklejona do prawej krawędzi tytułu.
+  - Ten plik (changelog.txt).
+
+v0.01 - 2026-12-10
+  - Pierwsza działająca wersja na ESPHome 2026.11 (sterownik ekranu mipi_spi
+    model JC3248W535 + dotyk AXS15231).
+  - 4 czujniki DHT22: czerpnia (IO6), wyrzut (IO7), wyciąg z domu (IO15),
+    nawiew do domu (IO16).
+  - Sprawność odzysku ciepła (po stronie nawiewu), alarm ryzyka oblodzenia
+    (wyrzut < 1°C).
+  - 3 biegi rekuperatora na przekaźnikach: IO46 / IO9 / IO14, blokada
+    wzajemna z 0,5 s przerwą; przyciski Stop/1/2/3 na ekranie, lista "Bieg" w HA.
+  - Auto boost: wilgotność wyciągu >= próg (domyślnie 70%) -> bieg 3,
+    powrót po 5 min poniżej progu - 5%; ręczna zmiana biegu przerywa boost.
+  - Historia 30 dni (godzinowe min/max/średnia) zapisywana w pamięci flash
+    raz na godzinę i przed restartem.
+  - Ekran szczegółów po kliknięciu kafelka: min/max (z czasem wystąpienia),
+    średnia, wykres; okresy 24h / 3d / 7d / 30d; przycisk Wroc,
+    BOOT = Wroc, automatyczny powrót po 90 s.
+  - Kafelek "Sprawność" ze szczegółami i historią.
+  - Obrót ekranu w 4 pozycjach co 90° (przycisk lub BOOT), pamiętany po restarcie.
+  - Nagłówek: wersja, data i godzina z internetu (NTP, strefa PL z czasem
+    letnim), ikona Wi-Fi (zielona/żółta/czerwona).
+  - Wi-Fi: 2 sieci + sieć awaryjna; aktualizacje przez Wi-Fi (OTA).

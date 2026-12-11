@@ -1,3 +1,7 @@
 # Nigdy nie wrzucaj haseł do publicznego repozytorium
 secrets.yaml
 .esphome/
+
+# wyniki kompilacji ESPHome
+*.bin
+**/.esphome/

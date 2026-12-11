@@ -1,0 +1,1677 @@
+Pierwsza działająca wersja programu w python
+
+# ESPHome Configuration - Ready to Use Version
+# ============================================
+# Based on original working configuration with all improvements
+# Just paste and compile - no additional configuration needed!
+
+substitutions:
+  # Device Configuration
+  device_name: "home"
+  device_friendly_name: "KC868-A16 Smart Controller"
+
+  # Network Configuration - FROM ORIGINAL
+  wifi_ssid_1: "XXXXX"
+  wifi_password_1: "XXXXX"
+  wifi_ssid_2: "XXXX" 
+  wifi_password_2: "XXXXX"
+  static_ip: "192.168.1.126"
+  gateway_ip: "192.168.1.1"
+
+  # Security - FROM ORIGINAL
+  api_encryption_key: XXXXX
+  ota_password: "ZMIEN_MNIE"
+  ap_password: XXXX
+
+  # Timing Configuration
+  keyboard_update_interval: "0.1s"    # SZYBKI dla klawiatury!
+  sensor_update_interval: "30s"       # Dallas sensors
+  adc_update_interval: "0.5s"         # Standard ADC
+  display_update_interval: "1s"       # Display refresh
+
+  # Hardware Constants
+  max_outputs: "16"
+  max_inputs: "16"
+
+# =====================================
+# CORE ESPHOME CONFIGURATION  
+# =====================================
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${device_friendly_name}
+  min_version: 2025.2.1
+  on_boot:
+    priority: 600
+    then:
+      - script.execute: initialize_system
+      - delay: 4s
+      - script.execute: scan_dallas_sensors
+      - delay: 4s  
+      - script.execute: scan_dallas_sensors  # Second scan for stability
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+# =====================================
+# LOGGING & DEBUGGING
+# =====================================
+
+logger:
+  level: INFO
+  logs:
+    component: ERROR
+    sensor: ERROR
+    wifi: INFO
+    mdns: INFO
+    api: INFO
+    remote_receiver: WARN
+    remote.pronto: WARN
+    remote.rc_switch: INFO
+    RF: INFO
+    ADC: WARN
+    dallas.temp.sensor: INFO
+    dallas.component: INFO
+    onewire: INFO
+
+# =====================================
+# NETWORK CONFIGURATION
+# =====================================
+
+wifi:
+  networks:
+    - ssid: ${wifi_ssid_1}
+      password: ${wifi_password_1}
+      priority: 1
+    - ssid: ${wifi_ssid_2}
+      password: ${wifi_password_2}  
+      priority: 2
+  manual_ip:
+    static_ip: ${static_ip}
+    gateway: ${gateway_ip}
+    subnet: 255.255.255.0
+    dns1: 8.8.8.8
+  power_save_mode: none
+
+  ap:
+    ssid: "ZMIEN_MNIE"
+    password: ${ap_password}
+
+captive_portal:
+
+mdns:
+  disabled: false
+
+# =====================================
+# TIME CONFIGURATION
+# =====================================
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Warsaw
+    servers:
+      - pool.ntp.org
+      - 0.pool.ntp.org
+      - 1.pool.ntp.org
+    on_time:
+      - seconds: 0
+        minutes: /1
+        then:
+          - logger.log:
+              format: "Current time is %02d:%02d:%02d"
+              args: [id(sntp_time).now().hour, id(sntp_time).now().minute, id(sntp_time).now().second]
+
+# =====================================
+# API & OTA CONFIGURATION
+# =====================================
+
+api:
+  encryption:
+    key: ${api_encryption_key}
+  services:
+    - service: select_screen
+      variables:
+        screen_number: int
+      then:
+        - lambda: 'id(current_screen) = screen_number;'
+
+    - service: toggle_output
+      variables:
+        output_number: int
+      then:
+        - lambda: |
+            switch(output_number) {
+              case 1: id(outy_01)->toggle(); break;
+              case 2: id(outy_02)->toggle(); break;
+              case 3: id(outy_03)->toggle(); break;
+              case 4: id(outy_04)->toggle(); break;
+              case 5: id(outy_05)->toggle(); break;
+              case 6: id(outy_06)->toggle(); break;
+              case 7: id(outy_07)->toggle(); break;
+              case 8: id(outy_08)->toggle(); break;
+              case 9: id(outy_09)->toggle(); break;
+              case 10: id(outy_10)->toggle(); break;
+              case 11: id(outy_11)->toggle(); break;
+              case 12: id(outy_12)->toggle(); break;
+              case 13: id(outy_13)->toggle(); break;
+              case 14: id(outy_14)->toggle(); break;
+              case 15: id(outy_15)->toggle(); break;
+              case 16: id(outy_16)->toggle(); break;
+            }
+
+    - service: send_rf_code
+      variables:
+        code: string
+        protocol: int
+      then:
+        - logger.log:
+            level: INFO
+            format: "Sending RF code %s with protocol %d"
+            args: [code.c_str(), protocol]
+        - lambda: |
+            id(last_rf_code) = code;
+            id(last_rf_protocol) = "RC-" + std::to_string(protocol);
+            id(rf_signal_counter)++;
+
+ota:
+  - platform: esphome
+    password: ${ota_password}
+
+# =====================================
+# UART FOR RS485
+# =====================================
+
+uart:
+  - id: rs485
+    tx_pin: GPIO13
+    rx_pin: GPIO16
+    baud_rate: 9600
+
+# =====================================
+# RF REMOTE CONTROL - FROM ORIGINAL
+# =====================================
+
+remote_receiver:
+  pin:
+    number: GPIO2
+    ignore_strapping_warning: true
+  dump: rc_switch
+  tolerance: 65%
+  filter: 1000us
+  idle: 6ms
+  buffer_size: 4kb
+  receive_symbols: 200
+  on_rc_switch:
+    then:
+      - lambda: |
+          static unsigned long last_rf_time = 0;
+          unsigned long now = millis();
+          if (now - last_rf_time > 2000) {
+            id(last_rf_protocol) = "RC-Switch";
+            id(last_rf_bits) = 24;
+            id(last_rf_code) = "RF-Received";
+            id(rf_signal_counter)++;
+            last_rf_time = now;
+            ESP_LOGI("RF", "Received RC-Switch signal");
+          }
+
+remote_transmitter:
+  pin:
+    number: GPIO15
+    ignore_strapping_warning: true
+  carrier_duty_percent: 100%
+  id: remote_transmitter_id
+
+# =====================================
+# I2C & HARDWARE INTERFACES
+# =====================================
+
+i2c:
+  sda: GPIO4
+  scl:
+    number: GPIO5
+    ignore_strapping_warning: true
+  scan: true
+
+# PCF8574 Expanders - FROM ORIGINAL ADDRESSES
+pcf8574:
+  - id: inputs_1_8
+    address: 0x22
+    pcf8575: false
+  - id: inputs_9_16
+    address: 0x21
+    pcf8575: false
+  - id: outputs_1_8
+    address: 0x24
+    pcf8575: false
+  - id: outputs_9_16
+    address: 0x25
+    pcf8575: false
+
+# OneWire for Dallas sensors - FROM ORIGINAL
+onewire:
+  - platform: gpio
+    pin:
+      number: GPIO32
+      mode: INPUT
+      pullup: true
+    id: dallas_bus
+
+# =====================================
+# GLOBAL VARIABLES - FROM ORIGINAL
+# =====================================
+
+globals:
+  - id: input_states
+    type: std::string
+    restore_value: false
+    initial_value: '"0000000000000000"'
+
+  - id: output_states
+    type: std::string
+    restore_value: false
+    initial_value: '"0000000000000000"'
+
+  - id: current_screen
+    type: int
+    restore_value: false
+    initial_value: '0'
+
+  - id: firmware_version
+    type: std::string
+    restore_value: false
+    initial_value: '"2.3.3"'
+
+  - id: bt_connected
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+  - id: last_rf_code
+    type: std::string
+    restore_value: false
+    initial_value: '"None"'
+
+  - id: last_rf_protocol
+    type: std::string
+    restore_value: false
+    initial_value: '"None"'
+
+  - id: last_rf_bits
+    type: int
+    restore_value: false
+    initial_value: '0'
+
+  - id: rf_signal_counter
+    type: int
+    restore_value: true
+    initial_value: '0'
+
+  - id: keypad_active
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+  - id: menu_cursor_position
+    type: int
+    restore_value: false
+    initial_value: '0'
+
+  - id: menu_start_position
+    type: int
+    restore_value: false
+    initial_value: '0'
+
+  - id: menu_size
+    type: int
+    restore_value: false
+    initial_value: '6'
+
+  - id: x02_day_count
+    type: int
+    restore_value: true
+    initial_value: '0'
+
+  - id: x02_night_count
+    type: int
+    restore_value: true
+    initial_value: '0'
+
+  - id: x02_total_count
+    type: int
+    restore_value: true
+    initial_value: '0'
+
+  - id: x02_prev_day_count
+    type: int
+    restore_value: true
+    initial_value: '0'
+
+  - id: x02_prev_night_count
+    type: int
+    restore_value: true
+    initial_value: '0'
+
+  - id: x02_prev_total_count
+    type: int
+    restore_value: true
+    initial_value: '0'
+
+# =====================================
+# SYSTEM SCRIPTS - ENHANCED
+# =====================================
+
+script:
+  - id: initialize_system
+    then:
+      - logger.log:
+          level: INFO
+          tag: "INIT"
+          format: "System initializing..."
+      - globals.set:
+          id: input_states
+          value: '"0000000000000000"'
+      - globals.set:
+          id: output_states
+          value: '"0000000000000000"'
+
+  - id: scan_dallas_sensors
+    then:
+      - logger.log:
+          format: "Scanning Dallas sensors..."
+          level: DEBUG
+      - lambda: |
+          auto devices = id(dallas_bus).get_devices();
+          ESP_LOGD("DALLAS", "Found %d Dallas sensors", devices.size());
+
+          const struct {
+            uint64_t address;
+            const char* label;
+            bool primary;
+          } known_sensors[] = {
+            {0xb23c01b556e92628ULL, "T1", true},  // Primary sensors - zaktualizowane adresy
+            {0xc6d5db8311646128ULL, "T2", true}, 
+            {0xe73c01b556ad3d28ULL, "T3", true},
+            {0x723c01b556031b28ULL, "T4", true},
+            {0xc0041722f8d2ff28ULL, "T5", true},
+            {0x26000003e1490028ULL, "T6", true}
+          };
+
+          for (auto &device : devices) {
+            char addr[30];
+            sprintf(addr, "0x%08X%08X", (uint32_t)(device >> 32) & 0xFFFFFFFF, (uint32_t)device & 0xFFFFFFFF);
+
+            bool found = false;
+            for (const auto& known : known_sensors) {
+              if (device == known.address) {
+                found = true;
+                ESP_LOGD("DALLAS", "Matched known sensor %s at address %s", known.label, addr);
+                break;
+              }
+            }
+            if (!found) {
+              ESP_LOGW("DALLAS", "Unknown sensor at address %s", addr);
+            }
+          }
+
+# =====================================
+# BINARY SENSORS - FROM ORIGINAL
+# =====================================
+
+binary_sensor:
+  # Built-in sensors
+  - platform: gpio
+    name: "KC868-A16-HT1"
+    id: input_ht1
+    pin:
+      number: GPIO12
+      mode: INPUT
+      inverted: true
+
+  # Boot button
+  - platform: gpio
+    name: "Boot Button"
+    id: boot_button
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+    on_press:
+      then:
+        - lambda: |
+            id(current_screen) = (id(current_screen) + 1) % 10;  // Changed from 9 to 10
+
+  # Digital inputs 1-16 - FROM ORIGINAL with proper state tracking
+  - platform: gpio
+    name: "KC868-A16-X01"
+    id: input_x01
+    pin:
+      pcf8574: inputs_1_8
+      number: 0
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[0] = id(input_x01).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X02" 
+    id: input_x02
+    pin:
+      pcf8574: inputs_1_8
+      number: 1
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[1] = id(input_x02).state ? '1' : '0';
+            id(input_states) = new_state;
+
+            // Day/Night counting logic from original
+            auto now = id(sntp_time).now();
+            if (now.hour >= 5 && now.hour < 20) { // Day (5:00-19:59)
+              if (id(input_x02).state) {
+                id(x02_day_count)++;
+                id(x02_total_count)++;
+              }
+            } else { // Night (20:00-4:59)
+              if (id(input_x02).state) {
+                id(x02_night_count)++;
+                id(x02_total_count)++;
+              }
+            }
+
+  # Continue with remaining inputs X03-X16 following same pattern
+  - platform: gpio
+    name: "KC868-A16-X03"
+    id: input_x03
+    pin:
+      pcf8574: inputs_1_8
+      number: 2
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[2] = id(input_x03).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X04"
+    id: input_x04
+    pin:
+      pcf8574: inputs_1_8
+      number: 3
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[3] = id(input_x04).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  # Continue pattern for X05-X08 on inputs_1_8
+  - platform: gpio
+    name: "KC868-A16-X05"
+    id: input_x05
+    pin:
+      pcf8574: inputs_1_8
+      number: 4
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[4] = id(input_x05).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X06"
+    id: input_x06
+    pin:
+      pcf8574: inputs_1_8
+      number: 5
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[5] = id(input_x06).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X07"
+    id: input_x07
+    pin:
+      pcf8574: inputs_1_8
+      number: 6
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[6] = id(input_x07).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X08"
+    id: input_x08
+    pin:
+      pcf8574: inputs_1_8
+      number: 7
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[7] = id(input_x08).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  # X09-X16 on inputs_9_16 expander
+  - platform: gpio
+    name: "KC868-A16-X09"
+    id: input_x09
+    pin:
+      pcf8574: inputs_9_16
+      number: 0
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[8] = id(input_x09).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X10"
+    id: input_x10
+    pin:
+      pcf8574: inputs_9_16
+      number: 1
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[9] = id(input_x10).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X11"
+    id: input_x11
+    pin:
+      pcf8574: inputs_9_16
+      number: 2
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[10] = id(input_x11).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X12"
+    id: input_x12
+    pin:
+      pcf8574: inputs_9_16
+      number: 3
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[11] = id(input_x12).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X13"
+    id: input_x13
+    pin:
+      pcf8574: inputs_9_16
+      number: 4
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[12] = id(input_x13).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X14"
+    id: input_x14
+    pin:
+      pcf8574: inputs_9_16
+      number: 5
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[13] = id(input_x14).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X15"
+    id: input_x15
+    pin:
+      pcf8574: inputs_9_16  # Changed from outputs_9_16 to inputs_9_16
+      number: 6
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[14] = id(input_x15).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-X16"
+    id: input_x16
+    pin:
+      pcf8574: inputs_9_16  # Changed from outputs_9_16 to inputs_9_16
+      number: 7
+      mode: INPUT
+      inverted: true
+    on_state:
+      then:
+        - lambda: |
+            std::string new_state = id(input_states);
+            new_state[15] = id(input_x16).state ? '1' : '0';
+            id(input_states) = new_state;
+
+  # Template sensors for system status
+  - platform: template
+    name: "System Active"
+    device_class: running
+    lambda: 'return true;'
+
+  - platform: template  
+    name: "Has Active Outputs"
+    device_class: power
+    lambda: 'return id(active_outputs).state > 0;'
+
+# =====================================
+# SWITCHES & OUTPUTS - FROM ORIGINAL
+# =====================================
+
+switch:
+  # Outputs Y01-Y08 on outputs_1_8 expander
+  - platform: gpio
+    name: "KC868-A16-Y01"
+    id: outy_01
+    pin:
+      pcf8574: outputs_1_8
+      number: 0
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[0] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[0] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y02"
+    id: outy_02
+    pin:
+      pcf8574: outputs_1_8
+      number: 1
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[1] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[1] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y03"
+    id: outy_03
+    pin:
+      pcf8574: outputs_1_8
+      number: 2
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[2] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[2] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y04"
+    id: outy_04
+    pin:
+      pcf8574: outputs_1_8
+      number: 3
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[3] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[3] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y05"
+    id: outy_05
+    pin:
+      pcf8574: outputs_1_8
+      number: 4
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[4] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[4] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y06"
+    id: outy_06
+    pin:
+      pcf8574: outputs_1_8
+      number: 5
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[5] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[5] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y07"
+    id: outy_07
+    pin:
+      pcf8574: outputs_1_8
+      number: 6
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[6] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[6] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y08"
+    id: outy_08
+    pin:
+      pcf8574: outputs_1_8
+      number: 7
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[7] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[7] = '0';
+            id(output_states) = new_state;
+
+  # Outputs Y09-Y16 on outputs_9_16 expander  
+  - platform: gpio
+    name: "KC868-A16-Y09"
+    id: outy_09
+    pin:
+      pcf8574: outputs_9_16
+      number: 0
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[8] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[8] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y10"
+    id: outy_10
+    pin:
+      pcf8574: outputs_9_16
+      number: 1
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[9] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[9] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y11"
+    id: outy_11
+    pin:
+      pcf8574: outputs_9_16
+      number: 2
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[10] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[10] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y12"
+    id: outy_12
+    pin:
+      pcf8574: outputs_9_16
+      number: 3
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[11] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[11] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y13"
+    id: outy_13
+    pin:
+      pcf8574: outputs_9_16
+      number: 4
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[12] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[12] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y14"
+    id: outy_14
+    pin:
+      pcf8574: outputs_9_16
+      number: 5
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[13] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[13] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y15"
+    id: outy_15
+    pin:
+      pcf8574: outputs_9_16
+      number: 6
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[14] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[14] = '0';
+            id(output_states) = new_state;
+
+  - platform: gpio
+    name: "KC868-A16-Y16"
+    id: outy_16
+    pin:
+      pcf8574: outputs_9_16
+      number: 7
+      mode: OUTPUT
+      inverted: true
+    on_turn_on:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[15] = '1';
+            id(output_states) = new_state;
+    on_turn_off:
+      then:
+        - lambda: |
+            std::string new_state = id(output_states);
+            new_state[15] = '0';
+            id(output_states) = new_state;
+
+# =====================================
+# DISPLAY CONFIGURATION - FROM ORIGINAL
+# =====================================
+
+display:
+  - platform: lcd_pcf8574
+    dimensions: 20x4
+    address: 0x27
+    user_characters:
+      - position: 0  # wifi connected
+        data: [0x11, 0x0E, 0x1B, 0x15, 0x1F, 0x1B, 0x1B, 0x1B]
+      - position: 1  # wifi disconnected  
+        data: [0x0E, 0x11, 0x04, 0x0A, 0x00, 0x04, 0x04, 0x04]
+      - position: 2  # bluetooth connected
+        data: [0x1B, 0x19, 0x0A, 0x11, 0x0A, 0x19, 0x1B, 0x1F]
+      - position: 3  # bluetooth disconnected
+        data: [0x04, 0x06, 0x15, 0x0E, 0x15, 0x06, 0x04, 0x00]
+      - position: 4  # arrow up
+        data: [0x04, 0x0E, 0x1F, 0x04, 0x04, 0x04, 0x00, 0x00]
+      - position: 5  # arrow down
+        data: [0x00, 0x00, 0x04, 0x04, 0x04, 0x1F, 0x0E, 0x04]
+      - position: 6  # arrow left
+        data: [0x00, 0x02, 0x06, 0x0E, 0x06, 0x02, 0x00, 0x00]  
+      - position: 7  # arrow right
+        data: [0x00, 0x08, 0x0C, 0x0E, 0x0C, 0x08, 0x00, 0x00]
+    update_interval: ${display_update_interval}
+    lambda: |
+      // Calculate needed variables first
+      int uptime = id(uptime_sensor).state;
+      int days = uptime / 86400;
+      int hours = (uptime % 86400) / 3600;
+      int minutes = (uptime % 3600) / 60;
+      int seconds = uptime % 60;
+      float signal = id(wifi_signal_strength).state;
+
+      int inputs_on = 0, outputs_on = 0;
+      for(int i = 0; i < 16; i++) {
+        if(id(input_states).c_str()[i] == '1') inputs_on++;
+        if(id(output_states).c_str()[i] == '1') outputs_on++;
+      }
+
+      // Other needed variables
+      std::string key_info = "";
+      const char* label = "";
+      float temp = 0.0;
+      int menu_pos = id(menu_cursor_position);
+      int menu_start = id(menu_start_position);
+      int total_pages = (id(menu_size) + 2) / 3;
+      int current_page = (menu_start / 3) + 1;
+      int start_idx = 0;
+      std::string menu_item = "";
+
+      switch(id(current_screen)) {
+        case 0:  // Main Screen
+          it.printf(0, 0, "EspHomeG v-%11s", id(firmware_version).c_str());
+          it.print(17, 0, "\x01");  // Custom character
+          it.print(18, 0, "\x00"); 
+          it.print(19, 0, "\x01");
+          if (id(wifi_signal_strength).state > -80) {
+            it.print(18, 0, "\x00");
+          } else {
+            it.print(18, 0, "\x01");
+          }
+          if (id(bt_connected)) {
+            it.print(17, 0, "\x02");
+          } else {
+            it.print(17, 0, "\x03");
+          }
+          it.print(19, 0, "1");
+          it.printf(0, 1, "On time %02d.%02d.%02d.%02d", days, hours, minutes, seconds);
+          it.printf(0, 2, "In: %s", id(input_states).c_str());
+          it.printf(0, 3, "Out:%s", id(output_states).c_str());
+          break;
+
+        case 1:  // Time & Date screen
+          it.printf(0, 0, "Time & Date");
+          if (id(wifi_signal_strength).state > -80) {
+            it.print(18, 0, "\x00");
+          } else {
+            it.print(18, 0, "\x01");
+          }
+          if (id(bt_connected)) {
+            it.print(17, 0, "\x02");
+          } else {
+            it.print(17, 0, "\x03");
+          }
+          it.print(19, 0, "2");
+          it.printf(0, 1, "%02d:%02d:%02d", id(sntp_time).now().hour, id(sntp_time).now().minute, id(sntp_time).now().second);
+          it.printf(0, 2, "%02d.%02d.%d %s", id(sntp_time).now().day_of_month,
+                    id(sntp_time).now().month, id(sntp_time).now().year % 100,
+                    (const char*[]){"Sun","Mon","Tue","Wed","Thu","Fri","Sat"}[id(sntp_time).now().day_of_week-1]);
+          it.printf(0, 3, "Up%02d:%02d:%02d", hours, minutes, seconds);
+          break;
+
+        case 6:  // ADC Readings  
+          it.printf(0, 0, "ADC Readings");
+          if (id(wifi_signal_strength).state > -80) {
+            it.print(17, 0, "\x00");
+          } else {
+            it.print(17, 0, "\x01");
+          }
+          if (id(bt_connected)) {
+            it.print(18, 0, "\x02");
+          } else {
+            it.print(18, 0, "\x03");
+          }
+          it.print(19, 0, "7");
+          it.printf(0, 1, "CH1(36): %.2f V", id(adc_ch1).state);
+          it.printf(0, 2, "CH2(39): %.2f V %s", id(adc_ch2).state, id(keypad_button).state.c_str());
+          it.printf(0, 3, "CH3(34): %.1f %.1f V", id(adc_ch3).state, id(adc_ch4).state);
+          break;
+
+        case 7:  // Dallas Sensors screen
+          it.printf(0, 0, "Dallas Sensors");
+          if (id(wifi_signal_strength).state > -80) {
+            it.print(17, 0, "\x00");
+          } else {
+            it.print(17, 0, "\x01");
+          }
+          if (id(bt_connected)) {
+            it.print(18, 0, "\x02");
+          } else {
+            it.print(18, 0, "\x03");
+          }
+          it.print(19, 0, "8");
+
+          // Left column sensors 1-3
+          temp = id(temp_sensor_1).state;
+          it.printf(0, 1, "T1:%5.1fC", !isnan(temp) ? temp : 0.0);
+          temp = id(temp_sensor_2).state;  
+          it.printf(0, 2, "T2:%5.1fC", !isnan(temp) ? temp : 0.0);
+          temp = id(temp_sensor_3).state;
+          it.printf(0, 3, "T3:%5.1fC", !isnan(temp) ? temp : 0.0);
+
+          // Right column sensors 4-6
+          temp = id(temp_sensor_4).state;
+          it.printf(11, 1, "T4:%5.1fC", !isnan(temp) ? temp : 0.0);
+          temp = id(temp_sensor_5).state;
+          it.printf(11, 2, "T5:%5.1fC", !isnan(temp) ? temp : 0.0);  
+          temp = id(temp_sensor_6).state;
+          it.printf(11, 3, "T6:%5.1fC", !isnan(temp) ? temp : 0.0);
+          break;
+
+        default:
+          it.printf(0, 0, "Unknown Screen");
+          break;
+      }
+
+      // Handle keypad display at the end
+      if (id(keypad_active)) {
+        if (strcmp(id(keypad_button).state.c_str(), "UP") == 0) {
+          key_info = "\x04";
+        } else if (strcmp(id(keypad_button).state.c_str(), "DOWN") == 0) {
+          key_info = "\x05"; 
+        } else if (strcmp(id(keypad_button).state.c_str(), "LEFT") == 0) {
+          key_info = "\x06";
+        } else if (strcmp(id(keypad_button).state.c_str(), "RIGHT") == 0) {
+          key_info = "\x07";
+        } else if (strcmp(id(keypad_button).state.c_str(), "ENTER") == 0) {
+          key_info = "E";
+        }
+        if (!key_info.empty()) {
+          it.print(19, 3, key_info.c_str());
+        }
+      }
+
+# =====================================
+# SENSORS CONFIGURATION - FROM ORIGINAL
+# =====================================
+
+sensor:
+  # System Health Monitoring
+  - platform: uptime
+    id: uptime_sensor
+    name: "Uptime"
+    update_interval: 1s
+
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    id: wifi_signal_strength
+    update_interval: 5s
+    filters:
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 5
+
+  - platform: template
+    name: "Boot Count"
+    id: boot_count
+    lambda: 'return 0;'
+    update_interval: never
+
+  # DHT Sensors - FROM ORIGINAL  
+  - platform: dht
+    pin: GPIO33
+    temperature:
+      name: "Room Temperature"
+      id: room_temp
+      filters:
+        - delta: 0.1  # Aktualizuj tylko przy zmianie o 0.1°C
+        - throttle_average: 60s
+    humidity:
+      name: "Room Humidity"
+      id: room_humidity
+      filters:
+        - delta: 0.5  # Aktualizuj tylko przy zmianie o 0.5%
+        - throttle_average: 60s
+    update_interval: 60s
+
+  - platform: dht
+    pin: GPIO14  # Pin HT3
+    temperature:
+      name: "Room Temperature 2"
+      id: room_temp_2
+    humidity:
+      name: "Room Humidity 2"
+      id: room_humidity_2
+    update_interval: 60s
+    # model: DHT22 lub DHT11, zależnie od modelu
+
+  # Heat Index calculation - FROM ORIGINAL
+  - platform: template
+    name: "Heat Index"
+    id: heat_index
+    lambda: |
+      if (isnan(id(room_temp).state) || isnan(id(room_humidity).state)) {
+        return NAN;
+      }
+      float t = id(room_temp).state;
+      float h = id(room_humidity).state;
+      float hi = 0.5 * (t + 61.0 + ((t-68.0)*1.2) + (h*0.094));
+      if (hi > 79) {
+        hi = -42.379 + 2.04901523*t + 10.14333127*h - 0.22475541*t*h - 
+             0.00683783*t*t - 0.05481717*h*h + 0.00122874*t*t*h + 
+             0.00085282*t*h*h - 0.00000199*t*t*h*h;
+      }
+      return (hi - 32.0) * 5.0 / 9.0; 
+    update_interval: 60s
+    unit_of_measurement: "°C"
+
+  # I/O Statistics - FROM ORIGINAL
+  - platform: template
+    name: "Active Inputs Count"
+    id: active_inputs
+    lambda: |
+      std::string str = id(input_states);
+      int count = 0;
+      for(size_t i = 0; i < str.length(); i++) {
+        if(str[i] == '1') count++;
+      }
+      return count;
+    update_interval: 3s
+    unit_of_measurement: "inputs"
+    filters:
+      - delta: 1  # Aktualizuj tylko przy zmianie liczby aktywnych wejść
+
+  - platform: template
+    name: "Active Outputs Count"
+    id: active_outputs
+    lambda: |
+      std::string str = id(output_states);
+      int count = 0;
+      for(size_t i = 0; i < str.length(); i++) {
+        if(str[i] == '1') count++;
+      }
+      return count;
+    update_interval: 3s
+    unit_of_measurement: "outputs"
+    filters:
+      - delta: 1  # Aktualizuj tylko przy zmianie liczby aktywnych wyjść
+
+  - platform: template
+    name: "RF Signal Count"
+    id: rf_signal_count
+    unit_of_measurement: "signals"
+    accuracy_decimals: 0
+    lambda: 'return id(rf_signal_counter);'
+    update_interval: 5s
+
+  # ADC Sensors - FROM ORIGINAL with exact voltage ranges
+  - platform: adc
+    pin: GPIO36
+    name: "ADC Channel 1"
+    id: adc_ch1
+    update_interval: ${adc_update_interval}
+    attenuation: 12db
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    filters:
+      - multiply: 3.3
+      - lambda: |
+          return x;
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: |
+                static float last_logged_value = 0;
+                bool significant_change = std::abs(x - last_logged_value) > 0.5;
+                if (significant_change) {
+                  last_logged_value = x;
+                  return true;
+                }
+                return false;
+            then:
+              - logger.log:
+                  level: INFO
+                  tag: "ADC"
+                  format: "CH1(36): %.2fV CH2(39): %.2fV CH3(34): %.2fV CH4(35): %.2fV"
+                  args: [id(adc_ch1).state, id(adc_ch2).state, id(adc_ch3).state, id(adc_ch4).state]
+
+  # KEYBOARD ADC - FROM ORIGINAL with exact voltage mapping
+  - platform: adc
+    pin: GPIO39
+    name: "ADC Channel 2"  
+    id: adc_ch2
+    update_interval: ${keyboard_update_interval}  # SZYBKI 0.1s dla klawiatury!
+    attenuation: 12db
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    filters:
+      - multiply: 3.3
+      - lambda: |
+          static float last_value = 0;
+          static std::string last_button = "NONE";
+          static unsigned long last_button_time = 0;
+          unsigned long now = millis();
+
+          std::string button = "NONE";
+
+          // EXACT VOLTAGE RANGES FROM ORIGINAL
+          if (x > 8.0) {
+            button = "NONE";
+          } else if (x < 0.7) {
+            button = "DOWN";  # Zamieniono UP na DOWN
+          } else if (x > 4.5 && x < 5.0) {
+            button = "UP";    # Zamieniono DOWN na UP  
+          } else if (x > 2.8 && x < 3.2) {
+            button = "RIGHT"; # Zamieniono LEFT na RIGHT
+          } else if (x > 1.3 && x < 1.7) {
+            button = "LEFT";  # Zamieniono RIGHT na LEFT
+          } else if (x > 6.8 && x < 7.3) {
+            button = "ENTER";
+          }
+
+          if (button != last_button || (button != "NONE" && now - last_button_time > 300)) {
+            if (button != "NONE") {
+              id(keypad_button)->publish_state(button);
+              last_button_time = now;
+              id(keypad_active) = true;
+
+              if (button != last_button) {
+                ESP_LOGI("ADC", "Button pressed: %s (%.2fV)", button.c_str(), x);
+
+                // MENU NAVIGATION LOGIC FROM ORIGINAL
+                if (button == "UP") {
+                  if (id(current_screen) == 9) {
+                    if (id(menu_cursor_position) > 0) {
+                      id(menu_cursor_position)--;
+                    }
+                    if (id(menu_cursor_position) < id(menu_start_position)) {
+                      id(menu_start_position) = id(menu_cursor_position);
+                    }
+                    ESP_LOGI("MENU", "Moved up to position %d", id(menu_cursor_position));
+                  }
+                } else if (button == "DOWN") {
+                  if (id(current_screen) == 9) {
+                    if (id(menu_cursor_position) < id(menu_size) - 1) {
+                      id(menu_cursor_position)++;
+                    }
+                    if (id(menu_cursor_position) >= id(menu_start_position) + 3) {
+                      id(menu_start_position) = id(menu_cursor_position) - 2;
+                    }
+                    ESP_LOGI("MENU", "Moved down to position %d", id(menu_cursor_position));
+                  }
+                } else if (button == "LEFT") {
+                  if (id(current_screen) == 8) { // Menu screen
+                    ESP_LOGI("MENU", "Left pressed - exiting menu");
+                    id(current_screen) = 0;
+                  } else {
+                    if (id(current_screen) > 0) {
+                      id(current_screen)--;
+                    } else {
+                      id(current_screen) = 7; // Wrap around to last normal screen (Dallas)
+                    }
+                    ESP_LOGI("MENU", "Navigated to screen %d", id(current_screen));
+                  }
+                } else if (button == "RIGHT") {
+                  if (id(current_screen) == 8) { // Menu screen
+                    ESP_LOGI("MENU", "Right pressed in menu");
+                  } else {
+                    if (id(current_screen) < 7) { // Max regular screen index
+                      id(current_screen)++;
+                    } else {
+                      id(current_screen) = 0; // Wrap around to first screen
+                    }
+                    ESP_LOGI("MENU", "Navigated to screen %d", id(current_screen));
+                  }
+                } else if (button == "ENTER") {
+                  if (id(current_screen) != 8) { // W menu
+                    int cursor_pos = id(menu_cursor_position);
+                    std::string menu_item = "";
+                    switch(cursor_pos) {
+                      case 0: menu_item = "Reset RF"; break;
+                      case 1: menu_item = "Toggle Out 1"; break;
+                      case 2: menu_item = "Toggle Out 2"; break;
+                      case 3: menu_item = "Toggle Out 3"; break;
+                      case 4: menu_item = "Toggle Out 4"; break;
+                      case 5: menu_item = "Reset Display"; break;
+                      default: menu_item = "Unknown"; break;
+                    }
+                    ESP_LOGI("MENU", "Selected menu item: %s", menu_item.c_str());
+
+                    if (cursor_pos == 0) {
+                      // Reset RF logic would go here
+                    } else if (cursor_pos >= 1 && cursor_pos <= 4) {
+                      int output = cursor_pos;
+                      if (output == 1) id(outy_01)->toggle();
+                      else if (output == 2) id(outy_02)->toggle();
+                      else if (output == 3) id(outy_03)->toggle();
+                      else if (output == 4) id(outy_04)->toggle();
+                    } else if (cursor_pos == 5) {
+                      id(current_screen) = 0;
+                    }
+                    id(current_screen) = 0;
+                  } else {
+                    id(current_screen) = 8; // Wejdź do menu
+                  }
+                }
+              }
+            } else if (last_button != "NONE") {
+              ESP_LOGI("ADC", "Button released (%.2fV)", x);
+              id(keypad_active) = false;
+            }
+          }
+
+          last_button = button;
+          last_value = x;
+          return x;
+
+  - platform: adc
+    pin: GPIO34
+    name: "ADC Channel 3"
+    id: adc_ch3
+    update_interval: ${adc_update_interval}
+    attenuation: 12db
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    filters:
+      - multiply: 3.3
+
+  - platform: adc
+    pin: GPIO35
+    name: "ADC Channel 4"
+    id: adc_ch4
+    update_interval: ${adc_update_interval}
+    attenuation: 12db
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    filters:
+      - multiply: 3.3
+
+  # DALLAS TEMPERATURE SENSORS - FROM ORIGINAL ADDRESSES
+  - platform: dallas_temp
+    address: 0xb23c01b556e92628  # T1 - adres z działającej kopii
+    name: "Temperature Sensor 1"
+    id: temp_sensor_1
+    update_interval: ${sensor_update_interval}  # Zmiana z 5s na 30s
+    filters:
+      - filter_out: nan
+      - delta: 0.1  # Zapisuje tylko gdy zmiana większa niż 0.2°C
+
+  - platform: dallas_temp
+    address: 0xc6d5db8311646128  # T2 - adres z działającej kopii  
+    name: "Temperature Sensor 2"
+    id: temp_sensor_2
+    update_interval: ${sensor_update_interval}  # Zmiana z 5s na 30s
+    filters:
+      - filter_out: nan
+      - delta: 0.1  # Zapisuje tylko gdy zmiana większa niż 0.2°C
+
+  - platform: dallas_temp
+    address: 0xe73c01b556ad3d28  # T3 - adres z działającej kopii
+    name: "Temperature Sensor 3"
+    id: temp_sensor_3
+    update_interval: ${sensor_update_interval}  # Zmiana z 5s na 30s
+    filters:
+      - filter_out: nan
+      - delta: 0.1  # Zapisuje tylko gdy zmiana większa niż 0.2°C
+
+  - platform: dallas_temp
+    address: 0x723c01b556031b28  # T4 - ten sam w obu plikach
+    name: "Temperature Sensor 4"
+    id: temp_sensor_4
+    update_interval: ${sensor_update_interval}  # Zmiana z 5s na 30s
+    filters:
+      - filter_out: nan
+      - delta: 0.1  # Zapisuje tylko gdy zmiana większa niż 0.2°C
+
+  - platform: dallas_temp
+    address: 0xc0041722f8d2ff28  # T5 - ten sam w obu plikach
+    name: "Temperature Sensor 5"
+    id: temp_sensor_5
+    update_interval: ${sensor_update_interval}  # Zmiana z 5s na 30s
+    filters:
+      - filter_out: nan
+      - delta: 0.1  # Zapisuje tylko gdy zmiana większa niż 0.2°C
+
+  - platform: dallas_temp
+    address: 0x26000003e1490028  # T6 - ten sam w obu plikach
+    name: "Temperature Sensor 6"
+    id: temp_sensor_6
+    update_interval: ${sensor_update_interval}  # Zmiana z 5s na 30s
+    filters:
+      - filter_out: nan
+      - delta: 0.1  # Zapisuje tylko gdy zmiana większa niż 0.2°C
+
+# =====================================
+# TEXT SENSORS - FROM ORIGINAL
+# =====================================
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
+      id: ip_addr
+    ssid:
+      name: "Connected SSID"
+      id: wifi_ssid
+    bssid:
+      name: "Connected BSSID"
+    mac_address:
+      name: "MAC Address"
+
+  - platform: template
+    name: "Current Screen Name"
+    id: current_screen_name
+    lambda: |
+      switch(id(current_screen)) {
+        case 0: return std::string("Main Screen");
+        case 1: return std::string("Date & Time");
+        case 2: return std::string("System Status");
+        case 3: return std::string("Environment");
+        case 4: return std::string("IO Statistics");
+        case 5: return std::string("RF 433MHz Info");
+        case 6: return std::string("ADC Readings");
+        case 7: return std::string("Dallas Sensors");
+        case 8: return std::string("Menu");
+        default: return std::string("Unknown");
+      }
+
+  - platform: template
+    name: "Last RF Code"
+    id: rf_code_sensor
+    lambda: 'return id(last_rf_code);'
+    update_interval: 60s
+
+  - platform: template
+    name: "Last RF Protocol"
+    id: rf_protocol_sensor
+    lambda: 'return id(last_rf_protocol);'
+    update_interval: 60s
+
+  - platform: template
+    name: "Keypad Button"
+    id: keypad_button
+    icon: "mdi:keyboard"
+    lambda: 'return std::string("NONE");'
+
+# =====================================
+# BUTTON SENSORS - FROM ORIGINAL
+# =====================================
+
+button:
+  - platform: template
+    name: "Send RF Test Code 1"
+    on_press:
+      - logger.log: "Sending RF Test Code 1"
+      - lambda: |
+          id(last_rf_code) = "010101010101010101010101";
+          id(last_rf_protocol) = "RC-1 TX";
+          id(rf_signal_counter)++;
+
+  - platform: template
+    name: "Send RF Test Code 2"
+    on_press:
+      - logger.log: "Sending RF Test Code 2"
+      - lambda: |
+          id(last_rf_code) = "101010101010101010101010";
+          id(last_rf_protocol) = "RC-2 TX";
+          id(rf_signal_counter)++;
+
+  - platform: template
+    name: "Reset RF Noise Filtering"
+    on_press:
+      - logger.log: "Resetting RF noise filtering settings"
+      - lambda: |
+          static unsigned long last_reset = 0;
+          last_reset = millis();
+          ESP_LOGI("RF", "RF noise filtering reset at %lu ms", last_reset);
+      - logger.set_level:
+          tag: "remote_receiver"
+          level: "WARN"
+      - logger.set_level:
+          tag: "remote.pronto"
+          level: "WARN"
+
+  - platform: template
+    name: "Show ADC Screen"
+    on_press:
+      - lambda: 'id(current_screen) = 6;'
+
+# =====================================
+# END OF CONFIGURATION
+# =====================================
