@@ -12,25 +12,82 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+env:
+  ESPHOME_VERSION: "2026.11.3"
 
 jobs:
+  firmware:
+    name: Kompilacja firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Gotowy firmware z poprzedniej publikacji, jeśli kod się nie zmienił
+      - name: Pamięć gotowego firmware
+        id: gotowy
+        uses: actions/cache@v4
+        with:
+          path: out
+          key: firmware-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/esphome-kociol/**', 'firmware/publiczny/**') }}
+
+      - name: Pamięć narzędzi ESP-IDF
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.esphome-idf
+            ~/.platformio
+            build/.esphome
+          key: idf-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}
+          restore-keys: idf-${{ env.ESPHOME_VERSION }}-
+
+      - uses: actions/setup-python@v5
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Kompilacja
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.esphome-idf
+          export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
+          pip install -q "esphome==${ESPHOME_VERSION}"
+          python3 firmware/publiczny/generuj.py build
+          esphome compile build/esptool.yaml
+          python3 firmware/publiczny/manifest.py build out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: out
+
   deploy:
+    name: Publikacja
+    needs: firmware
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: firmware-out
       - name: Przygotuj pliki strony
         run: |
           mkdir _site
           cp index.html style.css _site/
-          # unikalny dopisek do adresu CSS, żeby przeglądarki nie trzymały starej wersji
-          sed -i "s#style.css?v=dev#style.css?v=${GITHUB_SHA::7}#" _site/index.html
-          grep -q "style.css?v=${GITHUB_SHA::7}" _site/index.html
+          cp -r vendor _site/
+          mkdir _site/firmware
+          cp firmware-out/* _site/firmware/
           [ -d img ] && cp -r img _site/ || true
           [ -f CNAME ] && cp CNAME _site/ || true
+          # unikalny dopisek do adresów, żeby przeglądarki nie trzymały starej wersji
+          sed -i "s#?v=dev#?v=${GITHUB_SHA::7}#g" _site/index.html
+          grep -q "style.css?v=${GITHUB_SHA::7}" _site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -23,6 +23,7 @@
       <a href="#kociol">Kocioł</a>
       <a href="#rekuperacja">Rekuperacja</a>
       <a href="#sprzet">Sprzęt</a>
+      <a href="#instalacja">Instalacja</a>
       <a href="#plany">Plany</a>
       <a href="#wesprzyj" class="nav-cta">Wesprzyj</a>
     </nav>
@@ -168,6 +169,41 @@
   </div>
 </section>
 
+<section class="band install" id="instalacja">
+  <div class="wrap section">
+    <p class="eyebrow">Bez instalowania programów</p>
+    <h2>Zainstaluj EspTool z przeglądarki</h2>
+    <p class="lead">Podłącz płytkę JC3248W535 kablem USB i kliknij przycisk. Przeglądarka wykryje moduł,
+      wgra najnowsze oprogramowanie i od razu pozwoli ustawić Wi-Fi.</p>
+
+    <div class="grid2">
+      <ol class="install-steps">
+        <li><b>Podłącz moduł</b> kablem USB-C do komputera albo telefonu z Androidem.</li>
+        <li><b>Kliknij „Zainstaluj EspTool”</b> i wybierz port płytki z listy.</li>
+        <li><b>Poczekaj około minuty</b>, aż pasek postępu dojdzie do końca.</li>
+        <li><b>Wpisz nazwę i hasło swojej sieci Wi-Fi.</b> Moduł połączy się i pokaże swój adres.</li>
+        <li><b>Wybierz tryb pracy</b> w Ustawieniach modułu: Rekuperacja albo Kocioł.</li>
+      </ol>
+
+      <div class="install-box">
+        <p class="install-ver">Wersja oprogramowania: <b id="fw-wersja">sprawdzam…</b></p>
+        <esp-web-install-button manifest="firmware/manifest.json?v=dev">
+          <button slot="activate" class="btn install-btn">Zainstaluj EspTool</button>
+          <span slot="unsupported" class="install-warn">Ta przeglądarka nie obsługuje instalacji przez USB.
+            Otwórz stronę w <b>Chrome</b> lub <b>Edge</b> na komputerze albo w <b>Chrome</b> na Androidzie.</span>
+          <span slot="not-allowed" class="install-warn">Instalacja działa tylko przez bezpieczne połączenie (https).</span>
+        </esp-web-install-button>
+        <ul class="install-notes">
+          <li>Działa w Chrome i Edge na komputerze (Windows, macOS, Linux) oraz w Chrome na Androidzie (kabel OTG).</li>
+          <li>Nowa płytka nie pojawia się na liście? Przytrzymaj <b>BOOT</b>, podłącz kabel i puść przycisk.</li>
+          <li>Instalacja wymazuje ustawienia zapisane w module. Dane na karcie SD zostają.</li>
+          <li>Ten sam przycisk pozwala później podejrzeć logi modułu albo zmienić sieć Wi-Fi.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="sprzet">
   <div class="wrap section">
     <h2>Sprzęt</h2>
@@ -247,6 +283,13 @@
   <p class="small">Sterownik kotła tylko monitoruje jego pracę i nie zastępuje fabrycznej automatyki ani zabezpieczeń kotła.</p>
 </footer>
 
+<script type="module" src="vendor/esp-web-tools/install-button.js?v=dev"></script>
+<script>
+  fetch('firmware/manifest.json?v=dev')
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    .then(function (m) { document.getElementById('fw-wersja').textContent = m.version; })
+    .catch(function () { document.getElementById('fw-wersja').textContent = 'wkrótce'; });
+</script>
 <script>
   (function () {
     var root = document.documentElement;

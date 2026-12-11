@@ -242,3 +242,22 @@ ul.ticks.soon li::before { background: transparent; border: 2px solid var(--mute
 @media (max-width: 540px) {
   .grid3, .pins { grid-template-columns: 1fr; }
 }
+
+/* instalacja z przeglądarki */
+.install { background: var(--bg); }
+.install-steps { margin: 0; padding-left: 1.3em; }
+.install-steps li { margin-bottom: .8em; padding-left: 4px; }
+.install-steps li::marker { color: var(--accent); font-weight: 800; }
+.install-box {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 26px;
+}
+.install-ver { color: var(--muted); margin-bottom: 14px; }
+.install-ver b { color: var(--ink); }
+.install-btn { border: 0; font: inherit; font-weight: 700; font-size: 1.08rem; cursor: pointer; padding: 14px 28px; }
+.install-warn {
+  display: block; background: var(--warm-bg); border-left: 4px solid var(--warm);
+  border-radius: 8px; padding: 12px 16px; color: var(--ink);
+}
+.install-notes { margin: 20px 0 0; padding-left: 1.1em; color: var(--muted); font-size: .92rem; }
+.install-notes li { margin-bottom: .45em; }

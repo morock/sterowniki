@@ -5,3 +5,6 @@ secrets.yaml
 # wyniki kompilacji ESPHome
 *.bin
 **/.esphome/
+
+# katalog roboczy wersji publicznej
+/build/
