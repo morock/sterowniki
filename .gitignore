@@ -1,0 +1,3 @@
+# Nigdy nie wrzucaj haseł do publicznego repozytorium
+secrets.yaml
+.esphome/

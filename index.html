@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KolajTool – otwarte sterowniki do kotła i rekuperacji</title>
+  <meta name="description" content="KolajTool: otwarte sterowniki na ESP32-S3 z ekranem dotykowym. Monitoring kotła na ekogroszek (spalanie, zasobnik, popiół) i sterowanie rekuperacją (sprawność, oblodzenie, biegi). Obsługa z telefonu i Home Assistant.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#">Kolaj<span>Tool</span></a>
+    <nav>
+      <a href="#kociol">Kocioł</a>
+      <a href="#rekuperacja">Rekuperacja</a>
+      <a href="#sprzet">Sprzęt</a>
+      <a href="#plany">Plany</a>
+      <a href="#wesprzyj" class="nav-cta">Wesprzyj</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <p class="eyebrow">Projekt otwarty · ESP32-S3 · ESPHome</p>
+      <h1>Sterowniki, które pokazują, co naprawdę dzieje się w kotłowni i w wentylacji.</h1>
+      <p class="lead">KolajTool to jeden moduł z dotykowym ekranem 3,5", który pracuje jako
+        monitor kotła na ekogroszek albo sterownik rekuperatora. Liczy spalanie,
+        przewiduje kolejny zasyp, wylicza sprawność odzysku ciepła i zapisuje wszystko na kartę SD.
+        Obsługujesz go z ekranu, z telefonu albo z Home Assistanta.</p>
+      <div class="hero-btns">
+        <a class="btn" href="#kociol">Zobacz funkcje</a>
+        <a class="btn ghost" href="https://github.com/morock/sterowniki">Kod na GitHubie</a>
+      </div>
+    </div>
+    <div class="screen" aria-hidden="true">
+      <div class="screen-bar"><span>Kocioł · v0.13</span><span>21:47</span></div>
+      <div class="tiles">
+        <div class="tile warm"><small>Podajnik</small><b>pracuje</b><i>dziś 1 h 12 min</i></div>
+        <div class="tile warm"><small>Spalanie dziś</small><b>11,4 kg</b><i>śr. 3 dni 12,1 kg</i></div>
+        <div class="tile"><small>Zasobnik</small><b>38 kg</b><i>zasyp ~ czw. 14:00</i></div>
+        <div class="tile"><small>Popielnik</small><b>62%</b><i>wyczyść za ~4 dni</i></div>
+        <div class="tile cool"><small>Kotłownia</small><b>19,8°C</b><i>54% RH</i></div>
+        <div class="tile cool"><small>Na zewnątrz</small><b>-3,2°C</b><i>88% RH</i></div>
+      </div>
+      <p class="screen-note">Przykładowy ekran, dane poglądowe</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section" id="dla-kogo">
+  <h2>Dla kogo</h2>
+  <div class="grid3">
+    <article class="card">
+      <h3>Użytkownicy</h3>
+      <p>Wiesz, ile kotłownia spala dziennie, w dzień i w nocy, kiedy dosypać węgla i opróżnić popielnik.
+        Rekuperator sam przełącza biegi i wietrzy łazienkę po kąpieli.</p>
+    </article>
+    <article class="card">
+      <h3>Serwisanci</h3>
+      <p>Historia pracy, wykresy, dziennik zdarzeń, restarty, zaniki zasilania i błędy czujników w jednym miejscu.
+        Diagnoza bez zgadywania i bez wielu wizyt.</p>
+    </article>
+    <article class="card">
+      <h3>Pasjonaci i naukowcy</h3>
+      <p>Surowe dane z wielu czujników zapisywane na kartę SD, do analizy sprawności,
+        zużycia paliwa i jakości powietrza. Otwarty kod, który można rozbudować.</p>
+    </article>
+  </div>
+</section>
+
+<section class="band warm-band" id="kociol">
+  <div class="wrap section">
+    <p class="eyebrow">Moduł 1 · <span class="status test">w testach</span></p>
+    <h2>Kocioł z zasobnikiem (ekogroszek)</h2>
+    <p class="lead">Sterownik nie ingeruje w pracę kotła, tylko go obserwuje. Liczy czas pracy ślimaka podajnika
+      i na tej podstawie wie, ile węgla trafiło na palenisko.</p>
+
+    <div class="grid2">
+      <div>
+        <h3>Co mierzy i liczy</h3>
+        <ul class="ticks">
+          <li>Spalanie: dziś, wczoraj, 7 i 30 dni, miesiąc, z podziałem na dzień i noc, wykres kg na godzinę z ostatniej doby</li>
+          <li>Stan zasobnika i <b>prognoza daty kolejnego zasypu</b> na podstawie średniej z ostatnich 3 dni</li>
+          <li>Zapełnienie popielnika i przypomnienie o czyszczeniu</li>
+          <li>Historia 10 ostatnich załadunków oraz liczniki A, B i „od początku”</li>
+          <li>Temperatura i wilgotność: na zewnątrz, w kotłowni, w domu, na nawiewie</li>
+          <li>Temperatury wody w kotle, zasobniku CO, na powrocie i spalin (czujniki DS18B20, w planach)</li>
+        </ul>
+      </div>
+      <div class="steps">
+        <h3>Kalibracja w 4 krokach</h3>
+        <ol>
+          <li><b>Podstaw tackę</b> pod podajnik i uruchom kalibrację.</li>
+          <li><b>Zrzucaj węgiel</b> przez około 2 minuty. Sterownik mierzy czas.</li>
+          <li><b>Zważ węgiel</b> i wpisz wynik w gramach.</li>
+          <li>Sterownik wylicza <b>wydajność w g/s</b>. Od teraz każda sekunda pracy ślimaka to znana ilość paliwa.</li>
+        </ol>
+        <p class="small">Tak samo z popiołem: po kilku workach ważysz popiół, a sterownik uczy się,
+          jaki procent węgla zostaje w popielniku.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band cool-band" id="rekuperacja">
+  <div class="wrap section">
+    <p class="eyebrow">Moduł 2 · <span class="status ok">działa, v0.12</span></p>
+    <h2>Rekuperacja</h2>
+    <p class="lead">Cztery czujniki temperatury i wilgotności w kluczowych punktach centrali.
+      Dzięki nim sterownik liczy sprawność odzysku ciepła dla każdego biegu i wykrywa ryzyko oblodzenia.</p>
+
+    <div class="flow" aria-label="Rozmieszczenie czujników">
+      <div class="flow-box"><small>Czerpnia</small>z zewnątrz</div>
+      <div class="flow-box"><small>Wyrzut</small>na zewnątrz</div>
+      <div class="flow-core">Wymiennik</div>
+      <div class="flow-box"><small>Wyciąg</small>kuchnia, łazienki</div>
+      <div class="flow-box"><small>Nawiew</small>do pokoi</div>
+    </div>
+
+    <div class="grid2">
+      <ul class="ticks">
+        <li>Sprawność odzysku ciepła i moc odzyskiwana na żywo</li>
+        <li>Wykrywanie oblodzenia wymiennika</li>
+        <li>Biegi 1, 2, 3, tryb Auto oraz OFF/ON przez przekaźniki, z blokadą jednoczesnego załączenia</li>
+        <li><b>Auto boost:</b> wysoka wilgotność wyciągu (np. kąpiel) włącza 3. bieg, potem powrót</li>
+      </ul>
+      <ul class="ticks">
+        <li>Harmonogram dobowy z 6 przedziałami</li>
+        <li>Wietrzenie na 2. lub 3. biegu przez godzinę jednym przyciskiem</li>
+        <li>Przekaźnik zasilania na styku NC: przy awarii sterownika rekuperator dalej pracuje</li>
+        <li>W planach: przepustnice na serwach, sterowane osobno dla każdego pomieszczenia</li>
+      </ul>
+    </div>
+    <div class="note">
+      <b>Strefowanie powietrza (w planach).</b> Do 8 serw przez moduł I²C sterujących klapami:
+      więcej wyciągu z łazienki, w której ktoś się kąpie, więcej nawiewu do pokoju, w którym przebywasz,
+      ciszej w sypialni w nocy. Gotowy jest już projekt do druku 3D przepustnicy na serwie do rury fi 75.
+    </div>
+  </div>
+</section>
+
+<section class="wrap section" id="wspolne">
+  <h2>Wspólne dla wszystkich modułów</h2>
+  <div class="grid3">
+    <article class="card"><h3>Obsługa z telefonu</h3><p>Wbudowany panel WWW w sieci domowej, bez instalowania aplikacji. Pełna integracja z Home Assistant.</p></article>
+    <article class="card"><h3>Dziennik i karta SD</h3><p>Odczyty, zdarzenia, restarty, zaniki zasilania i konfiguracja zapisywane na karcie SD.</p></article>
+    <article class="card"><h3>Wykresy i statystyki</h3><p>Kliknięcie kafelka pokazuje min, max i średnią z datą odczytu oraz wykres z 24 h, 3, 7 lub 30 dni.</p></article>
+    <article class="card"><h3>Odporność na błędy czujników</h3><p>Pojedyncze błędne odczyty są pomijane, a każda awaria czujnika trafia do dziennika.</p></article>
+    <article class="card"><h3>Aktualizacje przez Wi-Fi</h3><p>Nowe wersje wgrywasz bez kabla i bez rozbierania obudowy.</p></article>
+    <article class="card"><h3>Zasilanie awaryjne</h3><p>Opcjonalny akumulator Li-ion 1S ładowany z USB, z pomiarem napięcia i alarmem niskiego stanu.</p></article>
+  </div>
+</section>
+
+<section class="band" id="sprzet">
+  <div class="wrap section">
+    <h2>Sprzęt</h2>
+    <div class="grid2">
+      <div>
+        <h3>Płytka JC3248W535</h3>
+        <ul class="spec">
+          <li><span>Procesor</span>ESP32-S3, Wi-Fi i Bluetooth</li>
+          <li><span>Pamięć</span>16 MB flash, 8 MB PSRAM</li>
+          <li><span>Ekran</span>3,5" IPS 320×480, dotyk pojemnościowy</li>
+          <li><span>Zapis</span>gniazdo karty microSD</li>
+          <li><span>Zasilanie</span>USB-C, opcjonalnie akumulator 1S</li>
+          <li><span>Oprogramowanie</span>ESPHome + LVGL</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Złącza i co można podłączyć</h3>
+        <p>8 uniwersalnych pinów I/O oraz złącza z I²C. Każdy pin może pełnić inną rolę:</p>
+        <ul class="ticks">
+          <li>czujnik DHT (temperatura i wilgotność), jeden na pin</li>
+          <li>czujniki DS18B20, wiele na jednym pinie</li>
+          <li>wejście zliczające impulsy, np. praca podajnika lub pompy</li>
+          <li>przekaźnik, MOSFET/PWM albo serwo</li>
+          <li>przez I²C: ekspander 16 pinów, sterownik 8 serw</li>
+        </ul>
+      </div>
+    </div>
+    <h3 class="mt">Przykładowy przydział pinów dla kotła</h3>
+    <div class="pins">
+      <div class="pin cool"><b>4 piny</b>4× DHT: zewnątrz, kotłownia, dom, nawiew</div>
+      <div class="pin warm"><b>1 pin</b>4× DS18B20: woda w kotle, zasobnik CO, powrót, spaliny</div>
+      <div class="pin"><b>2 piny</b>wejścia impulsowe: podajnik, pompa CO</div>
+      <div class="pin"><b>1 pin</b>wyjście: serwo lub przekaźnik pompy CO</div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section" id="plany">
+  <h2>Plany rozwoju</h2>
+  <div class="grid2">
+    <div>
+      <h3>Najbliżej</h3>
+      <ul class="ticks">
+        <li>Płytka przejściówka: czujniki podłączane plug and play na złącza 4- i 8-pinowe</li>
+        <li>Wykrywanie czujników w trakcie pracy i nadawanie im nazw</li>
+        <li>Raporty na żądanie i cykliczne: min/max z datami, przekroczenia alarmów, czas pracy, błędy</li>
+        <li>Powiadomienia i alarmy w telefonie, opcjonalny głośnik</li>
+        <li>Inteligentna kontrola czujników: wykrywanie przerw, typowych wartości awaryjnych, testy</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Dalej</h3>
+      <ul class="ticks soon">
+        <li>Sterownik ogrzewania postojowego: sterowanie i diagnostyka z telefonu, profile pod różne paliwa</li>
+        <li>Moduł samochodowy na magistrali CAN (SN65HVD230)</li>
+        <li>Lodówka domowa i turystyczna</li>
+        <li>Szklarnia i podlewanie ogrodu</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="wesprzyj">
+  <div class="wrap section">
+    <h2>Jak możesz pomóc</h2>
+    <p class="lead">Projekt jest i będzie darmowy. Rozwija się dzięki ludziom, którzy go testują, i dobrowolnemu wsparciu.</p>
+    <div class="grid3">
+      <article class="card"><h3>Testuj i wdrażaj</h3><p>Zamontuj sterownik u siebie lub u klienta i podziel się danymi oraz uwagami.</p></article>
+      <article class="card"><h3>Dodawaj urządzenia</h3><p>Pomóż dostosować moduł do kolejnych kotłów, rekuperatorów i nowych typów czujników.</p></article>
+      <article class="card"><h3>Wesprzyj finansowo</h3><p>Dobrowolna zbiórka pozwoli kupić płytki, złącza i czujniki do testów. Link wkrótce.</p></article>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap foot">
+  <p><b>KolajTool</b> · projekt otwarty · <a href="https://github.com/morock/sterowniki">GitHub</a></p>
+  <p class="small">Sterownik kotła tylko monitoruje jego pracę i nie zastępuje fabrycznej automatyki ani zabezpieczeń kotła.</p>
+</footer>
+
+</body>
+</html>
