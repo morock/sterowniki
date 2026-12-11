@@ -3,6 +3,26 @@ Płytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy), ESPHome 2026.11
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.14 - 2026-12-11  (zdalny dostęp i aktualizacje z internetu)
+  - Hasło panelu WWW ustawiane po wgraniu: panel WWW / Home Assistant >
+    "Zdalny dostęp" > "Panel WWW - hasło" (login admin). Zapisane w module.
+    Ekran Ustawień > ZDALNY DOSTEP: stan hasła, "Usun" (przytrzymaj).
+    Wersja osobista: bez wpisanego hasła działa hasło z secrets.yaml.
+  - MQTT (Home Assistant poza siecią modułu): domyślnie wyłączony. Adres
+    serwera, port (domyślnie 8883), login i hasło wpisuje się po wgraniu,
+    potem przełącznik "MQTT - połącz z serwerem" i restart. Zawsze TLS
+    (np. HiveMQ Cloud, Mosquitto z certyfikatem). Stan na ekranie Ustawień.
+  - Wersja publiczna (strona projektu):
+    - aktualizacje tylko ze strony morock.github.io/sterowniki, sprawdzane
+      co 6 h i przyciskiem "Sprawdź aktualizację"; "Aktualizuj
+      automatycznie" (domyślnie włączone) instaluje je sama,
+    - wgrywanie programu przez sieć lokalną wyłączone (bez hasła mógłby
+      to zrobić każdy w tej sieci); zawsze działa instalacja przez USB,
+    - sieć awaryjna "EspTool" z hasłem z instrukcji,
+    - klucz szyfrowania Home Assistant ustawia HA przy dodawaniu modułu,
+    - brak Wi-Fi albo Home Assistanta nie restartuje modułu co 15 min.
+  - Hasła wpisane w panelu nie są nigdzie odsyłane: pola pokazują "********".
+
 v0.13 - 2026-12-11  (nowy katalog esphome-kociol, plik sterownik.yaml;
                      wersja v0.12 rekuperatora została bez zmian w katalogu esphome)
   - Tryb modułu: Ustawienia > TRYB MODULU > "Praca jako": Rekuperacja albo

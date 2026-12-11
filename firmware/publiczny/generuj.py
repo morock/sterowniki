@@ -5,7 +5,10 @@ Wersja publiczna nie zawiera żadnych haseł ani zapisanych sieci Wi-Fi:
 - Wi-Fi ustawia się po wgraniu przez przeglądarkę (Improv Serial) albo przez
   sieć awaryjną "EspTool-xxxxxx" i portal konfiguracyjny,
 - nazwa modułu dostaje końcówkę adresu MAC (kilka modułów w jednej sieci),
-- API Home Assistant, OTA i panel WWW działają bez haseł (tylko sieć lokalna).
+- sieć awaryjna ma jawne hasło z instrukcji,
+- hasło panelu WWW i MQTT wpisuje się po wgraniu (zapisane w module),
+- klucz API ustawia Home Assistant przy dodawaniu modułu,
+- aktualizacje tylko ze strony projektu (http_request), co 6 h albo przyciskiem.
 
 Oryginalny plik nie jest zmieniany. Wynik trafia do katalogu podanego
 w argumencie (domyślnie build/), razem z plikami .h.
@@ -47,21 +50,75 @@ src = zamien(src, """  networks:
   ap:
     ssid: !secret ap_ssid
     password: !secret ap_password
-""", """  ap:
+""", """  # bez Wi-Fi moduł nie restartuje się co 15 min (kocioł liczy dalej)
+  reboot_timeout: 0s
+  ap:
     ssid: EspTool
+    # hasło sieci awaryjnej jest celowo jawne (opisane w instrukcji):
+    # chroni przed przypadkowym podłączeniem, wymaga bycia obok modułu
+    password: EspTool-sqvfdj
 """)
 src = zamien(src, "\ncaptive_portal:\n", "\ncaptive_portal:\n\n# Ustawienie Wi-Fi z przeglądarki zaraz po wgraniu (ESP Web Tools)\nimprov_serial:\n")
 
-# panel WWW bez hasła
-src = zamien(src, """  auth:
-    type: digest
-    username: admin
-    password: !secret web_password
-""", "")
+# wersja publiczna: brak hasła panelu w programie - ustawia się je po wgraniu
+# (zdalne_zastosuj w sterownik.yaml; puste = panel bez hasła)
+src = zamien(src, '  publiczna: "false"\n', '  publiczna: "true"\n')
+src = zamien(src, "    password: !secret web_password\n", "    password: ustaw-w-module\n")
 
-# API i OTA bez kluczy
-src = zamien(src, "  encryption:\n    key: !secret api_encryption_key\n", "")
-src = zamien(src, "  - platform: esphome\n    password: !secret ota_password\n", "  - platform: esphome\n")
+# API: klucz szyfrowania ustawia Home Assistant przy dodawaniu modułu
+# (zapisany w module); bez Home Assistanta moduł się nie restartuje
+src = zamien(src, "  encryption:\n    key: !secret api_encryption_key\n",
+             "  reboot_timeout: 0s\n  encryption: {}\n")
+
+# Aktualizacje: tylko ze strony projektu (https), bez wgrywania przez sieć
+# lokalną - bez hasła mógłby to zrobić każdy w tej samej sieci
+src = zamien(src, "  - platform: esphome\n    password: !secret ota_password\n",
+             "  - platform: http_request\n    id: ota_http\n")
+src = zamien(src, "\n# Czas i data z internetu (serwery NTP)", """
+http_request:
+  timeout: 30s
+
+update:
+  - platform: http_request
+    id: aktualizacja
+    name: "Oprogramowanie"
+    source: https://morock.github.io/sterowniki/firmware/manifest.json
+    update_interval: 6h
+    web_server: { sorting_group_id: grp_zdalne }
+    on_update_available:
+      - if:
+          condition:
+            switch.is_on: auto_aktualizacja
+          then:
+            - lambda: |-
+                kolaj::loguj(kolaj::K_INFO, "Aktualizacja do " + id(aktualizacja).update_info.latest_version,
+                             id(czas).now().timestamp);
+            - update.perform: aktualizacja
+
+# Czas i data z internetu (serwery NTP)""")
+src = zamien(src, "switch:\n  - platform: template\n    id: mqtt_wl\n", """switch:
+  - platform: template
+    id: auto_aktualizacja
+    name: "Aktualizuj automatycznie"
+    icon: mdi:update
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    web_server: { sorting_group_id: grp_zdalne }
+  - platform: template
+    id: mqtt_wl
+""")
+src = zamien(src, "button:\n  - platform: template\n    id: usun_haslo_www\n", """button:
+  - platform: template
+    name: "Sprawdź aktualizację"
+    icon: mdi:cloud-download-outline
+    entity_category: config
+    web_server: { sorting_group_id: grp_zdalne }
+    on_press:
+      - component.update: aktualizacja
+  - platform: template
+    id: usun_haslo_www
+""")
 
 if "!secret" in src:
     sys.exit("generuj.py: w wersji publicznej zostało odwołanie !secret")

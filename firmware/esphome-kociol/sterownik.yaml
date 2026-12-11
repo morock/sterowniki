@@ -51,7 +51,9 @@ substitutions:
   device_name: rekuperator
   friendly_name: Rekuperator
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.13"
+  wersja: "0.14"
+  # "true" tylko w wersji publicznej (firmware/publiczny/generuj.py)
+  publiczna: "false"
   # Moduły przekaźników sterowane stanem niskim (najczęstsze) -> "true"
   relay_inverted: "false"
 
@@ -111,6 +113,7 @@ esphome:
           else
             kolaj::loguj(kolaj::K_UWAGA, "Brak karty SD - dziennik tylko w pamieci", 0);
           id(ui_gotowe) = true;
+      - script.execute: zdalne_zastosuj
       - script.execute: koc_ustawienia
       - script.execute: zastosuj_tryb
       - script.execute: ustaw_orientacje
@@ -193,6 +196,9 @@ web_server:
     - id: grp_kociol_ust
       name: "Kocioł - ustawienia"
       sorting_weight: 30
+    - id: grp_zdalne
+      name: "Zdalny dostęp (panel, MQTT)"
+      sorting_weight: 40
 
 api:
   id: api_srv
@@ -219,6 +225,21 @@ ota:
           auto t = id(czas).now();
           kolaj::loguj(kolaj::K_INFO, "Aktualizacja OTA...", t.is_valid() ? t.timestamp : 0);
 
+# MQTT - Home Assistant poza siecią modułu (przez serwer MQTT w internecie).
+# Domyślnie WYŁĄCZONY. Adres serwera, port, login i hasło wpisuje się po
+# wgraniu (panel WWW / Home Assistant, grupa "Zdalny dostęp") i zapisują się
+# w module. Połączenie zawsze szyfrowane (TLS), np. HiveMQ Cloud albo
+# Mosquitto z certyfikatem. Zmiany działają po restarcie modułu.
+mqtt:
+  id: mqtt_cli
+  broker: brak.invalid
+  port: 8883
+  tls: true
+  enable_on_boot: false
+  reboot_timeout: 0s
+  discovery: true
+  log_topic: null
+
 # Czas i data z internetu (serwery NTP), strefa PL z automatyczną zmianą czasu
 time:
   - platform: sntp
@@ -243,6 +264,27 @@ time:
     timezone: Europe/Warsaw
 
 globals:
+  # --- zdalny dostęp: zapisane w module, nie ma ich w programie ---
+  - id: g_web_haslo
+    type: std::string
+    restore_value: true
+    max_restore_data_length: 64
+  - id: g_mqtt_host
+    type: std::string
+    restore_value: true
+    max_restore_data_length: 100
+  - id: g_mqtt_user
+    type: std::string
+    restore_value: true
+    max_restore_data_length: 64
+  - id: g_mqtt_haslo
+    type: std::string
+    restore_value: true
+    max_restore_data_length: 64
+  - id: g_mqtt_port
+    type: int
+    restore_value: true
+    initial_value: "8883"
   # 0 = 0°, 1 = 90°, 2 = 180°, 3 = 270°
   - id: orientacja
     type: int
@@ -411,6 +453,11 @@ interval:
             - script.execute: odswiez_kociol
       - if:
           condition:
+            lambda: 'return id(ekran) == 3 && (millis() / 1000) % 3 == 0;'
+          then:
+            - script.execute: odswiez_zdalne
+      - if:
+          condition:
             lambda: 'return id(ekran) == 3 && id(tryb_kociol);'
           then:
             - lambda: |-
@@ -541,6 +588,70 @@ touchscreen:
 # Skrypty
 # ---------------------------------------------------------------------
 script:
+  # Hasło panelu WWW i MQTT z pamięci modułu (start i po zmianie)
+  - id: zdalne_zastosuj
+    then:
+      - lambda: |-
+          // panel WWW: login admin + hasło z pamięci; puste = bez hasła (wersja publiczna)
+          // albo hasło z secrets.yaml (wersja osobista)
+          static char haslo[65];
+          auto *ws = web_server_base::global_web_server_base;
+          if (ws != nullptr) {
+            const std::string &h = id(g_web_haslo);
+            if (!h.empty()) {
+              strncpy(haslo, h.c_str(), sizeof(haslo) - 1);
+              haslo[sizeof(haslo) - 1] = 0;
+              ws->set_auth_username("admin");
+              ws->set_auth_password(haslo);
+            } else if (${publiczna}) {
+              ws->set_auth_username(nullptr);
+            }
+          }
+          // MQTT: włączany tylko z wpisanym serwerem; nowe dane działają po restarcie
+          auto *m = mqtt::global_mqtt_client;
+          if (m != nullptr) {
+            if (id(mqtt_wl).state && !id(g_mqtt_host).empty()) {
+              m->set_broker_address(id(g_mqtt_host));
+              m->set_broker_port(id(g_mqtt_port));
+              m->set_username(id(g_mqtt_user));
+              m->set_password(id(g_mqtt_haslo));
+              m->enable();
+            } else {
+              m->disable();
+            }
+          }
+      - script.execute: odswiez_zdalne
+
+  # Stan zdalnego dostępu na ekranie Ustawień
+  - id: odswiez_zdalne
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          bool www = !id(g_web_haslo).empty();
+          lv_label_set_text(id(lbl_u_www), www ? "ustawione" : (${publiczna} ? "brak" : "z secrets.yaml"));
+          if (www) lv_obj_remove_flag(id(btn_u_www), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(btn_u_www), LV_OBJ_FLAG_HIDDEN);
+          std::string t;
+          uint32_t kolor = 0xE0E6EC;
+          if (!id(mqtt_wl).state) t = "wylaczony";
+          else if (id(g_mqtt_host).empty()) { t = "brak adresu serwera"; kolor = 0xFF9F43; }
+          else if (mqtt::global_mqtt_client != nullptr && mqtt::global_mqtt_client->is_connected()) {
+            t = "polaczony"; kolor = 0x9BE38F;
+          } else { t = "laczy sie..."; kolor = 0xFF9F43; }
+          lv_label_set_text(id(lbl_u_mqtt), t.c_str());
+          lv_obj_set_style_text_color(id(lbl_u_mqtt), lv_color_hex(kolor), 0);
+          std::string a = "v${wersja}";
+          #ifdef USE_UPDATE
+          for (auto *u : App.get_updates()) {
+            if (u->state == update::UPDATE_STATE_AVAILABLE) a += " -> nowa " + u->update_info.latest_version;
+            else if (u->state == update::UPDATE_STATE_INSTALLING) a += " - instaluje...";
+            else if (u->state == update::UPDATE_STATE_NO_UPDATE) a += " (aktualna)";
+          }
+          #else
+          a += " (wersja osobista)";
+          #endif
+          lv_label_set_text(id(lbl_u_akt), a.c_str());
+
   - id: ustaw_orientacje
     then:
       - lvgl.display.set_rotation: !lambda 'return id(orientacja) * 90;'
@@ -750,6 +861,7 @@ script:
 
   - id: odswiez_ustawienia
     then:
+      - script.execute: odswiez_zdalne
       - lambda: |-
           if (!id(ui_gotowe)) return;
           lv_label_set_text(id(lbl_u_q1), str_sprintf("%.0f m3/h", id(przeplyw1).state).c_str());
@@ -1758,6 +1870,21 @@ binary_sensor:
 # Biegi rekuperatora - 3 przekaźniki, zawsze najwyżej jeden załączony
 # ---------------------------------------------------------------------
 switch:
+  - platform: template
+    id: mqtt_wl
+    name: "MQTT - połącz z serwerem"
+    icon: mdi:cloud-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    web_server: { sorting_group_id: grp_zdalne }
+    on_turn_off:
+      - lambda: 'if (mqtt::global_mqtt_client != nullptr) mqtt::global_mqtt_client->disable();'
+      - script.execute: odswiez_zdalne
+    on_turn_on:
+      - lambda: |-
+          kolaj::loguj(kolaj::K_INFO, "MQTT wlaczony - zadziala po restarcie", id(czas).now().timestamp);
+      - script.execute: odswiez_zdalne
   - platform: gpio
     id: bieg1
     internal: true
@@ -1850,6 +1977,19 @@ switch:
     on_state: { then: [script.execute: odswiez_ustawienia] }
 
 number:
+  - platform: template
+    id: mqtt_port
+    name: "MQTT - port"
+    icon: mdi:numeric
+    entity_category: config
+    mode: box
+    min_value: 1
+    max_value: 65535
+    step: 1
+    lambda: 'return id(g_mqtt_port);'
+    set_action:
+      - lambda: 'id(g_mqtt_port) = (int) x;'
+    web_server: { sorting_group_id: grp_zdalne }
   - platform: template
     id: prog_boost
     name: "Boost - próg wilgotności"
@@ -2105,6 +2245,21 @@ number:
 
 button:
   - platform: template
+    id: usun_haslo_www
+    name: "Panel WWW - usuń hasło"
+    icon: mdi:lock-open-variant-outline
+    entity_category: config
+    web_server: { sorting_group_id: grp_zdalne }
+    on_press:
+      - lambda: |-
+          id(g_web_haslo).clear();
+          kolaj::loguj(kolaj::K_UWAGA, "Usunieto haslo panelu WWW", id(czas).now().timestamp);
+      - script.execute: zdalne_zastosuj
+  - platform: restart
+    name: "Uruchom ponownie (zastosuj MQTT)"
+    entity_category: config
+    web_server: { sorting_group_id: grp_zdalne }
+  - platform: template
     name: "Kocioł dodaj załadunek (ilość do załadunku)"
     icon: mdi:tray-arrow-down
     on_press: { then: [script.execute: koc_zaladuj] }
@@ -2150,6 +2305,64 @@ button:
       - script.execute: sprawdz_sd
 
 # Bieg widoczny w Home Assistant / telefonie jako lista wyboru
+text:
+  - platform: template
+    id: t_web_haslo
+    name: "Panel WWW - hasło (login admin)"
+    icon: mdi:lock
+    entity_category: config
+    mode: password
+    max_length: 64
+    update_interval: never
+    lambda: 'return std::string(id(g_web_haslo).empty() ? "" : "********");'
+    set_action:
+      - lambda: 'if (x == "********") return; id(g_web_haslo) = x;'
+      - script.execute: zdalne_zastosuj
+      - component.update: t_web_haslo
+    web_server: { sorting_group_id: grp_zdalne }
+  - platform: template
+    id: t_mqtt_host
+    name: "MQTT - adres serwera"
+    icon: mdi:server-network
+    entity_category: config
+    mode: text
+    max_length: 100
+    update_interval: never
+    lambda: 'return id(g_mqtt_host);'
+    set_action:
+      - lambda: 'id(g_mqtt_host) = x;'
+      - script.execute: zdalne_zastosuj
+      - component.update: t_mqtt_host
+    web_server: { sorting_group_id: grp_zdalne }
+  - platform: template
+    id: t_mqtt_user
+    name: "MQTT - login"
+    icon: mdi:account
+    entity_category: config
+    mode: text
+    max_length: 64
+    update_interval: never
+    lambda: 'return id(g_mqtt_user);'
+    set_action:
+      - lambda: 'id(g_mqtt_user) = x;'
+      - script.execute: zdalne_zastosuj
+      - component.update: t_mqtt_user
+    web_server: { sorting_group_id: grp_zdalne }
+  - platform: template
+    id: t_mqtt_haslo
+    name: "MQTT - hasło"
+    icon: mdi:key
+    entity_category: config
+    mode: password
+    max_length: 64
+    update_interval: never
+    lambda: 'return std::string(id(g_mqtt_haslo).empty() ? "" : "********");'
+    set_action:
+      - lambda: 'if (x == "********") return; id(g_mqtt_haslo) = x;'
+      - script.execute: zdalne_zastosuj
+      - component.update: t_mqtt_haslo
+    web_server: { sorting_group_id: grp_zdalne }
+
 select:
   - platform: template
     id: tryb_modulu
@@ -3457,6 +3670,46 @@ lvgl:
                             on_change:
                               then:
                                 - lambda: 'if (x) id(zapis_sd).turn_on(); else id(zapis_sd).turn_off();'
+                  - label: { text: "ZDALNY DOSTEP", text_color: 0x8AB4F8, pad_top: 6 }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Haslo panelu WWW", text_color: 0xE0E6EC }
+                        - label: { id: lbl_u_www, text: "--", text_color: 0xFFFFFF }
+                        - button:
+                            id: btn_u_www
+                            width: 86
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "Usun" }]
+                            on_long_press: { then: [button.press: usun_haslo_www] }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "MQTT", text_color: 0xE0E6EC }
+                        - label: { id: lbl_u_mqtt, text: "--", text_color: 0xE0E6EC }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Oprogramowanie", text_color: 0xE0E6EC }
+                        - label: { id: lbl_u_akt, text: "--", text_color: 0xFFFFFF }
+                  - label:
+                      width: 100%
+                      text: "Hasla i MQTT ustawia sie w panelu WWW lub w Home Assistant. Usun = przytrzymaj."
+                      text_color: 0x8A96A3
+                      long_mode: WRAP
                   - label: { text: "URZADZENIE", text_color: 0xFF9F80, pad_top: 6 }
                   - obj:
                       width: 100%
