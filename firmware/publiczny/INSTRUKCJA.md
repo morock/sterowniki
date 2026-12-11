@@ -44,3 +44,23 @@ moduł ma internet. Ustawienia, hasła i dane kotła zostają.
 
 Program wgrywa się tylko ze strony projektu albo przez USB. Wgrywanie przez
 sieć lokalną jest wyłączone, żeby nikt w tej sieci nie podmienił programu.
+
+## 6. Podłączenie – tryb kotła (od v0.15)
+Tryb wybierasz w **Ustawienia → TRYB MODULU → Praca jako**. Zmiana trybu restartuje moduł.
+
+| Złącze / pin | GPIO | Podłączenie |
+|---|---|---|
+| P2 pin 2 | IO6 | DHT22 zewnątrz (DATA) |
+| P2 pin 3 | IO7 | DHT22 kotłownia (DATA) |
+| P2 pin 4 | IO15 | DHT22 dom (DATA) |
+| P2 pin 5 | IO16 | DHT22 nawiew kotłowni (DATA) |
+| P2 pin 7 | IO9 | pompa CO – wyjście modułu optoizolacji 230 V |
+| P2 pin 8 | IO14 | podajnik (ślimak) – wyjście modułu optoizolacji 230 V |
+| F1 pin 3 (RXD) | IO44 | 1-Wire: czujniki DS18B20 równolegle + rezystor 4,7 kΩ DATA–3,3V |
+| P3/P4 | 3,3V / GND | zasilanie czujników i modułów (moduły optoizolacji zasilaj z 3,3 V) |
+| P3/P4 | IO17 / IO18 | wolne (magistrala I2C) |
+
+Czujniki DS18B20 przypisujesz do miejsc (woda, powrót, spaliny, piwnica) w
+**Ustawienia → KOCIOL – CZUJNIKI DS18B20**. DS18B20 mierzy do 125 °C, więc na rurze
+spalinowej montuj go w chłodniejszym miejscu. Strona 230 V modułów optoizolacji to
+napięcie sieciowe – podłączaj przy wyłączonym kotle albo poproś elektryka.

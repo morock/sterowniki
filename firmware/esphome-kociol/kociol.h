@@ -1,7 +1,7 @@
 // =====================================================================
 //  KolajTool - kocioł na ekogroszek
 //
-//  Wejście podajnika (ślimaka) na IO18 (złącze P3/P4), np. przez moduł
+//  Wejście podajnika (ślimaka) na IO14 (złącze P2 pin 8), np. przez moduł
 //  optoizolacji 230 V: ile czasu pracował ślimak i ile razy się załączył.
 //  Spalony węgiel:  czas pracy [s] x wydajność [g/s]   (metoda "czas")
 //              albo liczba załączeń x gramy na załączenie (metoda "impulsy")
@@ -30,7 +30,24 @@ static const char *const TAG_K = "kociol";
 static const int KOC_DNI = 35;      // historia dobowa
 static const int KOC_ZAL = 10;      // zapamiętane załadunki
 static const uint32_t KOC_MAGIC = 0x4B4F4331;  // "KOC1"
-static const gpio_num_t KOC_PIN = GPIO_NUM_18;
+// W trybie kotła piny przekaźników biegów rekuperatora pracują jako wejścia
+// (IO17/IO18 zostają wolne na magistralę I2C):
+static const gpio_num_t KOC_PIN = GPIO_NUM_14;     // podajnik (P2 pin 8)
+static const gpio_num_t POMPA_PIN = GPIO_NUM_9;    // pompa CO (P2 pin 7)
+
+// Ustawia piny podajnika i pompy jako wejścia z podciąganiem - tylko w trybie kotła.
+inline void wejscia_kotla_init() {
+  for (gpio_num_t p : {KOC_PIN, POMPA_PIN}) {
+    gpio_reset_pin(p);
+    gpio_config_t io{};
+    io.pin_bit_mask = 1ULL << p;
+    io.mode = GPIO_MODE_INPUT;
+    io.pull_up_en = GPIO_PULLUP_ENABLE;
+    io.pull_down_en = GPIO_PULLDOWN_DISABLE;
+    io.intr_type = GPIO_INTR_DISABLE;
+    gpio_config(&io);
+  }
+}
 
 struct KocZaladunek {
   uint32_t ts;      // kiedy (0 = pusty wpis)
@@ -133,14 +150,6 @@ class Kociol {
   float wpis_popiol = 2.0f;
 
   void init() {
-    gpio_config_t io{};
-    io.pin_bit_mask = 1ULL << KOC_PIN;
-    io.mode = GPIO_MODE_INPUT;
-    io.pull_up_en = GPIO_PULLUP_ENABLE;
-    io.pull_down_en = GPIO_PULLDOWN_DISABLE;
-    io.intr_type = GPIO_INTR_DISABLE;
-    gpio_config(&io);
-
     nvs_handle_t h;
     bool ok = false;
     if (nvs_open("kolaj_koc", NVS_READONLY, &h) == ESP_OK) {
@@ -811,6 +820,137 @@ inline void koc_odswiez_ui(int ekran) {
     if (kui.l_kal_btn)
       lv_obj_set_style_bg_color(kui.l_kal_btn, lv_color_hex(k.kalibracja ? 0xB23A3A : 0x2E7D32), 0);
   }
+}
+
+
+// =====================================================================
+//  Pompa CO - licznik pracy (wejście IO9, np. moduł optoizolacji 230 V
+//  równolegle do zasilania pompy). Czas pracy i liczba załączeń: dziś,
+//  wczoraj i od początku. Zapis w NVS (osobny klucz - stan kotła bez zmian)
+//  co 5 min, gdy coś się zmieniło, i przed restartem.
+// =====================================================================
+struct PompaStan {
+  uint32_t magic;
+  int32_t dzien;            // dni od 1970 dla liczników "dziś"
+  uint32_t sek_dzis, zal_dzis;
+  uint32_t sek_wczoraj, zal_wczoraj;
+  uint32_t sek_razem, zal_razem;
+};
+static const uint32_t POMPA_MAGIC = 0x504F4D31;  // "POM1"
+
+class Pompa {
+ public:
+  PompaStan s{};
+  bool aktywny = false;
+  bool odwroc = true;          // moduły optoizolacji zwykle dają stan niski przy 230 V
+  std::function<void(Kat, const std::string &)> log;
+
+  void init() {
+    nvs_handle_t h;
+    bool ok = false;
+    if (nvs_open("kolaj_pomp", NVS_READONLY, &h) == ESP_OK) {
+      size_t rozm = sizeof(s);
+      ok = nvs_get_blob(h, "stan", &s, &rozm) == ESP_OK && rozm == sizeof(s) && s.magic == POMPA_MAGIC;
+      nvs_close(h);
+    }
+    if (!ok) {
+      memset(&s, 0, sizeof(s));
+      s.magic = POMPA_MAGIC;
+    }
+  }
+
+  void zapisz(bool wymus = false) {
+    if (!brudne_ && !wymus) return;
+    nvs_handle_t h;
+    if (nvs_open("kolaj_pomp", NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_blob(h, "stan", &s, sizeof(s));
+    nvs_commit(h);
+    nvs_close(h);
+    brudne_ = false;
+  }
+
+  // co ~17 ms (tylko w trybie kotła): "pracuje" = stan aktywny >= 60 ms bez przerwy > 150 ms
+  void probka(uint32_t ms) {
+    bool akt = (gpio_get_level(POMPA_PIN) != 0) != odwroc;
+    if (akt) {
+      if (kand_od_ == 0) kand_od_ = ms ? ms : 1;
+      ost_akt_ = ms;
+      if (!aktywny && ms - kand_od_ >= 60) {
+        aktywny = true;
+        s.zal_dzis++;
+        s.zal_razem++;
+        brudne_ = true;
+        zmiana = true;
+      }
+    } else if (ms - ost_akt_ > 150) {
+      kand_od_ = 0;
+      if (aktywny) {
+        aktywny = false;
+        zmiana = true;
+      }
+    }
+  }
+
+  // co sekundę
+  void tick(time_t t, bool t_ok) {
+    if (t_ok) {
+      struct tm a;
+      localtime_r(&t, &a);
+      int32_t d = dni_od_1970(a.tm_year + 1900, a.tm_mon + 1, a.tm_mday);
+      if (d != s.dzien) {
+        if (s.dzien != 0) {
+          if (log && (s.sek_dzis || s.zal_dzis))
+            log(K_CYKL, esphome::str_sprintf("Pompa CO wczoraj: %s, %u zalaczen", koc_czas_pracy(s.sek_dzis).c_str(),
+                                             (unsigned) s.zal_dzis));
+          bool kolejny = d == s.dzien + 1;
+          s.sek_wczoraj = kolejny ? s.sek_dzis : 0;
+          s.zal_wczoraj = kolejny ? s.zal_dzis : 0;
+        }
+        s.dzien = d;
+        s.sek_dzis = 0;
+        s.zal_dzis = 0;
+        brudne_ = true;
+        zmiana = true;
+      }
+    }
+    if (aktywny) {
+      s.sek_dzis++;
+      s.sek_razem++;
+      brudne_ = true;
+    }
+    if (++licz_zapis_ >= 300) {
+      licz_zapis_ = 0;
+      zapisz();
+    }
+  }
+
+  void zeruj_razem() {
+    s.sek_razem = 0;
+    s.zal_razem = 0;
+    brudne_ = true;
+    zapisz(true);
+  }
+
+  // "pracuje / stoi" + krótki opis do kafelka
+  std::string opis() const {
+    return std::string(aktywny ? "PRACUJE" : "stoi") + "   dzis " + koc_czas_pracy(s.sek_dzis) +
+           esphome::str_sprintf(", %u zal.", (unsigned) s.zal_dzis);
+  }
+
+  bool zmiana = false;
+
+ private:
+  bool brudne_ = false;
+  uint32_t kand_od_ = 0, ost_akt_ = 0;
+  int licz_zapis_ = 0;
+};
+inline Pompa pompa;
+
+// Rola czujnika DS18B20: lista wyboru "DS1".."DS4" / "brak" -> indeks 0..3 albo -1
+template<typename S> inline int ds_nr(S *sel) {
+  for (int i = 0; i < 4; i++)
+    if (sel->current_option() == std::string("DS") + char('1' + i)) return i;
+  return -1;
 }
 
 }  // namespace kolaj

@@ -3,6 +3,28 @@ Płytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy), ESPHome 2026.11
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.15 - 2026-12-11  (kocioł: czujniki DS18B20, pompa CO, nowy nagłówek)
+  - Tryb kotła - nowy przydział wejść (IO17/IO18 na P3/P4 zostają wolne na I2C):
+      IO14 (P2 pin 8)  - podajnik (ślimak), moduł optoizolacji 230 V
+      IO9  (P2 pin 7)  - pompa CO, moduł optoizolacji 230 V
+      IO44 (F1 pin 3)  - 1-Wire: czujniki DS18B20, rezystor 4,7 kOhm DATA-3,3V
+    W trybie kotła IO9/IO14 są wejściami (w rekuperacji to przekaźniki biegów 2/3),
+    dlatego zmiana trybu modułu robi automatyczny restart po 3 s.
+  - Czujniki DS18B20 (do 4 na jednym przewodzie): woda (zasilanie), powrót,
+    spaliny, piwnica. Ustawienia > KOCIOL - CZUJNIKI DS18B20: lista DS1..DS4 z
+    odczytami i przypisanie roli (klik: DS1 > DS2 > DS3 > DS4 > brak).
+    W HA: "Temperatura wody / powrotu / spalin / piwnicy" + listy przypisania.
+    Uwaga: DS18B20 mierzy do 125°C - na rurze spalinowej montować w miejscu chłodniejszym.
+  - Pompa CO: licznik czasu pracy i załączeń (dziś / wczoraj / od początku,
+    zerowanie przytrzymaniem), odwrócone wejście, podgląd stanu wejścia;
+    pasek "Pompa CO" na stronie głównej; wpis w Dzienniku o północy; encje w HA.
+    Zapis w osobnym miejscu pamięci - dotychczasowy stan kotła bez zmian.
+  - Strona główna kotła: nagłówek w jednej linii, wszystko białe tej samej
+    wielkości: "Kociol  v0.15 ⚙   pt 11.12   22:03   bateria  Wi-Fi  [⚙]".
+    Przycisk z prawej otwiera Ustawienia (zamiast obrotu). Nowy rząd kafelków
+    Woda / Powrot / Spaliny / Piwnica. Kafelki przeskalowane (pion i poziom).
+  - Ustawienia > EKRAN: "Obrot ekranu o 90 st." (przycisk Obroc).
+
 v0.14 - 2026-12-11  (zdalny dostęp i aktualizacje z internetu)
   - Hasło panelu WWW ustawiane po wgraniu: panel WWW / Home Assistant >
     "Zdalny dostęp" > "Panel WWW - hasło" (login admin). Zapisane w module.

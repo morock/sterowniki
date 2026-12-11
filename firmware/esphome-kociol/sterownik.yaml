@@ -2,12 +2,16 @@
 #  KolajTool - sterownik: REKUPERATOR albo KOCIOL NA EKOGROSZEK
 #  (tryb wybierany w Ustawieniach: lista "Praca jako", albo w panelu WWW)
 #
-#  Tryb KOCIOL:
-#    IO18 (złącze P3/P4) - wejście pracy podajnika (ślimaka), np. moduł
-#      optoizolacji 230 V podpięty równolegle do silnika podajnika.
-#      Domyślnie stan NISKI = podajnik pracuje ("Odwrocone wejscie" w ustawieniach).
+#  Tryb KOCIOL (piny przekaźników biegów pracują wtedy jako wejścia):
+#    IO14 (P2 pin 8) - wejście pracy PODAJNIKA (ślimaka), moduł optoizolacji 230 V
+#      podpięty równolegle do silnika podajnika.
+#    IO9  (P2 pin 7) - wejście pracy POMPY CO, moduł optoizolacji 230 V.
+#      Domyślnie stan NISKI = pracuje ("Odwrocone wejscie" w ustawieniach).
+#    IO44 (F1 pin 3, RXD) - magistrala 1-Wire: czujniki DS18B20 (woda, powrót,
+#      spaliny, piwnica) równolegle na jednym przewodzie, rezystor 4,7 kOhm DATA-3,3V.
 #    Czujniki DHT: IO6 zewnątrz, IO7 kotłownia, IO15 dom, IO16 nawiew kotłowni.
-#    Przekaźniki biegów i zasilania są w trybie kotła wyłączone.
+#    IO17 / IO18 (P3/P4) zostają wolne na magistralę I2C.
+#    Zmiana trybu modułu = automatyczny restart (piny zmieniają rolę).
 #    Logika kotła: kociol.h
 #
 #  Płytka: JC3248W535 (ESP32-S3, 16MB flash, 8MB PSRAM, 3.5" 320x480,
@@ -51,7 +55,7 @@ substitutions:
   device_name: rekuperator
   friendly_name: Rekuperator
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.14"
+  wersja: "0.15"
   # "true" tylko w wersji publicznej (firmware/publiczny/generuj.py)
   publiczna: "false"
   # Moduły przekaźników sterowane stanem niskim (najczęstsze) -> "true"
@@ -84,6 +88,11 @@ esphome:
             kolaj::loguj(k, t, c.is_valid() ? c.timestamp : 0);
           };
           kolaj::koc.odswiez = []() { id(odswiez_kociol).execute(); };
+          kolaj::pompa.init();
+          kolaj::pompa.log = [](kolaj::Kat k, const std::string &t) {
+            auto c = id(czas).now();
+            kolaj::loguj(k, t, c.is_valid() ? c.timestamp : 0);
+          };
           kolaj::koc_utworz_liste(id(kl_lista));
           kolaj::koc_utworz_wykres(id(ks_wykres_box));
           {
@@ -129,6 +138,7 @@ esphome:
           kolaj::loguj(kolaj::K_INFO, "Restart / wylaczenie", t.is_valid() ? t.timestamp : 0);
           kolaj::historia.zapisz();
           kolaj::koc.zapisz(true);
+          kolaj::pompa.zapisz(true);
 
 esp32:
   variant: esp32s3
@@ -431,7 +441,11 @@ interval:
   # Wejście podajnika kotła - próbkowanie (17 ms, żeby nie trafiać w rytm 50 Hz)
   - interval: 17ms
     then:
-      - lambda: 'kolaj::koc.probka(millis());'
+      - lambda: |-
+          if (!id(tryb_kociol)) return;  // w trybie rekuperatora to piny przekaźników
+          uint32_t ms = millis();
+          kolaj::koc.probka(ms);
+          kolaj::pompa.probka(ms);
 
   # Wietrzenie: odliczanie i koniec po 1 h
   # Kocioł: liczniki, zmiana dnia, odświeżanie ekranów kotła
@@ -442,6 +456,8 @@ interval:
           bool ok = t.is_valid();
           if (!ok) { t = id(czas_ha).now(); ok = t.is_valid(); }
           kolaj::koc.tick(ok ? t.timestamp : 0, ok, millis());
+          kolaj::pompa.odwroc = id(pompa_odwroc).state;
+          if (id(tryb_kociol)) kolaj::pompa.tick(ok ? t.timestamp : 0, ok);
       - if:
           condition:
             lambda: |-
@@ -451,6 +467,7 @@ interval:
               return ekran_kotla && (kolaj::koc.zmiana || (++n % 3) == 0);
           then:
             - script.execute: odswiez_kociol
+            - script.execute: odswiez_ds_pompa
       - if:
           condition:
             lambda: 'return id(ekran) == 3 && (millis() / 1000) % 3 == 0;'
@@ -465,6 +482,26 @@ interval:
                 std::string t = std::string(raw ? "wysoki" : "niski") + (kolaj::koc.aktywny ? " - PODAJNIK PRACUJE" : " - podajnik stoi");
                 lv_label_set_text(id(lbl_k_wej), t.c_str());
                 lv_obj_set_style_text_color(id(lbl_k_wej), lv_color_hex(kolaj::koc.aktywny ? 0xFF9F43 : 0xE0E6EC), 0);
+                bool rp = gpio_get_level(kolaj::POMPA_PIN) != 0;
+                std::string tp = std::string(rp ? "wysoki" : "niski") + (kolaj::pompa.aktywny ? " - POMPA PRACUJE" : " - pompa stoi");
+                lv_label_set_text(id(lbl_p_wej), tp.c_str());
+                lv_obj_set_style_text_color(id(lbl_p_wej), lv_color_hex(kolaj::pompa.aktywny ? 0x9BE38F : 0xE0E6EC), 0);
+                lv_label_set_text(id(lbl_p_razem), (kolaj::koc_czas_pracy(kolaj::pompa.s.sek_razem) +
+                    str_sprintf(", %u zal.", (unsigned) kolaj::pompa.s.zal_razem)).c_str());
+                // czujniki DS18B20: aktualne wskazania i przypisane role
+                sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+                std::string lista;
+                for (int i = 0; i < 4; i++)
+                  lista += str_sprintf("DS%d: ", i + 1) + (std::isnan(DS[i]->state) ? std::string("--") : str_sprintf("%.1f°", DS[i]->state)) + (i < 3 ? "   " : "");
+                lv_label_set_text(id(lbl_ds_lista), lista.c_str());
+                select::Select *R[4] = {id(ds_rola_woda), id(ds_rola_powrot), id(ds_rola_spaliny), id(ds_rola_piwnica)};
+                lv_obj_t *RB[4] = {id(lbl_ds_r0), id(lbl_ds_r1), id(lbl_ds_r2), id(lbl_ds_r3)};
+                for (int i = 0; i < 4; i++) {
+                  int n = kolaj::ds_nr(R[i]);
+                  std::string t = n < 0 ? std::string("brak") : str_sprintf("DS%d  ", n + 1) +
+                      (std::isnan(DS[n]->state) ? std::string("--") : str_sprintf("%.1f°", DS[n]->state));
+                  lv_label_set_text(RB[i], t.c_str());
+                }
       - if:
           condition:
             lambda: 'return id(wietrz_bieg) != 0;'
@@ -555,6 +592,12 @@ i2c:
     sda: GPIO4
     scl: GPIO8
     frequency: 400kHz
+
+# Kocioł: czujniki DS18B20 (woda, powrót, spaliny, piwnica) na jednym przewodzie
+one_wire:
+  - platform: gpio
+    id: ow_bus
+    pin: GPIO44
 
 spi:
   - id: spi_lcd
@@ -887,6 +930,7 @@ script:
           zaznacz(id(sw_wygas), id(wygaszanie).state);
           zaznacz(id(sw_zapis), id(zapis_sd).state);
           zaznacz(id(sw_k_odwroc), id(koc_odwroc).state);
+          zaznacz(id(sw_p_odwroc), id(pompa_odwroc).state);
           lv_dropdown_set_selected(id(dd_tryb)->obj, id(tryb_kociol) ? 1 : 0);
           lv_dropdown_set_selected(id(dd_metoda)->obj, id(koc_metoda).current_option() == std::string("Impulsy") ? 1 : 0);
           kolaj::sd.odswiez_miejsce();
@@ -989,11 +1033,17 @@ script:
           }
 
   # --- biegi ---
+  - id: restart_tryb
+    then:
+      - delay: 3s
+      - lambda: 'App.safe_reboot();'
+
   - id: ustaw_bieg
     parameters:
       nr: int
     then:
       - lambda: |-
+          if (id(tryb_kociol)) return;  // w trybie kotła IO9/IO14 to wejścia pompy i podajnika
           if (nr == 1) id(bieg1).turn_on();
           else if (nr == 2) id(bieg2).turn_on();
           else if (nr == 3) id(bieg3).turn_on();
@@ -1175,6 +1225,7 @@ script:
             lv_obj_remove_flag(id(sekcja_rekup), LV_OBJ_FLAG_HIDDEN);
             lv_obj_add_flag(id(sekcja_kociol), LV_OBJ_FLAG_HIDDEN);
           }
+          if (k) kolaj::wejscia_kotla_init();  // IO14 podajnik, IO9 pompa jako wejścia
           if (k && zmiana) {
             // w trybie kotła przekaźniki rekuperatora puszczone (rekuperator wg własnego sterownika)
             id(wietrz_bieg) = 0;
@@ -1184,7 +1235,8 @@ script:
           if (!k && zmiana) id(harm_ostatni) = -2;
           if (zmiana && id(ui_gotowe)) {
             auto t = id(czas).now();
-            kolaj::loguj(kolaj::K_INFO, k ? "Tryb modulu: KOCIOL" : "Tryb modulu: REKUPERACJA", t.is_valid() ? t.timestamp : 0);
+            kolaj::loguj(kolaj::K_INFO, k ? "Tryb modulu: KOCIOL - restart" : "Tryb modulu: REKUPERACJA - restart", t.is_valid() ? t.timestamp : 0);
+            id(restart_tryb).execute();  // piny przekaźników / wejść zmieniają rolę
           }
       - script.execute: odswiez_ustawienia
       - if:
@@ -1219,13 +1271,29 @@ script:
           kolaj::koc_odswiez_ui(id(ekran));
 
   # Rozmiary kafelków strony kotła: pion 320x480 / poziom 480x320
+  - id: odswiez_ds_pompa
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          float V[4] = {id(t_woda).state, id(t_powrot).state, id(t_spaliny).state, id(t_piwnica).state};
+          lv_obj_t *L[4] = {id(kc_dv0), id(kc_dv1), id(kc_dv2), id(kc_dv3)};
+          for (int i = 0; i < 4; i++)
+            lv_label_set_text(L[i], std::isnan(V[i]) ? "--" : str_sprintf("%.1f°", V[i]).c_str());
+          lv_label_set_text(id(kc_pompa), kolaj::pompa.opis().c_str());
+          lv_obj_set_style_text_color(id(kc_pompa), lv_color_hex(kolaj::pompa.aktywny ? 0x9BE38F : 0xC8D0D8), 0);
+          kolaj::pompa.zmiana = false;
+
   - id: uklad_kociol
     then:
       - lambda: |-
           bool poziom = id(orientacja) % 2 == 1;
-          int wd = poziom ? 113 : 152, hd = poziom ? 110 : 106;   // duże kafelki
-          int wm = poziom ? 113 : 152, hm = poziom ? 52 : 58;     // czujniki
-          int wb = poziom ? 89 : 57,  hb = poziom ? 50 : 56;      // przyciski
+          int wd = poziom ? 113 : 152, hd = 92;                   // duże kafelki
+          int wm = poziom ? 113 : 152, hm = 44;                   // czujniki DHT
+          int ws = poziom ? 113 : 72,  hs = poziom ? 40 : 44;     // czujniki DS18B20
+          int wb = poziom ? 89 : 57,  hb = poziom ? 48 : 54;      // przyciski
+          lv_obj_t *S[4] = {id(kc_k_ds0), id(kc_k_ds1), id(kc_k_ds2), id(kc_k_ds3)};
+          for (auto *o : S) lv_obj_set_size(o, ws, hs);
+          lv_obj_set_size(id(kc_k_pompa), lv_pct(100), poziom ? 22 : 24);
           lv_obj_t *D[4] = {id(kc_k_pod), id(kc_k_dzis), id(kc_k_zas), id(kc_k_pop)};
           lv_obj_t *M[4] = {id(kc_k_t0), id(kc_k_t1), id(kc_k_t2), id(kc_k_t3)};
           lv_obj_t *B[5] = {id(kc_b_zasyp), id(kc_b_spal), id(kc_b_licz), id(kc_b_ust), id(kc_b_dz)};
@@ -1586,6 +1654,121 @@ sensor:
             kolaj::loguj(kolaj::K_OK, str_sprintf("Bateria naladowana: %.0f%%", x), t.is_valid() ? t.timestamp : 0);
           }
 
+  # --- Kocioł: czujniki DS18B20 na magistrali 1-Wire (IO44), kolejność wg adresów ---
+  - platform: dallas_temp
+    one_wire_id: ow_bus
+    index: 0
+    id: ds1
+    name: "DS18B20 nr 1"
+    internal: true
+    update_interval: 10s
+  - platform: dallas_temp
+    one_wire_id: ow_bus
+    index: 1
+    id: ds2
+    name: "DS18B20 nr 2"
+    internal: true
+    update_interval: 10s
+  - platform: dallas_temp
+    one_wire_id: ow_bus
+    index: 2
+    id: ds3
+    name: "DS18B20 nr 3"
+    internal: true
+    update_interval: 10s
+  - platform: dallas_temp
+    one_wire_id: ow_bus
+    index: 3
+    id: ds4
+    name: "DS18B20 nr 4"
+    internal: true
+    update_interval: 10s
+  - platform: template
+    id: t_woda
+    name: "Temperatura wody (zasilanie)"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_woda));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_powrot
+    name: "Temperatura powrotu"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_powrot));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_spaliny
+    name: "Temperatura spalin"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_spaliny));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_piwnica
+    name: "Temperatura piwnicy"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_piwnica));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  # --- Kocioł: pompa CO ---
+  - platform: template
+    name: "Pompa CO praca dziś"
+    icon: mdi:pump
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    update_interval: 60s
+    lambda: 'return kolaj::pompa.s.sek_dzis / 3600.0f;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO załączenia dziś"
+    icon: mdi:counter
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: 'return kolaj::pompa.s.zal_dzis;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca wczoraj"
+    icon: mdi:pump
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    update_interval: 300s
+    lambda: 'return kolaj::pompa.s.sek_wczoraj / 3600.0f;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca razem"
+    icon: mdi:pump
+    unit_of_measurement: h
+    state_class: total_increasing
+    accuracy_decimals: 1
+    update_interval: 300s
+    lambda: 'return kolaj::pompa.s.sek_razem / 3600.0f;'
+    web_server: { sorting_group_id: grp_kociol }
+
   - platform: wifi_signal
     id: wifi_rssi
     name: "WiFi sygnał"
@@ -1808,6 +1991,12 @@ text_sensor:
     lambda: 'return {std::string(kolaj::przyczyna_startu())};'
 
 binary_sensor:
+  - platform: template
+    name: "Pompa CO pracuje"
+    icon: mdi:pump
+    lambda: 'return id(tryb_kociol) && kolaj::pompa.aktywny;'
+    web_server: { sorting_group_id: grp_kociol }
+
   # ---------------- kocioł ----------------
   - platform: template
     id: koc_b_pod
@@ -1956,6 +2145,16 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
     on_state: { then: [script.execute: odswiez_ustawienia] }
+
+  - platform: template
+    id: pompa_odwroc
+    name: "Pompa CO odwrócone wejście"
+    icon: mdi:swap-vertical
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: odswiez_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
 
   - platform: template
     id: koc_odwroc
@@ -2364,6 +2563,46 @@ text:
     web_server: { sorting_group_id: grp_zdalne }
 
 select:
+  - platform: template
+    id: ds_rola_woda
+    name: "Czujnik wody (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "DS1"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_powrot
+    name: "Czujnik powrotu (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "DS2"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_spaliny
+    name: "Czujnik spalin (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "DS3"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_piwnica
+    name: "Czujnik piwnicy (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "DS4"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
   - platform: template
     id: tryb_modulu
     name: "Tryb modułu"
@@ -3242,7 +3481,7 @@ lvgl:
                       hidden: true
                       layout: { type: flex, flex_flow: column, pad_row: 6 }
                       widgets:
-                        - label: { text: "KOCIOL - PODAJNIK  (wejscie IO18)", text_color: 0xFF9F43, pad_top: 6 }
+                        - label: { text: "KOCIOL - PODAJNIK  (wejscie IO14)", text_color: 0xFF9F43, pad_top: 6 }
                         - obj:
                             width: 100%
                             height: 50
@@ -3326,6 +3565,105 @@ lvgl:
                             widgets:
                               - label: { width: 10, flex_grow: 1, text: "Stan wejscia", text_color: 0xE0E6EC }
                               - label: { id: lbl_k_wej, text: "--", text_color: 0xE0E6EC }
+                        - label: { text: "KOCIOL - POMPA CO  (wejscie IO9)", text_color: 0x8FD3FF, pad_top: 6 }
+                        - obj:
+                            width: 100%
+                            height: 46
+                            styles: wiersz
+                            scrollable: false
+                            layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                            widgets:
+                              - label: { width: 10, flex_grow: 1, text: "Odwrocone wejscie (opto 230V)", text_color: 0xE0E6EC, long_mode: WRAP }
+                              - switch:
+                                  id: sw_p_odwroc
+                                  width: 56
+                                  height: 30
+                                  on_change:
+                                    then:
+                                      - lambda: 'if (x) id(pompa_odwroc).turn_on(); else id(pompa_odwroc).turn_off();'
+                        - obj:
+                            width: 100%
+                            height: 46
+                            styles: wiersz
+                            scrollable: false
+                            layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                            widgets:
+                              - label: { width: 10, flex_grow: 1, text: "Stan wejscia", text_color: 0xE0E6EC, long_mode: WRAP }
+                              - label: { id: lbl_p_wej, text: "--", text_color: 0xE0E6EC }
+                        - obj:
+                            width: 100%
+                            height: 46
+                            styles: wiersz
+                            scrollable: false
+                            layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                            widgets:
+                              - label: { width: 10, flex_grow: 1, text: "Praca od poczatku", text_color: 0xE0E6EC, long_mode: WRAP }
+                              - label: { id: lbl_p_razem, text: "--", text_color: 0xFFFFFF }
+                              - button:
+                                  width: 76
+                                  height: 36
+                                  styles: btn_szary
+                                  widgets: [label: { align: CENTER, text: "Zeruj" }]
+                                  on_long_press: { then: [lambda: 'kolaj::pompa.zeruj_razem();'] }
+                        - label: { text: "KOCIOL - CZUJNIKI DS18B20  (1-Wire IO44)", text_color: 0xFF9F80, pad_top: 6 }
+                        - label: { id: lbl_ds_lista, width: 100%, text: "--", text_color: 0xC8D0D8, text_font: montserrat_12 }
+                        - label: { width: 100%, text: "Przypisz czujnik do miejsca: klik zmienia DS1 > DS2 > DS3 > DS4 > brak. Podgrzej czujnik w dloni - jego odczyt wzrosnie.", text_color: 0x8A949E, text_font: montserrat_12 }
+                        - obj:
+                            width: 100%
+                            height: 46
+                            styles: wiersz
+                            scrollable: false
+                            layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                            widgets:
+                              - label: { width: 10, flex_grow: 1, text: "Woda (zasilanie)", text_color: 0xE0E6EC, long_mode: WRAP }
+                              - button:
+                                  width: 130
+                                  height: 36
+                                  styles: btn_bieg
+                                  widgets: [label: { id: lbl_ds_r0, align: CENTER, text: "--" }]
+                                  on_click: { then: [select.next: { id: ds_rola_woda, cycle: true }] }
+                        - obj:
+                            width: 100%
+                            height: 46
+                            styles: wiersz
+                            scrollable: false
+                            layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                            widgets:
+                              - label: { width: 10, flex_grow: 1, text: "Powrot", text_color: 0xE0E6EC, long_mode: WRAP }
+                              - button:
+                                  width: 130
+                                  height: 36
+                                  styles: btn_bieg
+                                  widgets: [label: { id: lbl_ds_r1, align: CENTER, text: "--" }]
+                                  on_click: { then: [select.next: { id: ds_rola_powrot, cycle: true }] }
+                        - obj:
+                            width: 100%
+                            height: 46
+                            styles: wiersz
+                            scrollable: false
+                            layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                            widgets:
+                              - label: { width: 10, flex_grow: 1, text: "Spaliny", text_color: 0xE0E6EC, long_mode: WRAP }
+                              - button:
+                                  width: 130
+                                  height: 36
+                                  styles: btn_bieg
+                                  widgets: [label: { id: lbl_ds_r2, align: CENTER, text: "--" }]
+                                  on_click: { then: [select.next: { id: ds_rola_spaliny, cycle: true }] }
+                        - obj:
+                            width: 100%
+                            height: 46
+                            styles: wiersz
+                            scrollable: false
+                            layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                            widgets:
+                              - label: { width: 10, flex_grow: 1, text: "Piwnica", text_color: 0xE0E6EC, long_mode: WRAP }
+                              - button:
+                                  width: 130
+                                  height: 36
+                                  styles: btn_bieg
+                                  widgets: [label: { id: lbl_ds_r3, align: CENTER, text: "--" }]
+                                  on_click: { then: [select.next: { id: ds_rola_piwnica, cycle: true }] }
                         - label: { text: "KOCIOL - STATYSTYKI I PROGNOZA", text_color: 0xFF9F43, pad_top: 6 }
                         - obj:
                             width: 100%
@@ -3613,6 +3951,20 @@ lvgl:
                       scrollable: false
                       layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
                       widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Obrot ekranu o 90 st.", text_color: 0xE0E6EC }
+                        - button:
+                            width: 110
+                            height: 36
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "\uF021 Obroc" }]
+                            on_click: { then: [script.execute: obroc] }
+                  - obj:
+                      width: 100%
+                      height: 46
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                      widgets:
                         - label: { width: 10, flex_grow: 1, text: "Jasnosc", text_color: 0xE0E6EC }
                         - slider:
                             id: sl_jasnosc
@@ -3802,35 +4154,35 @@ lvgl:
             widgets:
               - obj:
                   width: 100%
-                  height: 40
+                  height: 28
                   styles: przezroczysty
                   scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
                   widgets:
                     - obj:
-                        x: 0
-                        y: 0
-                        width: 110
-                        height: 40
+                        width: SIZE_CONTENT
+                        height: 28
                         styles: przezroczysty
+                        pad_left: 2
+                        pad_right: 2
                         scrollable: false
                         pressed: { bg_opa: COVER, bg_color: 0x1E2630 }
                         on_click: { then: [script.execute: otworz_info] }
+                        layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
                         widgets:
-                          - label: { x: 4, y: 1, text: "Kociol", text_font: montserrat_20, text_color: 0xFFFFFF }
-                          - label: { x: 4, y: 24, text: "v${wersja}  \uF013", text_font: montserrat_12, text_color: 0x8AB4F8 }
-                    - label: { id: kc_czas, align: TOP_RIGHT, x: -112, y: 1, text: "--:--", text_font: montserrat_20, text_color: 0xFFFFFF }
-                    - label: { id: kc_data, align: TOP_RIGHT, x: -112, y: 24, text: "", text_font: montserrat_12, text_color: 0x8FD3FF }
-                    - label: { id: kc_bat, align: TOP_RIGHT, x: -80, y: 8, text: "\uF244", text_font: montserrat_20, text_color: 0x56606B }
-                    - label: { id: kc_wifi, align: TOP_RIGHT, x: -52, y: 8, text: "\uF1EB", text_font: montserrat_20, text_color: 0xFF5050 }
+                          - label: { text: "Kociol", text_font: montserrat_16, text_color: 0xFFFFFF }
+                          - label: { text: "v${wersja} \uF013", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - label: { id: kc_data, text: "", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - label: { id: kc_czas, text: "--:--", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - label: { id: kc_bat, text: "\uF244", text_font: montserrat_16, text_color: 0x56606B }
+                    - label: { id: kc_wifi, text: "\uF1EB", text_font: montserrat_16, text_color: 0xFF5050 }
                     - button:
-                        align: TOP_RIGHT
-                        x: 0
-                        y: 2
-                        width: 46
-                        height: 36
+                        width: 40
+                        height: 26
                         styles: btn_szary
-                        widgets: [label: { align: CENTER, text: "\uF021", text_font: montserrat_20 }]
-                        on_click: { then: [script.execute: obroc] }
+                        pad_all: 0
+                        widgets: [label: { align: CENTER, text: "\uF013", text_font: montserrat_16 }]
+                        on_click: { then: [script.execute: otworz_ustawienia] }
               - obj:
                   id: kc_k_pod
                   width: 152
@@ -3896,7 +4248,7 @@ lvgl:
                   on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 0 }] }
                   widgets:
                     - label: { align: TOP_LEFT, y: -2, text: "Zewnatrz", text_color: 0x8AB4F8, text_font: montserrat_12 }
-                    - label: { id: kc_tv0, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_18, text_color: 0xFFFFFF }
+                    - label: { id: kc_tv0, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
               - obj:
                   id: kc_k_t1
                   width: 152
@@ -3907,7 +4259,7 @@ lvgl:
                   on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 1 }] }
                   widgets:
                     - label: { align: TOP_LEFT, y: -2, text: "Kotlownia", text_color: 0x8AB4F8, text_font: montserrat_12 }
-                    - label: { id: kc_tv1, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_18, text_color: 0xFFFFFF }
+                    - label: { id: kc_tv1, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
               - obj:
                   id: kc_k_t2
                   width: 152
@@ -3918,7 +4270,7 @@ lvgl:
                   on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 2 }] }
                   widgets:
                     - label: { align: TOP_LEFT, y: -2, text: "Dom", text_color: 0x8AB4F8, text_font: montserrat_12 }
-                    - label: { id: kc_tv2, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_18, text_color: 0xFFFFFF }
+                    - label: { id: kc_tv2, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
               - obj:
                   id: kc_k_t3
                   width: 152
@@ -3929,7 +4281,54 @@ lvgl:
                   on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 3 }] }
                   widgets:
                     - label: { align: TOP_LEFT, y: -2, text: "Nawiew kotl.", text_color: 0x8AB4F8, text_font: montserrat_12 }
-                    - label: { id: kc_tv3, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_18, text_color: 0xFFFFFF }
+                    - label: { id: kc_tv3, align: BOTTOM_MID, y: 2, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
+              - obj:
+                  id: kc_k_ds0
+                  width: 72
+                  height: 44
+                  styles: tile
+                  scrollable: false
+                  widgets:
+                    - label: { align: TOP_LEFT, y: -3, text: "Woda", text_color: 0xFF9F80, text_font: montserrat_12 }
+                    - label: { id: kc_dv0, align: BOTTOM_MID, y: 3, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
+              - obj:
+                  id: kc_k_ds1
+                  width: 72
+                  height: 44
+                  styles: tile
+                  scrollable: false
+                  widgets:
+                    - label: { align: TOP_LEFT, y: -3, text: "Powrot", text_color: 0xFFB38A, text_font: montserrat_12 }
+                    - label: { id: kc_dv1, align: BOTTOM_MID, y: 3, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
+              - obj:
+                  id: kc_k_ds2
+                  width: 72
+                  height: 44
+                  styles: tile
+                  scrollable: false
+                  widgets:
+                    - label: { align: TOP_LEFT, y: -3, text: "Spaliny", text_color: 0xFF6B6B, text_font: montserrat_12 }
+                    - label: { id: kc_dv2, align: BOTTOM_MID, y: 3, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
+              - obj:
+                  id: kc_k_ds3
+                  width: 72
+                  height: 44
+                  styles: tile
+                  scrollable: false
+                  widgets:
+                    - label: { align: TOP_LEFT, y: -3, text: "Piwnica", text_color: 0x8FD3FF, text_font: montserrat_12 }
+                    - label: { id: kc_dv3, align: BOTTOM_MID, y: 3, text: "--", text_font: montserrat_16, text_color: 0xFFFFFF }
+              - obj:
+                  id: kc_k_pompa
+                  width: 100%
+                  height: 24
+                  styles: tile
+                  pad_top: 0
+                  pad_bottom: 0
+                  scrollable: false
+                  widgets:
+                    - label: { align: LEFT_MID, text: "Pompa CO", text_color: 0x8FD3FF, text_font: montserrat_14 }
+                    - label: { id: kc_pompa, align: RIGHT_MID, text: "--", text_font: montserrat_14, text_color: 0xC8D0D8 }
               - button:
                   id: kc_b_zasyp
                   width: 57
