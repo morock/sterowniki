@@ -26,6 +26,9 @@ jobs:
         run: |
           mkdir _site
           cp index.html style.css _site/
+          # unikalny dopisek do adresu CSS, żeby przeglądarki nie trzymały starej wersji
+          sed -i "s#style.css?v=dev#style.css?v=${GITHUB_SHA::7}#" _site/index.html
+          grep -q "style.css?v=${GITHUB_SHA::7}" _site/index.html
           [ -d img ] && cp -r img _site/ || true
           [ -f CNAME ] && cp CNAME _site/ || true
       - uses: actions/configure-pages@v5
