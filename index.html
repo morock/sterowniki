@@ -3,15 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KolajTool – otwarte sterowniki do kotła i rekuperacji</title>
-  <meta name="description" content="KolajTool: otwarte sterowniki na ESP32-S3 z ekranem dotykowym. Monitoring kotła na ekogroszek (spalanie, zasobnik, popiół) i sterowanie rekuperacją (sprawność, oblodzenie, biegi). Obsługa z telefonu i Home Assistant.">
+  <title>EspTool – otwarte sterowniki do kotła i rekuperacji</title>
+  <meta name="description" content="EspTool: otwarte sterowniki na ESP32-S3 z ekranem dotykowym. Monitoring kotła na ekogroszek (spalanie, zasobnik, popiół) i sterowanie rekuperacją (sprawność, oblodzenie, biegi). Obsługa z telefonu i Home Assistant.">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('motyw'); } catch (e) {}
+      document.documentElement.dataset.theme = t || 'zielony';
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="#">Kolaj<span>Tool</span></a>
+    <a class="logo" href="#">Esp<span>Tool</span></a>
     <nav>
       <a href="#kociol">Kocioł</a>
       <a href="#rekuperacja">Rekuperacja</a>
@@ -19,6 +26,12 @@
       <a href="#plany">Plany</a>
       <a href="#wesprzyj" class="nav-cta">Wesprzyj</a>
     </nav>
+    <div class="themes" role="group" aria-label="Motyw strony">
+      <button data-set="zielony" title="Zielony" aria-label="Motyw zielony"></button>
+      <button data-set="czarny" title="Czarny" aria-label="Motyw czarny"></button>
+      <button data-set="turkusowy" title="Turkusowy" aria-label="Motyw turkusowy"></button>
+      <button data-set="mietowy" title="Miętowy" aria-label="Motyw miętowy"></button>
+    </div>
   </div>
 </header>
 
@@ -27,7 +40,7 @@
     <div>
       <p class="eyebrow">Projekt otwarty · ESP32-S3 · ESPHome</p>
       <h1>Sterowniki, które pokazują, co naprawdę dzieje się w kotłowni i w wentylacji.</h1>
-      <p class="lead">KolajTool to jeden moduł z dotykowym ekranem 3,5", który pracuje jako
+      <p class="lead">EspTool to jeden moduł z dotykowym ekranem 3,5", który pracuje jako
         monitor kotła na ekogroszek albo sterownik rekuperatora. Liczy spalanie,
         przewiduje kolejny zasyp, wylicza sprawność odzysku ciepła i zapisuje wszystko na kartę SD.
         Obsługujesz go z ekranu, z telefonu albo z Home Assistanta.</p>
@@ -230,9 +243,29 @@
 </section>
 
 <footer class="wrap foot">
-  <p><b>KolajTool</b> · projekt otwarty · <a href="https://github.com/morock/sterowniki">GitHub</a></p>
+  <p><b>EspTool</b> · projekt otwarty · <a href="https://github.com/morock/sterowniki">GitHub</a></p>
   <p class="small">Sterownik kotła tylko monitoruje jego pracę i nie zastępuje fabrycznej automatyki ani zabezpieczeń kotła.</p>
 </footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll('.themes button');
+    function mark() {
+      buttons.forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.set === root.dataset.theme ? 'true' : 'false');
+      });
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.dataset.theme = b.dataset.set;
+        try { localStorage.setItem('motyw', b.dataset.set); } catch (e) {}
+        mark();
+      });
+    });
+    mark();
+  })();
+</script>
 
 </body>
 </html>

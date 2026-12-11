@@ -1,4 +1,4 @@
-# KolajTool – sterowniki do kotła i rekuperacji
+# EspTool – sterowniki do kotła i rekuperacji
 
 Strona projektu: https://morock.github.io/sterowniki/
 
