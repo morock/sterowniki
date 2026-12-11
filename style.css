@@ -1,7 +1,7 @@
 /* ===== Motywy =====
    --accent: kolor główny (logo, przyciski, punktory)
    --warm / --cool: kolory modułu kotła i rekuperacji */
-:root, [data-theme="zielony"] {
+[data-theme="zielony"] {
   --bg: #eff4ec;
   --hero: radial-gradient(1200px 500px at 85% -10%, #cfe6d3 0%, transparent 60%);
   --surface: #ffffff;
@@ -20,7 +20,7 @@
   --dark-muted: #a7b9ac;
   --swatch: #2e7d4f;
 }
-[data-theme="czarny"] {
+:root, [data-theme="czarny"] {
   --bg: #0e1113;
   --hero: radial-gradient(1200px 500px at 85% -10%, #16301f 0%, transparent 60%);
   --surface: #171b1f;
