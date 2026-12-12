@@ -1,0 +1,84 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Nothing to install</p>
+    <h1>Install Bociek from your browser</h1>
+    <p class="lead">Pick a board and an app, plug the module in with a USB cable and click the button.
+      The browser flashes the latest firmware and lets you set up Wi-Fi right away.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div class="install-box" id="instalator" data-root="{{root}}" data-v="dev">
+      <p class="install-label">1. Board</p>
+      <div class="choices" id="wybor-plytki"></div>
+      <p class="install-label">2. App</p>
+      <div class="choices" id="wybor-aplikacji"></div>
+      <p class="install-uwaga" id="fw-uwaga"></p>
+      <div class="install-go">
+        <esp-web-install-button id="instaluj">
+          <button slot="activate" class="btn install-btn">Install Bociek</button>
+          <span slot="unsupported" class="install-warn">This browser cannot install over USB.
+            Open this page in <b>Chrome</b> or <b>Edge</b> on a computer, or in <b>Chrome</b> on Android.</span>
+          <span slot="not-allowed" class="install-warn">Installing only works over a secure connection (https).</span>
+        </esp-web-install-button>
+        <span class="install-ver">version <b id="fw-wersja">…</b></span>
+      </div>
+    </div>
+
+    <ol class="install-steps">
+      <li><b>Pick a board and an app</b> on the left.</li>
+      <li><b>Plug in the module</b> with a USB cable to a computer or an Android phone.</li>
+      <li><b>Click “Install Bociek”</b> and choose the board's port from the list.</li>
+      <li><b>Wait about a minute</b> until the progress bar finishes.</li>
+      <li><b>Enter your Wi-Fi name and password.</b> The module connects and shows its address.</li>
+    </ol>
+  </div>
+  <ul class="install-notes">
+    <li>Works in Chrome and Edge on a computer and in Chrome on Android (OTG cable).</li>
+    <li>A new board does not show up? Hold <b>BOOT</b>, plug in the cable and release the button.</li>
+    <li>Installing erases the settings stored in the module. Data on the SD card stays.</li>
+  </ul>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">After installing</h2>
+  <div class="grid2 folds">
+    <details class="fold">
+      <summary>No computer: fallback hotspot</summary>
+      <p>Without Wi-Fi the module creates a network called <b>Bociek</b> with the password <code>Bociek-sqvfdj</code>.
+        Connect to it with your phone and a page to choose your Wi-Fi network opens.</p>
+    </details>
+    <details class="fold">
+      <summary>Web panel and password</summary>
+      <p>The module's address is on its <b>Informacje</b> (Info) screen. At first the panel has no password:
+        set one straight away in <b>Zdalny dostęp → Panel WWW – hasło</b> (Remote access → Web panel password, login <code>admin</code>).
+        To remove a forgotten password, on the module go to <b>Ustawienia → ZDALNY DOSTEP → Usun</b> (Settings → Remote access → Remove, press and hold).</p>
+    </details>
+    <details class="fold">
+      <summary>Home Assistant at home</summary>
+      <p>Home Assistant finds the module by itself (ESPHome integration). When you add it, HA sets an
+        encryption key and stores it in the module, so the connection is always encrypted.</p>
+    </details>
+    <details class="fold">
+      <summary>Home Assistant remotely (MQTT)</summary>
+      <p>When the module is somewhere else than HA: set up an encrypted MQTT broker (e.g. HiveMQ Cloud or
+        Mosquitto with a certificate, port 8883), add it to HA, then in the module's panel under
+        <b>Zdalny dostęp</b> (Remote access) enter the address, port, login and password, enable MQTT and restart the module.</p>
+    </details>
+    <details class="fold">
+      <summary>Updates</summary>
+      <p>Every 6 hours the module checks this site and installs a new version by itself. Settings, passwords
+        and boiler data stay. Flashing over the local network is disabled so nobody can swap the firmware.</p>
+    </details>
+    <details class="fold">
+      <summary>Logs and changing Wi-Fi</summary>
+      <p>Plug the module in with a cable and click the same “Install Bociek” button. Instead of installing,
+        you can view the logs or change the Wi-Fi network.</p>
+    </details>
+  </div>
+</section>
+
+<!-- SKRYPTY -->
+<script type="module" src="{{root}}vendor/esp-web-tools/install-button.js?v=dev"></script>
+<script src="{{root}}instalator.js?v=dev"></script>

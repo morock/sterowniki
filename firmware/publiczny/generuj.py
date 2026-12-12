@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Tworzy publiczną wersję firmware EspTool z firmware/esphome-kociol/sterownik.yaml.
+"""Tworzy publiczną wersję firmware Bociek z firmware/esphome-kociol/sterownik.yaml.
 
 Wersja publiczna nie zawiera żadnych haseł ani zapisanych sieci Wi-Fi:
 - Wi-Fi ustawia się po wgraniu przez przeglądarkę (Improv Serial) albo przez
-  sieć awaryjną "EspTool-xxxxxx" i portal konfiguracyjny,
+  sieć awaryjną "Bociek" (hasło w INSTRUKCJA.md) i portal konfiguracyjny,
 - nazwa modułu dostaje końcówkę adresu MAC (kilka modułów w jednej sieci),
 - sieć awaryjna ma jawne hasło z instrukcji,
 - hasło panelu WWW i MQTT wpisuje się po wgraniu (zapisane w module),
@@ -36,10 +36,10 @@ src = (SRC_DIR / "sterownik.yaml").read_text(encoding="utf-8")
 
 # nazwa i projekt
 src = zamien(src, "  device_name: rekuperator\n  friendly_name: Rekuperator\n",
-             "  device_name: esptool\n  friendly_name: EspTool\n")
+             "  device_name: bociek\n  friendly_name: Bociek\n")
 src = zamien(src, "  friendly_name: ${friendly_name}\n  project:\n    name: kolajtool.rekuperator\n",
              "  friendly_name: ${friendly_name}\n  name_add_mac_suffix: true\n"
-             "  project:\n    name: esptool.sterownik\n")
+             "  project:\n    name: bociek.sterownik\n")
 
 # Wi-Fi: bez zapisanych sieci, sieć awaryjna bez hasła, Improv przez USB
 src = zamien(src, """  networks:
@@ -53,10 +53,10 @@ src = zamien(src, """  networks:
 """, """  # bez Wi-Fi moduł nie restartuje się co 15 min (kocioł liczy dalej)
   reboot_timeout: 0s
   ap:
-    ssid: EspTool
+    ssid: Bociek
     # hasło sieci awaryjnej jest celowo jawne (opisane w instrukcji):
     # chroni przed przypadkowym podłączeniem, wymaga bycia obok modułu
-    password: EspTool-sqvfdj
+    password: Bociek-sqvfdj
 """)
 src = zamien(src, "\ncaptive_portal:\n", "\ncaptive_portal:\n\n# Ustawienie Wi-Fi z przeglądarki zaraz po wgraniu (ESP Web Tools)\nimprov_serial:\n")
 
@@ -126,7 +126,7 @@ if "!secret" in src:
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 for h in SRC_DIR.glob("*.h"):
     shutil.copy2(h, OUT_DIR / h.name)
-(OUT_DIR / "esptool.yaml").write_text(
+(OUT_DIR / "bociek.yaml").write_text(
     "# WYGENEROWANE przez firmware/publiczny/generuj.py - nie edytuj ręcznie\n" + src,
     encoding="utf-8")
-print(f"Zapisano {OUT_DIR / 'esptool.yaml'}")
+print(f"Zapisano {OUT_DIR / 'bociek.yaml'}")

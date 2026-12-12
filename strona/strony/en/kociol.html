@@ -1,0 +1,62 @@
+<section class="page-head warm-band">
+  <div class="wrap">
+    <p class="eyebrow">App · 3.5" board · <span class="status test">testing</span></p>
+    <h1>Boiler with a fuel hopper</h1>
+    <p class="lead">Made for automatic coal (eco-pea) and pellet boilers. The controller does not interfere with
+      the boiler, it only watches it. It measures how long the feeder screw runs and from that knows how much
+      fuel went into the burner.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">What it measures and calculates</h2>
+      <ul class="ticks warm-ticks">
+        <li>Fuel burned: today, yesterday, 7 and 30 days, month, split into day and night, kg per hour chart for the last 24 h</li>
+        <li>Hopper level and a <b>forecast of the next refill date</b> based on the last 3 days</li>
+        <li>Ash pan level and a reminder to empty it</li>
+        <li>History of the last 10 refills, plus counters A, B and “since start”</li>
+        <li>Water, return, flue gas and basement temperatures (DS18B20 on one wire)</li>
+        <li>Temperature and humidity: outdoor, boiler room, house, boiler room air supply</li>
+        <li>Heating pump counter: run time and starts today, yesterday and since start</li>
+      </ul>
+    </div>
+    <div class="steps">
+      <h2 class="h3">Calibration in 4 steps</h2>
+      <ol>
+        <li><b>Put a tray</b> under the feeder and start calibration.</li>
+        <li><b>Let the feeder run</b> for about 2 minutes. The controller measures the time.</li>
+        <li><b>Weigh the fuel</b> and enter the result in grams.</li>
+        <li>The controller calculates the <b>feed rate in g/s</b>. From now on every second of feeder run time is a known amount of fuel.</li>
+      </ol>
+      <p class="small">The same goes for ash: after a few bags you weigh the ash, and the controller learns
+        what share of the fuel ends up in the ash pan.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>How to connect the module to the boiler</summary>
+    <p class="small">Switch to boiler mode in <b>Ustawienia → TRYB MODULU → Praca jako</b> (Settings → Module mode → Work as). Changing the mode restarts the module.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connector</th><th>GPIO</th><th>Connection</th></tr></thead>
+        <tbody>
+          <tr><td>P2 pin 2</td><td>IO6</td><td>DHT22 outdoor</td></tr>
+          <tr><td>P2 pin 3</td><td>IO7</td><td>DHT22 boiler room</td></tr>
+          <tr><td>P2 pin 4</td><td>IO15</td><td>DHT22 house</td></tr>
+          <tr><td>P2 pin 5</td><td>IO16</td><td>DHT22 boiler room air supply</td></tr>
+          <tr><td>P2 pin 7</td><td>IO9</td><td>heating pump, through a 230 V optocoupler module</td></tr>
+          <tr><td>P2 pin 8</td><td>IO14</td><td>feeder screw, through a 230 V optocoupler module</td></tr>
+          <tr><td>F1 pin 3</td><td>IO44</td><td>DS18B20 in parallel, 4.7 kΩ resistor between DATA and 3.3 V</td></tr>
+          <tr><td>P3/P4</td><td>3.3 V, GND</td><td>power for sensors and optocoupler modules</td></tr>
+          <tr><td>P3/P4</td><td>IO17, IO18</td><td>free, for I²C</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">DS18B20 measures up to 125 °C, so mount it on a cooler part of the flue pipe.
+      The 230 V side of the optocoupler modules is mains voltage: connect it with the boiler switched off, or ask an electrician.</p>
+  </details>
+</section>

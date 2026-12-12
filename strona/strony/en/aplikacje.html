@@ -1,0 +1,57 @@
+<section class="page-head">
+  <div class="wrap">
+    <h1>Apps</h1>
+    <p class="lead">An app is the firmware you install on a board. Each one does something different,
+      and all of them share the same basics: web panel, Home Assistant, event log and updates.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid3 modules">
+    <a class="module" href="{{link:pogodynka}}">
+      <span class="status test">testing</span>
+      <h2>Weather station</h2>
+      <p>Indoor and outdoor temperature and humidity, trends, min/max, dew point and 30-day charts.</p>
+      <span class="more">More →</span>
+    </a>
+    <a class="module cool" href="{{link:rekuperacja}}">
+      <span class="status ok">works</span>
+      <h2>Ventilation</h2>
+      <p>Heat recovery efficiency, frost detection, fan speeds, schedule and bathroom boost after a shower.</p>
+      <span class="more">More →</span>
+    </a>
+    <a class="module warm" href="{{link:kociol}}">
+      <span class="status test">testing</span>
+      <h2>Boiler</h2>
+      <p>Fuel consumption, refill forecast, ash pan, water and flue gas temperatures, heating pump run time.</p>
+      <span class="more">More →</span>
+    </a>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">Which board runs which app</h2>
+  <div class="table-wrap">
+    <table class="matrix">
+      <thead><tr><th></th><th>3.5" S3</th><th>2.8" CYD</th><th>ESP32</th><th>ESP8266</th></tr></thead>
+      <tbody>
+        <tr><td>Weather station</td><td>planned</td><td class="m-test">testing</td><td>in progress</td><td>in progress</td></tr>
+        <tr><td>Ventilation</td><td class="m-ok">works</td><td>–</td><td>planned</td><td>–</td></tr>
+        <tr><td>Boiler</td><td class="m-test">testing</td><td>–</td><td>planned</td><td>–</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">In the future you will be able to combine several apps on one module, e.g. boiler and weather station.</p>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">In every app</h2>
+  <div class="grid3 compact">
+    <article class="card"><h3>Phone and computer</h3><p>Password-protected web panel, no app to install.</p></article>
+    <article class="card"><h3>Home Assistant</h3><p>Discovered automatically at home, remotely over MQTT.</p></article>
+    <article class="card"><h3>Updates</h3><p>The module downloads new versions from this site. Your settings stay.</p></article>
+    <article class="card"><h3>Event log and SD card</h3><p>Events, restarts, power cuts and readings (on boards with an SD card).</p></article>
+    <article class="card"><h3>Robust readings</h3><p>Bad readings are skipped, sensor failures go to the event log.</p></article>
+    <article class="card"><h3>Open code</h3><p>GPL-3.0: look inside, change it and share your changes.</p></article>
+  </div>
+</section>

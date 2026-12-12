@@ -1,0 +1,49 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Aplikacja · <span class="status test">w testach</span></p>
+    <h1>Pogodynka</h1>
+    <p class="lead">Temperatura i wilgotność w domu i na zewnątrz, na ekranie i w telefonie.
+      Pokazuje, czy robi się cieplej czy zimniej, zapamiętuje rekordy i rysuje wykresy.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">Co pokazuje</h2>
+      <ul class="ticks">
+        <li>Temperatura i wilgotność z kilku czujników DHT, ze strzałką trendu (zmiana na godzinę)</li>
+        <li>Minimum i maksimum od północy, z godziną odczytu</li>
+        <li>Punkt rosy i wilgotność bezwzględna: łatwo sprawdzić, czy wietrzenie osuszy dom</li>
+        <li>Wykresy i statystyki: dziś, wczoraj, 24 h, 7 i 30 dni</li>
+        <li>Korekta odczytu każdego czujnika z ekranu albo z Home Assistanta</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="h3">Na płytce z ekranem 2,8"</h2>
+      <ul class="ticks">
+        <li>Automatyczna jasność ekranu z czujnika światła</li>
+        <li>Dioda sygnalizuje stan: brak Wi-Fi, brak Home Assistanta, awaria czujnika</li>
+        <li>Historia 30 dni w pamięci modułu, odczyty co minutę na karcie SD (CSV)</li>
+      </ul>
+      <p class="small">Na gołym ESP32 i ESP8266 pogodynka działa bez ekranu: odczyty widać w panelu WWW i w Home Assistancie.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>Jak podłączyć czujniki (płytka 2,8" CYD)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Złącze</th><th>GPIO</th><th>Podłączenie</th></tr></thead>
+        <tbody>
+          <tr><td>CN1</td><td>IO22</td><td>DHT22 „Dom”</td></tr>
+          <tr><td>CN1</td><td>IO27</td><td>DHT22 „Zewnątrz”</td></tr>
+          <tr><td>CN1</td><td>3,3 V, GND</td><td>zasilanie czujników</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Czujniki DS18B20 na tej płytce wymagają zwolnienia jednego pinu. Opis pojawi się wraz z kolejną wersją.</p>
+  </details>
+</section>

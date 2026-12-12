@@ -1,0 +1,69 @@
+<section class="page-head">
+  <div class="wrap">
+    <h1>Płytki</h1>
+    <p class="lead">Bociek działa na popularnych, tanich modułach. Wybierz płytkę z ekranem, jeśli chcesz
+      wszystko widzieć na miejscu, albo gołą płytkę, jeśli wystarczy Ci telefon, komputer lub Home Assistant.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2 boards">
+    <article class="board">
+      <div class="board-top"><h2 class="h3">ESP32-S3 z ekranem 3,5"</h2><span class="status ok">działa</span></div>
+      <p class="board-model">JC3248W535C</p>
+      <p>Najlepszy wybór na kocioł i rekuperację: duży, pojemnościowy ekran, karta SD, bateria i dużo pamięci.</p>
+      <p class="board-apps">Aplikacje: <b>Kocioł</b>, <b>Rekuperacja</b></p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h2 class="h3">ESP32 z ekranem 2,8" (CYD)</h2><span class="status test">w testach</span></div>
+      <p class="board-model">ESP32-2432S028 „Cheap Yellow Display”</p>
+      <p>Tani moduł z ekranem i kartą SD. Mało wolnych pinów, więc najlepiej sprawdza się jako pogodynka.</p>
+      <p class="board-apps">Aplikacje: <b>Pogodynka</b></p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h2 class="h3">Goły ESP32</h2><span class="status plan">w przygotowaniu</span></div>
+      <p class="board-model">ESP32 DevKit (WROOM-32)</p>
+      <p>Dużo pinów, Wi-Fi i Bluetooth za kilkanaście złotych. Bez ekranu: obsługa z telefonu, komputera albo Home Assistanta.</p>
+      <p class="board-apps">Aplikacje: <b>Pogodynka</b>, czujniki, liczniki, przekaźniki</p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h2 class="h3">ESP8266</h2><span class="status plan">w przygotowaniu</span></div>
+      <p class="board-model">Wemos D1 mini, NodeMCU</p>
+      <p>Najtańszy start. Wystarczy do kilku czujników i przekaźnika z obsługą przez Home Assistanta.</p>
+      <p class="board-apps">Aplikacje: <b>Pogodynka</b> (bez wykresów i karty SD)</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>Porównanie płytek z ekranem</summary>
+    <div class="table-wrap">
+      <table class="compare">
+        <thead><tr><th></th><th>CYD 2,8"</th><th>JC3248W535C 3,5"</th><th>JC4880P443C 4,3" <span class="status plan">planowana</span></th></tr></thead>
+        <tbody>
+          <tr><td>Procesor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
+          <tr><td>PSRAM / Flash</td><td>brak / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+          <tr><td>Ekran</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>480×800 IPS, MIPI-DSI</td></tr>
+          <tr><td>Dotyk</td><td>rezystancyjny</td><td>pojemnościowy</td><td>pojemnościowy</td></tr>
+          <tr><td>Łączność</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td></tr>
+          <tr><td>Natywne USB</td><td>nie (konwerter)</td><td>tak</td><td>tak, USB 2.0 HS</td></tr>
+          <tr><td>Wolne GPIO</td><td>około 3</td><td>kilka, plus złącza</td><td>złącze 26 pin, UART, RS-485, I²C</td></tr>
+          <tr><td>Bateria</td><td>brak</td><td>ładowanie Li-Po</td><td>złącze Li-Po</td></tr>
+          <tr><td>Audio / kamera</td><td>głośnik (DAC)</td><td>głośnik (I²S)</td><td>mikrofon, głośnik, kamera CSI</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <details class="fold">
+    <summary>Co można podłączyć</summary>
+    <ul class="ticks">
+      <li>czujniki DHT11/DHT22 (temperatura i wilgotność), jeden na pin</li>
+      <li>czujniki DS18B20, kilka na jednym przewodzie</li>
+      <li>wejścia zliczające pracę, np. podajnika kotła lub pompy, przez moduł optoizolacji</li>
+      <li>przekaźniki, MOSFET/PWM i serwa</li>
+      <li>moduły I²C: ekspander 16 pinów, sterownik 8 serw</li>
+    </ul>
+  </details>
+  <p class="small">Masz inną płytkę? Napisz na GitHubie, jaką. Dodajemy kolejne, gdy ktoś może je przetestować.</p>
+</section>

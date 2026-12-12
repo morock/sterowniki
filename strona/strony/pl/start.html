@@ -1,0 +1,74 @@
+<section class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <p class="eyebrow">Darmowy · otwarty · z Polski</p>
+      <h1>Bociek czuwa nad Twoim domem.</h1>
+      <p class="lead">Darmowe oprogramowanie na popularne moduły ESP32 i ESP8266: od gołej płytki za kilkanaście
+        złotych po moduły z ekranem dotykowym. Mierzy temperaturę i wilgotność, pilnuje rekuperacji i kotła,
+        liczy, zapisuje i ostrzega. Obsługa z ekranu, telefonu albo Home Assistanta.</p>
+      <div class="hero-btns">
+        <a class="btn" href="{{link:instalacja}}">Zainstaluj</a>
+        <a class="btn ghost" href="{{link:aplikacje}}">Co potrafi</a>
+      </div>
+    </div>
+    <div class="screen" aria-hidden="true">
+      <div class="screen-bar"><span>Bociek · Kocioł</span><span>21:47</span></div>
+      <div class="tiles">
+        <div class="tile warm"><small>Podajnik</small><b>pracuje</b><i>dziś 1 h 12 min</i></div>
+        <div class="tile warm"><small>Spalanie dziś</small><b>11,4 kg</b><i>śr. 3 dni 12,1 kg</i></div>
+        <div class="tile"><small>Zasobnik</small><b>38 kg</b><i>zasyp ~ czw. 14:00</i></div>
+        <div class="tile"><small>Popielnik</small><b>62%</b><i>wyczyść za ~4 dni</i></div>
+        <div class="tile cool"><small>Woda</small><b>63,5°C</b><i>powrót 48,2°C</i></div>
+        <div class="tile cool"><small>Na zewnątrz</small><b>-3,2°C</b><i>88% RH</i></div>
+      </div>
+      <p class="screen-note">Przykładowy ekran, dane poglądowe</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Jak to działa</h2>
+  <div class="grid3 how">
+    <a class="card how-step" href="{{link:plytki}}"><span class="num">1</span><h3>Wybierz płytkę</h3>
+      <p>Goły ESP32 lub ESP8266, albo moduł z ekranem 2,8" lub 3,5".</p></a>
+    <a class="card how-step" href="{{link:aplikacje}}"><span class="num">2</span><h3>Wybierz aplikację</h3>
+      <p>Pogodynka, rekuperacja albo kocioł. Kolejne w drodze.</p></a>
+    <a class="card how-step" href="{{link:instalacja}}"><span class="num">3</span><h3>Zainstaluj z przeglądarki</h3>
+      <p>Podłącz kabel USB, kliknij i ustaw Wi-Fi. Bez instalowania programów.</p></a>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="story">
+    <img src="{{root}}bociek.svg" alt="" width="72" height="72">
+    <div>
+      <h2 class="h3">Dlaczego Bociek?</h2>
+      <p>Co czwarty bocian na świecie gniazduje w Polsce. Bociany wracają co roku do tego samego domu
+        i często mieszkają na kominach, tuż nad kotłownią. Tak jak one, nasz sterownik pilnuje domu
+        i rodziny. Projekt tworzymy w Polsce, dla każdego: dla domu, dla nauki, dla dzieci i młodzieży,
+        dla serwisantów i dla pasjonatów z całego świata.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Dla kogo</h2>
+  <div class="grid3">
+    <article class="card"><h3>Dom i rodzina</h3>
+      <p>Wiesz, ile kotłownia spala, kiedy dosypać węgla i czy w domu nie jest za wilgotno.</p></article>
+    <article class="card"><h3>Nauka i młodzież</h3>
+      <p>Prawdziwe czujniki, prawdziwe dane i otwarty kod: świetny start w elektronice i programowaniu.</p></article>
+    <article class="card"><h3>Serwisanci i pasjonaci</h3>
+      <p>Historia pracy, wykresy, dziennik zdarzeń i dane na karcie SD do własnych analiz.</p></article>
+  </div>
+</section>
+<!-- SKRYPTY -->
+<script>
+  // stare linki z jednej długiej strony (np. #instalacja) prowadzą do nowych podstron
+  (function () {
+    var mapa = { kociol: 'kociol', rekuperacja: 'rekuperacja', sprzet: 'plytki', wspolne: 'plytki',
+      instalacja: 'instalacja', plany: 'plany', wesprzyj: 'wesprzyj' };
+    var h = location.hash.slice(1);
+    if (mapa[h]) location.replace(mapa[h] + '.html');
+  })();
+</script>

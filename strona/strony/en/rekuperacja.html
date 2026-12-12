@@ -1,0 +1,60 @@
+<section class="page-head cool-band">
+  <div class="wrap">
+    <p class="eyebrow">App · 3.5" board · <span class="status ok">works</span></p>
+    <h1>Heat recovery ventilation</h1>
+    <p class="lead">Four temperature and humidity sensors at the key points of the unit. With them the controller
+      calculates heat recovery efficiency for every fan speed and detects the risk of icing.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="flow" aria-label="Sensor locations">
+    <div class="flow-box"><small>Fresh air intake</small>from outside</div>
+    <div class="flow-box"><small>Exhaust</small>to outside</div>
+    <div class="flow-core">Heat exchanger</div>
+    <div class="flow-box"><small>Extract</small>kitchen, bathrooms</div>
+    <div class="flow-box"><small>Supply</small>to rooms</div>
+  </div>
+
+  <div class="grid2">
+    <ul class="ticks cool-ticks">
+      <li>Live heat recovery efficiency and recovered power</li>
+      <li>Heat exchanger frost detection</li>
+      <li>Speeds 1, 2, 3, Auto mode and OFF/ON through relays, interlocked so only one is ever on</li>
+      <li><b>Auto boost:</b> high extract humidity (e.g. a shower) switches to speed 3, then back</li>
+    </ul>
+    <ul class="ticks cool-ticks">
+      <li>Daily schedule with 6 time slots</li>
+      <li>One-tap airing at speed 2 or 3 for an hour</li>
+      <li>Power relay on the NC contact: if the controller fails, the unit keeps running</li>
+      <li>Planned: servo dampers controlled separately for each room</li>
+    </ul>
+  </div>
+  <div class="note">
+    <b>Zoned airflow (planned).</b> Up to 8 servos on an I²C module driving dampers:
+    more extract from the bathroom where someone is showering, more supply to the room you are in,
+    quieter in the bedroom at night. A 3D-printable servo damper for 75 mm ducts is already designed.
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>How to connect the module to the unit</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connector</th><th>GPIO</th><th>Connection</th></tr></thead>
+        <tbody>
+          <tr><td>P2 pin 2</td><td>IO6</td><td>DHT22 fresh air intake</td></tr>
+          <tr><td>P2 pin 3</td><td>IO7</td><td>DHT22 exhaust</td></tr>
+          <tr><td>P2 pin 4</td><td>IO15</td><td>DHT22 extract from the house</td></tr>
+          <tr><td>P2 pin 5</td><td>IO16</td><td>DHT22 supply to rooms</td></tr>
+          <tr><td>P2 pin 6</td><td>IO46</td><td>relay, speed 1</td></tr>
+          <tr><td>P2 pin 7</td><td>IO9</td><td>relay, speed 2</td></tr>
+          <tr><td>P2 pin 8</td><td>IO14</td><td>relay, speed 3</td></tr>
+          <tr><td>P3/P4</td><td>IO17</td><td>unit power relay, on the NC contact</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Set the airflow of each speed to match the speed settings in the unit's own controller.</p>
+  </details>
+</section>

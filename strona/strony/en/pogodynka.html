@@ -1,0 +1,49 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">App · <span class="status test">testing</span></p>
+    <h1>Weather station</h1>
+    <p class="lead">Indoor and outdoor temperature and humidity, on the screen and on your phone.
+      It shows whether it is getting warmer or colder, remembers records and draws charts.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">What it shows</h2>
+      <ul class="ticks">
+        <li>Temperature and humidity from several DHT sensors, with a trend arrow (change per hour)</li>
+        <li>Minimum and maximum since midnight, with the time of the reading</li>
+        <li>Dew point and absolute humidity: easy to check whether airing will dry your home</li>
+        <li>Charts and statistics: today, yesterday, 24 h, 7 and 30 days</li>
+        <li>Per-sensor calibration from the screen or from Home Assistant</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="h3">On the 2.8" display board</h2>
+      <ul class="ticks">
+        <li>Automatic screen brightness from the light sensor</li>
+        <li>Status LED: no Wi-Fi, no Home Assistant, sensor failure</li>
+        <li>30-day history in the module's memory, readings every minute on the SD card (CSV)</li>
+      </ul>
+      <p class="small">On a bare ESP32 and ESP8266 the weather station runs without a screen: readings are shown in the web panel and in Home Assistant.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>How to connect the sensors (2.8" CYD board)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connector</th><th>GPIO</th><th>Connection</th></tr></thead>
+        <tbody>
+          <tr><td>CN1</td><td>IO22</td><td>DHT22 “Indoor”</td></tr>
+          <tr><td>CN1</td><td>IO27</td><td>DHT22 “Outdoor”</td></tr>
+          <tr><td>CN1</td><td>3.3 V, GND</td><td>sensor power</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">DS18B20 sensors on this board need one pin to be freed up. Details will come with the next version.</p>
+  </details>
+</section>

@@ -1,4 +1,4 @@
-# EspTool – sterowniki do kotła i rekuperacji
+# Bociek – otwarte sterowniki dla domu na ESP32 i ESP8266
 
 Strona projektu: https://morock.github.io/sterowniki/
 
@@ -6,8 +6,10 @@ Otwarte sterowniki na ESP32-S3 (płytka JC3248W535, ekran 3,5") z ESPHome:
 monitoring kotła na ekogroszek i sterowanie rekuperatorem.
 
 ## Struktura
-- `strona/` – strona WWW: `szablon.html` (nagłówek, menu, stopka), `strony/*.html`
-  (treść podstron), `style.css`, `build.py` (składa strony; kolejność menu w liście STRONY).
+- `strona/` – strona WWW (PL + EN): `szablon.html` (nagłówek, menu, stopka),
+  `strony/pl/*.html` i `strony/en/*.html` (treść podstron), `style.css`,
+  `katalog.json` (płytki, aplikacje i gotowe wersje do kreatora instalacji),
+  `build.py` (składa strony; menu, tytuły i nazwy plików w słownikach na górze).
   Podgląd lokalny: `python3 strona/build.py _site` i otwórz `_site/index.html`
 - `img/` – zdjęcia i schematy używane na stronie
 - `firmware/esphome/` – rekuperator (wersja osobista, z `secrets.yaml`)

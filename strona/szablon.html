@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="{{lang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,22 +12,25 @@
       document.documentElement.dataset.theme = t || 'czarny';
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=dev">
+  <link rel="icon" href="{{root}}bociek.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="{{inny_jezyk}}" href="{{inny_jezyk_href}}">
+  <link rel="stylesheet" href="{{root}}style.css?v=dev">
 </head>
 <body>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="./">Esp<span>Tool</span></a>
+    <a class="logo" href="{{start}}"><img src="{{root}}bociek.svg" alt="" width="30" height="30"><span class="logo-txt">Bo<span>ciek</span></span></a>
     <nav aria-label="Menu">
 {{menu}}
     </nav>
-    <a class="mob-cta" href="wesprzyj.html">Wesprzyj</a>
-    <div class="themes" role="group" aria-label="Motyw strony">
-      <button data-set="zielony" title="Zielony" aria-label="Motyw zielony"></button>
-      <button data-set="czarny" title="Czarny" aria-label="Motyw czarny"></button>
-      <button data-set="turkusowy" title="Turkusowy" aria-label="Motyw turkusowy"></button>
-      <button data-set="mietowy" title="Miętowy" aria-label="Motyw miętowy"></button>
+    <a class="mob-cta" href="{{wesprzyj_href}}">{{wesprzyj}}</a>
+    <a class="lang" href="{{inny_jezyk_href}}" hreflang="{{inny_jezyk}}" title="{{inny_jezyk_nazwa}}">{{inny_jezyk_kod}}</a>
+    <div class="themes" role="group" aria-label="{{motyw}}">
+      <button data-set="zielony" title="{{motyw_zielony}}" aria-label="{{motyw_zielony}}"></button>
+      <button data-set="czarny" title="{{motyw_czarny}}" aria-label="{{motyw_czarny}}"></button>
+      <button data-set="turkusowy" title="{{motyw_turkusowy}}" aria-label="{{motyw_turkusowy}}"></button>
+      <button data-set="mietowy" title="{{motyw_mietowy}}" aria-label="{{motyw_mietowy}}"></button>
     </div>
   </div>
 </header>
@@ -39,8 +42,8 @@
 {{dalej}}
 
 <footer class="wrap foot">
-  <p><b>EspTool</b> · projekt otwarty · <a href="https://github.com/morock/sterowniki">GitHub</a></p>
-  <p class="small">Sterownik kotła tylko monitoruje jego pracę i nie zastępuje fabrycznej automatyki ani zabezpieczeń kotła.</p>
+  <p><b>Bociek</b> · {{stopka}} · <a href="https://github.com/morock/sterowniki">GitHub</a></p>
+  <p class="small">{{zastrzezenie}}</p>
 </footer>
 
 {{skrypty}}

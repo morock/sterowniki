@@ -1,0 +1,57 @@
+<section class="page-head">
+  <div class="wrap">
+    <h1>Aplikacje</h1>
+    <p class="lead">Aplikacja to oprogramowanie, które wgrywasz na płytkę. Każda robi co innego,
+      a wszystkie mają wspólne podstawy: panel WWW, Home Assistant, dziennik i aktualizacje.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid3 modules">
+    <a class="module" href="{{link:pogodynka}}">
+      <span class="status test">w testach</span>
+      <h2>Pogodynka</h2>
+      <p>Temperatura i wilgotność w domu i na zewnątrz, trendy, min/max, punkt rosy i wykresy z 30 dni.</p>
+      <span class="more">Więcej →</span>
+    </a>
+    <a class="module cool" href="{{link:rekuperacja}}">
+      <span class="status ok">działa</span>
+      <h2>Rekuperacja</h2>
+      <p>Sprawność odzysku ciepła, oblodzenie, biegi, harmonogram i wietrzenie łazienki po kąpieli.</p>
+      <span class="more">Więcej →</span>
+    </a>
+    <a class="module warm" href="{{link:kociol}}">
+      <span class="status test">w testach</span>
+      <h2>Kocioł</h2>
+      <p>Spalanie, prognoza zasypu, popielnik, temperatury wody i spalin, praca pompy CO.</p>
+      <span class="more">Więcej →</span>
+    </a>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">Na jakiej płytce działa</h2>
+  <div class="table-wrap">
+    <table class="matrix">
+      <thead><tr><th></th><th>3,5" S3</th><th>2,8" CYD</th><th>ESP32</th><th>ESP8266</th></tr></thead>
+      <tbody>
+        <tr><td>Pogodynka</td><td>planowana</td><td class="m-test">w testach</td><td>w przygotowaniu</td><td>w przygotowaniu</td></tr>
+        <tr><td>Rekuperacja</td><td class="m-ok">działa</td><td>–</td><td>planowana</td><td>–</td></tr>
+        <tr><td>Kocioł</td><td class="m-test">w testach</td><td>–</td><td>planowana</td><td>–</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">W przyszłości kilka aplikacji będzie można połączyć na jednym module, np. kocioł z pogodynką.</p>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">W każdej aplikacji</h2>
+  <div class="grid3 compact">
+    <article class="card"><h3>Telefon i komputer</h3><p>Panel WWW z hasłem, bez instalowania aplikacji.</p></article>
+    <article class="card"><h3>Home Assistant</h3><p>Automatyczne wykrycie w domu, zdalnie przez MQTT.</p></article>
+    <article class="card"><h3>Aktualizacje</h3><p>Moduł sam pobiera nowe wersje z tej strony. Ustawienia zostają.</p></article>
+    <article class="card"><h3>Dziennik i karta SD</h3><p>Zdarzenia, restarty, zaniki zasilania i odczyty (na płytkach z kartą SD).</p></article>
+    <article class="card"><h3>Odporność na błędy</h3><p>Błędne odczyty są pomijane, awaria czujnika trafia do dziennika.</p></article>
+    <article class="card"><h3>Otwarty kod</h3><p>GPL-3.0: możesz zajrzeć do środka, zmienić i podzielić się zmianami.</p></article>
+  </div>
+</section>

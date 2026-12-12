@@ -1,0 +1,69 @@
+<section class="page-head">
+  <div class="wrap">
+    <h1>Boards</h1>
+    <p class="lead">Bociek runs on popular, inexpensive modules. Pick a board with a screen if you want to see
+      everything on the spot, or a bare board if your phone, computer or Home Assistant is enough.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2 boards">
+    <article class="board">
+      <div class="board-top"><h2 class="h3">ESP32-S3 with 3.5" screen</h2><span class="status ok">works</span></div>
+      <p class="board-model">JC3248W535C</p>
+      <p>The best choice for the boiler and ventilation: a large capacitive screen, SD card, battery and plenty of memory.</p>
+      <p class="board-apps">Apps: <b>Boiler</b>, <b>Ventilation</b></p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h2 class="h3">ESP32 with 2.8" screen (CYD)</h2><span class="status test">testing</span></div>
+      <p class="board-model">ESP32-2432S028 “Cheap Yellow Display”</p>
+      <p>A cheap module with a screen and SD card. Few free pins, so it works best as a weather station.</p>
+      <p class="board-apps">Apps: <b>Weather station</b></p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h2 class="h3">Bare ESP32</h2><span class="status plan">in progress</span></div>
+      <p class="board-model">ESP32 DevKit (WROOM-32)</p>
+      <p>Lots of pins, Wi-Fi and Bluetooth for a few euros. No screen: use it from your phone, computer or Home Assistant.</p>
+      <p class="board-apps">Apps: <b>Weather station</b>, sensors, counters, relays</p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h2 class="h3">ESP8266</h2><span class="status plan">in progress</span></div>
+      <p class="board-model">Wemos D1 mini, NodeMCU</p>
+      <p>The cheapest way to start. Enough for a few sensors and a relay, used through Home Assistant.</p>
+      <p class="board-apps">Apps: <b>Weather station</b> (no charts or SD card)</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>Display boards compared</summary>
+    <div class="table-wrap">
+      <table class="compare">
+        <thead><tr><th></th><th>CYD 2.8"</th><th>JC3248W535C 3.5"</th><th>JC4880P443C 4.3" <span class="status plan">planned</span></th></tr></thead>
+        <tbody>
+          <tr><td>Processor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
+          <tr><td>PSRAM / Flash</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+          <tr><td>Screen</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>480×800 IPS, MIPI-DSI</td></tr>
+          <tr><td>Touch</td><td>resistive</td><td>capacitive</td><td>capacitive</td></tr>
+          <tr><td>Wireless</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td></tr>
+          <tr><td>Native USB</td><td>no (converter)</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
+          <tr><td>Free GPIO</td><td>about 3</td><td>a few, plus connectors</td><td>26-pin header, UART, RS-485, I²C</td></tr>
+          <tr><td>Battery</td><td>none</td><td>Li-Po charging</td><td>Li-Po connector</td></tr>
+          <tr><td>Audio / camera</td><td>speaker (DAC)</td><td>speaker (I²S)</td><td>microphone, speaker, CSI camera</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <details class="fold">
+    <summary>What you can connect</summary>
+    <ul class="ticks">
+      <li>DHT11/DHT22 sensors (temperature and humidity), one per pin</li>
+      <li>DS18B20 sensors, several on one wire</li>
+      <li>counting inputs, e.g. boiler feeder or pump run time, through an optocoupler module</li>
+      <li>relays, MOSFET/PWM outputs and servos</li>
+      <li>I²C modules: 16-pin expander, 8-servo driver</li>
+    </ul>
+  </details>
+  <p class="small">Have a different board? Tell us which one on GitHub. We add boards once someone can test them.</p>
+</section>
