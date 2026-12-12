@@ -20,3 +20,11 @@ monitoring kotła na ekogroszek i sterowanie rekuperatorem.
 
 > Uwaga: repozytorium jest publiczne. Nie wrzucaj tu `secrets.yaml`
 > (hasła Wi-Fi, klucze API, hasła OTA).
+
+## Licencja
+Kod projektu jest udostępniany na licencji **GNU GPL-3.0** (plik `LICENSE`):
+możesz go używać, zmieniać i rozpowszechniać, także komercyjnie, pod warunkiem
+że zmienione wersje udostępniasz na tej samej licencji.
+Projekt jest dostarczany **bez żadnej gwarancji**. Podłączanie urządzeń do instalacji
+230 V, kotłów i wentylacji wykonujesz na własną odpowiedzialność.
+`vendor/esp-web-tools/` ma własną licencję Apache-2.0 (zgodną z GPL-3.0).
