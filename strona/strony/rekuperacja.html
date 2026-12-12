@@ -1,0 +1,60 @@
+<section class="page-head cool-band">
+  <div class="wrap">
+    <p class="eyebrow">Moduł 2 · <span class="status ok">działa</span></p>
+    <h1>Rekuperacja</h1>
+    <p class="lead">Cztery czujniki temperatury i wilgotności w kluczowych punktach centrali.
+      Dzięki nim sterownik liczy sprawność odzysku ciepła dla każdego biegu i wykrywa ryzyko oblodzenia.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="flow" aria-label="Rozmieszczenie czujników">
+    <div class="flow-box"><small>Czerpnia</small>z zewnątrz</div>
+    <div class="flow-box"><small>Wyrzut</small>na zewnątrz</div>
+    <div class="flow-core">Wymiennik</div>
+    <div class="flow-box"><small>Wyciąg</small>kuchnia, łazienki</div>
+    <div class="flow-box"><small>Nawiew</small>do pokoi</div>
+  </div>
+
+  <div class="grid2">
+    <ul class="ticks cool-ticks">
+      <li>Sprawność odzysku ciepła i moc odzyskiwana na żywo</li>
+      <li>Wykrywanie oblodzenia wymiennika</li>
+      <li>Biegi 1, 2, 3, tryb Auto oraz OFF/ON przez przekaźniki, z blokadą jednoczesnego załączenia</li>
+      <li><b>Auto boost:</b> wysoka wilgotność wyciągu (np. kąpiel) włącza 3. bieg, potem powrót</li>
+    </ul>
+    <ul class="ticks cool-ticks">
+      <li>Harmonogram dobowy z 6 przedziałami</li>
+      <li>Wietrzenie na 2. lub 3. biegu przez godzinę jednym przyciskiem</li>
+      <li>Przekaźnik zasilania na styku NC: przy awarii sterownika rekuperator dalej pracuje</li>
+      <li>W planach: przepustnice na serwach, sterowane osobno dla każdego pomieszczenia</li>
+    </ul>
+  </div>
+  <div class="note">
+    <b>Strefowanie powietrza (w planach).</b> Do 8 serw przez moduł I²C sterujących klapami:
+    więcej wyciągu z łazienki, w której ktoś się kąpie, więcej nawiewu do pokoju, w którym przebywasz,
+    ciszej w sypialni w nocy. Gotowy jest już projekt do druku 3D przepustnicy na serwie do rury fi 75.
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>Jak podłączyć moduł do rekuperatora</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Złącze</th><th>GPIO</th><th>Podłączenie</th></tr></thead>
+        <tbody>
+          <tr><td>P2 pin 2</td><td>IO6</td><td>DHT22 czerpnia (powietrze z zewnątrz)</td></tr>
+          <tr><td>P2 pin 3</td><td>IO7</td><td>DHT22 wyrzut</td></tr>
+          <tr><td>P2 pin 4</td><td>IO15</td><td>DHT22 wyciąg z domu</td></tr>
+          <tr><td>P2 pin 5</td><td>IO16</td><td>DHT22 nawiew do pokoi</td></tr>
+          <tr><td>P2 pin 6</td><td>IO46</td><td>przekaźnik bieg 1</td></tr>
+          <tr><td>P2 pin 7</td><td>IO9</td><td>przekaźnik bieg 2</td></tr>
+          <tr><td>P2 pin 8</td><td>IO14</td><td>przekaźnik bieg 3</td></tr>
+          <tr><td>P3/P4</td><td>IO17</td><td>przekaźnik zasilania rekuperatora, na styk NC</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Przepływy biegów ustaw tak, by odpowiadały ustawieniom biegów w sterowniku centrali.</p>
+  </details>
+</section>

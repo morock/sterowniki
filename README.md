@@ -6,7 +6,9 @@ Otwarte sterowniki na ESP32-S3 (płytka JC3248W535, ekran 3,5") z ESPHome:
 monitoring kotła na ekogroszek i sterowanie rekuperatorem.
 
 ## Struktura
-- `index.html`, `style.css` – strona WWW
+- `strona/` – strona WWW: `szablon.html` (nagłówek, menu, stopka), `strony/*.html`
+  (treść podstron), `style.css`, `build.py` (składa strony; kolejność menu w liście STRONY).
+  Podgląd lokalny: `python3 strona/build.py _site` i otwórz `_site/index.html`
 - `img/` – zdjęcia i schematy używane na stronie
 - `firmware/esphome/` – rekuperator (wersja osobista, z `secrets.yaml`)
 - `firmware/esphome-kociol/` – sterownik rekuperacja + kocioł (wersja osobista)

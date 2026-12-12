@@ -1,0 +1,61 @@
+<section class="page-head warm-band">
+  <div class="wrap">
+    <p class="eyebrow">Moduł 1 · <span class="status test">w testach</span></p>
+    <h1>Kocioł z zasobnikiem (ekogroszek)</h1>
+    <p class="lead">Sterownik nie ingeruje w pracę kotła, tylko go obserwuje. Liczy czas pracy ślimaka podajnika
+      i na tej podstawie wie, ile węgla trafiło na palenisko.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">Co mierzy i liczy</h2>
+      <ul class="ticks warm-ticks">
+        <li>Spalanie: dziś, wczoraj, 7 i 30 dni, miesiąc, z podziałem na dzień i noc, wykres kg na godzinę z ostatniej doby</li>
+        <li>Stan zasobnika i <b>prognoza daty kolejnego zasypu</b> na podstawie średniej z ostatnich 3 dni</li>
+        <li>Zapełnienie popielnika i przypomnienie o czyszczeniu</li>
+        <li>Historia 10 ostatnich załadunków oraz liczniki A, B i „od początku”</li>
+        <li>Temperatura wody, powrotu, spalin i piwnicy (DS18B20 na jednym przewodzie)</li>
+        <li>Temperatura i wilgotność: na zewnątrz, w kotłowni, w domu, na nawiewie</li>
+        <li>Licznik pracy pompy CO: czas i liczba załączeń dziś, wczoraj i od początku</li>
+      </ul>
+    </div>
+    <div class="steps">
+      <h2 class="h3">Kalibracja w 4 krokach</h2>
+      <ol>
+        <li><b>Podstaw tackę</b> pod podajnik i uruchom kalibrację.</li>
+        <li><b>Zrzucaj węgiel</b> przez około 2 minuty. Sterownik mierzy czas.</li>
+        <li><b>Zważ węgiel</b> i wpisz wynik w gramach.</li>
+        <li>Sterownik wylicza <b>wydajność w g/s</b>. Od teraz każda sekunda pracy ślimaka to znana ilość paliwa.</li>
+      </ol>
+      <p class="small">Tak samo z popiołem: po kilku workach ważysz popiół, a sterownik uczy się,
+        jaki procent węgla zostaje w popielniku.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>Jak podłączyć moduł do kotła</summary>
+    <p class="small">Tryb kotła włączasz w <b>Ustawienia → TRYB MODULU → Praca jako</b>. Zmiana trybu restartuje moduł.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Złącze</th><th>GPIO</th><th>Podłączenie</th></tr></thead>
+        <tbody>
+          <tr><td>P2 pin 2</td><td>IO6</td><td>DHT22 na zewnątrz</td></tr>
+          <tr><td>P2 pin 3</td><td>IO7</td><td>DHT22 kotłownia</td></tr>
+          <tr><td>P2 pin 4</td><td>IO15</td><td>DHT22 dom</td></tr>
+          <tr><td>P2 pin 5</td><td>IO16</td><td>DHT22 nawiew kotłowni</td></tr>
+          <tr><td>P2 pin 7</td><td>IO9</td><td>pompa CO, przez moduł optoizolacji 230 V</td></tr>
+          <tr><td>P2 pin 8</td><td>IO14</td><td>podajnik (ślimak), przez moduł optoizolacji 230 V</td></tr>
+          <tr><td>F1 pin 3</td><td>IO44</td><td>DS18B20 równolegle, rezystor 4,7 kΩ między DATA a 3,3 V</td></tr>
+          <tr><td>P3/P4</td><td>3,3 V, GND</td><td>zasilanie czujników i modułów optoizolacji</td></tr>
+          <tr><td>P3/P4</td><td>IO17, IO18</td><td>wolne, na I²C</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">DS18B20 mierzy do 125 °C, więc na rurze spalinowej montuj go w chłodniejszym miejscu.
+      Strona 230 V modułów optoizolacji to napięcie sieciowe: podłączaj przy wyłączonym kotle albo poproś elektryka.</p>
+  </details>
+</section>

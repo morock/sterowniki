@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{tytul}}</title>
+  <meta name="description" content="{{opis}}">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('motyw'); } catch (e) {}
+      document.documentElement.dataset.theme = t || 'czarny';
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=dev">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="./">Esp<span>Tool</span></a>
+    <nav aria-label="Menu">
+{{menu}}
+    </nav>
+    <a class="mob-cta" href="wesprzyj.html">Wesprzyj</a>
+    <div class="themes" role="group" aria-label="Motyw strony">
+      <button data-set="zielony" title="Zielony" aria-label="Motyw zielony"></button>
+      <button data-set="czarny" title="Czarny" aria-label="Motyw czarny"></button>
+      <button data-set="turkusowy" title="Turkusowy" aria-label="Motyw turkusowy"></button>
+      <button data-set="mietowy" title="Miętowy" aria-label="Motyw miętowy"></button>
+    </div>
+  </div>
+</header>
+
+<main>
+{{tresc}}
+</main>
+
+{{dalej}}
+
+<footer class="wrap foot">
+  <p><b>EspTool</b> · projekt otwarty · <a href="https://github.com/morock/sterowniki">GitHub</a></p>
+  <p class="small">Sterownik kotła tylko monitoruje jego pracę i nie zastępuje fabrycznej automatyki ani zabezpieczeń kotła.</p>
+</footer>
+
+{{skrypty}}
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll('.themes button');
+    function mark() {
+      buttons.forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.set === root.dataset.theme ? 'true' : 'false');
+      });
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.dataset.theme = b.dataset.set;
+        try { localStorage.setItem('motyw', b.dataset.set); } catch (e) {}
+        mark();
+      });
+    });
+    mark();
+  })();
+</script>
+
+</body>
+</html>

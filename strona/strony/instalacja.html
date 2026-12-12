@@ -1,0 +1,82 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Bez instalowania programów</p>
+    <h1>Zainstaluj EspTool z przeglądarki</h1>
+    <p class="lead">Podłącz płytkę JC3248W535 kablem USB i kliknij przycisk. Przeglądarka wykryje moduł,
+      wgra najnowsze oprogramowanie i od razu pozwoli ustawić Wi-Fi.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <ol class="install-steps">
+      <li><b>Podłącz moduł</b> kablem USB-C do komputera albo telefonu z Androidem.</li>
+      <li><b>Kliknij „Zainstaluj EspTool”</b> i wybierz port płytki z listy.</li>
+      <li><b>Poczekaj około minuty</b>, aż pasek postępu dojdzie do końca.</li>
+      <li><b>Wpisz nazwę i hasło swojej sieci Wi-Fi.</b> Moduł połączy się i pokaże swój adres.</li>
+      <li><b>Wybierz tryb pracy</b> w Ustawieniach modułu: Rekuperacja albo Kocioł.</li>
+    </ol>
+
+    <div class="install-box">
+      <p class="install-ver">Wersja oprogramowania: <b id="fw-wersja">sprawdzam…</b></p>
+      <esp-web-install-button manifest="firmware/manifest.json?v=dev">
+        <button slot="activate" class="btn install-btn">Zainstaluj EspTool</button>
+        <span slot="unsupported" class="install-warn">Ta przeglądarka nie obsługuje instalacji przez USB.
+          Otwórz stronę w <b>Chrome</b> lub <b>Edge</b> na komputerze albo w <b>Chrome</b> na Androidzie.</span>
+        <span slot="not-allowed" class="install-warn">Instalacja działa tylko przez bezpieczne połączenie (https).</span>
+      </esp-web-install-button>
+      <ul class="install-notes">
+        <li>Działa w Chrome i Edge na komputerze oraz w Chrome na Androidzie (kabel OTG).</li>
+        <li>Nowa płytka nie pojawia się na liście? Przytrzymaj <b>BOOT</b>, podłącz kabel i puść przycisk.</li>
+        <li>Instalacja wymazuje ustawienia zapisane w module. Dane na karcie SD zostają.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">Po instalacji</h2>
+  <div class="grid2 folds">
+    <details class="fold">
+      <summary>Bez komputera: sieć awaryjna</summary>
+      <p>Moduł bez Wi-Fi tworzy sieć <b>EspTool</b> z hasłem <code>EspTool-sqvfdj</code>.
+        Połącz się z nią telefonem, a otworzy się strona wyboru sieci Wi-Fi.</p>
+    </details>
+    <details class="fold">
+      <summary>Panel WWW i hasło</summary>
+      <p>Adres modułu jest na ekranie <b>Informacje</b>. Na początku panel jest bez hasła:
+        ustaw je od razu w grupie <b>Zdalny dostęp → Panel WWW – hasło</b> (login <code>admin</code>).
+        Zapomniane hasło usuniesz na ekranie modułu: <b>Ustawienia → ZDALNY DOSTEP → Usun</b> (przytrzymaj).</p>
+    </details>
+    <details class="fold">
+      <summary>Home Assistant w domu</summary>
+      <p>HA sam wykryje moduł (integracja ESPHome). Przy dodawaniu ustawi klucz szyfrowania
+        i zapisze go w module, więc połączenie jest zawsze szyfrowane.</p>
+    </details>
+    <details class="fold">
+      <summary>Home Assistant zdalnie (MQTT)</summary>
+      <p>Gdy moduł stoi w innym miejscu niż HA: załóż serwer MQTT z szyfrowaniem (np. HiveMQ Cloud
+        albo Mosquitto z certyfikatem, port 8883), dodaj go w HA, a w panelu modułu w grupie
+        <b>Zdalny dostęp</b> wpisz adres, port, login i hasło, włącz MQTT i uruchom moduł ponownie.</p>
+    </details>
+    <details class="fold">
+      <summary>Aktualizacje</summary>
+      <p>Moduł co 6 godzin sprawdza tę stronę i sam instaluje nową wersję. Ustawienia, hasła i dane
+        kotła zostają. Wgrywanie przez sieć lokalną jest wyłączone, żeby nikt nie podmienił programu.</p>
+    </details>
+    <details class="fold">
+      <summary>Podgląd logów i zmiana Wi-Fi</summary>
+      <p>Podłącz moduł kablem i kliknij ten sam przycisk „Zainstaluj EspTool”. Zamiast instalacji
+        możesz wybrać podgląd logów albo zmianę sieci Wi-Fi.</p>
+    </details>
+  </div>
+</section>
+
+<!-- SKRYPTY -->
+<script type="module" src="vendor/esp-web-tools/install-button.js?v=dev"></script>
+<script>
+  fetch('firmware/manifest.json?v=dev')
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    .then(function (m) { document.getElementById('fw-wersja').textContent = m.version; })
+    .catch(function () { document.getElementById('fw-wersja').textContent = 'wkrótce'; });
+</script>

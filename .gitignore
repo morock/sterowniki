@@ -8,3 +8,4 @@ secrets.yaml
 
 # katalog roboczy wersji publicznej
 /build/
+/_site/

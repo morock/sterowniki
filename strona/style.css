@@ -235,8 +235,23 @@ ul.ticks.soon li::before { background: transparent; border: 2px solid var(--mute
   .grid3, .pins { grid-template-columns: 1fr 1fr; }
   .flow { grid-template-columns: 1fr 1fr; }
   .flow-core { grid-column: 1 / -1; order: -1; padding: 10px; }
-  nav a:not(.nav-cta) { display: none; }
-  .themes { margin-left: 12px; gap: 6px; }
+  .top-in { flex-wrap: wrap; height: auto; padding-top: 10px; }
+  .top-in nav {
+    order: 3; width: 100%; margin: 8px -22px 0; padding: 0 22px 10px;
+    overflow-x: auto; gap: 18px; scrollbar-width: none;
+    width: calc(100% + 44px);
+  }
+  .top-in nav::-webkit-scrollbar { display: none; }
+  nav a { white-space: nowrap; font-size: .88rem; }
+  .top-in nav { gap: 14px; }
+  nav a.nav-cta { display: none; }
+  .top-in .mob-cta {
+    display: inline-block; margin-left: auto; text-decoration: none; font-size: .85rem;
+    background: var(--ink); color: var(--bg); padding: 4px 12px; border-radius: 99px;
+  }
+  .mob-cta + .themes { margin-left: 12px; }
+  .install-box { order: -1; }
+  .themes { margin-left: auto; gap: 6px; }
   .section { padding: 52px 22px; }
 }
 @media (max-width: 540px) {
@@ -261,3 +276,63 @@ ul.ticks.soon li::before { background: transparent; border: 2px solid var(--mute
 }
 .install-notes { margin: 20px 0 0; padding-left: 1.1em; color: var(--muted); font-size: .92rem; }
 .install-notes li { margin-bottom: .45em; }
+
+/* podstrony */
+.mob-cta { display: none; }
+nav a.active { color: var(--accent); font-weight: 700; }
+nav a.nav-cta.active { color: var(--bg) !important; background: var(--accent); }
+.section-sm { padding: 40px 22px; }
+.page-head { padding: 48px 0 36px; border-bottom: 1px solid var(--line); }
+.page-head h1 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.page-head .lead { margin-bottom: 0; }
+.h3 { font-size: 1.12rem; }
+.warm-ticks li::before { background: var(--warm) !important; }
+.cool-ticks li::before { background: var(--cool) !important; }
+.grid3.compact .card { padding: 18px 18px 4px; }
+.grid3.compact .card p { font-size: .92rem; }
+
+.modules { gap: 20px; }
+.module {
+  display: block; text-decoration: none; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 26px 26px 22px; border-top: 4px solid var(--accent);
+  transition: transform .15s, box-shadow .15s;
+}
+.module.warm { border-top-color: var(--warm); }
+.module.cool { border-top-color: var(--cool); }
+.module:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -14px rgba(0,0,0,.35); }
+.module h2 { margin: 12px 0 8px; font-size: 1.45rem; }
+.module p { color: var(--muted); }
+.module .status { font-size: .72rem; text-transform: uppercase; font-weight: 700; }
+.module .more { font-weight: 700; color: var(--accent); }
+
+.fold {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 0 20px; margin-bottom: 12px;
+}
+.fold summary {
+  cursor: pointer; font-weight: 700; padding: 16px 0; list-style: none;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: "+"; font-size: 1.3rem; color: var(--accent); line-height: 1; }
+.fold[open] summary::after { content: "–"; }
+.fold[open] { padding-bottom: 6px; }
+.fold p { color: var(--muted); }
+.folds { gap: 0 20px; align-items: start; }
+code { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: .9em; }
+
+.table-wrap { overflow-x: auto; margin-bottom: 1em; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+td:nth-child(2) { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+
+.dalej { padding-top: 8px; padding-bottom: 8px; text-align: right; }
+.dalej a {
+  display: inline-block; text-decoration: none; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 99px; padding: 10px 20px;
+}
+.dalej a b { color: var(--accent); }
+.dalej a:hover { border-color: var(--accent); }
+.foot { border-top: 1px solid var(--line); margin-top: 24px; }
