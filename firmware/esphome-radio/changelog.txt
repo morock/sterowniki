@@ -3,6 +3,32 @@ Plytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy, wzmacniacz I2S na plytce), ES
 Wersja widoczna na ekranie (naglowek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.04 - 2026-12-13  (zegar, budziki, elektronika, przygaszanie, poprawki)
+  - Zakladka Zegar: duzy zegar, data, pogoda z internetu (open-meteo.com:
+    temperatura, wilgotnosc, opis, min/max dzis; miejsce w panelu WWW),
+    najblizszy budzik z odliczaniem, co gra, przycisk radia.
+  - Zakladka Budziki: 4 budziki - godzina, dni tygodnia (albo jednorazowo),
+    stacja, "Wyprobuj teraz". Wspolne: glosnosc budzika, narastanie
+    (0 s - 5 min), drzemka (5-20 min), automatyczne wylaczenie (15-120 min).
+    Gdy dzwoni: zegar z duzymi przyciskami Drzemka i Wylacz.
+  - Dolny pasek: Zegar, Budzik, Utwory, Info, Ustawienia; Dziennik w Info.
+  - Ustawienia: przygaszanie ekranu po 1/2/5/10/30 min albo nigdy,
+    zegar po 2 min bez dotyku, pogoda wl/wyl.
+  - 12 stacji elektronicznych (nowa kategoria Elektronika): techno,
+    dubstep, drum & bass, trance, ambient (m.in. Sunshine Live, Techno.FM,
+    SomaFM, Bassdrive). Dopisane na koncu - ulubione zostaja.
+  - Lista po zmianie kategorii przewija sie na gore albo do grajacej stacji.
+  - Bateria: korekta napiecia przy ladowaniu (domyslnie -0,37 V; miernik
+    4,06 V przy pomiarze 4,43 V), "Bateria napiecie" w HA juz po korekcie.
+  - Bateria: bez falszywego "ladowania" po odlaczeniu ladowarki (napiecie
+    po spadku lekko odbija w gore) - ladowanie = skok o min. 0,10 V albo
+    staly wzrost przez 5 min; 2 min przerwy po odlaczeniu.
+  - Naprawa: restart "blad programu" - przepelnienie stosu glownej petli
+    (stos 8 -> 16 kB).
+  - Home Assistant: Budzik 1 (wl/godz/min), Budzik - drzemka / wylacz,
+    Nastepny budzik, Pogoda temperatura / wilgotnosc.
+  - Wariant radio2.yaml (nazwa "Radio 2") dla drugiej plytki.
+
 v0.03 - 2026-12-13  (teraz gra, 49 stacji w kategoriach, ulubione, zakladki)
   - Teraz gra: wykonawca i tytul utworu (przewijany napis). Zrodla: metadane
     strumienia (ICY), rmfon.pl (RMF: takze plyta, rok, nastepny utwor),

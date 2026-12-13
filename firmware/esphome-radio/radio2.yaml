@@ -1,0 +1,8 @@
+# Drugie radio - ten sam program co radio.yaml, inna nazwa urządzenia.
+# Kompilacja / wgrywanie:  esphome run radio2.yaml
+substitutions:
+  device_name: radio2
+  friendly_name: Radio 2
+
+packages:
+  radio: !include radio.yaml

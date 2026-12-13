@@ -16,7 +16,9 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include <array>
 #include "lvgl.h"
+#include "esphome/core/preferences.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_http_client.h"
@@ -33,7 +35,7 @@ enum Zrodlo { Z_ICY = 0, Z_RMF = 1, Z_EUROZET = 2 };
 
 // Kategorie (kolejność = kolejność na liście "Wszystkie")
 inline const char *const KATEGORIE[] = {"Pop", "Rock", "Dance", "Disco polo", "Złote lata",
-                                        "Spokojne", "Informacje", "Regionalne"};
+                                        "Spokojne", "Informacje", "Regionalne", "Elektronika"};
 inline constexpr int LICZBA_KAT = sizeof(KATEGORIE) / sizeof(KATEGORIE[0]);
 
 struct Stacja {
@@ -103,6 +105,20 @@ inline const Stacja STACJE[] = {
     {"Radio Katowice", "http://stream4.nadaje.com:9212/radiokatowice", 7, Z_ICY, ""},
     {"Radio Lublin", "https://streaming.radio.lublin.pl:8843/128k", 7, Z_ICY, ""},
     {"Radio Poznań", "http://stream4.nadaje.com:8578/poznan", 7, Z_ICY, ""},
+    // Elektronika (techno, dubstep, drum & bass, trance, ambient) - na końcu listy,
+    // żeby numery wcześniejszych stacji (i zapisane ulubione) się nie zmieniły
+    {"Sunshine Live Techno", "http://stream.sunshine-live.de/techno/mp3-192/stream.sunshine-live.de/", 8, Z_ICY, ""},
+    {"Techno.FM", "http://stream.techno.fm/radio.mp3", 8, Z_ICY, ""},
+    {"Disco Party Club", "https://s3.slotex.pl/shoutcast/7354/stream", 8, Z_ICY, ""},
+    {"SomaFM Dub Step Beyond", "https://ice4.somafm.com/dubstep-128-mp3", 8, Z_ICY, ""},
+    {"UK Bass Radio", "https://www.ukbassradio.com/stream", 8, Z_ICY, ""},
+    {"Bassdrive (drum & bass)", "http://chi2.bassdrive.net/", 8, Z_ICY, ""},
+    {"Sunshine Live Drum & Bass", "http://stream.sunshine-live.de/dnb/mp3-192/stream.sunshine-live.de/", 8, Z_ICY, ""},
+    {"RauteMusik Trance", "https://trance-high.rautemusik.fm/", 8, Z_ICY, ""},
+    {"Frisky (progressive)", "http://stream2.friskyradio.com/frisky_mp3_hi", 8, Z_ICY, ""},
+    {"SomaFM DEF CON", "https://ice4.somafm.com/defcon-128-mp3", 8, Z_ICY, ""},
+    {"SomaFM Beat Blender", "https://ice4.somafm.com/beatblender-128-mp3", 8, Z_ICY, ""},
+    {"SomaFM Groove Salad", "https://ice4.somafm.com/groovesalad-128-mp3", 8, Z_ICY, ""},
 };
 inline constexpr int LICZBA = sizeof(STACJE) / sizeof(STACJE[0]);
 static_assert(LICZBA <= 64, "ulubione zapisywane w 64 bitach");
@@ -493,6 +509,147 @@ inline void ustaw_tekst(Meta &m, const std::string &t) {
   }
 }
 
+// =====================================================================
+// Pogoda z internetu (open-meteo.com, bez klucza): temperatura, wilgotność,
+// opis, min/max dziś. Miejsce ustawiane w panelu WWW (szerokość/długość).
+// =====================================================================
+struct Pogoda {
+  bool ok = false;
+  float temp = NAN, wilg = NAN, tmin = NAN, tmax = NAN;
+  int kod = -1;
+  uint32_t czas_ms = 0;
+  std::string blad;
+};
+inline std::mutex pogoda_mx;
+inline Pogoda pogoda;
+inline volatile float szer = 52.23f, dlug = 21.01f;
+inline volatile bool pogoda_wl = true, pogoda_teraz = false;
+
+inline Pogoda kopia_pogody() {
+  std::lock_guard<std::mutex> l(pogoda_mx);
+  return pogoda;
+}
+
+inline const char *opis_pogody(int k) {
+  if (k == 0) return "Bezchmurnie";
+  if (k == 1) return "Przewaznie slonecznie";
+  if (k == 2) return "Czesciowe zachmurzenie";
+  if (k == 3) return "Pochmurno";
+  if (k == 45 || k == 48) return "Mgla";
+  if (k >= 51 && k <= 57) return "Mzawka";
+  if (k >= 61 && k <= 67) return "Deszcz";
+  if (k >= 71 && k <= 77) return "Snieg";
+  if (k >= 80 && k <= 82) return "Przelotny deszcz";
+  if (k == 85 || k == 86) return "Przelotny snieg";
+  if (k >= 95) return "Burza";
+  return "";
+}
+
+inline float liczba_json(const std::string &s, size_t p, const char *klucz) {
+  std::string v = pole_json(s, p, klucz);
+  size_t a = v.find_first_of("-0123456789");
+  if (a == std::string::npos) return NAN;
+  return strtof(v.c_str() + a, nullptr);
+}
+
+inline void odswiez_pogode() {
+  static uint32_t ost = 0;
+  uint32_t t = teraz_ms();
+  if (!pogoda_wl) return;
+  if (!pogoda_teraz && ost != 0 && t - ost < 15u * 60u * 1000u) return;
+  if (!pogoda_teraz && ost == 0 && t < 20000) return;  // po starcie poczekaj na Wi-Fi
+  pogoda_teraz = false;
+  ost = t;
+  char url[300];
+  snprintf(url, sizeof(url),
+           "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f"
+           "&current=temperature_2m,relative_humidity_2m,weather_code"
+           "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
+           (double) szer, (double) dlug);
+  std::string b;
+  esp_err_t e = pobierz(url, b, 6000);
+  Pogoda w;
+  w.czas_ms = t;
+  size_t c = e == ESP_OK ? znajdz_obiekt(b, "current") : std::string::npos;
+  if (c != std::string::npos) {
+    w.temp = liczba_json(b, c, "temperature_2m");
+    w.wilg = liczba_json(b, c, "relative_humidity_2m");
+    float k = liczba_json(b, c, "weather_code");
+    w.kod = k == k ? (int) k : -1;
+    size_t d = znajdz_obiekt(b, "daily");
+    if (d != std::string::npos) {
+      w.tmax = liczba_json(b, d, "temperature_2m_max");
+      w.tmin = liczba_json(b, d, "temperature_2m_min");
+    }
+    w.ok = w.temp == w.temp;
+  }
+  if (!w.ok) {
+    w.blad = "brak danych pogody";
+    if (e != ESP_OK) ost = t - 14u * 60u * 1000u;  // błąd sieci: spróbuj za minutę
+  }
+  std::lock_guard<std::mutex> l(pogoda_mx);
+  if (!w.ok && pogoda.ok) { pogoda.blad = w.blad; return; }  // zostaw ostatnie dobre dane
+  pogoda = w;
+}
+
+// =====================================================================
+// Budziki: 4 budziki (godzina, dni tygodnia, stacja)
+// =====================================================================
+struct Budzik {
+  uint8_t wl = 0;
+  uint8_t h = 7;
+  uint8_t m = 0;
+  uint8_t dni = 0x1F;  // bit 0 = pn ... bit 6 = nd; 0 = jednorazowo
+  int16_t stacja = 0;
+};
+inline constexpr int LICZBA_BUD = 4;
+using Budziki = std::array<Budzik, LICZBA_BUD>;
+inline Budziki budziki_tab;
+inline Budziki bud_zapisane;
+inline esphome::ESPPreferenceObject bud_pref;
+
+inline const char *const DNI_KROTKO[] = {"pn", "wt", "śr", "cz", "pt", "sb", "nd"};
+inline const char *const DNI_PELNE[] = {"poniedziałek", "wtorek", "środa", "czwartek",
+                                        "piątek", "sobota", "niedziela"};
+inline const char *const MIESIACE[] = {"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
+                                       "sierpnia", "września", "października", "listopada", "grudnia"};
+
+// dzień tygodnia 0 = pn ... 6 = nd (z ESPTime: 1 = niedziela ... 7 = sobota)
+inline int dzien_pn(int day_of_week) { return (day_of_week + 5) % 7; }
+
+// Najbliższy budzik: minuty do dzwonienia (-1 gdy brak), numer budzika, dzień (0 = pn)
+inline int nastepny_budzik(const Budziki &b, int dzien, int minuta_dnia, int *nr, int *dzien_bud) {
+  int najl = -1;
+  for (int i = 0; i < LICZBA_BUD; i++) {
+    if (!b[i].wl) continue;
+    int t = b[i].h * 60 + b[i].m;
+    for (int d = 0; d <= 7; d++) {
+      int dz = (dzien + d) % 7;
+      if (d == 0 && t <= minuta_dnia) continue;
+      if (b[i].dni != 0 && !((b[i].dni >> dz) & 1)) continue;
+      int za = d * 1440 + t - minuta_dnia;
+      if (najl < 0 || za < najl) {
+        najl = za;
+        if (nr) *nr = i;
+        if (dzien_bud) *dzien_bud = dz;
+      }
+      break;
+    }
+  }
+  return najl;
+}
+
+inline std::string opis_dni(uint8_t dni) {
+  if (dni == 0) return "jednorazowo";
+  if (dni == 0x7F) return "codziennie";
+  if (dni == 0x1F) return "pn-pt";
+  if (dni == 0x60) return "weekend";
+  std::string o;
+  for (int i = 0; i < 7; i++)
+    if ((dni >> i) & 1) o += std::string(o.empty() ? "" : ", ") + DNI_KROTKO[i];
+  return o;
+}
+
 // Zadanie w tle: co 20-30 s odświeża informacje dla grającej stacji
 inline void zadanie_meta(void *) {
   int ost = -1;
@@ -500,6 +657,7 @@ inline void zadanie_meta(void *) {
   std::string bufor;
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(1000));
+    odswiez_pogode();
     int s = akt_stacja;
     if (!akt_gra || s < 0 || s >= LICZBA) continue;
     if (s != ost) {
@@ -676,6 +834,8 @@ inline lv_obj_t *gwiazdki[LICZBA] = {};
 inline lv_obj_t *naglowki[LICZBA_KAT] = {};
 inline lv_obj_t *chipy[LICZBA_KAT + 2] = {};  // [0] ulubione, [1] wszystkie, [2..] kategorie
 inline lv_obj_t *pusto = nullptr;
+inline lv_obj_t *lista_obj = nullptr;
+inline int wybrana = 0;  // stacja wybrana w radiu (do przewinięcia listy)
 
 #define GWIAZDKA "\U000F04CE"
 #define GWIAZDKA_PUSTA "\U000F04D2"
@@ -745,6 +905,14 @@ inline void chip_cb(lv_event_t *e) {
   int c = (int) (intptr_t) lv_event_get_user_data(e);
   filtr = c == 0 ? -2 : c == 1 ? -1 : c - 2;
   zastosuj_filtr();
+  // lista od góry albo od grającej stacji, jeśli jest w tej kategorii
+  if (lista_obj) {
+    lv_obj_update_layout(lista_obj);
+    if (wybrana >= 0 && wybrana < LICZBA && widoczna(wybrana) && wiersze[wybrana])
+      lv_obj_scroll_to_view(wiersze[wybrana], LV_ANIM_OFF);
+    else
+      lv_obj_scroll_to_y(lista_obj, 0, LV_ANIM_OFF);
+  }
   if (zmieniono) zmieniono();
 }
 
@@ -781,6 +949,7 @@ inline void utworz_kategorie(lv_obj_t *rzad) {
 }
 
 inline void utworz_liste(lv_obj_t *lista) {
+  lista_obj = lista;
   pusto = lv_label_create(lista);
   lv_obj_set_width(pusto, lv_pct(100));
   lv_label_set_long_mode(pusto, LV_LABEL_LONG_WRAP);
@@ -839,6 +1008,7 @@ inline void utworz_liste(lv_obj_t *lista) {
 }
 
 inline void zaznacz(int akt, bool przewin) {
+  wybrana = akt;
   for (int i = 0; i < LICZBA; i++) {
     if (!wiersze[i]) continue;
     lv_obj_set_style_border_width(wiersze[i], i == akt ? 2 : 0, 0);
@@ -866,8 +1036,12 @@ inline std::string godz_min(uint32_t s) {
 // Bateria: wykrywanie ładowania i szacowanie czasu pracy
 // =====================================================================
 // Próbka co 30 s, okno 10 próbek (5 min):
-//  - wzrost o >= 30 mV względem minimum z okna -> ładowanie,
-//  - nagły spadek o >= 60 mV (odłączenie ładowarki) -> koniec ładowania od razu,
+//  - skok w górę o >= 0,10 V względem minimum z okna (podłączenie ładowarki
+//    daje ok. +0,3-0,4 V na pomiarze) -> ładowanie,
+//  - albo powolny wzrost o >= 0,05 V przez pełne okno (5 min) -> ładowanie,
+//  - nagły spadek o >= 60 mV (odłączenie ładowarki) -> koniec ładowania od razu
+//    i 2 min przerwy (napięcie po odłączeniu najpierw spada, potem lekko odbija
+//    w górę - to nie jest ładowanie),
 //  - 5 min bez wzrostu -> nie ładuje (np. pełna).
 struct Ladowanie {
   static constexpr int N = 10;
@@ -876,6 +1050,7 @@ struct Ladowanie {
   bool laduje = false;
   float ostatnie = NAN;
   uint32_t laduje_od_ms = 0;
+  int przerwa = 0;  // ile próbek jeszcze nie wykrywać ładowania
 
   void probka(float x) {
     if (x != x || x < 2.5f) {
@@ -887,16 +1062,24 @@ struct Ladowanie {
     if (ostatnie == ostatnie && x < ostatnie - 0.06f) {
       laduje = false;
       n = 0;
+      przerwa = 4;
     }
     ostatnie = x;
     v[poz] = x;
     poz = (poz + 1) % N;
     if (n < N) n++;
+    if (przerwa > 0) {
+      przerwa--;
+      if (przerwa == 0) n = 1;  // okno od nowa, od ustalonego napięcia
+      return;
+    }
     float mn = x;
-    for (int i = 0; i < n; i++)
-      if (v[i] < mn) mn = v[i];
+    for (int i = 0; i < n; i++) {
+      int k = (poz - 1 - i + N) % N;
+      if (v[k] < mn) mn = v[k];
+    }
     bool bylo = laduje;
-    if (x - mn >= 0.03f) laduje = true;
+    if (x - mn >= 0.10f || (n >= N && x - mn >= 0.05f)) laduje = true;
     else if (n >= N && x - mn < 0.01f) laduje = false;
     if (laduje && !bylo) laduje_od_ms = teraz_ms();
   }

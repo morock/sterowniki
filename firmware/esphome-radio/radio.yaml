@@ -18,7 +18,7 @@ substitutions:
   device_name: radio
   friendly_name: Radio
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.03"
+  wersja: "0.04"
 
 esphome:
   name: ${device_name}
@@ -62,7 +62,15 @@ esphome:
             lv_slider_set_value(id(sl_glos), id(glosnosc), LV_ANIM_OFF);
             lv_slider_set_value(id(sl_jasnosc), id(jasnosc), LV_ANIM_OFF);
             if (id(autostart)) lv_obj_add_state(id(sw_auto), LV_STATE_CHECKED);
-            if (id(budzik_wl)) lv_obj_add_state(id(sw_budzik), LV_STATE_CHECKED);
+            // budziki: zapis w pamięci modułu (preferencje ESPHome)
+            radio::bud_pref = global_preferences->make_preference<radio::Budziki>(0x42554431u);
+            if (!radio::bud_pref.load(&radio::budziki_tab)) radio::budziki_tab = radio::Budziki();
+            radio::bud_zapisane = radio::budziki_tab;
+            radio::szer = id(pog_szer).state;
+            radio::dlug = id(pog_dlug).state;
+            radio::pogoda_wl = id(pog_wl);
+            if (id(pog_wl)) lv_obj_add_state(id(sw_pogoda), LV_STATE_CHECKED);
+            if (id(zegar_auto)) lv_obj_add_state(id(sw_zegar_auto), LV_STATE_CHECKED);
             lv_label_set_recolor(id(lbl_dziennik), true);
             lv_label_set_recolor(id(lbl_utwory), true);
             lv_label_set_recolor(id(lbl_info), true);
@@ -78,7 +86,9 @@ esphome:
         - script.execute: ustaw_glosnosc
         - script.execute: odswiez_stan
         - script.execute: odswiez_naglowek
-        - script.execute: odswiez_budzik
+        - script.execute: odswiez_budziki
+        - script.execute: odswiez_ustawienia
+        - script.execute: uklad
         # Autostart: po połączeniu z Wi-Fi gra ostatnia stacja
         - if:
             condition:
@@ -103,6 +113,10 @@ esp32:
       # najniższy próg zaniku zasilania (ok. 2,4 V) - mniej restartów przy
       # przełączaniu z USB na baterię
       CONFIG_ESP_BROWNOUT_DET_LVL_SEL_0: y
+    advanced:
+      # więcej stosu dla głównej pętli (ekran, długie teksty zakładek);
+      # przy 8 kB zdarzało się przepełnienie stosu i restart
+      loop_task_stack_size: 16384
 
 psram:
   mode: octal
@@ -214,12 +228,18 @@ font:
     id: f_ikony
     size: 22
     bpp: 4
-    glyphs: ["\U000F04CE", "\U000F04D2"]
+    glyphs: ["\U000F04CE", "\U000F04D2", "\U000F0150", "\U000F0020", "\U000F0387", "\U000F02FD", "\U000F0493",
+             "\U000F068E", "\U000F0023", "\U000F040A", "\U000F04DB", "\U000F0141", "\U000F0142", "\U000F0439", "\U000F04B2"]
+  - file: { type: gfonts, family: Roboto, weight: 300 }
+    id: f_zegar
+    size: 104
+    bpp: 4
+    glyphs: "0123456789:-"
   - file: { type: gfonts, family: Roboto, weight: 700 }
     id: f44
     size: 44
     bpp: 4
-    glyphs: "0123456789%-. V"
+    glyphs: "0123456789%-. V:"
 
 globals:
   - id: stacja
@@ -274,19 +294,56 @@ globals:
     type: int
     restore_value: true
     initial_value: "-1"
-  # budzik
-  - id: budzik_wl
+  # budzik edytowany w zakładce Budziki
+  - id: bud_edyt
+    type: int
+    initial_value: "0"
+  # wspólne ustawienia budzików: głośność [%], narastanie [s], drzemka [min], wyłącz po [min]
+  - id: bud_glos
+    type: int
+    restore_value: true
+    initial_value: "40"
+  - id: bud_narast
+    type: int
+    restore_value: true
+    initial_value: "60"
+  - id: bud_drzemka
+    type: int
+    restore_value: true
+    initial_value: "9"
+  - id: bud_wylacz
+    type: int
+    restore_value: true
+    initial_value: "60"
+  # stan dzwonienia
+  - id: dzwoni
+    type: bool
+    initial_value: "false"
+  - id: dzw_nr
+    type: int
+    initial_value: "-1"
+  - id: dzw_od
+    type: uint32_t
+    initial_value: "0"
+  - id: drzemka_do
+    type: uint32_t
+    initial_value: "0"
+  - id: narast_akt
+    type: bool
+    initial_value: "false"
+  # przygaszanie ekranu po X min bez dotyku (0 = nigdy), zegar po 2 min bez dotyku
+  - id: wyg_min
+    type: int
+    restore_value: true
+    initial_value: "2"
+  - id: zegar_auto
     type: bool
     restore_value: true
     initial_value: "false"
-  - id: budzik_h
-    type: int
+  - id: pog_wl
+    type: bool
     restore_value: true
-    initial_value: "7"
-  - id: budzik_m
-    type: int
-    restore_value: true
-    initial_value: "0"
+    initial_value: "true"
   # usypianie: minuty (0 = wyłączone) i czas wyłączenia (millis)
   - id: usyp_min
     type: int
@@ -313,7 +370,7 @@ globals:
   - id: przyciemniony
     type: bool
     initial_value: "false"
-  # ekran: 0 radio, 1 ustawienia, 2 informacje, 3 dziennik, 4 utwory, 5 bateria
+  # ekran: 0 radio, 1 ustawienia, 2 informacje, 3 dziennik, 4 utwory, 5 bateria, 6 zegar, 7 budziki
   - id: ekran
     type: int
     initial_value: "0"
@@ -439,6 +496,10 @@ script:
       - lambda: |-
           if (id(chce_grac))
             radio::loguj(radio::K_INFO, "Zatrzymane", id(czas).now().timestamp);
+          if (id(dzwoni)) {
+            id(dzwoni) = false;
+            id(narast_akt) = false;
+          }
           id(chce_grac) = false;
           id(proby) = 0;
           radio::akt_gra = false;
@@ -636,7 +697,7 @@ script:
             return;
           }
           if (e == 5) {
-            float v = id(bat_v).state, p = id(bat_proc).state;
+            float v = id(bat_rz).state, p = id(bat_proc).state;
             auto &L = radio::ladowanie;
             if (std::isnan(p)) {
               lv_label_set_text(id(lbl_bat_duzy), "--");
@@ -648,7 +709,9 @@ script:
             lv_bar_set_value(id(pasek_bat), (int) p, LV_ANIM_OFF);
             uint32_t kol = L.laduje ? 0xFFD166 : (p > 20 ? 0x4CD964 : 0xFF5050);
             lv_obj_set_style_bg_color(id(pasek_bat), lv_color_hex(kol), LV_PART_INDICATOR);
-            std::string o = str_sprintf("Napiecie: %.2f V\n", v);
+            std::string o = str_sprintf("Napiecie: %.2f V", v);
+            if (L.laduje) o += str_sprintf(" (pomiar %.2f V, korekta -%.2f V)", id(bat_v).state, id(bat_kor).state);
+            o += "\n";
             if (L.laduje) o += "Stan: ladowanie od " + radio::godz_min((radio::teraz_ms() - L.laduje_od_ms) / 1000) + "\n";
             else if (v >= 4.15f) o += "Stan: pelna\n";
             else o += "Stan: bez ladowania\n";
@@ -662,6 +725,7 @@ script:
             }
             o += str_sprintf("\nKalibracja pomiaru: x%.2f\n", id(bat_kal).state);
             o += "Zmienisz ja w panelu WWW: \"Bateria - kalibracja\"\n(nowa = obecna x miernik / modul).\n";
+            o += str_sprintf("Korekta przy ladowaniu: -%.2f V\n", id(bat_kor).state);
             o += "Ladowanie wykrywane jest po wzroscie napiecia (do 2 min).";
             lv_label_set_text(id(lbl_bat_szcz), o.c_str());
           }
@@ -687,7 +751,15 @@ script:
       - if:
           condition: { lambda: 'return n == 5;' }
           then: [lvgl.page.show: { id: strona_bateria, animation: NONE }]
+      - if:
+          condition: { lambda: 'return n == 6;' }
+          then: [lvgl.page.show: { id: strona_zegar, animation: NONE }]
+      - if:
+          condition: { lambda: 'return n == 7;' }
+          then: [lvgl.page.show: { id: strona_budziki, animation: NONE }]
       - script.execute: odswiez_strone
+      - script.execute: odswiez_zegar
+      - script.execute: odswiez_budziki
 
   - id: wroc
     then:
@@ -710,6 +782,16 @@ script:
           lv_obj_set_height(id(rzad_przyciski), poziom ? 46 : 48);
           lv_obj_set_height(id(rzad_glosnosc), poziom ? 40 : 40);
           lv_label_set_text_fmt(id(lbl_obrot), "Ekran: %s", OPIS[o]);
+          // zegar: w poziomie data przechodzi do górnego paska, bez linii "teraz gra"
+          if (poziom) {
+            lv_obj_add_flag(id(zg_data), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(zg_gra), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(zg_pogoda2), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_remove_flag(id(zg_pogoda2), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(zg_data), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(zg_gra), LV_OBJ_FLAG_HIDDEN);
+          }
 
   - id: obroc
     then:
@@ -730,14 +812,170 @@ script:
           if (minuty) radio::loguj(radio::K_INFO, str_sprintf("Usypianie za %d min", minuty), id(czas).now().timestamp);
       - script.execute: odswiez_meta
 
-  - id: odswiez_budzik
+  # Zakładka Budziki: edytowany budzik i wspólne ustawienia
+  - id: odswiez_budziki
     then:
       - lambda: |-
-          id(budzik_h) = ((id(budzik_h) % 24) + 24) % 24;
-          id(budzik_m) = ((id(budzik_m) % 60) + 60) % 60;
-          lv_label_set_text_fmt(id(lbl_budzik), "%02d:%02d", id(budzik_h), id(budzik_m));
-          id(num_bud_h).publish_state(id(budzik_h));
-          id(num_bud_m).publish_state(id(budzik_m));
+          if (!id(ui_gotowe)) return;
+          auto &B = radio::budziki_tab;
+          int e = id(bud_edyt) & 3;
+          auto &b = B[e];
+          b.h %= 24;
+          b.m %= 60;
+          if (b.stacja < 0 || b.stacja >= radio::LICZBA) b.stacja = 0;
+          lv_obj_t *zak[] = {id(bz0), id(bz1), id(bz2), id(bz3)};
+          for (int i = 0; i < radio::LICZBA_BUD; i++) {
+            lv_label_set_text_fmt(lv_obj_get_child(zak[i], 0), "%d\n%02d:%02d", i + 1, B[i].h, B[i].m);
+            uint32_t k = i == e ? 0x1E88E5 : 0x1E2630;
+            lv_obj_set_style_bg_color(zak[i], lv_color_hex(k), 0);
+            lv_obj_set_style_text_color(lv_obj_get_child(zak[i], 0), lv_color_hex(B[i].wl ? 0x4CD964 : 0x8A949E), 0);
+          }
+          lv_label_set_text_fmt(id(lbl_bud_czas), "%02d:%02d", b.h, b.m);
+          if (b.wl) lv_obj_add_state(id(sw_bud), LV_STATE_CHECKED);
+          else lv_obj_remove_state(id(sw_bud), LV_STATE_CHECKED);
+          lv_obj_t *dni[] = {id(bd0), id(bd1), id(bd2), id(bd3), id(bd4), id(bd5), id(bd6)};
+          for (int i = 0; i < 7; i++)
+            lv_obj_set_style_bg_color(dni[i], lv_color_hex((b.dni >> i) & 1 ? 0x2E7D32 : 0x37474F), 0);
+          lv_label_set_text_fmt(id(lbl_bud_dni), "Dni: %s", radio::opis_dni(b.dni).c_str());
+          lv_label_set_text(id(lbl_bud_stacja), radio::STACJE[b.stacja].nazwa);
+          lv_label_set_text_fmt(id(lbl_bud_glos), "Głośność budzika: %d%%", id(bud_glos));
+          if (!lv_obj_has_state(id(sl_bud_glos), LV_STATE_PRESSED))
+            lv_slider_set_value(id(sl_bud_glos), id(bud_glos), LV_ANIM_OFF);
+          int n = id(bud_narast);
+          lv_label_set_text(id(lbl_bud_narast), n == 0 ? "Narastanie: od razu pełna"
+                            : n < 60 ? str_sprintf("Narastanie: %d s", n).c_str()
+                                     : str_sprintf("Narastanie: %d min", n / 60).c_str());
+          lv_label_set_text_fmt(id(lbl_bud_drzemka), "Drzemka: %d min", id(bud_drzemka));
+          lv_label_set_text_fmt(id(lbl_bud_wylacz), "Wyłącz po: %d min", id(bud_wylacz));
+          // Home Assistant: budzik 1
+          id(num_bud_h).publish_state(B[0].h);
+          id(num_bud_m).publish_state(B[0].m);
+
+  # Budzik nr: start dzwonienia (stacja, głośność narastająca, zegar na ekranie)
+  - id: budzik_start
+    parameters:
+      nr: int
+    then:
+      - lambda: |-
+          auto &B = radio::budziki_tab;
+          int st = (nr >= 0 && nr < radio::LICZBA_BUD) ? B[nr].stacja : radio::akt_stacja;
+          if (st < 0 || st >= radio::LICZBA) st = id(stacja);
+          id(dzw_nr) = nr;
+          id(dzwoni) = true;
+          id(drzemka_do) = 0;
+          id(dzw_od) = millis();
+          id(narast_akt) = id(bud_narast) > 0;
+          id(glosnosc) = id(narast_akt) ? 3 : id(bud_glos);
+          id(stacja) = st;
+          id(przyciemniony) = false;
+          auto c = id(backlight).turn_on();
+          c.set_brightness(id(jasnosc) / 100.0f);
+          c.perform();
+          radio::loguj(radio::K_OK, nr >= 0 ? str_sprintf("Budzik %d: %s", nr + 1, radio::STACJE[st].nazwa)
+                                            : std::string("Koniec drzemki: ") + radio::STACJE[st].nazwa,
+                       id(czas).now().timestamp);
+      - script.execute: ustaw_glosnosc
+      - script.execute: graj
+      - script.execute: { id: pokaz, n: 6 }
+
+  - id: budzik_drzemka
+    then:
+      - lambda: |-
+          if (!id(dzwoni)) return;
+          radio::loguj(radio::K_INFO, str_sprintf("Drzemka %d min", id(bud_drzemka)), id(czas).now().timestamp);
+          id(dzwoni) = false;
+          id(narast_akt) = false;
+      - script.execute: zatrzymaj
+      - lambda: 'id(drzemka_do) = millis() + (uint32_t) id(bud_drzemka) * 60000u;'
+      - script.execute: odswiez_zegar
+
+  - id: budzik_wylacz
+    then:
+      - lambda: |-
+          if (id(dzwoni) || id(drzemka_do))
+            radio::loguj(radio::K_INFO, "Budzik wylaczony", id(czas).now().timestamp);
+          id(drzemka_do) = 0;
+          bool gral = id(dzwoni);
+          id(dzwoni) = false;
+          id(narast_akt) = false;
+          if (gral) id(zatrzymaj).execute();
+      - script.execute: odswiez_zegar
+
+  # Zakładka Zegar (co sekundę, gdy otwarta)
+  - id: odswiez_zegar
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe) || id(ekran) != 6) return;
+          auto t = id(czas).now();
+          bool poziom = (id(orientacja) & 1) == 1;
+          if (t.is_valid()) {
+            lv_label_set_text_fmt(id(zg_czas), "%02d:%02d", t.hour, t.minute);
+            int dz = radio::dzien_pn(t.day_of_week);
+            std::string data = str_sprintf("%s, %d %s", radio::DNI_PELNE[dz], t.day_of_month, radio::MIESIACE[(t.month + 11) % 12]);
+            lv_label_set_text(id(zg_data), data.c_str());
+            lv_label_set_text(id(zg_gora), poziom ? data.c_str() : str_sprintf("%d %s %d", t.day_of_month, radio::MIESIACE[(t.month + 11) % 12], t.year).c_str());
+          } else {
+            lv_label_set_text(id(zg_czas), "--:--");
+          }
+          // pogoda
+          auto w = radio::kopia_pogody();
+          if (!id(pog_wl)) {
+            lv_label_set_text(id(zg_pogoda), "Pogoda wyłączona (Ustawienia)");
+            lv_label_set_text(id(zg_pogoda2), "");
+          } else if (w.ok) {
+            lv_label_set_text_fmt(id(zg_pogoda), "%.1f°C   %.0f%%   %s", w.temp, w.wilg, radio::opis_pogody(w.kod));
+            std::string d = std::string(id(pog_miejsce).state);
+            if (!std::isnan(w.tmin)) d += str_sprintf("   dziś %.0f° / %.0f°", w.tmin, w.tmax);
+            lv_label_set_text(id(zg_pogoda2), d.c_str());
+          } else {
+            lv_label_set_text(id(zg_pogoda), "Pobieram pogodę...");
+            lv_label_set_text(id(zg_pogoda2), w.blad.c_str());
+          }
+          // budzik: dzwoni / drzemka / następny
+          bool dzw = id(dzwoni), drz = id(drzemka_do) != 0;
+          if (dzw) {
+            lv_label_set_text(id(zg_budzik), str_sprintf("Budzik dzwoni  ·  %s", radio::STACJE[id(stacja)].nazwa).c_str());
+            lv_obj_set_style_text_color(id(zg_budzik), lv_color_hex(0xFFD166), 0);
+          } else if (drz) {
+            int z = (int) ((id(drzemka_do) - millis()) / 1000);
+            lv_label_set_text(id(zg_budzik), str_sprintf("Drzemka: jeszcze %s", radio::mm_ss(z).c_str()).c_str());
+            lv_obj_set_style_text_color(id(zg_budzik), lv_color_hex(0xFFD166), 0);
+          } else if (t.is_valid()) {
+            int nr = 0, dzb = 0;
+            int za = radio::nastepny_budzik(radio::budziki_tab, radio::dzien_pn(t.day_of_week), t.hour * 60 + t.minute, &nr, &dzb);
+            if (za < 0) lv_label_set_text(id(zg_budzik), "Brak włączonych budzików");
+            else {
+              auto &b = radio::budziki_tab[nr];
+              lv_label_set_text(id(zg_budzik), str_sprintf("%s %02d:%02d  ·  za %s", radio::DNI_KROTKO[dzb], b.h, b.m,
+                                radio::godz_min((uint32_t) za * 60u - t.second).c_str()).c_str());
+            }
+            lv_obj_set_style_text_color(id(zg_budzik), lv_color_hex(za < 0 ? 0x8A949E : 0xFFFFFF), 0);
+          }
+          // przyciski: przy dzwonieniu / drzemce - Drzemka i Wyłącz
+          if (dzw || drz) {
+            lv_obj_remove_flag(id(zg_alarm), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(zg_zwykle), LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text_fmt(id(zg_lbl_drzemka), "Drzemka %d min", id(bud_drzemka));
+            if (drz) lv_obj_add_state(id(zg_btn_drzemka), LV_STATE_DISABLED);
+            else lv_obj_remove_state(id(zg_btn_drzemka), LV_STATE_DISABLED);
+          } else {
+            lv_obj_add_flag(id(zg_alarm), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(zg_zwykle), LV_OBJ_FLAG_HIDDEN);
+          }
+          // co gra
+          auto m = radio::kopia_meta();
+          std::string g = id(chce_grac) ? std::string(radio::STACJE[id(stacja)].nazwa) : std::string("Radio wyłączone");
+          if (id(chce_grac) && m.stacja == id(stacja) && !m.tekst.empty()) g += "  ·  " + m.tekst;
+          lv_label_set_text(id(zg_gra), g.c_str());
+          lv_label_set_text(id(zg_lbl_radio), id(chce_grac) ? "\U000F04DB" : "\U000F040A");
+
+  # Ustawienia: napisy przycisków z wartościami
+  - id: odswiez_ustawienia
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          int w = id(wyg_min);
+          lv_label_set_text(id(lbl_wyg), w == 0 ? "Przygaszanie ekranu: nigdy" : str_sprintf("Przygaszanie ekranu: po %d min", w).c_str());
 
 # ---------------------------------------------------------------------
 # Co sekundę: zegar, teraz gra, zakładki, liczniki, usypianie, budzik.
@@ -749,6 +987,7 @@ interval:
       - script.execute: odswiez_naglowek
       - script.execute: odswiez_meta
       - script.execute: odswiez_strone
+      - script.execute: odswiez_zegar
       - lambda: |-
           auto t = id(czas).now();
           // licznik słuchania (dziś / wczoraj / razem)
@@ -773,18 +1012,61 @@ interval:
             c.set_brightness(0.05f);
             c.perform();
           }
-          // budzik
+          // budziki: start o pełnej minucie (raz na minutę)
           static int ost_min = -1;
-          if (id(budzik_wl) && t.is_valid() && t.hour == id(budzik_h) && t.minute == id(budzik_m) &&
-              ost_min != t.hour * 60 + t.minute) {
-            ost_min = t.hour * 60 + t.minute;
-            radio::loguj(radio::K_OK, str_sprintf("Budzik %02d:%02d - wlaczam radio", t.hour, t.minute), t.timestamp);
-            id(przyciemniony) = false;
-            auto c = id(backlight).turn_on();
-            c.set_brightness(id(jasnosc) / 100.0f);
-            c.perform();
-            if (!id(chce_grac)) id(graj).execute();
+          if (t.is_valid()) {
+            int teraz_min = t.hour * 60 + t.minute;
+            if (ost_min != teraz_min) {
+              ost_min = teraz_min;
+              int dz = radio::dzien_pn(t.day_of_week);
+              auto &B = radio::budziki_tab;
+              for (int i = 0; i < radio::LICZBA_BUD; i++) {
+                auto &b = B[i];
+                if (!b.wl || b.h != t.hour || b.m != t.minute) continue;
+                if (b.dni != 0 && !((b.dni >> dz) & 1)) continue;
+                if (b.dni == 0) b.wl = 0;  // jednorazowy: po zadzwonieniu wyłączony
+                id(budzik_start).execute(i);
+                break;
+              }
+            }
           }
+          // zapis budzików po zmianie
+          if (memcmp(&radio::bud_zapisane, &radio::budziki_tab, sizeof(radio::Budziki)) != 0) {
+            radio::bud_zapisane = radio::budziki_tab;
+            radio::bud_pref.save(&radio::budziki_tab);
+          }
+          // koniec drzemki
+          if (id(drzemka_do) && (int32_t) (millis() - id(drzemka_do)) >= 0) {
+            id(drzemka_do) = 0;
+            id(budzik_start).execute(id(dzw_nr) >= 0 ? id(dzw_nr) : -1);
+          }
+          // dzwonienie: narastanie głośności i automatyczne wyłączenie
+          if (id(dzwoni)) {
+            uint32_t el = (millis() - id(dzw_od)) / 1000;
+            if (id(narast_akt)) {
+              int n = id(bud_narast) > 0 ? id(bud_narast) : 1;
+              int g = 3 + (int) ((id(bud_glos) - 3) * (el >= (uint32_t) n ? 1.0f : (float) el / n));
+              if (g != id(glosnosc)) {
+                id(glosnosc) = g;
+                id(ustaw_glosnosc).execute();
+              }
+              if (el >= (uint32_t) n) id(narast_akt) = false;
+            }
+            if (el >= (uint32_t) id(bud_wylacz) * 60u) {
+              radio::loguj(radio::K_INFO, "Budzik: wylaczony automatycznie", t.timestamp);
+              id(budzik_wylacz).execute();
+            }
+          }
+          // przygaszanie ekranu i zegar po bezczynności
+          uint32_t bez = lv_display_get_inactive_time(nullptr);
+          if (id(wyg_min) > 0 && !id(przyciemniony) && !id(dzwoni) && bez > (uint32_t) id(wyg_min) * 60000u) {
+            id(przyciemniony) = true;
+            auto c = id(backlight).turn_on();
+            c.set_brightness(0.10f);
+            c.perform();
+          }
+          if (id(zegar_auto) && id(ekran) == 0 && bez > 120000u && bez < 125000u)
+            id(pokaz).execute(6);
   - interval: 2s
     then:
       - lambda: |-
@@ -808,13 +1090,13 @@ interval:
           radio::ladowanie.probka(id(bat_v).state);
           bool jest = radio::ladowanie.laduje;
           auto ts = id(czas).now().timestamp;
-          if (jest && !bylo) radio::loguj(radio::K_OK, str_sprintf("Bateria: ladowanie (%.2f V)", id(bat_v).state), ts);
+          if (jest && !bylo) radio::loguj(radio::K_OK, str_sprintf("Bateria: ladowanie (%.2f V)", id(bat_v).state - id(bat_kor).state), ts);
           if (!jest && bylo) radio::loguj(radio::K_INFO, str_sprintf("Bateria: koniec ladowania (%.2f V)", id(bat_v).state), ts);
           static bool niski = false;
           float p = id(bat_proc).state;
           if (!std::isnan(p) && !jest && p < 15 && !niski) {
             niski = true;
-            radio::loguj(radio::K_ALARM, str_sprintf("Niski stan baterii: %.0f%% (%.2f V)", p, id(bat_v).state), ts);
+            radio::loguj(radio::K_ALARM, str_sprintf("Niski stan baterii: %.0f%% (%.2f V)", p, id(bat_rz).state), ts);
           }
           if (!std::isnan(p) && p > 25) niski = false;
 
@@ -824,7 +1106,7 @@ interval:
 sensor:
   - platform: adc
     id: bat_v
-    name: "Bateria napięcie"
+    name: "Bateria napięcie (pomiar)"
     pin: GPIO5
     attenuation: 12db
     update_interval: 5s
@@ -837,6 +1119,20 @@ sensor:
       - lambda: 'return x * id(bat_kal).state;'
       - sliding_window_moving_average: { window_size: 12, send_every: 6 }
 
+  # Napięcie baterii po korekcie: przy ładowaniu prąd płynie do ogniwa, więc
+  # na płytce jest wyższe niż na samym ogniwie (miernik: 4,06 V, pomiar: 4,43 V).
+  - platform: template
+    id: bat_rz
+    name: "Bateria napięcie"
+    device_class: voltage
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    update_interval: 15s
+    lambda: |-
+      float v = id(bat_v).state;
+      if (std::isnan(v)) return NAN;
+      return radio::ladowanie.laduje ? v - id(bat_kor).state : v;
+
   - platform: template
     id: bat_proc
     name: "Bateria"
@@ -844,7 +1140,23 @@ sensor:
     unit_of_measurement: "%"
     accuracy_decimals: 0
     update_interval: 30s
-    lambda: 'return radio::bateria_proc(id(bat_v).state);'
+    lambda: 'return radio::bateria_proc(id(bat_rz).state);'
+
+  - platform: template
+    name: "Pogoda temperatura"
+    device_class: temperature
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: 'auto w = radio::kopia_pogody(); return w.ok ? w.temp : NAN;'
+
+  - platform: template
+    name: "Pogoda wilgotność"
+    device_class: humidity
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: 'auto w = radio::kopia_pogody(); return w.ok ? w.wilg : NAN;'
 
   - platform: wifi_signal
     id: wifi_rssi
@@ -899,7 +1211,19 @@ text_sensor:
     lambda: |-
       if (std::isnan(id(bat_v).state) || id(bat_v).state < 2.5f) return std::string("brak baterii");
       if (radio::ladowanie.laduje) return std::string("ładowanie");
-      return std::string(id(bat_v).state >= 4.15f ? "pełna" : "bez ładowania");
+      return std::string(id(bat_rz).state >= 4.15f ? "pełna" : "bez ładowania");
+  - platform: template
+    name: "Następny budzik"
+    icon: mdi:alarm
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now();
+      if (!t.is_valid()) return std::string("");
+      int nr = 0, dz = 0;
+      int za = radio::nastepny_budzik(radio::budziki_tab, radio::dzien_pn(t.day_of_week), t.hour * 60 + t.minute, &nr, &dz);
+      if (za < 0) return std::string("brak");
+      auto &b = radio::budziki_tab[nr];
+      return str_sprintf("%s %02d:%02d (za %s)", radio::DNI_KROTKO[dz], b.h, b.m, radio::godz_min((uint32_t) za * 60u).c_str());
   - platform: template
     name: "Wersja oprogramowania"
     entity_category: diagnostic
@@ -963,6 +1287,18 @@ select:
       - "Radio Katowice"
       - "Radio Lublin"
       - "Radio Poznań"
+      - "Sunshine Live Techno"
+      - "Techno.FM"
+      - "Disco Party Club"
+      - "SomaFM Dub Step Beyond"
+      - "UK Bass Radio"
+      - "Bassdrive (drum & bass)"
+      - "Sunshine Live Drum & Bass"
+      - "RauteMusik Trance"
+      - "Frisky (progressive)"
+      - "SomaFM DEF CON"
+      - "SomaFM Beat Blender"
+      - "SomaFM Groove Salad"
     set_action:
       - lambda: |-
           for (int i = 0; i < radio::LICZBA; i++)
@@ -981,6 +1317,47 @@ select:
           minuty: !lambda 'return x == "wyłączone" ? 0 : atoi(x.c_str());'
 
 number:
+  - platform: template
+    id: bat_kor
+    name: "Bateria - korekta przy ładowaniu"
+    icon: mdi:tune
+    entity_category: config
+    mode: box
+    unit_of_measurement: "V"
+    min_value: 0.0
+    max_value: 1.0
+    step: 0.01
+    initial_value: 0.37
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: pog_szer
+    name: "Pogoda - szerokość geograficzna"
+    icon: mdi:map-marker
+    entity_category: config
+    mode: box
+    min_value: -90
+    max_value: 90
+    step: 0.01
+    initial_value: 52.23
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: 'radio::szer = x; radio::pogoda_teraz = true;'
+  - platform: template
+    id: pog_dlug
+    name: "Pogoda - długość geograficzna"
+    icon: mdi:map-marker
+    entity_category: config
+    mode: box
+    min_value: -180
+    max_value: 180
+    step: 0.01
+    initial_value: 21.01
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: 'radio::dlug = x; radio::pogoda_teraz = true;'
   - platform: template
     id: bat_kal
     name: "Bateria - kalibracja"
@@ -1007,7 +1384,7 @@ number:
       - script.execute: ustaw_glosnosc
   - platform: template
     id: num_bud_h
-    name: "Budzik godzina"
+    name: "Budzik 1 godzina"
     icon: mdi:alarm
     entity_category: config
     mode: box
@@ -1016,11 +1393,11 @@ number:
     step: 1
     optimistic: false
     set_action:
-      - lambda: 'id(budzik_h) = (int) x;'
-      - script.execute: odswiez_budzik
+      - lambda: 'radio::budziki_tab[0].h = (int) x;'
+      - script.execute: odswiez_budziki
   - platform: template
     id: num_bud_m
-    name: "Budzik minuta"
+    name: "Budzik 1 minuta"
     icon: mdi:alarm
     entity_category: config
     mode: box
@@ -1029,8 +1406,8 @@ number:
     step: 1
     optimistic: false
     set_action:
-      - lambda: 'id(budzik_m) = (int) x;'
-      - script.execute: odswiez_budzik
+      - lambda: 'radio::budziki_tab[0].m = (int) x;'
+      - script.execute: odswiez_budziki
 
 switch:
   - platform: template
@@ -1051,15 +1428,39 @@ switch:
     turn_off_action:
       - lambda: 'id(autostart) = false; lv_obj_remove_state(id(sw_auto), LV_STATE_CHECKED);'
   - platform: template
-    name: "Budzik"
+    name: "Budzik 1"
     icon: mdi:alarm
-    lambda: 'return id(budzik_wl);'
+    lambda: 'return radio::budziki_tab[0].wl != 0;'
     turn_on_action:
-      - lambda: 'id(budzik_wl) = true; lv_obj_add_state(id(sw_budzik), LV_STATE_CHECKED);'
+      - lambda: 'radio::budziki_tab[0].wl = 1;'
+      - script.execute: odswiez_budziki
     turn_off_action:
-      - lambda: 'id(budzik_wl) = false; lv_obj_remove_state(id(sw_budzik), LV_STATE_CHECKED);'
+      - lambda: 'radio::budziki_tab[0].wl = 0;'
+      - script.execute: odswiez_budziki
+
+text:
+  - platform: template
+    id: pog_miejsce
+    name: "Pogoda - miejsce"
+    icon: mdi:map-marker
+    entity_category: config
+    mode: text
+    max_length: 30
+    optimistic: true
+    restore_value: true
+    initial_value: "Warszawa"
 
 button:
+  - platform: template
+    name: "Budzik - drzemka"
+    icon: mdi:alarm-snooze
+    on_press:
+      - script.execute: budzik_drzemka
+  - platform: template
+    name: "Budzik - wyłącz"
+    icon: mdi:alarm-off
+    on_press:
+      - script.execute: budzik_wylacz
   - platform: restart
     name: "Restart"
     entity_category: config
@@ -1088,18 +1489,10 @@ lvgl:
       then:
         - if:
             condition:
-              lambda: 'return id(ekran) != 0;'
+              # zegar zostaje (np. na noc); budziki i inne zakładki wracają do radia
+              lambda: 'return id(ekran) != 0 && id(ekran) != 6;'
             then:
               - script.execute: wroc
-    # po 2 min bez dotyku ekran przygasa (dotyk = pełna jasność)
-    - timeout: 120s
-      then:
-        - if:
-            condition:
-              lambda: 'return !id(przyciemniony);'
-            then:
-              - lambda: 'id(przyciemniony) = true;'
-              - light.turn_on: { id: backlight, brightness: 10% }
   style_definitions:
     - id: karta
       bg_color: 0x1E2630
@@ -1270,7 +1663,7 @@ lvgl:
                                     widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
                                     on_click:
                                       then:
-                                        - lambda: 'id(glosnosc) -= 5;'
+                                        - lambda: 'id(narast_akt) = false; id(glosnosc) -= 5;'
                                         - script.execute: ustaw_glosnosc
                                 - slider:
                                     id: sl_glos
@@ -1281,7 +1674,7 @@ lvgl:
                                     on_value:
                                       - lambda: 'lv_label_set_text_fmt(id(lbl_glos), "%d%%", (int) x);'
                                     on_release:
-                                      - lambda: 'id(glosnosc) = (int) x;'
+                                      - lambda: 'id(narast_akt) = false; id(glosnosc) = (int) x;'
                                       - script.execute: ustaw_glosnosc
                                 - button:
                                     width: 40
@@ -1291,7 +1684,7 @@ lvgl:
                                     widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
                                     on_click:
                                       then:
-                                        - lambda: 'id(glosnosc) += 5;'
+                                        - lambda: 'id(narast_akt) = false; id(glosnosc) += 5;'
                                         - script.execute: ustaw_glosnosc
                                 - label: { id: lbl_glos, width: 44, text: "", text_font: f16, text_color: 0xFFFFFF, text_align: RIGHT }
                     # --- kategorie + lista stacji (tworzone w radio.h) ---
@@ -1323,34 +1716,55 @@ lvgl:
               # --- zakładki ---
               - obj:
                   width: 100%
-                  height: 44
+                  height: 48
                   styles: przezroczysty
                   scrollable: false
-                  layout: { type: flex, flex_flow: row, pad_column: 6 }
+                  layout: { type: flex, flex_flow: row, pad_column: 5 }
                   widgets:
                     - button:
                         flex_grow: 1
                         height: 100%
                         styles: btn_zakladka
-                        widgets: [label: { align: CENTER, text: "\nUtwory", text_font: montserrat_12, text_align: CENTER }]
+                        layout: { type: flex, flex_flow: column, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER, pad_row: 0 }
+                        widgets:
+                          - label: { text: "\U000F0150", text_font: f_ikony, text_color: 0x8AB4F8 }
+                          - label: { text: "Zegar", text_font: f14, text_color: 0xFFFFFF }
+                        on_click: { then: [script.execute: { id: pokaz, n: 6 }] }
+                    - button:
+                        flex_grow: 1
+                        height: 100%
+                        styles: btn_zakladka
+                        layout: { type: flex, flex_flow: column, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER, pad_row: 0 }
+                        widgets:
+                          - label: { text: "\U000F0020", text_font: f_ikony, text_color: 0x8AB4F8 }
+                          - label: { text: "Budzik", text_font: f14, text_color: 0xFFFFFF }
+                        on_click: { then: [script.execute: { id: pokaz, n: 7 }] }
+                    - button:
+                        flex_grow: 1
+                        height: 100%
+                        styles: btn_zakladka
+                        layout: { type: flex, flex_flow: column, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER, pad_row: 0 }
+                        widgets:
+                          - label: { text: "\U000F0387", text_font: f_ikony, text_color: 0x8AB4F8 }
+                          - label: { text: "Utwory", text_font: f14, text_color: 0xFFFFFF }
                         on_click: { then: [script.execute: { id: pokaz, n: 4 }] }
                     - button:
                         flex_grow: 1
                         height: 100%
                         styles: btn_zakladka
-                        widgets: [label: { align: CENTER, text: "\nInfo", text_font: montserrat_12, text_align: CENTER }]
+                        layout: { type: flex, flex_flow: column, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER, pad_row: 0 }
+                        widgets:
+                          - label: { text: "\U000F02FD", text_font: f_ikony, text_color: 0x8AB4F8 }
+                          - label: { text: "Info", text_font: f14, text_color: 0xFFFFFF }
                         on_click: { then: [script.execute: { id: pokaz, n: 2 }] }
                     - button:
                         flex_grow: 1
                         height: 100%
                         styles: btn_zakladka
-                        widgets: [label: { align: CENTER, text: "\nDziennik", text_font: montserrat_12, text_align: CENTER }]
-                        on_click: { then: [script.execute: { id: pokaz, n: 3 }] }
-                    - button:
-                        flex_grow: 1
-                        height: 100%
-                        styles: btn_zakladka
-                        widgets: [label: { align: CENTER, text: "\nUstawienia", text_font: montserrat_12, text_align: CENTER }]
+                        layout: { type: flex, flex_flow: column, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER, pad_row: 0 }
+                        widgets:
+                          - label: { text: "\U000F0493", text_font: f_ikony, text_color: 0x8AB4F8 }
+                          - label: { text: "Ustaw.", text_font: f14, text_color: 0xFFFFFF }
                         on_click: { then: [script.execute: { id: pokaz, n: 1 }] }
 
     # ================= UTWORY (historia) =================
@@ -1414,7 +1828,13 @@ lvgl:
                         styles: btn_wroc
                         widgets: [label: { align: CENTER, text: " Wroc", text_font: montserrat_18 }]
                         on_click: { then: [script.execute: wroc] }
-                    - label: { text: "Informacje", text_font: f20, text_color: 0xFFFFFF }
+                    - label: { flex_grow: 1, text: "Informacje", text_font: f20, text_color: 0xFFFFFF }
+                    - button:
+                        width: 100
+                        height: 38
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "\uF00B Dziennik", text_font: montserrat_14 }]
+                        on_click: { then: [script.execute: { id: pokaz, n: 3 }] }
               - obj:
                   width: 100%
                   flex_grow: 1
@@ -1450,6 +1870,12 @@ lvgl:
                         widgets: [label: { align: CENTER, text: " Wroc", text_font: montserrat_18 }]
                         on_click: { then: [script.execute: wroc] }
                     - label: { flex_grow: 1, text: "Dziennik", text_font: f20, text_color: 0xFFFFFF }
+                    - button:
+                        width: 70
+                        height: 38
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "Info", text_font: f16 }]
+                        on_click: { then: [script.execute: { id: pokaz, n: 2 }] }
                     - label: { id: lbl_dz_ile, text: "", text_font: f14, text_color: 0x8A949E }
               - obj:
                   width: 100%
@@ -1550,27 +1976,27 @@ lvgl:
                           - light.turn_on:
                               id: backlight
                               brightness: !lambda 'return id(jasnosc) / 100.0f;'
-              # usypianie i budzik
+              # usypianie, przygaszanie, zegar, pogoda
               - obj:
                   width: 100%
                   height: SIZE_CONTENT
                   styles: karta
                   scrollable: false
-                  layout: { type: flex, flex_flow: column, pad_row: 10 }
+                  layout: { type: flex, flex_flow: column, pad_row: 6 }
                   widgets:
                     - obj:
                         width: 100%
                         height: 40
                         styles: przezroczysty
                         scrollable: false
-                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
                         widgets:
                           - label: { id: lbl_usyp, text: "Usypianie: wylaczone", text_font: f16, text_color: 0xFFFFFF }
                           - button:
-                              width: 70
+                              width: 64
                               height: 38
                               styles: btn_szary
-                              widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
+                              widgets: [label: { align: CENTER, text: "\U000F04B2", text_font: f_ikony }]
                               on_click:
                                 then:
                                   - script.execute:
@@ -1583,50 +2009,49 @@ lvgl:
                         height: 40
                         styles: przezroczysty
                         scrollable: false
-                        layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
                         widgets:
-                          - label: { text: "Budzik", text_font: f16, text_color: 0xFFFFFF }
-                          - label: { id: lbl_budzik, flex_grow: 1, text: "07:00", text_font: f20, text_color: 0xFFD166, text_align: CENTER }
+                          - label: { id: lbl_wyg, flex_grow: 1, text: "", text_font: f16, text_color: 0xFFFFFF, long_mode: WRAP }
+                          - button:
+                              width: 64
+                              height: 38
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "\uF021", text_font: montserrat_18 }]
+                              on_click:
+                                then:
+                                  - lambda: |-
+                                      int w = id(wyg_min);
+                                      id(wyg_min) = w == 1 ? 2 : w == 2 ? 5 : w == 5 ? 10 : w == 10 ? 30 : w == 30 ? 0 : 1;
+                                  - script.execute: odswiez_ustawienia
+                    - obj:
+                        width: 100%
+                        height: 40
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                        widgets:
+                          - label: { flex_grow: 1, text: "Zegar po 2 min bez dotyku", text_font: f16, text_color: 0xFFFFFF, long_mode: WRAP }
                           - switch:
-                              id: sw_budzik
+                              id: sw_zegar_auto
                               width: 56
                               height: 28
                               on_change:
-                                - lambda: |-
-                                    id(budzik_wl) = x;
-                                    radio::loguj(radio::K_INFO, x ? str_sprintf("Budzik wlaczony na %02d:%02d", id(budzik_h), id(budzik_m))
-                                                                  : std::string("Budzik wylaczony"), id(czas).now().timestamp);
+                                - lambda: 'id(zegar_auto) = x;'
                     - obj:
                         width: 100%
-                        height: 38
+                        height: 40
                         styles: przezroczysty
                         scrollable: false
-                        layout: { type: flex, flex_flow: row, pad_column: 6 }
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
                         widgets:
-                          - button:
-                              flex_grow: 1
-                              height: 100%
-                              styles: btn_szary
-                              widgets: [label: { align: CENTER, text: "- godz", text_font: f16 }]
-                              on_click: { then: [lambda: 'id(budzik_h) -= 1;', script.execute: odswiez_budzik] }
-                          - button:
-                              flex_grow: 1
-                              height: 100%
-                              styles: btn_szary
-                              widgets: [label: { align: CENTER, text: "+ godz", text_font: f16 }]
-                              on_click: { then: [lambda: 'id(budzik_h) += 1;', script.execute: odswiez_budzik] }
-                          - button:
-                              flex_grow: 1
-                              height: 100%
-                              styles: btn_szary
-                              widgets: [label: { align: CENTER, text: "- 5 min", text_font: f16 }]
-                              on_click: { then: [lambda: 'id(budzik_m) -= 5;', script.execute: odswiez_budzik] }
-                          - button:
-                              flex_grow: 1
-                              height: 100%
-                              styles: btn_szary
-                              widgets: [label: { align: CENTER, text: "+ 5 min", text_font: f16 }]
-                              on_click: { then: [lambda: 'id(budzik_m) += 5;', script.execute: odswiez_budzik] }
+                          - label: { flex_grow: 1, text: "Pogoda z internetu", text_font: f16, text_color: 0xFFFFFF }
+                          - switch:
+                              id: sw_pogoda
+                              width: 56
+                              height: 28
+                              on_change:
+                                - lambda: 'id(pog_wl) = x; radio::pogoda_wl = x; if (x) radio::pogoda_teraz = true;'
+                    - label: { width: 100%, text: "Miejsce pogody: panel WWW (Pogoda - miejsce, szerokość i długość geograficzna).", text_font: f14, text_color: 0x8A949E, long_mode: WRAP }
               # autostart + obrót
               - obj:
                   width: 100%
@@ -1676,3 +2101,416 @@ lvgl:
                   on_long_press:
                     then:
                       - lambda: 'App.safe_reboot();'
+
+    # ================= ZEGAR =================
+    - id: strona_zegar
+      bg_color: 0x000000
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 8
+            scrollable: false
+            layout: { type: flex, flex_flow: column, pad_row: 4, flex_align_cross: CENTER }
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 36
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 8 }
+                  widgets:
+                    - button:
+                        width: 96
+                        height: 34
+                        styles: btn_wroc
+                        widgets: [label: { align: CENTER, text: " Radio", text_font: montserrat_16 }]
+                        on_click: { then: [script.execute: wroc] }
+                    - label: { id: zg_gora, flex_grow: 1, text: "", text_font: f16, text_color: 0x8A949E, text_align: RIGHT, long_mode: DOT }
+              - label: { id: zg_czas, text: "--:--", text_font: f_zegar, text_color: 0xFFFFFF }
+              - label: { id: zg_data, text: "", text_font: f20, text_color: 0xC8D0D8 }
+              - obj:
+                  width: 100%
+                  height: SIZE_CONTENT
+                  styles: karta
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 2 }
+                  widgets:
+                    - label: { id: zg_pogoda, width: 100%, text: "", text_font: f20, text_color: 0xFFFFFF, long_mode: DOT }
+                    - label: { id: zg_pogoda2, width: 100%, text: "", text_font: f14, text_color: 0x8A949E, long_mode: DOT }
+              - obj:
+                  width: 100%
+                  height: 40
+                  styles: karta
+                  pad_top: 0
+                  pad_bottom: 0
+                  scrollable: false
+                  pressed: { bg_color: 0x2C3846 }
+                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 8 }
+                  on_click: { then: [script.execute: { id: pokaz, n: 7 }] }
+                  widgets:
+                    - label: { text: "\U000F0020", text_font: f_ikony, text_color: 0xFFD166 }
+                    - label: { id: zg_budzik, flex_grow: 1, text: "", text_font: f16, text_color: 0xFFFFFF, long_mode: DOT }
+              - label: { id: zg_gra, width: 100%, text: "", text_font: f14, text_color: 0x8A949E, text_align: CENTER, long_mode: SCROLL_CIRCULAR }
+              - obj: { width: 100%, flex_grow: 1, styles: przezroczysty, scrollable: false }
+              # zwykle: Budziki, Radio graj/stop
+              - obj:
+                  id: zg_zwykle
+                  width: 100%
+                  height: 46
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, pad_column: 8 }
+                  widgets:
+                    - button:
+                        flex_grow: 1
+                        height: 100%
+                        bg_color: 0x37474F
+                        radius: 8
+                        shadow_width: 0
+                        widgets: [label: { align: CENTER, text: "\U000F0020 ", text_font: f_ikony }]
+                        on_click: { then: [script.execute: { id: pokaz, n: 7 }] }
+                    - button:
+                        flex_grow: 1
+                        height: 100%
+                        bg_color: 0x2E7D32
+                        radius: 8
+                        shadow_width: 0
+                        widgets: [label: { id: zg_lbl_radio, align: CENTER, text: "\U000F040A", text_font: f_ikony }]
+                        on_click: { then: [if: { condition: { lambda: 'return id(chce_grac);' }, then: [script.execute: zatrzymaj], else: [script.execute: graj] }] }
+              # dzwonienie: Drzemka, Wyłącz
+              - obj:
+                  id: zg_alarm
+                  width: 100%
+                  height: 64
+                  styles: przezroczysty
+                  scrollable: false
+                  hidden: true
+                  layout: { type: flex, flex_flow: row, pad_column: 8 }
+                  widgets:
+                    - button:
+                        id: zg_btn_drzemka
+                        flex_grow: 3
+                        height: 100%
+                        bg_color: 0xB8860B
+                        radius: 8
+                        shadow_width: 0
+                        widgets: [label: { id: zg_lbl_drzemka, align: CENTER, text: "Drzemka", text_font: f20 }]
+                        on_click: { then: [script.execute: budzik_drzemka] }
+                    - button:
+                        flex_grow: 2
+                        height: 100%
+                        bg_color: 0xC62828
+                        radius: 8
+                        shadow_width: 0
+                        widgets: [label: { align: CENTER, text: "Wyłącz", text_font: f20 }]
+                        on_click: { then: [script.execute: budzik_wylacz] }
+
+    # ================= BUDZIKI =================
+    - id: strona_budziki
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scroll_dir: VER
+            layout: { type: flex, flex_flow: column, pad_row: 8 }
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 40
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 10 }
+                  widgets:
+                    - button:
+                        width: 90
+                        height: 38
+                        styles: btn_wroc
+                        widgets: [label: { align: CENTER, text: " Wroc", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: wroc] }
+                    - label: { flex_grow: 1, text: "Budziki", text_font: f20, text_color: 0xFFFFFF }
+                    - button:
+                        width: 70
+                        height: 38
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "\U000F0150", text_font: f_ikony }]
+                        on_click: { then: [script.execute: { id: pokaz, n: 6 }] }
+              # wybór budzika 1-4
+              - obj:
+                  width: 100%
+                  height: 50
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, pad_column: 6 }
+                  widgets:
+                    - button:
+                        id: bz0
+                        flex_grow: 1
+                        height: 100%
+                        styles: btn_zakladka
+                        widgets: [label: { align: CENTER, text: "1", text_font: f14, text_align: CENTER }]
+                        on_click: { then: [lambda: 'id(bud_edyt) = 0;', script.execute: odswiez_budziki] }
+                    - button:
+                        id: bz1
+                        flex_grow: 1
+                        height: 100%
+                        styles: btn_zakladka
+                        widgets: [label: { align: CENTER, text: "2", text_font: f14, text_align: CENTER }]
+                        on_click: { then: [lambda: 'id(bud_edyt) = 1;', script.execute: odswiez_budziki] }
+                    - button:
+                        id: bz2
+                        flex_grow: 1
+                        height: 100%
+                        styles: btn_zakladka
+                        widgets: [label: { align: CENTER, text: "3", text_font: f14, text_align: CENTER }]
+                        on_click: { then: [lambda: 'id(bud_edyt) = 2;', script.execute: odswiez_budziki] }
+                    - button:
+                        id: bz3
+                        flex_grow: 1
+                        height: 100%
+                        styles: btn_zakladka
+                        widgets: [label: { align: CENTER, text: "4", text_font: f14, text_align: CENTER }]
+                        on_click: { then: [lambda: 'id(bud_edyt) = 3;', script.execute: odswiez_budziki] }
+              # edytowany budzik
+              - obj:
+                  width: 100%
+                  height: SIZE_CONTENT
+                  styles: karta
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 8, flex_align_cross: CENTER }
+                  widgets:
+                    - obj:
+                        width: 100%
+                        height: 36
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
+                        widgets:
+                          - label: { text: "Włączony", text_font: f16, text_color: 0xFFFFFF }
+                          - switch:
+                              id: sw_bud
+                              width: 56
+                              height: 28
+                              on_change:
+                                - lambda: |-
+                                    auto &b = radio::budziki_tab[id(bud_edyt) & 3];
+                                    if ((b.wl != 0) == x) return;
+                                    b.wl = x;
+                                    radio::loguj(radio::K_INFO, str_sprintf("Budzik %d %s: %02d:%02d, %s", (id(bud_edyt) & 3) + 1,
+                                                 x ? "wlaczony" : "wylaczony", b.h, b.m, radio::opis_dni(b.dni).c_str()), id(czas).now().timestamp);
+                                - script.execute: odswiez_budziki
+                    - label: { id: lbl_bud_czas, text: "07:00", text_font: f44, text_color: 0xFFD166 }
+                    - obj:
+                        width: 100%
+                        height: 40
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, pad_column: 6 }
+                        widgets:
+                          - button:
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "- godz", text_font: f16 }]
+                              on_click: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.h = (b.h + 23) % 24;', script.execute: odswiez_budziki] }
+                              on_long_press_repeat: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.h = (b.h + 23) % 24;', script.execute: odswiez_budziki] }
+                          - button:
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "+ godz", text_font: f16 }]
+                              on_click: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.h = (b.h + 1) % 24;', script.execute: odswiez_budziki] }
+                              on_long_press_repeat: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.h = (b.h + 1) % 24;', script.execute: odswiez_budziki] }
+                          - button:
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "- min", text_font: f16 }]
+                              on_click: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.m = (b.m + 59) % 60;', script.execute: odswiez_budziki] }
+                              on_long_press_repeat: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.m = (b.m + 59) % 60;', script.execute: odswiez_budziki] }
+                          - button:
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "+ min", text_font: f16 }]
+                              on_click: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.m = (b.m + 1) % 60;', script.execute: odswiez_budziki] }
+                              on_long_press_repeat: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.m = (b.m + 1) % 60;', script.execute: odswiez_budziki] }
+                    - obj:
+                        width: 100%
+                        height: 36
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, pad_column: 4 }
+                        widgets:
+                          - button:
+                              id: bd0
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "Pn", text_font: f14 }]
+                              on_click: { then: [lambda: 'radio::budziki_tab[id(bud_edyt) & 3].dni ^= (1 << 0);', script.execute: odswiez_budziki] }
+                          - button:
+                              id: bd1
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "Wt", text_font: f14 }]
+                              on_click: { then: [lambda: 'radio::budziki_tab[id(bud_edyt) & 3].dni ^= (1 << 1);', script.execute: odswiez_budziki] }
+                          - button:
+                              id: bd2
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "Śr", text_font: f14 }]
+                              on_click: { then: [lambda: 'radio::budziki_tab[id(bud_edyt) & 3].dni ^= (1 << 2);', script.execute: odswiez_budziki] }
+                          - button:
+                              id: bd3
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "Cz", text_font: f14 }]
+                              on_click: { then: [lambda: 'radio::budziki_tab[id(bud_edyt) & 3].dni ^= (1 << 3);', script.execute: odswiez_budziki] }
+                          - button:
+                              id: bd4
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "Pt", text_font: f14 }]
+                              on_click: { then: [lambda: 'radio::budziki_tab[id(bud_edyt) & 3].dni ^= (1 << 4);', script.execute: odswiez_budziki] }
+                          - button:
+                              id: bd5
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "Sb", text_font: f14 }]
+                              on_click: { then: [lambda: 'radio::budziki_tab[id(bud_edyt) & 3].dni ^= (1 << 5);', script.execute: odswiez_budziki] }
+                          - button:
+                              id: bd6
+                              flex_grow: 1
+                              height: 100%
+                              styles: btn_szary
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "Nd", text_font: f14 }]
+                              on_click: { then: [lambda: 'radio::budziki_tab[id(bud_edyt) & 3].dni ^= (1 << 6);', script.execute: odswiez_budziki] }
+                    - label: { id: lbl_bud_dni, width: 100%, text: "", text_font: f14, text_color: 0x8A949E, text_align: CENTER }
+                    - obj:
+                        width: 100%
+                        height: 40
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 6 }
+                        widgets:
+                          - button:
+                              width: 44
+                              height: 100%
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "\U000F0141", text_font: f_ikony }]
+                              on_click: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.stacja = radio::popraw(b.stacja - 1);', script.execute: odswiez_budziki] }
+                              on_long_press_repeat: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.stacja = radio::popraw(b.stacja - 1);', script.execute: odswiez_budziki] }
+                          - label: { id: lbl_bud_stacja, flex_grow: 1, text: "", text_font: f16, text_color: 0xFFFFFF, text_align: CENTER, long_mode: DOT }
+                          - button:
+                              width: 44
+                              height: 100%
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "\U000F0142", text_font: f_ikony }]
+                              on_click: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.stacja = radio::popraw(b.stacja + 1);', script.execute: odswiez_budziki] }
+                              on_long_press_repeat: { then: [lambda: 'auto &b = radio::budziki_tab[id(bud_edyt) & 3]; b.stacja = radio::popraw(b.stacja + 1);', script.execute: odswiez_budziki] }
+                    - button:
+                        width: 100%
+                        height: 38
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "Wypróbuj ten budzik teraz", text_font: f16 }]
+                        on_click: { then: [script.execute: { id: budzik_start, nr: !lambda 'return id(bud_edyt) & 3;' }] }
+              # wspólne: głośność, narastanie, drzemka, wyłączenie
+              - obj:
+                  width: 100%
+                  height: SIZE_CONTENT
+                  styles: karta
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 8 }
+                  widgets:
+                    - label: { id: lbl_bud_glos, text: "", text_font: f16, text_color: 0x8AB4F8 }
+                    - slider:
+                        id: sl_bud_glos
+                        width: 100%
+                        height: 10
+                        min_value: 5
+                        max_value: 100
+                        on_release:
+                          - lambda: 'id(bud_glos) = (int) x;'
+                          - script.execute: odswiez_budziki
+                    - obj:
+                        width: 100%
+                        height: 40
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
+                        widgets:
+                          - label: { id: lbl_bud_narast, text: "", text_font: f16, text_color: 0xFFFFFF }
+                          - button:
+                              width: 64
+                              height: 38
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "\uF021", text_font: montserrat_18 }]
+                              on_click:
+                                then:
+                                  - lambda: |-
+                                      static const int V[] = {0, 15, 30, 60, 120, 300};
+                                      int n = sizeof(V) / sizeof(V[0]), i = 0;
+                                      while (i < n && V[i] != id(bud_narast)) i++;
+                                      id(bud_narast) = V[(i + 1) % n];
+                                  - script.execute: odswiez_budziki
+                    - obj:
+                        width: 100%
+                        height: 40
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
+                        widgets:
+                          - label: { id: lbl_bud_drzemka, text: "", text_font: f16, text_color: 0xFFFFFF }
+                          - button:
+                              width: 64
+                              height: 38
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "\uF021", text_font: montserrat_18 }]
+                              on_click:
+                                then:
+                                  - lambda: |-
+                                      static const int V[] = {5, 9, 10, 15, 20};
+                                      int n = sizeof(V) / sizeof(V[0]), i = 0;
+                                      while (i < n && V[i] != id(bud_drzemka)) i++;
+                                      id(bud_drzemka) = V[(i + 1) % n];
+                                  - script.execute: odswiez_budziki
+                    - obj:
+                        width: 100%
+                        height: 40
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
+                        widgets:
+                          - label: { id: lbl_bud_wylacz, text: "", text_font: f16, text_color: 0xFFFFFF }
+                          - button:
+                              width: 64
+                              height: 38
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "\uF021", text_font: montserrat_18 }]
+                              on_click:
+                                then:
+                                  - lambda: |-
+                                      static const int V[] = {15, 30, 60, 90, 120};
+                                      int n = sizeof(V) / sizeof(V[0]), i = 0;
+                                      while (i < n && V[i] != id(bud_wylacz)) i++;
+                                      id(bud_wylacz) = V[(i + 1) % n];
+                                  - script.execute: odswiez_budziki
