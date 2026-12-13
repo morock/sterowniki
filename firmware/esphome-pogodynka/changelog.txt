@@ -1,0 +1,68 @@
+EspTool - Pogodynka domowa - historia zmian
+Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPHome 2026.11
+Wersja widoczna na ekranie (nagłówek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
+==========================================================================
+
+v0.05 - 2026-12-13  (dotyk - wlasciwy tryb domyslny)
+  - Dotyk: domyslnie tryb 2 (XY, odbicie X) i obrot ekranu 270 st.
+    - sprawdzone na 2 modulach CYD 2,8" 2xUSB. Przy wgraniu jednorazowo
+    ustawia ten tryb (nadpisuje zapamietany z wczesniejszych prob).
+  - Uwaga: na PogPiwnicy tryb 2 ustawiony juz przez panel WWW; ta wersja
+    nie byla jeszcze wgrywana.
+
+v0.04 - 2026-12-13  (mniej pamieci RAM - koniec restartow)
+  - Naprawa restartow: przy braku RAM biblioteka LVGL wywracala modul
+    (StoreProhibited w lv_draw_add_task), np. po wlozeniu karty SD.
+  - Historia na wykresach: 7 dni zamiast 30 (okresy Dzis / Wczoraj /
+    24h / 3d / 7d) - zwalnia ok. 30 kB RAM; dluzsze dane sa w CSV na karcie.
+  - Dziennik w RAM: 50 ostatnich wpisow (na karcie SD wszystkie).
+  - Bufor ekranu 10% zamiast 12%.
+  - Log co minute: wolny RAM, najmniej od startu, najwiekszy blok.
+
+v0.03 - 2026-12-13  (pamiec ekranu, dotyk, min/max od razu)
+  - Naprawa: na ESP32 bez PSRAM LVGL szukal buforow liter w PSRAM
+    ('Failed to allocate ... draw buffer'), co psulo rysowanie duzych
+    czcionek i otwieranie ekranow. Teraz od startu uzywa zwyklego RAM.
+  - Dotyk: jednorazowo ustawiony tryb 7 (zamiana XY, odbicie Y) - wlasciwy
+    dla CYD 2,8" 2xUSB; domyslnie tez obrot 270 st. dla nowych plytek.
+  - Min/max: pierwszy odczyt czujnika i synchronizacja zegara od razu
+    zapisuja probke do historii (wczesniej trzeba bylo czekac do minuty).
+  - Log: wspolrzedne dotyku, otwieranie ekranow Info/Dziennik z wolnym RAM.
+
+v0.02 - 2026-12-13  (karta SD na ESP32 bez S3)
+  - Karta SD: gdy oba kanaly DMA zajmuje ekran, karta dziala bez DMA
+    (wczesniej blad 'SPI3 init: ESP_ERR_NOT_FOUND' i brak karty).
+  - Dotyk: usuniety zbedny update_interval (dotyk na przerwaniu IO36).
+  - Pierwsze urzadzenie: PogPiwnica (pogpiwnica.yaml = pogodynka.yaml
+    z inna nazwa), dawne ESP32MiniHB.
+
+v0.01 - 2026-12-13  (pierwsza wersja, na bazie sterownika KolajTool v0.15)
+  - Nowy projekt: firmware/esphome-pogodynka/pogodynka.yaml (zamiast starego
+    programu ESP32MiniA v0.44 na płytkę 2,4" - napisany od nowa).
+  - Ekran poziomo 320x240 (obrót sprzętowy), obrót o 180° w Ustawieniach
+    albo krótkim naciśnięciem BOOT.
+  - 2 czujniki DHT22: IO22 (Dom) i IO27 (Zewnatrz) na złączu CN1.
+    Pojedyncze błędne odczyty pomijane (licznik w dzienniku co godzinę),
+    "brak odczytu" dopiero po 150 s bez dobrej wartości.
+    Korekta temperatury i wilgotności dla każdego czujnika (ekran / HA).
+  - Strona główna: zegar, data, ikony karty SD / Home Assistant / Wi-Fi;
+    2 kafelki: temperatura, wilgotność, strzałki trendu (zmiana na godzinę),
+    min/max od północy, punkt rosy i wilgotność bezwzględna.
+  - Szczegóły czujnika (klik w kafelek): okresy Dzis / Wczoraj / 24h / 7d / 30d,
+    tabela max / min (z godziną) / średnia, wykres min-max; klik w wykres
+    lub tabelę przełącza temperatura <-> wilgotność.
+  - Historia 30 dni (kubełki godzinowe) w RAM, zapis do flash co godzinę
+    i przed restartem / aktualizacją. Przycisk "Wyczyść historię".
+  - Karta SD (gniazdo na płytce): /pogodynka/dziennik.txt i pomiary co minutę
+    w /pogodynka/pomiary/RRRR-MM-DD.csv (Excel, separator ;).
+  - Dziennik zdarzeń (ekran Dziennik), ekran Informacje (czujniki, dotyk,
+    pamięć RAM, sieć, karta SD).
+  - Jasność automatyczna z fotorezystora (IO34) z progami ustawianymi w HA,
+    przyciemnianie po 5 min bez dotyku (domyślnie wyłączone).
+  - Dioda RGB: czerwona - brak Wi-Fi, żółta - brak Home Assistant,
+    fioletowa - brak odczytu DHT (można wyłączyć).
+  - Dotyk: 8 wariantów orientacji (Ustawienia > Zmien, lista w HA albo
+    przytrzymanie BOOT 2-6 s), wybór pamiętany po restarcie.
+  - Home Assistant: temperatury, wilgotności, punkt rosy, wilgotność
+    bezwzględna, min/max dziś, czujnik światła, diagnostyka (RAM, Wi-Fi...).
+  - Panel WWW z hasłem (secrets.yaml albo ustawione z HA / panelu).
