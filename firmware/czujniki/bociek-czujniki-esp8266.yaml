@@ -1,0 +1,32 @@
+# =====================================================================
+#  Bociek – Pogodynka i czujniki na ESP8266 (NodeMCU v2/v3, Wemos D1 mini)
+#
+#  Podłączenie (napis na płytce / GPIO):
+#    D5 (GPIO14)  DHT22 nr 1
+#    D6 (GPIO12)  DHT22 nr 2
+#    D7 (GPIO13)  1-Wire: DS18B20 (do 4), rezystor 4,7 kΩ między DATA a 3,3 V
+#    D2 (GPIO4)   wejście 1 (zwarcie do GND = praca), np. moduł optoizolacji
+#    D1 (GPIO5)   przekaźnik
+#    3V3, G       zasilanie czujników
+#  Na ESP8266 nie ma weryfikacji certyfikatu przy aktualizacji (za mało pamięci).
+# =====================================================================
+substitutions:
+  device_name: bociek
+  friendly_name: Bociek
+  wersja: "0.1.0"
+  build_id: czujniki-esp8266
+  strefa_czasowa: Europe/Warsaw
+  verify_ssl: "false"
+  przekaznik_odwrocony: "false"
+  pin_dht1: GPIO14
+  pin_dht2: GPIO12
+  pin_1wire: GPIO13
+  pin_we1: GPIO4
+  pin_przekaznik1: GPIO5
+
+esp8266:
+  board: nodemcuv2
+  restore_from_flash: true
+
+packages:
+  aplikacja: !include aplikacja.yaml

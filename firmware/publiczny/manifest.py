@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Zbiera skompilowany firmware Bociek i tworzy manifest dla ESP Web Tools.
 
-Użycie: python3 firmware/publiczny/manifest.py <katalog_kompilacji> <katalog_wyjściowy>
-Wynik: bociek-<wersja>.factory.bin (instalacja przez USB),
-       bociek-<wersja>.ota.bin (aktualizacja przez Wi-Fi) i manifest.json.
+Użycie:
+  python3 firmware/publiczny/manifest.py <katalog_kompilacji> <katalog_wyjściowy>
+      [--yaml bociek.yaml] [--chip ESP32-S3] [--nazwa Bociek] [--prefiks bociek]
+
+Wynik: <prefiks>-<wersja>.factory.bin (instalacja przez USB),
+       <prefiks>-<wersja>.ota.bin (aktualizacja przez Wi-Fi) i manifest.json.
+ESP8266 nie ma osobnego obrazu „factory”: wtedy oba pliki to firmware.bin.
 """
+import argparse
 import hashlib
 import json
 import pathlib
@@ -12,45 +17,55 @@ import re
 import shutil
 import sys
 
-build = pathlib.Path(sys.argv[1]).resolve()
-out = pathlib.Path(sys.argv[2]).resolve()
+p = argparse.ArgumentParser()
+p.add_argument("build")
+p.add_argument("out")
+p.add_argument("--yaml", default="bociek.yaml")
+p.add_argument("--chip", default="ESP32-S3")
+p.add_argument("--nazwa", default="Bociek")
+p.add_argument("--prefiks", default="bociek")
+a = p.parse_args()
 
-yaml = (build / "bociek.yaml").read_text(encoding="utf-8")
+build = pathlib.Path(a.build).resolve()
+out = pathlib.Path(a.out).resolve()
+
+yaml = (build / a.yaml).read_text(encoding="utf-8")
 m = re.search(r'^\s*wersja:\s*"([^"]+)"', yaml, re.M)
 if not m:
-    sys.exit("manifest.py: brak 'wersja' w bociek.yaml")
+    sys.exit(f"manifest.py: brak 'wersja' w {a.yaml}")
 wersja = m.group(1)
 
 
-def znajdz(wzorzec):
-    pliki = sorted((build / ".esphome").rglob(wzorzec))
-    if not pliki:
-        wszystkie = "\n".join(str(p) for p in (build / ".esphome").rglob("*.bin"))
-        sys.exit(f"manifest.py: nie znaleziono {wzorzec}. Pliki .bin:\n{wszystkie}")
-    return pliki[0]
+def znajdz(*wzorce):
+    for w in wzorce:
+        pliki = sorted((build / ".esphome").rglob(w))
+        if pliki:
+            return pliki[0]
+    wszystkie = "\n".join(str(p) for p in (build / ".esphome").rglob("*.bin"))
+    sys.exit(f"manifest.py: nie znaleziono {wzorce}. Pliki .bin:\n{wszystkie}")
 
 
-factory = znajdz("*.factory.bin")
-ota = znajdz("*.ota.bin")
+factory = znajdz("*.factory.bin", "firmware.bin")
+ota = znajdz("*.ota.bin", "firmware.bin")
 
 out.mkdir(parents=True, exist_ok=True)
-f_name = f"bociek-{wersja}.factory.bin"
-o_name = f"bociek-{wersja}.ota.bin"
+f_name = f"{a.prefiks}-{wersja}.factory.bin"
+o_name = f"{a.prefiks}-{wersja}.ota.bin"
 shutil.copy2(factory, out / f_name)
 shutil.copy2(ota, out / o_name)
 
 manifest = {
-    "name": "Bociek",
+    "name": a.nazwa,
     "version": wersja,
     "home_assistant_domain": "esphome",
     "new_install_prompt_erase": True,
     "builds": [{
-        "chipFamily": "ESP32-S3",
+        "chipFamily": a.chip,
         "parts": [{"path": f_name, "offset": 0}],
         "ota": {
             "path": o_name,
             "md5": hashlib.md5((out / o_name).read_bytes()).hexdigest(),
-            "summary": f"Bociek {wersja}",
+            "summary": f"{a.nazwa} {wersja}",
         },
     }],
 }

@@ -1,0 +1,57 @@
+# Bociek – drugie wejście czasu pracy i drugi przekaźnik (płytki z zapasem pinów)
+globals:
+  - id: we2_zalaczenia
+    type: int
+    restore_value: true
+    initial_value: "0"
+
+binary_sensor:
+  - platform: gpio
+    id: we2
+    name: "Wejście 2"
+    pin:
+      number: ${pin_we2}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 200ms
+    on_press:
+      - lambda: id(we2_zalaczenia) += 1;
+
+switch:
+  - platform: gpio
+    id: przekaznik2
+    name: "Przekaźnik 2"
+    pin: ${pin_przekaznik2}
+    inverted: ${przekaznik_odwrocony}
+    restore_mode: RESTORE_DEFAULT_OFF
+
+sensor:
+  - platform: duty_time
+    id: we2_dzis
+    name: "Wejście 2 – czas pracy dziś"
+    sensor: we2
+    restore: true
+    unit_of_measurement: min
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.0166667
+  - platform: template
+    name: "Wejście 2 – załączenia dziś"
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(we2_zalaczenia);
+
+# zerowanie liczników „dziś” o północy
+interval:
+  - interval: 30s
+    then:
+      - lambda: |-
+          static int dzien = -1;
+          auto t = id(czas).now();
+          if (!t.is_valid()) return;
+          if (dzien != -1 && t.day_of_year != dzien) {
+            id(we2_dzis).reset();
+            id(we2_zalaczenia) = 0;
+          }
+          dzien = t.day_of_year;

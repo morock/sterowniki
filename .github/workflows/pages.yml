@@ -63,9 +63,65 @@ jobs:
           name: firmware
           path: out
 
+  czujniki:
+    name: Czujniki (${{ matrix.plytka }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - plytka: esp32
+            chip: ESP32
+          - plytka: esp8266
+            chip: ESP8266
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pamięć gotowego firmware
+        id: gotowy
+        uses: actions/cache@v4
+        with:
+          path: out
+          key: czujniki-${{ matrix.plytka }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/czujniki/**', 'firmware/publiczny/manifest.py') }}
+
+      - name: Pamięć narzędzi
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.esphome-idf
+            ~/.platformio
+            build/.esphome
+          key: narzedzia-${{ matrix.plytka }}-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}
+          restore-keys: narzedzia-${{ matrix.plytka }}-${{ env.ESPHOME_VERSION }}-
+
+      - uses: actions/setup-python@v5
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Kompilacja
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.esphome-idf build
+          export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
+          pip install -q "esphome==${ESPHOME_VERSION}"
+          cp firmware/czujniki/* build/
+          esphome compile build/bociek-czujniki-${{ matrix.plytka }}.yaml
+          python3 firmware/publiczny/manifest.py build out \
+            --yaml bociek-czujniki-${{ matrix.plytka }}.yaml --chip ${{ matrix.chip }} \
+            --nazwa "Bociek Czujniki" --prefiks bociek-czujniki-${{ matrix.plytka }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: czujniki-${{ matrix.plytka }}
+          path: out
+
   deploy:
     name: Publikacja
-    needs: firmware
+    needs: [firmware, czujniki]
+    # błąd kompilacji czujników nie blokuje strony ani firmware kotła
+    if: ${{ !cancelled() && needs.firmware.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -76,12 +132,17 @@ jobs:
         with:
           name: firmware
           path: firmware-out
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: czujniki-*
+          path: czujniki-out
       - name: Przygotuj pliki strony
         run: |
           python3 strona/build.py _site
           cp -r vendor _site/
           mkdir _site/firmware
           cp firmware-out/* _site/firmware/
+          for d in czujniki-out/*/; do [ -d "$d" ] || continue; cp -r "$d" "_site/firmware/$(basename "$d")"; done
           [ -d img ] && cp -r img _site/ || true
           [ -f CNAME ] && cp CNAME _site/ || true
           # unikalny dopisek do adresów, żeby przeglądarki nie trzymały starej wersji

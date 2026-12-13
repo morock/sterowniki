@@ -1,17 +1,63 @@
 {
   "plytki": [
-    {"id": "jc3248w535", "pl": "ESP32-S3 z ekranem 3,5\"", "en": "ESP32-S3 with 3.5\" display", "model": "JC3248W535C"},
-    {"id": "cyd28", "pl": "ESP32 z ekranem 2,8\" (CYD)", "en": "ESP32 with 2.8\" display (CYD)", "model": "ESP32-2432S028"},
-    {"id": "esp32", "pl": "Goły ESP32", "en": "Bare ESP32", "model": "ESP32 DevKit"},
-    {"id": "esp8266", "pl": "ESP8266", "en": "ESP8266", "model": "D1 mini, NodeMCU"}
+    {
+      "id": "jc3248w535",
+      "pl": "ESP32-S3 z ekranem 3,5\"",
+      "en": "ESP32-S3 with 3.5\" display",
+      "model": "JC3248W535C"
+    },
+    {
+      "id": "cyd28",
+      "pl": "ESP32 z ekranem 2,8\" (CYD)",
+      "en": "ESP32 with 2.8\" display (CYD)",
+      "model": "ESP32-2432S028"
+    },
+    {
+      "id": "esp32",
+      "pl": "Goły ESP32",
+      "en": "Bare ESP32",
+      "model": "ESP32 DevKit"
+    },
+    {
+      "id": "esp8266",
+      "pl": "ESP8266",
+      "en": "ESP8266",
+      "model": "NodeMCU"
+    }
   ],
   "aplikacje": {
-    "kociol-rekuperacja": {"pl": "Kocioł i rekuperacja", "en": "Boiler and ventilation",
+    "kociol-rekuperacja": {
+      "pl": "Kocioł i rekuperacja",
+      "en": "Boiler and ventilation",
       "uwaga_pl": "Tryb pracy (kocioł albo rekuperacja) wybierasz po instalacji w Ustawieniach modułu.",
-      "uwaga_en": "Choose the mode (boiler or ventilation) after installing, in the module's Settings."},
-    "pogodynka": {"pl": "Pogodynka", "en": "Weather station"}
+      "uwaga_en": "Choose the mode (boiler or ventilation) after installing, in the module's Settings."
+    },
+    "pogodynka": {
+      "pl": "Pogodynka",
+      "en": "Weather station"
+    },
+    "czujniki": {
+      "pl": "Pogodynka i czujniki",
+      "en": "Weather and sensors",
+      "uwaga_pl": "W testach. Bez ekranu: odczyty w panelu WWW (adres IP modułu) i w Home Assistancie. Opis podłączenia: strona Pogodynka.",
+      "uwaga_en": "Testing. No screen: readings in the web panel (module's IP address) and in Home Assistant. Wiring: Weather station page."
+    }
   },
   "buildy": [
-    {"plytka": "jc3248w535", "aplikacja": "kociol-rekuperacja", "manifest": "firmware/manifest.json"}
+    {
+      "plytka": "jc3248w535",
+      "aplikacja": "kociol-rekuperacja",
+      "manifest": "firmware/manifest.json"
+    },
+    {
+      "plytka": "esp32",
+      "aplikacja": "czujniki",
+      "manifest": "firmware/czujniki-esp32/manifest.json"
+    },
+    {
+      "plytka": "esp8266",
+      "aplikacja": "czujniki",
+      "manifest": "firmware/czujniki-esp8266/manifest.json"
+    }
   ]
 }

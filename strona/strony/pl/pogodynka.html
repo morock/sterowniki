@@ -46,4 +46,28 @@
     </div>
     <p class="small">Czujniki DS18B20 na tej płytce wymagają zwolnienia jednego pinu. Opis pojawi się wraz z kolejną wersją.</p>
   </details>
+  <details class="fold">
+    <summary>Jak podłączyć czujniki (goły ESP32 i NodeMCU)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Co</th><th>ESP32 DevKit</th><th>NodeMCU</th></tr></thead>
+        <tbody>
+          <tr><td>DHT22 nr 1</td><td>GPIO4</td><td>D5</td></tr>
+          <tr><td>DHT22 nr 2</td><td>GPIO16</td><td>D6</td></tr>
+          <tr><td>DS18B20 (do 4 na jednym przewodzie)</td><td>GPIO18</td><td>D7</td></tr>
+          <tr><td>Wejście 1 (czas pracy, np. pompa)</td><td>GPIO32</td><td>D2</td></tr>
+          <tr><td>Wejście 2</td><td>GPIO33</td><td>–</td></tr>
+          <tr><td>Przekaźnik 1</td><td>GPIO25</td><td>D1</td></tr>
+          <tr><td>Przekaźnik 2</td><td>GPIO26</td><td>–</td></tr>
+          <tr><td>Zasilanie czujników</td><td>3V3, GND</td><td>3V3, G</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="ticks">
+      <li>DS18B20: rezystor 4,7 kΩ między przewodem danych a 3,3 V (jeden na cały przewód).</li>
+      <li>Wejścia: zwarcie do GND oznacza pracę. Urządzeń na 230 V nie podłączaj bezpośrednio, tylko przez moduł optoizolacji.</li>
+      <li>Moduł widzi tyle czujników, ile podłączysz. Brakujące pokazują „niedostępny”.</li>
+      <li>Po instalacji: panel WWW pod adresem IP modułu, Home Assistant wykryje go sam.</li>
+    </ul>
+  </details>
 </section>

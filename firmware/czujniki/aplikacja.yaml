@@ -1,0 +1,242 @@
+# =====================================================================
+#  Bociek – aplikacja „Pogodynka i czujniki” (bez ekranu)
+#  Część wspólna dla wszystkich płytek. Piny podaje plik płytki
+#  (substitutions: pin_dht1, pin_dht2, pin_1wire, pin_we1, pin_przekaznik1).
+#  Drugie wejście i przekaźnik: wejscie2.yaml (płytki z zapasem pinów).
+#
+#  - czujniki DHT22: temperatura, wilgotność, punkt rosy, wilgotność bezwzględna
+#  - do 4 czujników DS18B20 na jednym przewodzie (kolejność wg adresów)
+#  - wejścia czasu pracy (np. podajnik, pompa) przez moduł optoizolacji:
+#    czas pracy dziś i łącznie, liczba załączeń dziś
+#  - przekaźniki
+#  - panel WWW, Home Assistant (klucz ustawia HA), aktualizacje ze strony projektu
+#
+#  Licencja: GPL-3.0. Projekt: https://morock.github.io/sterowniki/
+# =====================================================================
+
+esphome:
+  includes:
+    - bociek.h
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  project:
+    name: bociek.czujniki
+    version: ${wersja}
+
+logger:
+
+wifi:
+  # bez Wi-Fi moduł nie restartuje się – liczniki pracują dalej
+  reboot_timeout: 0s
+  ap:
+    ssid: Bociek
+    # hasło celowo jawne (w instrukcji): chroni przed przypadkowym podłączeniem
+    password: Bociek-sqvfdj
+
+captive_portal:
+
+# Ustawienie Wi-Fi z przeglądarki zaraz po wgraniu (ESP Web Tools)
+improv_serial:
+
+# Home Assistant: klucz szyfrowania ustawia HA przy dodawaniu modułu
+api:
+  reboot_timeout: 0s
+  encryption: {}
+
+# Panel WWW w sieci domowej
+web_server:
+  port: 80
+  version: 3
+
+# Aktualizacje tylko ze strony projektu (bez wgrywania przez sieć lokalną)
+ota:
+  - platform: http_request
+    id: ota_http
+
+http_request:
+  timeout: 30s
+  verify_ssl: ${verify_ssl}
+
+update:
+  - platform: http_request
+    id: aktualizacja
+    name: "Oprogramowanie"
+    source: https://morock.github.io/sterowniki/firmware/${build_id}/manifest.json
+    update_interval: 6h
+    on_update_available:
+      - if:
+          condition:
+            switch.is_on: auto_aktualizacja
+          then:
+            - update.perform: aktualizacja
+
+time:
+  - platform: sntp
+    id: czas
+    timezone: ${strefa_czasowa}
+    on_time:
+      # o północy zerujemy liczniki „dziś”
+      - seconds: 0
+        minutes: 0
+        hours: 0
+        then:
+          - sensor.duty_time.reset: we1_dzis
+          - lambda: id(we1_zalaczenia) = 0;
+
+globals:
+  - id: we1_zalaczenia
+    type: int
+    restore_value: true
+    initial_value: "0"
+
+one_wire:
+  - platform: gpio
+    id: ow
+    pin: ${pin_1wire}
+
+binary_sensor:
+  - platform: status
+    name: "Połączenie"
+  - platform: gpio
+    id: we1
+    name: "Wejście 1"
+    pin:
+      number: ${pin_we1}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 200ms
+    on_press:
+      - lambda: id(we1_zalaczenia) += 1;
+
+switch:
+  - platform: gpio
+    id: przekaznik1
+    name: "Przekaźnik 1"
+    pin: ${pin_przekaznik1}
+    inverted: ${przekaznik_odwrocony}
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: template
+    id: auto_aktualizacja
+    name: "Aktualizuj automatycznie"
+    icon: mdi:update
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+button:
+  - platform: template
+    name: "Sprawdź aktualizację"
+    icon: mdi:cloud-download-outline
+    entity_category: config
+    on_press:
+      - component.update: aktualizacja
+  - platform: restart
+    name: "Uruchom ponownie"
+    entity_category: config
+
+sensor:
+  # --- DHT22 ---
+  - platform: dht
+    pin: ${pin_dht1}
+    model: DHT22
+    update_interval: 30s
+    temperature:
+      id: t1
+      name: "Temperatura 1"
+    humidity:
+      id: h1
+      name: "Wilgotność 1"
+  - platform: dht
+    pin: ${pin_dht2}
+    model: DHT22
+    update_interval: 30s
+    temperature:
+      id: t2
+      name: "Temperatura 2"
+    humidity:
+      id: h2
+      name: "Wilgotność 2"
+  - platform: template
+    name: "Punkt rosy 1"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: return bociek_punkt_rosy(id(t1).state, id(h1).state);
+  - platform: template
+    name: "Punkt rosy 2"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: return bociek_punkt_rosy(id(t2).state, id(h2).state);
+  - platform: absolute_humidity
+    name: "Wilgotność bezwzględna 1"
+    temperature: t1
+    humidity: h1
+  - platform: absolute_humidity
+    name: "Wilgotność bezwzględna 2"
+    temperature: t2
+    humidity: h2
+
+  # --- DS18B20 (do 4 na jednym przewodzie, kolejność wg adresów) ---
+  - platform: dallas_temp
+    one_wire_id: ow
+    index: 0
+    name: "Temperatura DS 1"
+    update_interval: 30s
+  - platform: dallas_temp
+    one_wire_id: ow
+    index: 1
+    name: "Temperatura DS 2"
+    update_interval: 30s
+  - platform: dallas_temp
+    one_wire_id: ow
+    index: 2
+    name: "Temperatura DS 3"
+    update_interval: 30s
+  - platform: dallas_temp
+    one_wire_id: ow
+    index: 3
+    name: "Temperatura DS 4"
+    update_interval: 30s
+
+  # --- czas pracy wejść ---
+  - platform: duty_time
+    id: we1_dzis
+    name: "Wejście 1 – czas pracy dziś"
+    sensor: we1
+    restore: true
+    unit_of_measurement: min
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.0166667
+  - platform: duty_time
+    name: "Wejście 1 – czas pracy łącznie"
+    sensor: we1
+    restore: true
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.000277778
+  - platform: template
+    name: "Wejście 1 – załączenia dziś"
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(we1_zalaczenia);
+
+  # --- diagnostyka ---
+  - platform: wifi_signal
+    name: "Sygnał Wi-Fi"
+    update_interval: 60s
+  - platform: uptime
+    name: "Czas działania"
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "Adres IP"
+  - platform: version
+    name: "Wersja ESPHome"

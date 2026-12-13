@@ -46,4 +46,28 @@
     </div>
     <p class="small">DS18B20 sensors on this board need one pin to be freed up. Details will come with the next version.</p>
   </details>
+  <details class="fold">
+    <summary>How to connect the sensors (bare ESP32 and NodeMCU)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What</th><th>ESP32 DevKit</th><th>NodeMCU</th></tr></thead>
+        <tbody>
+          <tr><td>DHT22 no. 1</td><td>GPIO4</td><td>D5</td></tr>
+          <tr><td>DHT22 no. 2</td><td>GPIO16</td><td>D6</td></tr>
+          <tr><td>DS18B20 (up to 4 on one wire)</td><td>GPIO18</td><td>D7</td></tr>
+          <tr><td>Input 1 (run time, e.g. a pump)</td><td>GPIO32</td><td>D2</td></tr>
+          <tr><td>Input 2</td><td>GPIO33</td><td>–</td></tr>
+          <tr><td>Relay 1</td><td>GPIO25</td><td>D1</td></tr>
+          <tr><td>Relay 2</td><td>GPIO26</td><td>–</td></tr>
+          <tr><td>Sensor power</td><td>3V3, GND</td><td>3V3, G</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="ticks">
+      <li>DS18B20: a 4.7 kΩ resistor between the data wire and 3.3 V (one for the whole wire).</li>
+      <li>Inputs: shorted to GND means running. Never connect 230 V devices directly, only through an optocoupler module.</li>
+      <li>The module shows as many sensors as you connect. Missing ones show as "unavailable".</li>
+      <li>After installing: web panel at the module's IP address; Home Assistant finds it on its own.</li>
+    </ul>
+  </details>
 </section>

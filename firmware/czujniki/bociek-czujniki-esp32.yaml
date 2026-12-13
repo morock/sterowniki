@@ -1,0 +1,38 @@
+# =====================================================================
+#  Bociek – Pogodynka i czujniki na gołym ESP32 (ESP32 DevKit, WROOM-32)
+#
+#  Podłączenie:
+#    GPIO4   DHT22 nr 1
+#    GPIO16  DHT22 nr 2
+#    GPIO18  1-Wire: DS18B20 (do 4), rezystor 4,7 kΩ między DATA a 3,3 V
+#    GPIO32  wejście 1 (zwarcie do GND = praca), np. moduł optoizolacji
+#    GPIO33  wejście 2
+#    GPIO25  przekaźnik 1
+#    GPIO26  przekaźnik 2
+#    3V3, GND zasilanie czujników
+# =====================================================================
+substitutions:
+  device_name: bociek
+  friendly_name: Bociek
+  wersja: "0.1.0"
+  build_id: czujniki-esp32
+  strefa_czasowa: Europe/Warsaw
+  verify_ssl: "true"
+  # moduły przekaźników sterowane stanem niskim -> "true"
+  przekaznik_odwrocony: "false"
+  pin_dht1: GPIO4
+  pin_dht2: GPIO16
+  pin_1wire: GPIO18
+  pin_we1: GPIO32
+  pin_we2: GPIO33
+  pin_przekaznik1: GPIO25
+  pin_przekaznik2: GPIO26
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+packages:
+  aplikacja: !include aplikacja.yaml
+  wejscie2: !include wejscie2.yaml
