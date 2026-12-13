@@ -1,0 +1,59 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Aplikacja · <span class="status test">w testach</span></p>
+    <h1>Radio internetowe</h1>
+    <p class="lead">Płytka z ekranem 3,5" jako radio: wybierasz stację palcem na ekranie,
+      dźwięk idzie z wbudowanego wzmacniacza na mały głośnik. Wystarczy płytka, głośnik i Wi-Fi.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">Co potrafi</h2>
+      <ul class="ticks">
+        <li>12 polskich stacji gotowych do słuchania: RMF FM, RMF Classic, RMF Polski Rock, Radio ZET,
+          Antyradio, Chillizet, Radio Plus, Złote Przeboje, VOX FM, Eska, Nowy Świat, Radio Kraków</li>
+        <li>Na ekranie: nazwa stacji, stan (gra, łączenie), poprzednia / graj-stop / następna,
+          głośność suwakiem albo przyciskami, przewijana lista stacji</li>
+        <li>Ekran w pionie albo w poziomie (w poziomie lista stacji obok przycisków)</li>
+        <li>Po zerwaniu strumienia samo łączy się ponownie</li>
+        <li>Pamięta stację, głośność i jasność; po włączeniu od razu gra (można wyłączyć)</li>
+        <li>Ekran przygasa po 2 minutach bez dotyku</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="h3">Telefon i Home Assistant</h2>
+      <ul class="ticks">
+        <li>Panel WWW pod adresem IP modułu: stacja, głośność, start/stop</li>
+        <li>W Home Assistancie odtwarzacz „Radio”: zagra też dowolny adres strumienia MP3
+          albo komunikat głosowy</li>
+        <li>Bateria (opcjonalnie): napięcie, procent i wykrywanie ładowania</li>
+      </ul>
+      <p class="small">Stacje muszą nadawać w formacie MP3. Strumienie AAC i HLS (np. obecne strumienie
+        Polskiego Radia) nie są obsługiwane.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold" open>
+    <summary>Co podłączyć (płytka 3,5" JC3248W535)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Złącze</th><th>Co</th><th>Uwagi</th></tr></thead>
+        <tbody>
+          <tr><td>P6 (JST 1,25 mm, 2 piny)</td><td>głośnik 4–8 Ω, 1–3 W</td><td>wzmacniacz jest na płytce (I2S: IO41, IO2, IO42)</td></tr>
+          <tr><td>USB-C</td><td>zasilanie 5 V</td><td>zasilacz min. 1 A, przy głośnej muzyce lepiej 2 A</td></tr>
+          <tr><td>P5 (BAT+ / BAT−)</td><td>ogniwo Li-Ion 3,7 V (opcjonalnie)</td><td>ładowane z USB; pomiar napięcia na IO5</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="ticks">
+      <li>Pomiar baterii możesz skalibrować miernikiem: „Bateria – kalibracja” w panelu WWW
+        (nowa wartość = obecna × napięcie z miernika ÷ napięcie z modułu).</li>
+      <li>Jeśli moduł restartuje się przy odłączaniu USB, sprawdź „Przyczynę startu” w Ustawieniach.
+        Przy „spadku napięcia” pomaga kondensator 470–1000 µF na zasilaniu 5 V.</li>
+    </ul>
+  </details>
+</section>

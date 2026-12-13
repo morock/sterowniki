@@ -18,7 +18,7 @@ substitutions:
   device_name: radio
   friendly_name: Radio
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.01"
+  wersja: "0.02"
 
 esphome:
   name: ${device_name}
@@ -32,7 +32,8 @@ esphome:
     # Szybki ekran: zaraz po uruchomieniu LVGL (przed Wi-Fi) rysujemy ekran
     - priority: 390
       then:
-        - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 180 : 0;'
+        - lvgl.display.set_rotation: !lambda 'return id(orientacja) * 90;'
+        - script.execute: uklad
         - lambda: |-
             lv_refr_now(nullptr);
             ESP_LOGI("start", "Ekran narysowany po %u ms", (unsigned) millis());
@@ -154,7 +155,7 @@ globals:
     type: bool
     restore_value: true
     initial_value: "true"
-  # 0 = pion, 1 = pion odwrócony o 180°
+  # obrót ekranu: 0 = pion, 1 = poziom, 2 = pion odwrócony, 3 = poziom odwrócony
   - id: orientacja
     type: int
     restore_value: true
@@ -389,6 +390,26 @@ script:
               (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
               (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
               s / 86400, (s / 3600) % 24, (s / 60) % 60, radio::przyczyna_startu().c_str(), radio::LICZBA);
+
+  # Układ ekranu zależnie od obrotu: pion = kolumna, poziom = panel po lewej i lista po prawej
+  - id: uklad
+    then:
+      - lambda: |-
+          static const char *OPIS[] = {"pion", "poziom", "pion odwrocony", "poziom odwrocony"};
+          int o = id(orientacja) & 3;
+          bool poziom = o % 2 == 1;
+          lv_obj_set_flex_flow(id(cialo), poziom ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN);
+          lv_obj_set_width(id(panel_lewy), poziom ? lv_pct(56) : lv_pct(100));
+          if (poziom) lv_obj_set_size(id(lista_stacji), 1, lv_pct(100));
+          else lv_obj_set_size(id(lista_stacji), lv_pct(100), 1);
+          lv_obj_set_flex_grow(id(lista_stacji), 1);
+          lv_label_set_text_fmt(id(lbl_obrot), "Ekran: %s", OPIS[o]);
+
+  - id: obroc
+    then:
+      - lvgl.display.set_rotation: !lambda 'return id(orientacja) * 90;'
+      - script.execute: uklad
+      - lambda: 'radio::zaznacz(id(stacja), true);'
 
   - id: otworz_ustawienia
     then:
@@ -655,125 +676,142 @@ lvgl:
                         pad_all: 0
                         widgets: [label: { align: CENTER, text: "", text_font: montserrat_16 }]
                         on_click: { then: [script.execute: otworz_ustawienia] }
-              # --- teraz gra ---
+              # --- treść: w pionie jedna kolumna, w poziomie panel + lista obok (skrypt uklad) ---
               - obj:
-                  width: 100%
-                  height: 104
-                  styles: karta
-                  scrollable: false
-                  layout: { type: flex, flex_flow: column, pad_row: 4 }
-                  widgets:
-                    - label:
-                        id: lbl_nr
-                        text: ""
-                        text_font: montserrat_14
-                        text_color: 0x8AB4F8
-                    - label:
-                        id: lbl_stacja
-                        width: 100%
-                        text: "--"
-                        text_font: montserrat_28
-                        text_color: 0xFFFFFF
-                        long_mode: DOT
-                    - label:
-                        id: lbl_status
-                        text: ""
-                        text_font: montserrat_16
-                        text_color: 0x9AA5B1
-              # --- przyciski: poprzednia / graj-stop / następna ---
-              - obj:
-                  width: 100%
-                  height: 60
-                  styles: przezroczysty
-                  scrollable: false
-                  layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, pad_column: 6 }
-                  widgets:
-                    - button:
-                        width: 88
-                        height: 58
-                        styles: btn_szary
-                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
-                        on_click:
-                          then:
-                            - lambda: 'id(stacja) = radio::popraw(id(stacja) - 1);'
-                            - script.execute: graj
-                    - button:
-                        id: btn_graj
-                        flex_grow: 1
-                        height: 58
-                        bg_color: 0x2E7D32
-                        radius: 8
-                        shadow_width: 0
-                        widgets: [label: { id: lbl_graj, align: CENTER, text: "", text_font: montserrat_28 }]
-                        on_click:
-                          then:
-                            - if:
-                                condition:
-                                  lambda: 'return id(chce_grac);'
-                                then:
-                                  - script.execute: zatrzymaj
-                                else:
-                                  - script.execute: graj
-                    - button:
-                        width: 88
-                        height: 58
-                        styles: btn_szary
-                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
-                        on_click:
-                          then:
-                            - lambda: 'id(stacja) = radio::popraw(id(stacja) + 1);'
-                            - script.execute: graj
-              # --- głośność ---
-              - obj:
-                  width: 100%
-                  height: 46
-                  styles: karta
-                  pad_top: 0
-                  pad_bottom: 0
-                  scrollable: false
-                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 10 }
-                  widgets:
-                    - button:
-                        width: 40
-                        height: 36
-                        styles: btn_szary
-                        pad_all: 0
-                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
-                        on_click:
-                          then:
-                            - lambda: 'id(glosnosc) -= 5;'
-                            - script.execute: ustaw_glosnosc
-                    - slider:
-                        id: sl_glos
-                        flex_grow: 1
-                        height: 10
-                        min_value: 0
-                        max_value: 100
-                        on_value:
-                          - lambda: 'lv_label_set_text_fmt(id(lbl_glos), "%d%%", (int) x);'
-                        on_release:
-                          - lambda: 'id(glosnosc) = (int) x;'
-                          - script.execute: ustaw_glosnosc
-                    - button:
-                        width: 40
-                        height: 36
-                        styles: btn_szary
-                        pad_all: 0
-                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
-                        on_click:
-                          then:
-                            - lambda: 'id(glosnosc) += 5;'
-                            - script.execute: ustaw_glosnosc
-                    - label: { id: lbl_glos, width: 44, text: "", text_font: montserrat_16, text_color: 0xFFFFFF, text_align: RIGHT }
-              # --- lista stacji (tworzona w radio.h) ---
-              - obj:
-                  id: lista_stacji
+                  id: cialo
                   width: 100%
                   flex_grow: 1
                   styles: przezroczysty
-                  scroll_dir: VER
-                  layout: { type: flex, flex_flow: column, pad_row: 6 }
-                  widgets: []
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 6, pad_column: 6 }
+                  widgets:
+                    - obj:
+                        id: panel_lewy
+                        width: 100%
+                        height: SIZE_CONTENT
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: column, pad_row: 6 }
+                        widgets:
+                          # --- teraz gra ---
+                          - obj:
+                              width: 100%
+                              height: 104
+                              styles: karta
+                              scrollable: false
+                              layout: { type: flex, flex_flow: column, pad_row: 4 }
+                              widgets:
+                                - label:
+                                    id: lbl_nr
+                                    text: ""
+                                    text_font: montserrat_14
+                                    text_color: 0x8AB4F8
+                                - label:
+                                    id: lbl_stacja
+                                    width: 100%
+                                    text: "--"
+                                    text_font: montserrat_28
+                                    text_color: 0xFFFFFF
+                                    long_mode: DOT
+                                - label:
+                                    id: lbl_status
+                                    text: ""
+                                    text_font: montserrat_16
+                                    text_color: 0x9AA5B1
+                          # --- przyciski: poprzednia / graj-stop / następna ---
+                          - obj:
+                              width: 100%
+                              height: 60
+                              styles: przezroczysty
+                              scrollable: false
+                              layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, pad_column: 6 }
+                              widgets:
+                                - button:
+                                    width: 88
+                                    height: 58
+                                    styles: btn_szary
+                                    widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
+                                    on_click:
+                                      then:
+                                        - lambda: 'id(stacja) = radio::popraw(id(stacja) - 1);'
+                                        - script.execute: graj
+                                - button:
+                                    id: btn_graj
+                                    flex_grow: 1
+                                    height: 58
+                                    bg_color: 0x2E7D32
+                                    radius: 8
+                                    shadow_width: 0
+                                    widgets: [label: { id: lbl_graj, align: CENTER, text: "", text_font: montserrat_28 }]
+                                    on_click:
+                                      then:
+                                        - if:
+                                            condition:
+                                              lambda: 'return id(chce_grac);'
+                                            then:
+                                              - script.execute: zatrzymaj
+                                            else:
+                                              - script.execute: graj
+                                - button:
+                                    width: 88
+                                    height: 58
+                                    styles: btn_szary
+                                    widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
+                                    on_click:
+                                      then:
+                                        - lambda: 'id(stacja) = radio::popraw(id(stacja) + 1);'
+                                        - script.execute: graj
+                          # --- głośność ---
+                          - obj:
+                              width: 100%
+                              height: 46
+                              styles: karta
+                              pad_top: 0
+                              pad_bottom: 0
+                              scrollable: false
+                              layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 10 }
+                              widgets:
+                                - button:
+                                    width: 40
+                                    height: 36
+                                    styles: btn_szary
+                                    pad_all: 0
+                                    widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
+                                    on_click:
+                                      then:
+                                        - lambda: 'id(glosnosc) -= 5;'
+                                        - script.execute: ustaw_glosnosc
+                                - slider:
+                                    id: sl_glos
+                                    flex_grow: 1
+                                    height: 10
+                                    min_value: 0
+                                    max_value: 100
+                                    on_value:
+                                      - lambda: 'lv_label_set_text_fmt(id(lbl_glos), "%d%%", (int) x);'
+                                    on_release:
+                                      - lambda: 'id(glosnosc) = (int) x;'
+                                      - script.execute: ustaw_glosnosc
+                                - button:
+                                    width: 40
+                                    height: 36
+                                    styles: btn_szary
+                                    pad_all: 0
+                                    widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
+                                    on_click:
+                                      then:
+                                        - lambda: 'id(glosnosc) += 5;'
+                                        - script.execute: ustaw_glosnosc
+                                - label: { id: lbl_glos, width: 44, text: "", text_font: montserrat_16, text_color: 0xFFFFFF, text_align: RIGHT }
+                    # --- lista stacji (tworzona w radio.h) ---
+                    - obj:
+                        id: lista_stacji
+                        width: 100%
+                        flex_grow: 1
+                        styles: przezroczysty
+                        scroll_dir: VER
+                        layout: { type: flex, flex_flow: column, pad_row: 6 }
+                        widgets: []
 
     # ================= USTAWIENIA =================
     - id: strona_ustawienia
@@ -853,7 +891,7 @@ lvgl:
                         scrollable: false
                         layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
                         widgets:
-                          - label: { text: "Obrot ekranu o 180 st.", text_font: montserrat_16, text_color: 0xFFFFFF }
+                          - label: { id: lbl_obrot, text: "Ekran: pion", text_font: montserrat_16, text_color: 0xFFFFFF }
                           - button:
                               width: 70
                               height: 38
@@ -861,8 +899,8 @@ lvgl:
                               widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
                               on_click:
                                 then:
-                                  - lambda: 'id(orientacja) = id(orientacja) ? 0 : 1;'
-                                  - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 180 : 0;'
+                                  - lambda: 'id(orientacja) = (id(orientacja) + 1) % 4;'
+                                  - script.execute: obroc
               # informacje
               - obj:
                   width: 100%

@@ -1,0 +1,59 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">App · <span class="status test">testing</span></p>
+    <h1>Internet radio</h1>
+    <p class="lead">The 3.5" touch-screen board as a radio: pick a station with your finger,
+      the built-in amplifier drives a small speaker. All you need is the board, a speaker and Wi-Fi.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">What it does</h2>
+      <ul class="ticks">
+        <li>12 Polish stations ready to play: RMF FM, RMF Classic, RMF Polski Rock, Radio ZET,
+          Antyradio, Chillizet, Radio Plus, Złote Przeboje, VOX FM, Eska, Nowy Świat, Radio Kraków</li>
+        <li>On screen: station name, status (playing, connecting), previous / play-stop / next,
+          volume slider and buttons, scrollable station list</li>
+        <li>Portrait or landscape screen (in landscape the station list sits next to the controls)</li>
+        <li>Reconnects by itself when the stream drops</li>
+        <li>Remembers station, volume and brightness; starts playing at power-on (can be turned off)</li>
+        <li>Screen dims after 2 minutes without a touch</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="h3">Phone and Home Assistant</h2>
+      <ul class="ticks">
+        <li>Web panel at the module's IP address: station, volume, play/stop</li>
+        <li>In Home Assistant a "Radio" media player: it also plays any MP3 stream URL
+          or a voice announcement</li>
+        <li>Battery (optional): voltage, percentage and charging detection</li>
+      </ul>
+      <p class="small">Stations must stream MP3. AAC and HLS streams (e.g. the current Polskie Radio streams)
+        are not supported.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold" open>
+    <summary>What to connect (3.5" JC3248W535 board)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connector</th><th>What</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>P6 (JST 1.25 mm, 2 pins)</td><td>4–8 Ω speaker, 1–3 W</td><td>amplifier is on the board (I2S: IO41, IO2, IO42)</td></tr>
+          <tr><td>USB-C</td><td>5 V power</td><td>at least 1 A, 2 A is better for loud music</td></tr>
+          <tr><td>P5 (BAT+ / BAT−)</td><td>3.7 V Li-Ion cell (optional)</td><td>charged from USB; voltage measured on IO5</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="ticks">
+      <li>Calibrate the battery reading with a multimeter: "Bateria – kalibracja" in the web panel
+        (new value = current × multimeter voltage ÷ module voltage).</li>
+      <li>If the module restarts when you unplug USB, check the start reason in Settings.
+        For a "brownout", a 470–1000 µF capacitor on the 5 V supply helps.</li>
+    </ul>
+  </details>
+</section>

@@ -167,10 +167,56 @@ jobs:
           name: fw-pogodynka-cyd28
           path: out
 
+  radio:
+    name: Radio (3,5" S3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pamięć gotowego firmware
+        id: gotowy
+        uses: actions/cache@v4
+        with:
+          path: out
+          key: radio-jc3248w535-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/esphome-radio/**', 'firmware/publiczny/generuj_radio.py', 'firmware/publiczny/manifest.py') }}
+
+      - name: Pamięć narzędzi
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.esphome-idf
+            ~/.platformio
+            build/.esphome
+          key: narzedzia-radio-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}
+          restore-keys: narzedzia-radio-${{ env.ESPHOME_VERSION }}-
+
+      - uses: actions/setup-python@v5
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Kompilacja
+        if: steps.gotowy.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.esphome-idf
+          export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
+          pip install -q "esphome==${ESPHOME_VERSION}"
+          python3 firmware/publiczny/generuj_radio.py build
+          esphome compile build/bociek-radio.yaml
+          python3 firmware/publiczny/manifest.py build out \
+            --yaml bociek-radio.yaml --chip ESP32-S3 \
+            --nazwa "Bociek Radio" --prefiks bociek-radio
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fw-radio-jc3248w535
+          path: out
+
   deploy:
     name: Publikacja
-    needs: [firmware, czujniki, pogodynka]
-    # błąd kompilacji czujników lub pogodynki nie blokuje strony ani firmware kotła
+    needs: [firmware, czujniki, pogodynka, radio]
+    # błąd kompilacji czujników, pogodynki lub radia nie blokuje strony ani firmware kotła
     if: ${{ !cancelled() && needs.firmware.result == 'success' }}
     runs-on: ubuntu-latest
     environment:

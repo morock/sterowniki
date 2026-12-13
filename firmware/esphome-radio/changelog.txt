@@ -3,6 +3,12 @@ Plytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy, wzmacniacz I2S na plytce), ES
 Wersja widoczna na ekranie (naglowek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.02 - 2026-12-13  (obrot ekranu w poziomie)
+  - Obrot ekranu w 4 polozeniach: pion, poziom, pion odwrocony, poziom
+    odwrocony (Ustawienia -> przycisk obrotu, kolejne klikniecia).
+  - W poziomie: nazwa stacji, przyciski i glosnosc po lewej, lista stacji
+    po prawej.
+
 v0.01 - 2026-12-13  (start projektu)
   - Odtwarzanie strumieni MP3 z internetu przez wbudowany wzmacniacz plytki
     (IO41/IO2/IO42 -> glosnik na zlaczu P6). Bufor 200 kB w PSRAM.
