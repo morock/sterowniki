@@ -58,7 +58,7 @@ JEZYKI = {
             "pogodynka": ("Pogodynka – Bociek", "Temperatura i wilgotność w domu i na zewnątrz, trendy, wykresy, punkt rosy."),
             "rekuperacja": ("Rekuperacja – Bociek", "Sterownik rekuperatora: sprawność odzysku ciepła, oblodzenie, biegi, harmonogram."),
             "kociol": ("Kocioł na ekogroszek – Bociek", "Monitoring kotła z zasobnikiem: spalanie, prognoza zasypu, popielnik, temperatury."),
-            "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Bocieka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
+            "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
         },

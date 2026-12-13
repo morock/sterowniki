@@ -2,7 +2,7 @@
 
 ## 1. Instalacja (przez USB, raz)
 1. Otwórz https://morock.github.io/sterowniki/instalacja.html w Chrome lub Edge.
-2. Podłącz płytkę kablem USB-C, kliknij **Zainstaluj Bocieka** i wybierz port.
+2. Podłącz płytkę kablem USB-C, kliknij **Zainstaluj Boćka** i wybierz port.
    Nowa płytka nie pojawia się na liście? Przytrzymaj **BOOT**, podłącz kabel, puść.
 3. Po instalacji wpisz nazwę i hasło swojej sieci Wi-Fi.
 

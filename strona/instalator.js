@@ -1,4 +1,4 @@
-// Kreator instalacji Bocieka: płytka -> aplikacja -> przycisk ESP Web Tools.
+// Kreator instalacji Boćka: płytka -> aplikacja -> przycisk ESP Web Tools.
 (function () {
   var box = document.getElementById('instalator');
   if (!box) return;
