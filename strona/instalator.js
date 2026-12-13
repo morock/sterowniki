@@ -65,6 +65,12 @@
       katalog = k;
       var pierwsza = k.plytki.filter(function (p) { return buildyDla(p.id).length; })[0];
       plytka = pierwsza ? pierwsza.id : k.plytki[0].id;
+      // Gotowy wybór z adresu, np. instalacja.html?plytka=jc3248w535&aplikacja=radio
+      var q = new URLSearchParams(location.search);
+      if (buildyDla(q.get('plytka')).length) {
+        plytka = q.get('plytka');
+        if (buildyDla(plytka).some(function (b) { return b.aplikacja === q.get('aplikacja'); })) aplikacja = q.get('aplikacja');
+      }
       rysuj();
     });
 })();
