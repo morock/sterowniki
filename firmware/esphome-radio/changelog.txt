@@ -3,6 +3,25 @@ Plytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy, wzmacniacz I2S na plytce), ES
 Wersja widoczna na ekranie (naglowek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.03 - 2026-12-13  (teraz gra, 49 stacji w kategoriach, ulubione, zakladki)
+  - Teraz gra: wykonawca i tytul utworu (przewijany napis). Zrodla: metadane
+    strumienia (ICY), rmfon.pl (RMF: takze plyta, rok, nastepny utwor),
+    rds.eurozet.pl (Radio ZET, Antyradio: pasek postepu i czas trwania).
+    Przy stacji: jakosc (kbps), gatunek i opis z serwera.
+  - 49 stacji w 8 kategoriach: Pop, Rock, Dance, Disco polo, Zlote lata,
+    Spokojne, Informacje, Regionalne. Pasek kategorii nad lista, ulubione
+    (gwiazdka przy stacji), poprzednia/nastepna w obrebie kategorii.
+  - Polskie znaki na ekranie (czcionka Roboto).
+  - Zakladki na dole: Utwory (historia granych), Info (stacja, teraz gra,
+    sluchanie, modul), Dziennik (zdarzenia), Ustawienia.
+  - Bateria: procent obok ikony; klik = ekran baterii (napiecie, stan,
+    zmiana na godzine, szacowany czas pracy / do naladowania).
+  - Usypianie (15/30/60/90 min) i budzik (godzina, minuta, wlacz/wylacz) -
+    na ekranie i w Home Assistancie.
+  - Liczniki sluchania: dzis, wczoraj, razem (takze w HA).
+  - Dziennik: start, Wi-Fi, Home Assistant, zmiany stacji, zerwania
+    strumienia, bateria (ladowanie, niski stan), usypianie, budzik, OTA.
+
 v0.02 - 2026-12-13  (obrot ekranu w poziomie)
   - Obrot ekranu w 4 polozeniach: pion, poziom, pion odwrocony, poziom
     odwrocony (Ustawienia -> przycisk obrotu, kolejne klikniecia).

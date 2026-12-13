@@ -60,10 +60,8 @@ src = zamien(src, "# Panel WWW: http://<adres IP>, login admin", "# Panel WWW: h
 src = zamien(src, "  encryption:\n    key: !secret api_encryption_key\n", "  encryption: {}\n")
 src = zamien(src, "  - platform: esphome\n    password: !secret ota_password\n",
              "  - platform: http_request\n    id: ota_http\n")
+# http_request jest już w radio.yaml (tytuły z rmfon.pl / rds.eurozet.pl)
 src = zamien(src, "\ntime:\n", f"""
-http_request:
-  timeout: 30s
-
 update:
   - platform: http_request
     id: aktualizacja
