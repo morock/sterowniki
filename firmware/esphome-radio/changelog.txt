@@ -1,0 +1,26 @@
+EspTool - Radio internetowe - historia zmian
+Plytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy, wzmacniacz I2S na plytce), ESPHome 2026.11
+Wersja widoczna na ekranie (naglowek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
+==========================================================================
+
+v0.01 - 2026-12-13  (start projektu)
+  - Odtwarzanie strumieni MP3 z internetu przez wbudowany wzmacniacz plytki
+    (IO41/IO2/IO42 -> glosnik na zlaczu P6). Bufor 200 kB w PSRAM.
+  - 12 stacji (lista w radio.h): RMF FM, RMF Classic, RMF Polski Rock,
+    Radio ZET, Antyradio, Chillizet, Radio Plus, Zlote Przeboje, VOX FM,
+    Eska Warszawa, Nowy Swiat, Radio Krakow. Polskie Radio nadaje obecnie
+    tylko w AAC/HLS - dekoder ESPHome ich nie obsluguje.
+  - Ekran (pion): naglowek jak w kotle (wersja, data, zegar, bateria, Wi-Fi,
+    ustawienia), nazwa stacji i stan, przyciski poprzednia / graj-stop /
+    nastepna, glosnosc (suwak i -/+), przewijana lista stacji.
+  - Po zerwaniu strumienia samo laczy sie ponownie (co 12 s).
+  - Pamieta stacje, glosnosc, jasnosc i obrot; "Graj po wlaczeniu".
+  - Bateria (zlacze P5): napiecie, procent, wykrywanie ladowania z rosnacego
+    napiecia (zolta blyskawica przy ikonie baterii). Mnoznik pomiaru
+    ustawiany w "Bateria - kalibracja" (domyslnie 1,80 - wg miernika;
+    schemat plytki podaje 1,33, ale pomiar byl zanizony o ok. 1/4).
+  - Przyczyna startu (Ustawienia, HA) i najnizszy prog zaniku zasilania
+    (mniej restartow przy przejsciu z USB na baterie).
+  - Ekran przygasa po 2 min bez dotyku; ustawienia wracaja do radia po 60 s.
+  - Home Assistant / panel WWW: odtwarzacz "Radio" (dowolny adres), Stacja,
+    Glosnosc, Granie, Graj po wlaczeniu, nastepna/poprzednia, bateria.

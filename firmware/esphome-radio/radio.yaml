@@ -1,0 +1,891 @@
+# =====================================================================
+#  EspTool - RADIO INTERNETOWE
+#
+#  Płytka: JC3248W535 (ESP32-S3, 16MB flash, 8MB PSRAM, 3.5" 320x480,
+#          sterownik AXS15231B po QSPI, dotyk pojemnościowy AXS15231 po I2C)
+#
+#  Dźwięk: wbudowany wzmacniacz I2S na płytce (U4, NS4168, mono ok. 2,5 W):
+#    IO41 DIN, IO2 LRCLK, IO42 BCLK -> złącze głośnika P6 (JST 1,25 mm, 2 piny).
+#    Głośnik 4-8 Ohm, 1-3 W.
+#  Bateria (opcjonalnie): ogniwo Li-Ion 3,7 V na złączu P5 (BAT+ / BAT-),
+#    ładowane z USB. Pomiar na IO5 przez dzielnik na płytce (33k/100k).
+#
+#  Stacje: lista w radio.h (strumienie MP3). Home Assistant może też
+#  odtworzyć dowolny adres przez encję "Radio" (odtwarzacz multimediów).
+#  Opis zmian: changelog.txt
+# =====================================================================
+substitutions:
+  device_name: radio
+  friendly_name: Radio
+  # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
+  wersja: "0.01"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  project:
+    name: esptool.radio
+    version: ${wersja}
+  includes:
+    - radio.h
+  on_boot:
+    # Szybki ekran: zaraz po uruchomieniu LVGL (przed Wi-Fi) rysujemy ekran
+    - priority: 390
+      then:
+        - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 180 : 0;'
+        - lambda: |-
+            lv_refr_now(nullptr);
+            ESP_LOGI("start", "Ekran narysowany po %u ms", (unsigned) millis());
+            ESP_LOGI("start", "Przyczyna startu: %s", radio::przyczyna_startu().c_str());
+    - priority: -100
+      then:
+        - lambda: |-
+            radio::wybrano = [](int i) {
+              id(stacja) = radio::popraw(i);
+              id(graj).execute();
+            };
+            radio::utworz_liste(id(lista_stacji));
+            id(stacja) = radio::popraw(id(stacja));
+            radio::zaznacz(id(stacja), false);
+            lv_label_set_text(id(lbl_stacja), radio::STACJE[id(stacja)].nazwa);
+            lv_slider_set_value(id(sl_glos), id(glosnosc), LV_ANIM_OFF);
+            lv_slider_set_value(id(sl_jasnosc), id(jasnosc), LV_ANIM_OFF);
+            if (id(autostart)) lv_obj_add_state(id(sw_auto), LV_STATE_CHECKED);
+            id(ui_gotowe) = true;
+        - light.turn_on:
+            id: backlight
+            brightness: !lambda 'return id(jasnosc) / 100.0f;'
+        - script.execute: ustaw_glosnosc
+        - script.execute: odswiez_stan
+        - script.execute: odswiez_naglowek
+        # Autostart: po połączeniu z Wi-Fi gra ostatnia stacja
+        - if:
+            condition:
+              lambda: 'return id(autostart);'
+            then:
+              - wait_until:
+                  condition: wifi.connected
+                  timeout: 60s
+              - delay: 2s
+              - script.execute: graj
+
+esp32:
+  variant: esp32s3
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # najniższy próg zaniku zasilania (ok. 2,4 V) - mniej restartów przy
+      # przełączaniu z USB na baterię
+      CONFIG_ESP_BROWNOUT_DET_LVL_SEL_0: y
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+wifi:
+  id: wifi_comp
+  # bez restartu co 15 min, gdy nie ma znanej sieci Wi-Fi
+  reboot_timeout: 0s
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+  ap:
+    ssid: !secret ap_ssid
+    password: !secret ap_password
+  on_connect:
+    - script.execute: odswiez_naglowek
+  on_disconnect:
+    - script.execute: odswiez_naglowek
+
+captive_portal:
+
+# Panel WWW: http://<adres IP>, login admin
+web_server:
+  port: 80
+  version: 3
+  auth:
+    type: digest
+    username: admin
+    password: !secret web_password
+
+api:
+  id: api_srv
+  # bez restartu co 15 min, gdy Home Assistant nie jest połączony
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+time:
+  - platform: sntp
+    id: czas
+    timezone: Europe/Warsaw
+    servers:
+      - 0.pl.pool.ntp.org
+      - 1.pl.pool.ntp.org
+      - pool.ntp.org
+    on_time_sync:
+      - script.execute: odswiez_naglowek
+
+globals:
+  - id: stacja
+    type: int
+    restore_value: true
+    initial_value: "0"
+  # głośność 0-100 %
+  - id: glosnosc
+    type: int
+    restore_value: true
+    initial_value: "30"
+  - id: jasnosc
+    type: int
+    restore_value: true
+    initial_value: "80"
+  - id: autostart
+    type: bool
+    restore_value: true
+    initial_value: "true"
+  # 0 = pion, 1 = pion odwrócony o 180°
+  - id: orientacja
+    type: int
+    restore_value: true
+    initial_value: "0"
+  # użytkownik chce słuchać (po zerwaniu strumienia łączymy ponownie)
+  - id: chce_grac
+    type: bool
+    initial_value: "false"
+  - id: stan_od
+    type: uint32_t
+    initial_value: "0"
+  - id: proby
+    type: int
+    initial_value: "0"
+  - id: ui_gotowe
+    type: bool
+    initial_value: "false"
+  - id: przyciemniony
+    type: bool
+    initial_value: "false"
+  - id: ekran
+    type: int
+    initial_value: "0"
+
+# ---------------------------------------------------------------------
+# Dźwięk: strumień HTTP (MP3) -> dekoder -> resampler -> I2S -> wzmacniacz
+# ---------------------------------------------------------------------
+i2s_audio:
+  - id: i2s_wyj
+    i2s_lrclk_pin: GPIO2
+    i2s_bclk_pin: GPIO42
+
+speaker:
+  - platform: i2s_audio
+    id: glosnik_i2s
+    i2s_audio_id: i2s_wyj
+    i2s_dout_pin: GPIO41
+    dac_type: external
+    channel: stereo
+    sample_rate: 48000
+    bits_per_sample: 16bit
+  - platform: resampler
+    id: glosnik
+    output_speaker: glosnik_i2s
+
+media_source:
+  - platform: audio_http
+    id: zrodlo_http
+    buffer_size: 200000
+
+media_player:
+  - platform: speaker_source
+    id: odtwarzacz
+    name: "Radio"
+    volume_initial: 0.3
+    volume_max: 1.0
+    media_pipeline:
+      speaker: glosnik
+      sources: [zrodlo_http]
+      format: MP3
+    on_state:
+      - script.execute: odswiez_stan
+
+# ---------------------------------------------------------------------
+# Ekran, dotyk, podświetlenie
+# ---------------------------------------------------------------------
+output:
+  - platform: ledc
+    pin: GPIO1
+    id: backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Podświetlenie"
+    id: backlight
+    restore_mode: ALWAYS_ON
+
+i2c:
+  - id: bus_touch
+    sda: GPIO4
+    scl: GPIO8
+    frequency: 400kHz
+
+spi:
+  - id: spi_lcd
+    type: quad
+    clk_pin: GPIO47
+    data_pins: [GPIO21, GPIO48, GPIO40, GPIO39]
+
+display:
+  - platform: mipi_spi
+    model: JC3248W535
+    id: lcd
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: axs15231
+    id: touch
+    i2c_id: bus_touch
+    display: lcd
+    on_touch:
+      - if:
+          condition:
+            lambda: 'return id(przyciemniony);'
+          then:
+            - lambda: 'id(przyciemniony) = false;'
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda 'return id(jasnosc) / 100.0f;'
+
+# ---------------------------------------------------------------------
+# Skrypty
+# ---------------------------------------------------------------------
+script:
+  # Odtwarzaj stację id(stacja)
+  - id: graj
+    mode: restart
+    then:
+      - lambda: |-
+          int i = radio::popraw(id(stacja));
+          id(stacja) = i;
+          id(chce_grac) = true;
+          id(stan_od) = millis();
+          ESP_LOGI("radio", "Stacja %d: %s (%s)", i + 1, radio::STACJE[i].nazwa, radio::STACJE[i].url);
+          lv_label_set_text(id(lbl_stacja), radio::STACJE[i].nazwa);
+          radio::zaznacz(i, true);
+          auto c = id(odtwarzacz).make_call();
+          c.set_media_url(radio::STACJE[i].url);
+          c.perform();
+          id(sel_stacja).publish_state(radio::STACJE[i].nazwa);
+      - script.execute: odswiez_stan
+
+  - id: zatrzymaj
+    then:
+      - lambda: |-
+          id(chce_grac) = false;
+          id(proby) = 0;
+          auto c = id(odtwarzacz).make_call();
+          c.set_command(media_player::MEDIA_PLAYER_COMMAND_STOP);
+          c.perform();
+      - script.execute: odswiez_stan
+
+  - id: ustaw_glosnosc
+    then:
+      - lambda: |-
+          int g = id(glosnosc);
+          if (g < 0) g = 0;
+          if (g > 100) g = 100;
+          id(glosnosc) = g;
+          auto c = id(odtwarzacz).make_call();
+          c.set_volume(g / 100.0f);
+          c.perform();
+          lv_label_set_text_fmt(id(lbl_glos), "%d%%", g);
+          if (!lv_obj_has_state(id(sl_glos), LV_STATE_PRESSED))
+            lv_slider_set_value(id(sl_glos), g, LV_ANIM_OFF);
+          id(num_glos).publish_state(g);
+
+  # Napis stanu, przycisk odtwarzania
+  - id: odswiez_stan
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          auto st = id(odtwarzacz).state;
+          bool gra = st == media_player::MEDIA_PLAYER_STATE_PLAYING;
+          if (gra) id(proby) = 0;
+          const char *txt;
+          uint32_t kol;
+          if (gra) { txt = "  Gra"; kol = 0x4CD964; }
+          else if (id(chce_grac) && id(proby) > 0) { txt = "Ponowne laczenie..."; kol = 0xFF9F43; }
+          else if (id(chce_grac)) { txt = "Laczenie..."; kol = 0xFFD166; }
+          else { txt = "  Zatrzymane"; kol = 0x9AA5B1; }
+          lv_label_set_text(id(lbl_status), txt);
+          lv_obj_set_style_text_color(id(lbl_status), lv_color_hex(kol), 0);
+          lv_label_set_text_fmt(id(lbl_nr), "Stacja %d / %d", id(stacja) + 1, radio::LICZBA);
+          lv_label_set_text(id(lbl_graj), id(chce_grac) ? "" : "");
+          lv_obj_set_style_bg_color(id(btn_graj), lv_color_hex(id(chce_grac) ? 0xC62828 : 0x2E7D32), 0);
+
+  # Nagłówek: data, czas, Wi-Fi, bateria
+  - id: odswiez_naglowek
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          auto t = id(czas).now();
+          if (t.is_valid()) {
+            static const char *DNI[] = {"nd", "pn", "wt", "sr", "cz", "pt", "sb"};
+            lv_label_set_text_fmt(id(lbl_data), "%s %02d.%02d", DNI[t.day_of_week - 1], t.day_of_month, t.month);
+            lv_label_set_text_fmt(id(lbl_czas), "%02d:%02d", t.hour, t.minute);
+          }
+          float r = id(wifi_rssi).state;
+          uint32_t k = !id(wifi_comp).is_connected() ? 0xFF5050 : (r > -65 ? 0x4CD964 : (r > -78 ? 0xFFD166 : 0xFF9F43));
+          lv_obj_set_style_text_color(id(lbl_wifi), lv_color_hex(k), 0);
+          float p = id(bat_proc).state;
+          if (std::isnan(p)) {
+            lv_label_set_text(id(lbl_bat), "");
+            lv_obj_set_style_text_color(id(lbl_bat), lv_color_hex(0x56606B), 0);
+          } else {
+            const char *ik = p > 85 ? "" : p > 60 ? "" : p > 35 ? "" : p > 12 ? "" : "";
+            if (radio::ladowanie.laduje) {
+              // ładowanie: żółta błyskawica przed baterią
+              lv_label_set_text_fmt(id(lbl_bat), "%s", ik);
+              lv_obj_set_style_text_color(id(lbl_bat), lv_color_hex(0xFFD166), 0);
+            } else {
+              lv_label_set_text(id(lbl_bat), ik);
+              lv_obj_set_style_text_color(id(lbl_bat), lv_color_hex(p > 20 ? 0xFFFFFF : 0xFF5050), 0);
+            }
+          }
+
+  - id: odswiez_info
+    then:
+      - lambda: |-
+          if (id(ekran) != 1) return;
+          uint32_t s = millis() / 1000;
+          auto ip = id(wifi_comp).wifi_sta_ip_addresses();
+          char ipb[network::IP_ADDRESS_BUFFER_SIZE] = "brak";
+          if (!ip.empty() && ip[0].is_set()) ip[0].str_to(ipb);
+          std::string ips = ipb;
+          float bv = id(bat_v).state;
+          lv_label_set_text_fmt(id(lbl_info),
+              "Wersja: v${wersja}\n"
+              "Adres IP: %s\n"
+              "Wi-Fi: %s, %.0f dBm\n"
+              "Bateria: %s\n"
+              "Pamiec wolna: %u kB (PSRAM %u kB)\n"
+              "Czas pracy: %ud %02u:%02u\n"
+              "Start: %s\n"
+              "Stacji na liscie: %d",
+              ips.c_str(), id(wifi_ssid).state.c_str(), id(wifi_rssi).state,
+              std::isnan(bv) ? "brak" : str_sprintf("%.2f V (%.0f%%)%s", bv, id(bat_proc).state,
+                  radio::ladowanie.laduje ? ", laduje" : "").c_str(),
+              (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+              (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+              s / 86400, (s / 3600) % 24, (s / 60) % 60, radio::przyczyna_startu().c_str(), radio::LICZBA);
+
+  - id: otworz_ustawienia
+    then:
+      - lambda: 'id(ekran) = 1;'
+      - lvgl.page.show: { id: strona_ustawienia, animation: NONE }
+      - script.execute: odswiez_info
+
+  - id: zamknij_ustawienia
+    then:
+      - lambda: 'id(ekran) = 0;'
+      - lvgl.page.show: { id: strona_radio, animation: NONE }
+
+# Co sekundę: zegar; co 2 s: pilnowanie strumienia (ponowne łączenie)
+interval:
+  - interval: 1s
+    then:
+      - script.execute: odswiez_naglowek
+      - script.execute: odswiez_info
+  # bateria: próbka do wykrywania ładowania
+  - interval: 30s
+    then:
+      - lambda: 'radio::ladowanie.probka(id(bat_v).state);'
+      - script.execute: odswiez_naglowek
+  - interval: 2s
+    then:
+      - lambda: |-
+          if (!id(chce_grac)) return;
+          if (id(odtwarzacz).state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+            id(stan_od) = millis();
+            return;
+          }
+          // nie gra od 12 s mimo że powinno -> łączymy ponownie (np. zerwany strumień)
+          if (millis() - id(stan_od) > 12000 && id(wifi_comp).is_connected()) {
+            id(proby) += 1;
+            ESP_LOGW("radio", "Strumien nie gra - ponowne laczenie (proba %d)", id(proby));
+            id(graj).execute();
+          }
+
+# ---------------------------------------------------------------------
+# Czujniki i encje (Home Assistant, panel WWW)
+# ---------------------------------------------------------------------
+sensor:
+  - platform: adc
+    id: bat_v
+    name: "Bateria napięcie"
+    pin: GPIO5
+    attenuation: 12db
+    update_interval: 5s
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    filters:
+      # dzielnik na płytce wg schematu 33k/100k (x1,33), ale miernik pokazał więcej:
+      # bateria 3,90 V (praca z baterii) = 2,87 V przy x1,33 -> mnożnik ok. 1,80.
+      # Mnożnik ustawiany w "Bateria - kalibracja" (panel WWW / Home Assistant).
+      - lambda: 'return x * id(bat_kal).state;'
+      - sliding_window_moving_average: { window_size: 12, send_every: 6 }
+
+  - platform: template
+    id: bat_proc
+    name: "Bateria"
+    device_class: battery
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'return radio::bateria_proc(id(bat_v).state);'
+
+  - platform: wifi_signal
+    id: wifi_rssi
+    name: "WiFi sygnał"
+    update_interval: 15s
+
+  - platform: uptime
+    id: uptime_s
+    name: "Czas pracy"
+    update_interval: 60s
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: wifi_info
+    ssid:
+      id: wifi_ssid
+      name: "WiFi sieć"
+    ip_address:
+      name: "Adres IP"
+  - platform: template
+    id: przyczyna
+    name: "Przyczyna startu"
+    entity_category: diagnostic
+    update_interval: 300s
+    lambda: 'return radio::przyczyna_startu();'
+  - platform: template
+    name: "Bateria stan"
+    icon: mdi:battery-charging
+    update_interval: 30s
+    lambda: |-
+      if (std::isnan(id(bat_v).state) || id(bat_v).state < 2.5f) return std::string("brak baterii");
+      if (radio::ladowanie.laduje) return std::string("ładowanie");
+      return std::string(id(bat_v).state >= 4.15f ? "pełna" : "bez ładowania");
+  - platform: template
+    name: "Wersja oprogramowania"
+    entity_category: diagnostic
+    update_interval: 300s
+    lambda: 'return std::string("${wersja}");'
+
+select:
+  - platform: template
+    id: sel_stacja
+    name: "Stacja"
+    icon: mdi:radio
+    optimistic: false
+    # Te same nazwy i kolejność co w radio.h
+    options:
+      - "RMF FM"
+      - "RMF Classic"
+      - "RMF Polski Rock"
+      - "Radio ZET"
+      - "Antyradio"
+      - "Chillizet"
+      - "Radio Plus"
+      - "Zlote Przeboje"
+      - "VOX FM"
+      - "Eska Warszawa"
+      - "Nowy Swiat"
+      - "Radio Krakow"
+    set_action:
+      - lambda: |-
+          for (int i = 0; i < radio::LICZBA; i++)
+            if (x == radio::STACJE[i].nazwa) { id(stacja) = i; break; }
+      - script.execute: graj
+
+number:
+  - platform: template
+    id: bat_kal
+    name: "Bateria - kalibracja"
+    icon: mdi:tune
+    entity_category: config
+    mode: box
+    min_value: 1.0
+    max_value: 2.5
+    step: 0.01
+    initial_value: 1.80
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: num_glos
+    name: "Głośność"
+    icon: mdi:volume-high
+    min_value: 0
+    max_value: 100
+    step: 5
+    unit_of_measurement: "%"
+    optimistic: false
+    set_action:
+      - lambda: 'id(glosnosc) = (int) x;'
+      - script.execute: ustaw_glosnosc
+
+switch:
+  - platform: template
+    id: sw_graj
+    name: "Granie"
+    icon: mdi:play-pause
+    lambda: 'return id(chce_grac);'
+    turn_on_action:
+      - script.execute: graj
+    turn_off_action:
+      - script.execute: zatrzymaj
+  - platform: template
+    name: "Graj po włączeniu"
+    icon: mdi:power
+    lambda: 'return id(autostart);'
+    turn_on_action:
+      - lambda: 'id(autostart) = true; lv_obj_add_state(id(sw_auto), LV_STATE_CHECKED);'
+    turn_off_action:
+      - lambda: 'id(autostart) = false; lv_obj_remove_state(id(sw_auto), LV_STATE_CHECKED);'
+
+button:
+  - platform: restart
+    name: "Restart"
+    entity_category: config
+  - platform: template
+    name: "Następna stacja"
+    icon: mdi:skip-next
+    on_press:
+      - lambda: 'id(stacja) = radio::popraw(id(stacja) + 1);'
+      - script.execute: graj
+  - platform: template
+    name: "Poprzednia stacja"
+    icon: mdi:skip-previous
+    on_press:
+      - lambda: 'id(stacja) = radio::popraw(id(stacja) - 1);'
+      - script.execute: graj
+
+# ---------------------------------------------------------------------
+# Ekran (LVGL) - pion 320x480
+# ---------------------------------------------------------------------
+lvgl:
+  displays: [lcd]
+  touchscreens: [touch]
+  buffer_size: 25%
+  on_idle:
+    - timeout: 60s
+      then:
+        - if:
+            condition:
+              lambda: 'return id(ekran) != 0;'
+            then:
+              - script.execute: zamknij_ustawienia
+    # po 2 min bez dotyku ekran przygasa (dotyk = pełna jasność)
+    - timeout: 120s
+      then:
+        - if:
+            condition:
+              lambda: 'return !id(przyciemniony);'
+            then:
+              - lambda: 'id(przyciemniony) = true;'
+              - light.turn_on: { id: backlight, brightness: 10% }
+  style_definitions:
+    - id: karta
+      bg_color: 0x1E2630
+      radius: 10
+      pad_all: 8
+      border_width: 0
+    - id: btn_szary
+      bg_color: 0x37474F
+      radius: 8
+      shadow_width: 0
+    - id: przezroczysty
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      radius: 0
+
+  pages:
+    # ================= RADIO: strona główna =================
+    - id: strona_radio
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scrollable: false
+            layout: { type: flex, flex_flow: column, pad_row: 6 }
+            widgets:
+              # --- nagłówek ---
+              - obj:
+                  width: 100%
+                  height: 28
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                  widgets:
+                    - label: { text: "Radio v${wersja}", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - label: { id: lbl_data, text: "", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - label: { id: lbl_czas, text: "--:--", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - label: { id: lbl_bat, text: "", text_font: montserrat_16, text_color: 0x56606B }
+                    - label: { id: lbl_wifi, text: "", text_font: montserrat_16, text_color: 0xFF5050 }
+                    - button:
+                        width: 40
+                        height: 26
+                        styles: btn_szary
+                        pad_all: 0
+                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_16 }]
+                        on_click: { then: [script.execute: otworz_ustawienia] }
+              # --- teraz gra ---
+              - obj:
+                  width: 100%
+                  height: 104
+                  styles: karta
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 4 }
+                  widgets:
+                    - label:
+                        id: lbl_nr
+                        text: ""
+                        text_font: montserrat_14
+                        text_color: 0x8AB4F8
+                    - label:
+                        id: lbl_stacja
+                        width: 100%
+                        text: "--"
+                        text_font: montserrat_28
+                        text_color: 0xFFFFFF
+                        long_mode: DOT
+                    - label:
+                        id: lbl_status
+                        text: ""
+                        text_font: montserrat_16
+                        text_color: 0x9AA5B1
+              # --- przyciski: poprzednia / graj-stop / następna ---
+              - obj:
+                  width: 100%
+                  height: 60
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, pad_column: 6 }
+                  widgets:
+                    - button:
+                        width: 88
+                        height: 58
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
+                        on_click:
+                          then:
+                            - lambda: 'id(stacja) = radio::popraw(id(stacja) - 1);'
+                            - script.execute: graj
+                    - button:
+                        id: btn_graj
+                        flex_grow: 1
+                        height: 58
+                        bg_color: 0x2E7D32
+                        radius: 8
+                        shadow_width: 0
+                        widgets: [label: { id: lbl_graj, align: CENTER, text: "", text_font: montserrat_28 }]
+                        on_click:
+                          then:
+                            - if:
+                                condition:
+                                  lambda: 'return id(chce_grac);'
+                                then:
+                                  - script.execute: zatrzymaj
+                                else:
+                                  - script.execute: graj
+                    - button:
+                        width: 88
+                        height: 58
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
+                        on_click:
+                          then:
+                            - lambda: 'id(stacja) = radio::popraw(id(stacja) + 1);'
+                            - script.execute: graj
+              # --- głośność ---
+              - obj:
+                  width: 100%
+                  height: 46
+                  styles: karta
+                  pad_top: 0
+                  pad_bottom: 0
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 10 }
+                  widgets:
+                    - button:
+                        width: 40
+                        height: 36
+                        styles: btn_szary
+                        pad_all: 0
+                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
+                        on_click:
+                          then:
+                            - lambda: 'id(glosnosc) -= 5;'
+                            - script.execute: ustaw_glosnosc
+                    - slider:
+                        id: sl_glos
+                        flex_grow: 1
+                        height: 10
+                        min_value: 0
+                        max_value: 100
+                        on_value:
+                          - lambda: 'lv_label_set_text_fmt(id(lbl_glos), "%d%%", (int) x);'
+                        on_release:
+                          - lambda: 'id(glosnosc) = (int) x;'
+                          - script.execute: ustaw_glosnosc
+                    - button:
+                        width: 40
+                        height: 36
+                        styles: btn_szary
+                        pad_all: 0
+                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
+                        on_click:
+                          then:
+                            - lambda: 'id(glosnosc) += 5;'
+                            - script.execute: ustaw_glosnosc
+                    - label: { id: lbl_glos, width: 44, text: "", text_font: montserrat_16, text_color: 0xFFFFFF, text_align: RIGHT }
+              # --- lista stacji (tworzona w radio.h) ---
+              - obj:
+                  id: lista_stacji
+                  width: 100%
+                  flex_grow: 1
+                  styles: przezroczysty
+                  scroll_dir: VER
+                  layout: { type: flex, flex_flow: column, pad_row: 6 }
+                  widgets: []
+
+    # ================= USTAWIENIA =================
+    - id: strona_ustawienia
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scroll_dir: VER
+            layout: { type: flex, flex_flow: column, pad_row: 8 }
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 40
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 10 }
+                  widgets:
+                    - button:
+                        width: 90
+                        height: 38
+                        bg_color: 0x1E88E5
+                        radius: 8
+                        shadow_width: 0
+                        widgets: [label: { align: CENTER, text: " Wroc", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: zamknij_ustawienia] }
+                    - label: { text: " Ustawienia", text_font: montserrat_20, text_color: 0xFFFFFF }
+              # jasność
+              - obj:
+                  width: 100%
+                  height: SIZE_CONTENT
+                  styles: karta
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 12 }
+                  widgets:
+                    - label: { text: "Jasnosc ekranu", text_font: montserrat_16, text_color: 0x8AB4F8 }
+                    - slider:
+                        id: sl_jasnosc
+                        width: 100%
+                        height: 10
+                        min_value: 10
+                        max_value: 100
+                        on_release:
+                          - lambda: 'id(jasnosc) = (int) x;'
+                          - light.turn_on:
+                              id: backlight
+                              brightness: !lambda 'return id(jasnosc) / 100.0f;'
+              # autostart + obrót
+              - obj:
+                  width: 100%
+                  height: SIZE_CONTENT
+                  styles: karta
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 10 }
+                  widgets:
+                    - obj:
+                        width: 100%
+                        height: 36
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
+                        widgets:
+                          - label: { text: "Graj po wlaczeniu", text_font: montserrat_16, text_color: 0xFFFFFF }
+                          - switch:
+                              id: sw_auto
+                              width: 60
+                              height: 30
+                              on_change:
+                                - lambda: 'id(autostart) = x;'
+                    - obj:
+                        width: 100%
+                        height: 40
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: SPACE_BETWEEN, flex_align_cross: center, flex_align_track: center }
+                        widgets:
+                          - label: { text: "Obrot ekranu o 180 st.", text_font: montserrat_16, text_color: 0xFFFFFF }
+                          - button:
+                              width: 70
+                              height: 38
+                              styles: btn_szary
+                              widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
+                              on_click:
+                                then:
+                                  - lambda: 'id(orientacja) = id(orientacja) ? 0 : 1;'
+                                  - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 180 : 0;'
+              # informacje
+              - obj:
+                  width: 100%
+                  height: SIZE_CONTENT
+                  styles: karta
+                  scrollable: false
+                  layout: { type: flex, flex_flow: column, pad_row: 6 }
+                  widgets:
+                    - label: { text: "Informacje", text_font: montserrat_16, text_color: 0x8AB4F8 }
+                    - label:
+                        id: lbl_info
+                        width: 100%
+                        text: ""
+                        text_font: montserrat_14
+                        text_color: 0xFFFFFF
+                        long_mode: WRAP
+              - button:
+                  width: 100%
+                  height: 44
+                  bg_color: 0x6D2B2B
+                  radius: 8
+                  shadow_width: 0
+                  widgets: [label: { align: CENTER, text: "  Restart modulu (przytrzymaj)", text_font: montserrat_16 }]
+                  on_long_press:
+                    then:
+                      - lambda: 'App.safe_reboot();'
