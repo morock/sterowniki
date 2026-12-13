@@ -17,6 +17,11 @@ import shutil
 import sys
 
 KATALOG = pathlib.Path(__file__).resolve().parent
+
+# Licznik odwiedzin GoatCounter (bez ciasteczek, nie zbiera danych osobowych).
+# Wpisz nazwę konta z goatcounter.com (np. "bociek" dla bociek.goatcounter.com).
+# Puste = licznik wyłączony.
+LICZNIK = ""
 WYJSCIE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "_site").resolve()
 
 # klucz: (plik PL, plik EN)
@@ -143,6 +148,8 @@ for jezyk, J in JEZYKI.items():
             "{{tresc}}": tresc.strip(),
             "{{dalej}}": dalej,
             "{{skrypty}}": skrypty.strip(),
+            "{{licznik}}": (f'<script data-goatcounter="https://{LICZNIK}.goatcounter.com/count" '
+                            'async src="//gc.zgo.at/count.js"></script>') if LICZNIK else "",
             "{{start}}": adres(jezyk, "start", jezyk),
             "{{inny_jezyk_href}}": adres(inny, klucz, jezyk),
             "{{inny_jezyk_kod}}": inny_kod,

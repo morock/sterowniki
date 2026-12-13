@@ -1,8 +1,16 @@
 name: Publikacja strony
 
+# Dwa kanały firmware:
+# - testowy: każdy push do main  -> strona/beta/firmware/...
+# - stabilny: najnowszy tag v*   -> strona/firmware/... (te adresy mają moduły ludzi)
+# Dopóki nie ma żadnego tagu v*, kanał stabilny budowany jest z main (jak dotąd).
+# Nowa wersja stabilna: git tag v2026.12.14 && git push origin v2026.12.14
+# Strona WWW zawsze idzie z main.
+
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -16,13 +24,41 @@ concurrency:
 
 env:
   ESPHOME_VERSION: "2026.11.3"
+  # w wersji testowej moduł pyta o aktualizacje tylko kanał testowy
+  ADRES_STABILNY: "morock.github.io/sterowniki/firmware/"
+  ADRES_TESTOWY: "morock.github.io/sterowniki/beta/firmware/"
 
 jobs:
-  firmware:
-    name: Kompilacja firmware
+  ustal:
+    name: Ustal wersję stabilną
     runs-on: ubuntu-latest
+    outputs:
+      stabilna: ${{ steps.tag.outputs.ref }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: tag
+        run: |
+          # przy pushu tagu: ten tag; inaczej najwyższy numer wersji
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then t="${GITHUB_REF_NAME}"
+          else t=$(git tag --list 'v*' --sort=-v:refname | head -n1); fi
+          if [ -z "$t" ]; then t=main; fi
+          echo "Kanał stabilny: $t"
+          echo "ref=$t" >> "$GITHUB_OUTPUT"
+
+  firmware:
+    name: Kocioł i rekuperacja (${{ matrix.kanal }})
+    needs: ustal
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kanal: [stabilny, testowy]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.kanal == 'stabilny' && needs.ustal.outputs.stabilna || 'main' }}
 
       # Gotowy firmware z poprzedniej publikacji, jeśli kod się nie zmienił
       - name: Pamięć gotowego firmware
@@ -30,7 +66,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: out
-          key: firmware-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/esphome-kociol/**', 'firmware/publiczny/**') }}
+          key: firmware-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/esphome-kociol/**', 'firmware/publiczny/**') }}
 
       - name: Pamięć narzędzi ESP-IDF
         if: steps.gotowy.outputs.cache-hit != 'true'
@@ -40,7 +76,7 @@ jobs:
             ~/.esphome-idf
             ~/.platformio
             build/.esphome
-          key: idf-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}
+          key: idf-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}-${{ matrix.kanal }}
           restore-keys: idf-${{ env.ESPHOME_VERSION }}-
 
       - uses: actions/setup-python@v5
@@ -55,20 +91,27 @@ jobs:
           export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
           pip install -q "esphome==${ESPHOME_VERSION}"
           python3 firmware/publiczny/generuj.py build
+          if [ "${{ matrix.kanal }}" = testowy ]; then
+            sed -i "s#${ADRES_STABILNY}#${ADRES_TESTOWY}#g" build/*.yaml
+            grep -q "${ADRES_TESTOWY}" build/bociek.yaml
+          fi
           esphome compile build/bociek.yaml
           python3 firmware/publiczny/manifest.py build out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: firmware
+          name: kociol-${{ matrix.kanal }}
           path: out
 
   czujniki:
-    name: Czujniki (${{ matrix.plytka }})
+    name: Czujniki (${{ matrix.plytka }}, ${{ matrix.kanal }})
+    needs: ustal
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        kanal: [stabilny, testowy]
+        plytka: [esp32, esp8266]
         include:
           - plytka: esp32
             chip: ESP32
@@ -76,13 +119,15 @@ jobs:
             chip: ESP8266
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.kanal == 'stabilny' && needs.ustal.outputs.stabilna || 'main' }}
 
       - name: Pamięć gotowego firmware
         id: gotowy
         uses: actions/cache@v4
         with:
           path: out
-          key: czujniki-${{ matrix.plytka }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/czujniki/**', 'firmware/publiczny/manifest.py') }}
+          key: czujniki-${{ matrix.plytka }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/czujniki/**', 'firmware/publiczny/manifest.py') }}
 
       - name: Pamięć narzędzi
         if: steps.gotowy.outputs.cache-hit != 'true'
@@ -92,7 +137,7 @@ jobs:
             ~/.esphome-idf
             ~/.platformio
             build/.esphome
-          key: narzedzia-${{ matrix.plytka }}-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}
+          key: narzedzia-${{ matrix.plytka }}-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}-${{ matrix.kanal }}
           restore-keys: narzedzia-${{ matrix.plytka }}-${{ env.ESPHOME_VERSION }}-
 
       - uses: actions/setup-python@v5
@@ -107,6 +152,10 @@ jobs:
           export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
           pip install -q "esphome==${ESPHOME_VERSION}"
           cp firmware/czujniki/* build/
+          if [ "${{ matrix.kanal }}" = testowy ]; then
+            sed -i "s#${ADRES_STABILNY}#${ADRES_TESTOWY}#g" build/*.yaml
+            grep -q "${ADRES_TESTOWY}" build/*.yaml
+          fi
           esphome compile build/bociek-czujniki-${{ matrix.plytka }}.yaml
           python3 firmware/publiczny/manifest.py build out \
             --yaml bociek-czujniki-${{ matrix.plytka }}.yaml --chip ${{ matrix.chip }} \
@@ -114,21 +163,28 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: fw-czujniki-${{ matrix.plytka }}
+          name: fw-${{ matrix.kanal }}-czujniki-${{ matrix.plytka }}
           path: out
 
   pogodynka:
-    name: Pogodynka (CYD 2,8")
+    name: Pogodynka (CYD 2,8", ${{ matrix.kanal }})
+    needs: ustal
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kanal: [stabilny, testowy]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.kanal == 'stabilny' && needs.ustal.outputs.stabilna || 'main' }}
 
       - name: Pamięć gotowego firmware
         id: gotowy
         uses: actions/cache@v4
         with:
           path: out
-          key: pogodynka-cyd28-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/esphome-pogodynka/**', 'firmware/publiczny/generuj_pogodynka.py', 'firmware/publiczny/manifest.py') }}
+          key: pogodynka-cyd28-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/esphome-pogodynka/**', 'firmware/publiczny/generuj_pogodynka.py', 'firmware/publiczny/manifest.py') }}
 
       - name: Pamięć narzędzi
         if: steps.gotowy.outputs.cache-hit != 'true'
@@ -138,7 +194,7 @@ jobs:
             ~/.esphome-idf
             ~/.platformio
             build/.esphome
-          key: narzedzia-cyd28-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}
+          key: narzedzia-cyd28-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}-${{ matrix.kanal }}
           restore-keys: narzedzia-cyd28-${{ env.ESPHOME_VERSION }}-
 
       - uses: actions/setup-python@v5
@@ -153,6 +209,10 @@ jobs:
           export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
           pip install -q "esphome==${ESPHOME_VERSION}"
           python3 firmware/publiczny/generuj_pogodynka.py build
+          if [ "${{ matrix.kanal }}" = testowy ]; then
+            sed -i "s#${ADRES_STABILNY}#${ADRES_TESTOWY}#g" build/*.yaml
+            grep -q "${ADRES_TESTOWY}" build/bociek-pogodynka.yaml
+          fi
           esphome compile build/bociek-pogodynka.yaml
           python3 firmware/publiczny/manifest.py build out \
             --yaml bociek-pogodynka.yaml --chip ESP32 \
@@ -160,24 +220,27 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: fw-pogodynka-cyd28
+          name: fw-${{ matrix.kanal }}-pogodynka-cyd28
           path: out
 
   deploy:
     name: Publikacja
-    needs: [firmware, czujniki, pogodynka]
-    # błąd kompilacji czujników lub pogodynki nie blokuje strony ani firmware kotła
-    if: ${{ !cancelled() && needs.firmware.result == 'success' }}
+    needs: [ustal, firmware, czujniki, pogodynka]
+    # błąd kompilacji czujników, pogodynki lub kanału testowego nie blokuje strony;
+    # stabilny kocioł musi być (sprawdzane niżej), bo z niego aktualizują się moduły
+    if: ${{ !cancelled() && needs.ustal.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/download-artifact@v4
         with:
-          name: firmware
-          path: firmware-out
+          pattern: kociol-*
+          path: kociol-out
       - uses: actions/download-artifact@v4
         with:
           pattern: fw-*
@@ -186,17 +249,54 @@ jobs:
         run: |
           python3 strona/build.py _site
           cp -r vendor _site/
-          mkdir _site/firmware
-          cp firmware-out/* _site/firmware/
-          for d in fw-out/fw-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); cp -r "$d" "_site/firmware/${n#fw-}"; done
+          test -f kociol-out/kociol-stabilny/manifest.json || { echo "Brak stabilnego firmware kotła"; exit 1; }
+          mkdir -p _site/firmware _site/beta/firmware
+          cp kociol-out/kociol-stabilny/* _site/firmware/
+          [ -d kociol-out/kociol-testowy ] && cp kociol-out/kociol-testowy/* _site/beta/firmware/ || true
+          for d in fw-out/fw-stabilny-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); cp -r "$d" "_site/firmware/${n#fw-stabilny-}"; done
+          for d in fw-out/fw-testowy-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); cp -r "$d" "_site/beta/firmware/${n#fw-testowy-}"; done
           [ -d img ] && cp -r img _site/ || true
           [ -f CNAME ] && cp CNAME _site/ || true
           # unikalny dopisek do adresów, żeby przeglądarki nie trzymały starej wersji
           sed -i "s#?v=dev#?v=${GITHUB_SHA::7}#g; s#data-v=\"dev\"#data-v=\"${GITHUB_SHA::7}\"#g" _site/*.html _site/en/*.html
           grep -q "style.css?v=${GITHUB_SHA::7}" _site/index.html
+          echo "Stabilny: ${{ needs.ustal.outputs.stabilna }}"
+          find _site/firmware _site/beta -name manifest.json -exec sh -c 'echo "$1: $(grep -m1 "\"version\"" "$1")"' _ {} \;
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  wydanie:
+    name: Wydanie na GitHubie
+    # tylko przy nowym tagu v*: strona Releases z plikami do pobrania
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    needs: [firmware, czujniki, pogodynka]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*stabilny*"
+          path: wyd
+      - name: Utwórz wydanie
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            echo "## Wersje w tym wydaniu"
+            for m in wyd/*/manifest.json; do
+              python3 -c "import json,sys; m=json.load(open(sys.argv[1])); print(f'- **{m[\"name\"]}** {m[\"version\"]}')" "$m"
+            done
+            echo
+            echo "Instalacja z przeglądarki: https://morock.github.io/sterowniki/instalacja.html"
+            echo "Moduły z włączoną automatyczną aktualizacją dostaną tę wersję w ciągu 6 godzin."
+            echo
+            echo "Pliki *.factory.bin służą do instalacji przez USB, *.ota.bin do aktualizacji."
+          } > notatki.md
+          gh release create "$TAG" --title "Bociek $TAG" --notes-file notatki.md --generate-notes wyd/*/*.bin

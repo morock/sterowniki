@@ -1,0 +1,22 @@
+name: Nowa płytka lub urządzenie / New board
+description: Chcesz, żeby Bociek działał na Twojej płytce, kotle albo rekuperatorze
+labels: ["nowa płytka"]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model płytki lub urządzenia
+      description: Pełna nazwa z naklejki albo oferty, najlepiej z linkiem.
+    validations:
+      required: true
+  - type: textarea
+    id: szczegoly
+    attributes:
+      label: Co wiesz o sprzęcie?
+      description: Procesor (ESP32, S3, P4...), ekran i jego sterownik, dotyk, wolne piny, zdjęcie płytki z obu stron.
+  - type: checkboxes
+    id: test
+    attributes:
+      label: Testy
+      options:
+        - label: Mam tę płytkę i mogę testować wersje testowe

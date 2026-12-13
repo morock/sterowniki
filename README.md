@@ -20,6 +20,23 @@ monitoring kotła na ekogroszek i sterowanie rekuperatorem.
 - `materialy/` – opisy, szkice, schematy
 - `.github/workflows/pages.yml` – kompilacja firmware i publikacja strony na GitHub Pages
 
+## Wersje: testowa i stabilna
+- **Testowa:** każdy push do `main` buduje firmware w `beta/firmware/` na stronie.
+  Instaluje się ją z zaznaczonym polem „Wersja testowa”, a moduły z nią
+  aktualizują się tylko do kolejnych wersji testowych.
+- **Stabilna:** to, co dostają wszyscy (`firmware/` na stronie). Budowana z
+  najnowszego tagu `v…`. Gdy wersja testowa sprawdzi się u Ciebie przez kilka dni:
+
+      git tag v2026.12.20
+      git push origin v2026.12.20
+
+  GitHub zbuduje ją jako stabilną, opublikuje i utworzy wydanie (Releases)
+  z plikami `.bin`. Moduły z auto-aktualizacją dostaną ją w ciągu 6 godzin.
+- Dopóki nie ma żadnego tagu `v…`, wersja stabilna jest budowana z `main` (jak dotąd).
+- Nowa wersja, która wywróci się w ciągu minuty od startu, jest automatycznie
+  wycofywana do poprzedniej (ESPHome `safe_mode` + rollback ESP-IDF).
+- Licznik odwiedzin: wpisz nazwę konta GoatCounter w `LICZNIK` w `strona/build.py`.
+
 > Uwaga: repozytorium jest publiczne. Nie wrzucaj tu `secrets.yaml`
 > (hasła Wi-Fi, klucze API, hasła OTA).
 
