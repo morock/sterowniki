@@ -3,6 +3,16 @@ Plytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPHo
 Wersja widoczna na ekranie i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.04 - 2026-12-13  (koniec restartow co ok. 15 min - jak Pogodynka v0.06)
+  - Modul nie restartuje sie, gdy przez 15 min nie polaczy sie Home Assistant
+    (api reboot_timeout 0s) ani gdy nie ma znanej sieci Wi-Fi (wifi reboot_timeout 0s).
+  - "Wersja oprogramowania" i "Przyczyna startu" w HA / panelu WWW nie sa juz puste
+    (wysylana co 5 min zamiast nigdy).
+
+v0.03 - 2026-12-13  (naprawa: restart przy otwieraniu wykresu DS)
+  - Klikniecie wiersza DS1..DS4 restartowalo modul: ekran szczegolow
+    odczytywal wilgotnosc, ktorej czujnik DS nie ma (pusty wskaznik).
+
 v0.02 - 2026-12-13  (4 czujniki DS18B20 zamiast DHT nr 2)
   - IO27 (zlacze CN1): magistrala 1-Wire, 4 czujniki DS18B20 rownolegle,
     jeden rezystor 4,7 kOhm DATA-3,3V. Kolejnosc DS1..DS4 wg adresow czujnikow.
