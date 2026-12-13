@@ -424,3 +424,9 @@ a.photo:hover img{filter:brightness(1.08)}
 .board{overflow:hidden}
 .board-img{display:block;width:calc(100% + 44px);max-width:none;height:auto;margin:-22px -22px 16px;aspect-ratio:16/10;object-fit:cover}
 .photos:not(.two){max-width:760px}
+.boards.soon{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.boards.soon .board-img{aspect-ratio:4/3;object-fit:cover}
+.boards.soon .board{font-size:.93rem}
+.boards.soon .board-top{flex-direction:column;gap:6px}
+.small-lead{font-size:1rem;margin:-4px 0 18px;color:var(--muted)}
+.boards.soon + .small{margin-top:18px}
