@@ -3,6 +3,15 @@ Płytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy), ESPHome 2026.11
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.16 - 2026-12-13  (szybszy start ekranu)
+  - Ekran rysuje się zaraz po uruchomieniu LVGL, zamiast czekać na koniec
+    startu modułu (Wi-Fi, karta SD, czujniki). Od razu we właściwej orientacji
+    i z układem dla wybranego trybu (rekuperacja / kocioł).
+  - W dzienniku przy każdym starcie wpis "Ekran po X s, start gotowy po Y s".
+  - Koniec restartów co ok. 15 min: moduł nie restartuje się, gdy nie jest
+    połączony Home Assistant ani gdy nie ma znanej sieci Wi-Fi (reboot_timeout 0s
+    dla api i wifi, tak jak w wersji publicznej).
+
 v0.15 - 2026-12-11  (kocioł: czujniki DS18B20, pompa CO, nowy nagłówek)
   - Tryb kotła - nowy przydział wejść (IO17/IO18 na P3/P4 zostają wolne na I2C):
       IO14 (P2 pin 8)  - podajnik (ślimak), moduł optoizolacji 230 V

@@ -55,7 +55,7 @@ substitutions:
   device_name: rekuperator
   friendly_name: Rekuperator
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.15"
+  wersja: "0.16"
   # "true" tylko w wersji publicznej (firmware/publiczny/generuj.py)
   publiczna: "false"
   # Moduły przekaźników sterowane stanem niskim (najczęstsze) -> "true"
@@ -76,8 +76,26 @@ esphome:
   build_flags:
     - -DLV_USE_CHART=1
   on_boot:
-    priority: -100
-    then:
+    # Szybki ekran: zaraz po uruchomieniu LVGL (przed Wi-Fi, kartą SD, czujnikami)
+    # rysujemy układ ekranu, żeby nie był czarny do końca startu modułu.
+    - priority: 390
+      then:
+        - lambda: |-
+            bool k = id(tryb_modulu).current_option() == std::string("Kociol ekogroszek");
+            if (k) {
+              lv_obj_add_flag(id(sekcja_rekup), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(sekcja_kociol), LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_remove_flag(id(sekcja_rekup), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(sekcja_kociol), LV_OBJ_FLAG_HIDDEN);
+            }
+        - lvgl.display.set_rotation: !lambda 'return id(orientacja) * 90;'
+        - lambda: |-
+            lv_refr_now(nullptr);
+            id(start_ekran_ms) = millis();
+            ESP_LOGI("start", "Ekran narysowany po %u ms", (unsigned) id(start_ekran_ms));
+    - priority: -100
+      then:
       - lambda: |-
           kolaj::historia.init();
           kolaj::utworz_wykres(id(wykres_box));
@@ -121,6 +139,8 @@ esphome:
                          (unsigned) kolaj::sd.wolne_mb()), 0);
           else
             kolaj::loguj(kolaj::K_UWAGA, "Brak karty SD - dziennik tylko w pamieci", 0);
+          kolaj::loguj(kolaj::K_INFO, str_sprintf("Ekran po %.1f s, start gotowy po %.1f s",
+                       id(start_ekran_ms) / 1000.0f, millis() / 1000.0f), 0);
           id(ui_gotowe) = true;
       - script.execute: zdalne_zastosuj
       - script.execute: koc_ustawienia
@@ -163,6 +183,8 @@ logger:
 
 wifi:
   id: wifi_comp
+  # bez restartu co 15 min, gdy nie ma znanej sieci Wi-Fi (moduł działa dalej sam)
+  reboot_timeout: 0s
   networks:
     - ssid: !secret wifi_ssid_1
       password: !secret wifi_password_1
@@ -212,6 +234,8 @@ web_server:
 
 api:
   id: api_srv
+  # bez restartu co 15 min, gdy Home Assistant nie jest połączony
+  reboot_timeout: 0s
   # Połączenia API: Home Assistant, a także np. podgląd logów z komputera
   on_client_connected:
     - lambda: |-
@@ -303,6 +327,9 @@ globals:
   # ekran: 0 = główny, 1 = szczegóły, 2 = informacje, 3 = ustawienia, 4 = dziennik
   - id: ekran
     type: int
+    initial_value: "0"
+  - id: start_ekran_ms
+    type: uint32_t
     initial_value: "0"
   - id: ui_gotowe
     type: bool

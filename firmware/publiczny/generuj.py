@@ -50,9 +50,7 @@ src = zamien(src, """  networks:
   ap:
     ssid: !secret ap_ssid
     password: !secret ap_password
-""", """  # bez Wi-Fi moduł nie restartuje się co 15 min (kocioł liczy dalej)
-  reboot_timeout: 0s
-  ap:
+""", """  ap:
     ssid: Bociek
     # hasło sieci awaryjnej jest celowo jawne (opisane w instrukcji):
     # chroni przed przypadkowym podłączeniem, wymaga bycia obok modułu
@@ -68,7 +66,7 @@ src = zamien(src, "    password: !secret web_password\n", "    password: ustaw-w
 # API: klucz szyfrowania ustawia Home Assistant przy dodawaniu modułu
 # (zapisany w module); bez Home Assistanta moduł się nie restartuje
 src = zamien(src, "  encryption:\n    key: !secret api_encryption_key\n",
-             "  reboot_timeout: 0s\n  encryption: {}\n")
+             "  encryption: {}\n")
 
 # Aktualizacje: tylko ze strony projektu (https), bez wgrywania przez sieć
 # lokalną - bez hasła mógłby to zrobić każdy w tej samej sieci

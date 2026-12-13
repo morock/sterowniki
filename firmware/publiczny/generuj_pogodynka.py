@@ -43,8 +43,7 @@ src = zamien(src, """  networks:
   ap:
     ssid: !secret ap_ssid
     password: !secret ap_password
-""", """  reboot_timeout: 0s
-  ap:
+""", """  ap:
     ssid: Bociek
     # hasło sieci awaryjnej celowo jawne (instrukcja na stronie)
     password: Bociek-sqvfdj
@@ -71,7 +70,7 @@ src = zamien(src, """          if (ws != nullptr && !h.empty()) {
 src = zamien(src, '"ustawione" : "z secrets.yaml"', '"ustawione" : "brak"')
 
 src = zamien(src, "  encryption:\n    key: !secret api_encryption_key\n",
-             "  reboot_timeout: 0s\n  encryption: {}\n")
+             "  encryption: {}\n")
 src = zamien(src, "  - platform: esphome\n    password: !secret ota_password\n",
              "  - platform: http_request\n    id: ota_http\n")
 src = zamien(src, "\n# Czas z internetu (NTP), zapasowo z Home Assistanta", f"""

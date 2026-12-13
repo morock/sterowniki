@@ -3,6 +3,12 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPH
 Wersja widoczna na ekranie (nagłówek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.06 - 2026-12-13  (koniec restartow co ok. 15 min)
+  - Modul nie restartuje sie, gdy przez 15 min nie polaczy sie Home Assistant
+    (api reboot_timeout 0s) ani gdy nie ma znanej sieci Wi-Fi (wifi reboot_timeout 0s).
+    Wczesniej bez HA modul restartowal sie co ok. 15 min (PogPraca: 11 startow w 2 h).
+  - Nowy wariant pogpraca.yaml (nazwa PogPraca).
+
 v0.05 - 2026-12-13  (dotyk - wlasciwy tryb domyslny)
   - Dotyk: domyslnie tryb 2 (XY, odbicie X) i obrot ekranu 270 st.
     - sprawdzone na 2 modulach CYD 2,8" 2xUSB. Przy wgraniu jednorazowo
