@@ -241,6 +241,7 @@ sensor:
 text_sensor:
   - platform: wifi_info
     ip_address:
+      id: ip_tekst
       name: "Adres IP"
   - platform: version
     name: "Wersja ESPHome"

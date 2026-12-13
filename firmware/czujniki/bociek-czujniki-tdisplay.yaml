@@ -115,8 +115,7 @@ display:
           bool wifi = wifi::global_wifi_component->is_connected();
           it.print(6, 30, id(f_maly), wifi ? Color::WHITE : id(k_cieply), wifi ? "Wi-Fi: połączone" : "Wi-Fi: brak");
           if (wifi) {
-            auto ip = wifi::global_wifi_component->get_ip_addresses()[0];
-            it.printf(6, 52, id(f_maly), Color::WHITE, "IP: %s", ip.str().c_str());
+            it.printf(6, 52, id(f_maly), Color::WHITE, "IP: %s", id(ip_tekst).state.c_str());
           } else {
             it.print(6, 52, id(f_maly), id(k_szary), "Sieć: Bociek");
           }
