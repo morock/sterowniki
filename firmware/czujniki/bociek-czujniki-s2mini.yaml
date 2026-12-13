@@ -1,0 +1,45 @@
+# =====================================================================
+#  Bociek – Pogodynka i czujniki na Wemos / Lolin S2 Mini (ESP32-S2)
+#
+#  Podłączenie (numery jak na płytce):
+#    16   DHT22 nr 1
+#    18   DHT22 nr 2
+#    33   1-Wire: DS18B20 (do 4), rezystor 4,7 kΩ między DATA a 3,3 V
+#    35   wejście 1 (zwarcie do GND = praca)
+#    37   wejście 2
+#    39   przekaźnik 1
+#    40   przekaźnik 2
+#    3V3, GND zasilanie czujników
+#  Nie używać: 0, 45, 46 (piny startowe), 15 (dioda na płytce), 19/20 (USB).
+#  Pierwsze wgranie: przytrzymaj przycisk 0, wciśnij RST, puść 0 – płytka
+#  pojawi się jako nowy port USB.
+# =====================================================================
+substitutions:
+  device_name: bociek
+  friendly_name: Bociek
+  wersja: "0.1.0"
+  build_id: czujniki-s2mini
+  strefa_czasowa: Europe/Warsaw
+  verify_ssl: "true"
+  przekaznik_odwrocony: "false"
+  pin_dht1: GPIO16
+  pin_dht2: GPIO18
+  pin_1wire: GPIO33
+  pin_we1: GPIO35
+  pin_we2: GPIO37
+  pin_przekaznik1: GPIO39
+  pin_przekaznik2: GPIO40
+
+esp32:
+  board: lolin_s2_mini
+  variant: esp32s2
+  framework:
+    type: esp-idf
+
+packages:
+  aplikacja: !include aplikacja.yaml
+  wejscie2: !include wejscie2.yaml
+
+# dioda na płytce: świeci, gdy moduł działa
+status_led:
+  pin: GPIO15

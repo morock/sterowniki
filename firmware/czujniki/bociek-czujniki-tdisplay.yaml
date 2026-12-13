@@ -1,0 +1,146 @@
+# =====================================================================
+#  Bociek – Pogodynka z ekranem na LilyGO T-Display (ESP32, 1,14" 135x240)
+#
+#  Podłączenie (numery jak na płytce):
+#    27   DHT22 nr 1
+#    26   DHT22 nr 2
+#    25   1-Wire: DS18B20 (do 4), rezystor 4,7 kΩ między DATA a 3,3 V
+#    33   wejście 1 (zwarcie do GND = praca)
+#    32   wejście 2
+#    21   przekaźnik 1
+#    22   przekaźnik 2
+#    3V, G zasilanie czujników
+#  Na płytce: ekran (18, 19, 5, 16, 23, podświetlenie 4), przyciski 0 i 35.
+#
+#  Przyciski: prawy (35) – następny ekran, lewy (0) – podświetlenie wł./wył.
+# =====================================================================
+substitutions:
+  device_name: bociek
+  friendly_name: Bociek
+  wersja: "0.1.0"
+  build_id: czujniki-tdisplay
+  strefa_czasowa: Europe/Warsaw
+  verify_ssl: "true"
+  przekaznik_odwrocony: "false"
+  pin_dht1: GPIO27
+  pin_dht2: GPIO26
+  pin_1wire: GPIO25
+  pin_we1: GPIO33
+  pin_we2: GPIO32
+  pin_przekaznik1: GPIO21
+  pin_przekaznik2: GPIO22
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+packages:
+  aplikacja: !include aplikacja.yaml
+  wejscie2: !include wejscie2.yaml
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO19
+
+output:
+  - platform: ledc
+    pin: GPIO4
+    id: podswietlenie_pwm
+
+light:
+  - platform: monochromatic
+    output: podswietlenie_pwm
+    id: podswietlenie
+    name: "Podświetlenie ekranu"
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 0s
+
+font:
+  - file: "gfonts://Roboto@500"
+    id: f_maly
+    size: 14
+    glyphs: " !%()+,-./0123456789:°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż"
+  - file: "gfonts://Roboto@700"
+    id: f_duzy
+    size: 34
+    glyphs: " %-.0123456789°C"
+
+color:
+  - id: k_szary
+    hex: "8FA0B3"
+  - id: k_zielony
+    hex: "63D391"
+  - id: k_cieply
+    hex: "FFB86B"
+  - id: k_zimny
+    hex: "6BC8FF"
+
+display:
+  - platform: mipi_spi
+    model: T-DISPLAY
+    id: ekran
+    reset_pin: GPIO23
+    rotation: 90
+    update_interval: 2s
+    pages:
+      - id: s_dht
+        lambda: |-
+          auto pokaz = [&](int x, const char *nazwa, float t, float h, Color kol) {
+            it.print(x, 4, id(f_maly), id(k_szary), nazwa);
+            if (std::isnan(t)) it.print(x, 26, id(f_duzy), kol, "--");
+            else it.printf(x, 26, id(f_duzy), kol, "%.1f°", t);
+            if (std::isnan(h)) it.print(x, 70, id(f_maly), "-- %");
+            else it.printf(x, 70, id(f_maly), "%.0f %%", h);
+          };
+          pokaz(6, "Czujnik 1", id(t1).state, id(h1).state, id(k_cieply));
+          pokaz(124, "Czujnik 2", id(t2).state, id(h2).state, id(k_zimny));
+          auto t = id(czas).now();
+          if (t.is_valid()) it.strftime(6, 112, id(f_maly), id(k_szary), "%H:%M  %d.%m", t);
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "1/3");
+      - id: s_ds
+        lambda: |-
+          it.print(6, 4, id(f_maly), id(k_szary), "DS18B20");
+          sensor::Sensor *ds[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+          for (int i = 0; i < 4; i++) {
+            int x = 6 + (i % 2) * 118, y = 26 + (i / 2) * 44;
+            float v = ds[i]->state;
+            if (std::isnan(v)) it.printf(x, y, id(f_maly), id(k_szary), "%d: --", i + 1);
+            else it.printf(x, y, id(f_maly), Color::WHITE, "%d: %.1f°C", i + 1, v);
+          }
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "2/3");
+      - id: s_info
+        lambda: |-
+          it.print(6, 4, id(f_maly), id(k_zielony), "Bociek ${wersja}");
+          bool wifi = wifi::global_wifi_component->is_connected();
+          it.print(6, 30, id(f_maly), wifi ? Color::WHITE : id(k_cieply), wifi ? "Wi-Fi: połączone" : "Wi-Fi: brak");
+          if (wifi) {
+            auto ip = wifi::global_wifi_component->get_ip_addresses()[0];
+            it.printf(6, 52, id(f_maly), Color::WHITE, "IP: %s", ip.str().c_str());
+          } else {
+            it.print(6, 52, id(f_maly), id(k_szary), "Sieć: Bociek");
+          }
+          it.printf(6, 74, id(f_maly), id(k_szary), "Wejście 1: %s", id(we1).state ? "praca" : "stoi");
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "3/3");
+
+binary_sensor:
+  - platform: gpio
+    id: przycisk_prawy
+    pin:
+      number: GPIO35
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - display.page.show_next: ekran
+      - component.update: ekran
+  - platform: gpio
+    id: przycisk_lewy
+    pin:
+      number: GPIO0
+      inverted: true
+      mode: INPUT_PULLUP
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - light.toggle: podswietlenie

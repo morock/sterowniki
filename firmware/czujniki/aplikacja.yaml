@@ -185,21 +185,25 @@ sensor:
   - platform: dallas_temp
     one_wire_id: ow
     index: 0
+    id: ds1
     name: "Temperatura DS 1"
     update_interval: 30s
   - platform: dallas_temp
     one_wire_id: ow
     index: 1
+    id: ds2
     name: "Temperatura DS 2"
     update_interval: 30s
   - platform: dallas_temp
     one_wire_id: ow
     index: 2
+    id: ds3
     name: "Temperatura DS 3"
     update_interval: 30s
   - platform: dallas_temp
     one_wire_id: ow
     index: 3
+    id: ds4
     name: "Temperatura DS 4"
     update_interval: 30s
 

@@ -47,19 +47,19 @@
     <p class="small">Czujniki DS18B20 na tej płytce wymagają zwolnienia jednego pinu. Opis pojawi się wraz z kolejną wersją.</p>
   </details>
   <details class="fold">
-    <summary>Jak podłączyć czujniki (goły ESP32 i NodeMCU)</summary>
+    <summary>Jak podłączyć czujniki (goły ESP32, NodeMCU, D1 R1, S2 Mini, T-Display)</summary>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Co</th><th>ESP32 DevKit</th><th>NodeMCU</th></tr></thead>
+        <thead><tr><th>Co</th><th>ESP32 DevKit</th><th>NodeMCU / D1 R1</th><th>S2 Mini</th><th>T-Display</th></tr></thead>
         <tbody>
-          <tr><td>DHT22 nr 1</td><td>GPIO4</td><td>D5</td></tr>
-          <tr><td>DHT22 nr 2</td><td>GPIO16</td><td>D6</td></tr>
-          <tr><td>DS18B20 (do 4 na jednym przewodzie)</td><td>GPIO18</td><td>D7</td></tr>
-          <tr><td>Wejście 1 (czas pracy, np. pompa)</td><td>GPIO32</td><td>D2</td></tr>
-          <tr><td>Wejście 2</td><td>GPIO33</td><td>–</td></tr>
-          <tr><td>Przekaźnik 1</td><td>GPIO25</td><td>D1</td></tr>
-          <tr><td>Przekaźnik 2</td><td>GPIO26</td><td>–</td></tr>
-          <tr><td>Zasilanie czujników</td><td>3V3, GND</td><td>3V3, G</td></tr>
+          <tr><td>DHT22 nr 1</td><td>GPIO4</td><td>D5 / D5</td><td>16</td><td>27</td></tr>
+          <tr><td>DHT22 nr 2</td><td>GPIO16</td><td>D6 / D6</td><td>18</td><td>26</td></tr>
+          <tr><td>DS18B20 (do 4 na jednym przewodzie)</td><td>GPIO18</td><td>D7 / D7</td><td>33</td><td>25</td></tr>
+          <tr><td>Wejście 1 (czas pracy, np. pompa)</td><td>GPIO32</td><td>D2 / D4</td><td>35</td><td>33</td></tr>
+          <tr><td>Wejście 2</td><td>GPIO33</td><td>–</td><td>37</td><td>32</td></tr>
+          <tr><td>Przekaźnik 1</td><td>GPIO25</td><td>D1 / D3</td><td>39</td><td>21</td></tr>
+          <tr><td>Przekaźnik 2</td><td>GPIO26</td><td>–</td><td>40</td><td>22</td></tr>
+          <tr><td>Zasilanie czujników</td><td>3V3, GND</td><td>3V3, G / 3.3V, GND</td><td>3V3, GND</td><td>3V, G</td></tr>
         </tbody>
       </table>
     </div>

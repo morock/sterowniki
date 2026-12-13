@@ -74,6 +74,10 @@ jobs:
             chip: ESP32
           - plytka: esp8266
             chip: ESP8266
+          - plytka: s2mini
+            chip: ESP32-S2
+          - plytka: tdisplay
+            chip: ESP32
     steps:
       - uses: actions/checkout@v4
 
