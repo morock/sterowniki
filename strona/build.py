@@ -14,7 +14,11 @@ import html
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
+from collections import OrderedDict
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 KATALOG = pathlib.Path(__file__).resolve().parent
 WYJSCIE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "_site").resolve()
@@ -30,6 +34,7 @@ PLIKI = {
     "instalacja": ("instalacja.html", "install.html"),
     "plany": ("plany.html", "roadmap.html"),
     "wesprzyj": ("wesprzyj.html", "support.html"),
+    "zmiany": ("zmiany.html", "changes.html"),
 }
 
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
@@ -48,7 +53,8 @@ JEZYKI = {
         "root": "",
         "menu": {"plytki": "Płytki", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
                  "plany": "Plany", "wesprzyj": "Wesprzyj", "start": "Start",
-                 "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł"},
+                 "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł",
+                 "zmiany": "Co nowego"},
         "tytuly": {
             "start": ("Bociek – otwarte sterowniki dla domu na ESP32",
                       "Bociek: darmowe, otwarte oprogramowanie na moduły ESP32 i ESP8266. Pogodynka, "
@@ -61,12 +67,16 @@ JEZYKI = {
             "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
+            "zmiany": ("Co nowego – Bociek", "Historia zmian strony i oprogramowania Bociek."),
         },
         "dalej": "Dalej",
         "motyw": "Motyw strony",
         "motywy": {"zielony": "Zielony", "czarny": "Czarny", "turkusowy": "Turkusowy", "mietowy": "Miętowy"},
         "inny_jezyk": ("en", "EN", "English"),
         "stopka": "projekt otwarty na licencji GPL-3.0",
+        "wersja": "Wersja strony {nr} z {data}",
+        "dni": ["pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz."],
+        "kategorie": {"strona": "strona", "firmware": "firmware", "zdjecia": "zdjęcia", "ci": "publikacja", "materialy": "materiały"},
         "zastrzezenie": "Oprogramowanie jest dostarczane bez gwarancji. Sterownik kotła tylko monitoruje "
                         "jego pracę i nie zastępuje fabrycznej automatyki ani zabezpieczeń.",
     },
@@ -74,7 +84,8 @@ JEZYKI = {
         "root": "../",
         "menu": {"plytki": "Boards", "aplikacje": "Apps", "instalacja": "Install",
                  "plany": "Roadmap", "wesprzyj": "Support", "start": "Home",
-                 "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler"},
+                 "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler",
+                 "zmiany": "What's new"},
         "tytuly": {
             "start": ("Bociek – open-source home controllers for ESP32",
                       "Bociek: free, open-source firmware for ESP32 and ESP8266 modules. Weather station, "
@@ -87,18 +98,99 @@ JEZYKI = {
             "instalacja": ("Install from your browser – Bociek", "Flash Bociek to your board straight from the browser and set up Wi-Fi."),
             "plany": ("Roadmap – Bociek", "What is next for Bociek."),
             "wesprzyj": ("Support the project – Bociek", "How to help the free Bociek project grow."),
+            "zmiany": ("What's new – Bociek", "Change history of the Bociek website and firmware."),
         },
         "dalej": "Next",
         "motyw": "Page theme",
         "motywy": {"zielony": "Green", "czarny": "Black", "turkusowy": "Turquoise", "mietowy": "Mint"},
         "inny_jezyk": ("pl", "PL", "Polski"),
         "stopka": "open-source project, GPL-3.0 licence",
+        "wersja": "Site version {nr}, {data}",
+        "dni": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        "kategorie": {"strona": "website", "firmware": "firmware", "zdjecia": "photos", "ci": "publishing", "materialy": "materials"},
         "zastrzezenie": "The software comes with no warranty. The boiler controller only monitors the boiler "
                         "and does not replace its factory controls or safety devices.",
     },
 }
 
 szablon = (KATALOG / "szablon.html").read_text(encoding="utf-8")
+REPO = KATALOG.parent
+STREFA = ZoneInfo("Europe/Warsaw")
+
+
+def historia():
+    """Lista zmian z git: (sha, czas, temat, kategorie). Pusta, gdy brak gita."""
+    try:
+        wynik = subprocess.run(
+            ["git", "log", "--no-merges", "--name-only", "--format=\x1e%h\x1f%cI\x1f%s"],
+            cwd=REPO, capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    zmiany = []
+    for wpis in wynik.split("\x1e")[1:]:
+        naglowek, _, pliki = wpis.partition("\n")
+        sha, czas, temat = naglowek.split("\x1f", 2)
+        kat = []
+        for plik in pliki.split():
+            k = ("zdjecia" if plik.startswith(("obrazy/", "strona/img/")) else
+                 "strona" if plik.startswith(("strona/", "vendor/")) else
+                 "firmware" if plik.startswith("firmware/") else
+                 "ci" if plik.startswith(".github/") else
+                 "materialy" if plik.startswith("materialy/") else None)
+            if k and k not in kat:
+                kat.append(k)
+        zmiany.append((sha, datetime.fromisoformat(czas).astimezone(STREFA), temat, kat))
+    return zmiany
+
+
+def wersje_firmware():
+    """Aktualne wersje aplikacji z plików yaml (substitutions: wersja)."""
+    pliki = [("Kocioł / rekuperacja", "Boiler / ventilation", "firmware/esphome-kociol/sterownik.yaml"),
+             ("Pogodynka (CYD 2,8\")", "Weather station (CYD 2.8\")", "firmware/esphome-pogodynka/pogodynka.yaml"),
+             ("Pogodynka i czujniki (ESP32, NodeMCU)", "Weather and sensors (ESP32, NodeMCU)",
+              "firmware/czujniki/bociek-czujniki-esp32.yaml")]
+    wynik = []
+    for pl, en, plik in pliki:
+        sciezka = REPO / plik
+        if sciezka.exists():
+            m = re.search(r'^\s*wersja:\s*"([^"]+)"', sciezka.read_text(encoding="utf-8"), re.M)
+            if m:
+                wynik.append((pl, en, m.group(1)))
+    return wynik
+
+
+ZMIANY = historia()
+WERSJE_FW = wersje_firmware()
+GITHUB = "https://github.com/morock/sterowniki/commit/"
+
+
+def wersja_strony(J):
+    if not ZMIANY:
+        return J["wersja"].format(nr="dev", data="–")
+    _, czas, _, _ = ZMIANY[0]
+    return J["wersja"].format(nr=len(ZMIANY), data=czas.strftime("%d.%m.%Y, %H:%M"))
+
+
+def lista_zmian(J):
+    if not ZMIANY:
+        return "<p>–</p>"
+    dni = OrderedDict()
+    for z in ZMIANY[:150]:
+        dni.setdefault(z[1].date(), []).append(z)
+    out = []
+    for dzien, wpisy in dni.items():
+        out.append(f'<h2 class="h3 zm-dzien">{J["dni"][dzien.weekday()]} {dzien.strftime("%d.%m.%Y")}</h2>\n<ul class="zmiany">')
+        for sha, czas, temat, kat in wpisy:
+            tagi = "".join(f'<span class="zm-tag zm-{k}">{J["kategorie"][k]}</span>' for k in kat)
+            out.append(f'  <li><time>{czas.strftime("%H:%M")}</time><span class="zm-txt">{html.escape(temat)} {tagi}</span>'
+                       f'<a class="zm-sha" href="{GITHUB}{sha}">{sha}</a></li>')
+        out.append("</ul>")
+    return "\n".join(out)
+
+
+def tabela_wersji(jezyk):
+    wiersze = "".join(f"<tr><td>{pl if jezyk == 'pl' else en}</td><td><b>{w}</b></td></tr>" for pl, en, w in WERSJE_FW)
+    return f'<div class="table-wrap"><table class="matrix"><tbody>{wiersze}</tbody></table></div>'
 
 
 def adres(jezyk, klucz, z_jezyka):
@@ -153,6 +245,11 @@ for jezyk, J in JEZYKI.items():
             "{{zastrzezenie}}": J["zastrzezenie"],
             "{{wesprzyj}}": J["menu"]["wesprzyj"],
             "{{wesprzyj_href}}": adres(jezyk, "wesprzyj", jezyk),
+            "{{wersja_strony}}": wersja_strony(J),
+            "{{zmiany_href}}": adres(jezyk, "zmiany", jezyk),
+            "{{zmiany}}": J["menu"]["zmiany"],
+            "{{lista_zmian}}": lista_zmian(J) if klucz == "zmiany" else "",
+            "{{wersje_firmware}}": tabela_wersji(jezyk) if klucz == "zmiany" else "",
         }
         for kod, nazwa in J["motywy"].items():
             podstawienia["{{motyw_" + kod + "}}"] = nazwa

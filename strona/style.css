@@ -430,3 +430,16 @@ a.photo:hover img{filter:brightness(1.08)}
 .boards.soon .board-top{flex-direction:column;gap:6px}
 .small-lead{font-size:1rem;margin:-4px 0 18px;color:var(--muted)}
 .boards.soon + .small{margin-top:18px}
+
+/* wersja strony i lista zmian */
+.notice-ver{display:block;margin-top:6px;font-size:.85rem;color:var(--muted)}
+.notice-ver a,.foot-ver a{color:var(--accent)}
+.zm-dzien{margin:28px 0 8px}
+.zmiany{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.zmiany li{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:baseline;padding:10px 14px;border-top:1px solid var(--line)}
+.zmiany li:first-child{border-top:0}
+.zmiany time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.9rem}
+.zm-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:600;
+  background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);vertical-align:1px}
+.zm-sha{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;color:var(--muted)}
+@media (max-width:600px){.zmiany li{grid-template-columns:40px 1fr}.zm-sha{display:none}}
