@@ -34,7 +34,9 @@
     },
     "pogodynka": {
       "pl": "Pogodynka",
-      "en": "Weather station"
+      "en": "Weather station",
+      "uwaga_pl": "W testach. Płytka CYD 2,8\" w wersji z dwoma gniazdami USB (sterownik ST7789). Czujniki DHT22 na złączu CN1: IO22 i IO27.",
+      "uwaga_en": "Testing. CYD 2.8\" board, the version with two USB ports (ST7789 driver). DHT22 sensors on connector CN1: IO22 and IO27."
     },
     "czujniki": {
       "pl": "Pogodynka i czujniki",
@@ -58,6 +60,11 @@
       "plytka": "esp8266",
       "aplikacja": "czujniki",
       "manifest": "firmware/czujniki-esp8266/manifest.json"
+    },
+    {
+      "plytka": "cyd28",
+      "aplikacja": "pogodynka",
+      "manifest": "firmware/pogodynka-cyd28/manifest.json"
     }
   ]
 }
