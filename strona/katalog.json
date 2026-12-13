@@ -14,9 +14,9 @@
     },
     {
       "id": "esp32",
-      "pl": "Goły ESP32",
-      "en": "Bare ESP32",
-      "model": "ESP32 DevKit"
+      "pl": "ESP32 DevKit",
+      "en": "ESP32 DevKit",
+      "model": "ESP32-WROOM-32"
     },
     {
       "id": "esp8266",
