@@ -175,4 +175,6 @@ shutil.copy2(KATALOG / "style.css", WYJSCIE / "style.css")
 for plik in ("bociek.svg", "katalog.json", "instalator.js"):
     if (KATALOG / plik).exists():
         shutil.copy2(KATALOG / plik, WYJSCIE / plik)
+if (KATALOG / "img").is_dir():
+    shutil.copytree(KATALOG / "img", WYJSCIE / "img", dirs_exist_ok=True)
 print(f"Zapisano {len(PLIKI)} stron × {len(JEZYKI)} języki do {WYJSCIE}")
