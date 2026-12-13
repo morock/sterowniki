@@ -3,6 +3,11 @@ Plytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPHo
 Wersja widoczna na ekranie i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.05 - 2026-12-13  (szybszy start ekranu - jak Kociol v0.16)
+  - Ekran rysuje sie zaraz po uruchomieniu LVGL, zamiast czekac na koniec
+    startu modulu (Wi-Fi, karta SD, czujniki), od razu we wlasciwej orientacji.
+  - W dzienniku przy kazdym starcie wpis "Ekran po X s, start gotowy po Y s".
+
 v0.04 - 2026-12-13  (koniec restartow co ok. 15 min - jak Pogodynka v0.06)
   - Modul nie restartuje sie, gdy przez 15 min nie polaczy sie Home Assistant
     (api reboot_timeout 0s) ani gdy nie ma znanej sieci Wi-Fi (wifi reboot_timeout 0s).
