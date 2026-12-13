@@ -249,6 +249,26 @@
       </table>
     </div>
   </details>
+  <details class="fold" id="porownanie-esp">
+    <summary>ESP chips compared</summary>
+    <div class="table-wrap">
+      <table class="compare">
+        <thead><tr><th></th><th>ESP8266</th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-S3</th><th>ESP32-P4 <span class="status plan">planned</span></th></tr></thead>
+        <tbody>
+          <tr><td>Cores</td><td>1 × 80/160 MHz</td><td>2 × 240 MHz</td><td>1 × 240 MHz</td><td>2 × 240 MHz</td><td>2 × 360–400 MHz (RISC-V)</td></tr>
+          <tr><td>On-chip RAM</td><td>160 KB</td><td>520 KB</td><td>320 KB</td><td>512 KB</td><td>768 KB</td></tr>
+          <tr><td>PSRAM / Flash on our boards</td><td>none / 4 MB</td><td>none / 4 MB</td><td>2 MB / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+          <tr><td>Wi-Fi</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 6 via an extra ESP32-C6</td></tr>
+          <tr><td>Bluetooth</td><td>none</td><td>4.2 and BLE</td><td>none</td><td>BLE 5</td><td>BLE 5 via ESP32-C6</td></tr>
+          <tr><td>Native USB</td><td>no (converter)</td><td>no (converter)</td><td>yes</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
+          <tr><td>GPIO pins on the chip</td><td>17 (about 9 free)</td><td>34</td><td>43</td><td>45</td><td>55</td></tr>
+          <tr><td>Boards in the project</td><td>NodeMCU, Wemos D1 R1, 4-relay board</td><td>ESP32 DevKit, CYD 2.8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3.5"</td><td>JC4880P443C 4.3"</td></tr>
+          <tr><td>Best for</td><td>a few sensors and a relay, cheapest</td><td>sensors, inputs and relays, small screens</td><td>sensors in a tight spot, no Bluetooth</td><td>a large touch screen: boiler, ventilation</td><td>a large screen and camera, in the future</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">ESP32-S2 and ESP8266 have a single core, so Wi-Fi and the program share one processor. For simple sensors that is plenty.</p>
+  </details>
   <details class="fold">
     <summary>What you can connect</summary>
     <ul class="ticks">
