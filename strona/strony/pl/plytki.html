@@ -14,6 +14,7 @@
       <p class="board-model">JC3248W535C</p>
       <p>Najlepszy wybór na kocioł i rekuperację: duży, pojemnościowy ekran, karta SD, bateria i dużo pamięci.</p>
       <p class="board-apps">Aplikacje: <b>Kocioł</b>, <b>Rekuperacja</b></p>
+      <p class="small"><a href="#pin-jc3248">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/cyd28-plytka.webp" alt="Płytka ESP32-2432S028 od spodu: moduł ESP32, karta SD, złącza CN1 i P3" width="1200" height="715" loading="lazy">
@@ -21,6 +22,7 @@
       <p class="board-model">ESP32-2432S028 „Cheap Yellow Display”, wersja z dwoma gniazdami USB</p>
       <p>Tani moduł z ekranem i kartą SD. Mało wolnych pinów, więc najlepiej sprawdza się jako pogodynka.</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka</b></p>
+      <p class="small"><a href="#pin-cyd28">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/esp32-devkit.webp" alt="ESP32 DevKit V1 z modułem ESP32-WROOM-32 i opisem pinów" width="1200" height="673" loading="lazy">
@@ -28,6 +30,7 @@
       <p class="board-model">DevKit V1, ESP32-WROOM-32, 30 pinów</p>
       <p>Dużo pinów, Wi-Fi i Bluetooth za kilkanaście złotych. Bez ekranu: obsługa z telefonu, komputera albo Home Assistanta.</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka i czujniki</b>: 2× DHT22, do 4× DS18B20, 2 wejścia czasu pracy, 2 przekaźniki</p>
+      <p class="small"><a href="#pin-esp32-devkit">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/nodemcu.webp" alt="Płytka NodeMCU v3 (LoLin) z modułem ESP8266MOD, gniazdem micro USB i przyciskami RST i FLASH" width="1200" height="750" loading="lazy">
@@ -35,6 +38,7 @@
       <p class="board-model">NodeMCU v2/v3 (Wemos D1 mini też powinien działać)</p>
       <p>Najtańszy start. Wystarczy do kilku czujników i przekaźnika z obsługą przez Home Assistanta.</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka i czujniki</b>: 2× DHT22, do 4× DS18B20, wejście czasu pracy, przekaźnik</p>
+      <p class="small"><a href="#pin-nodemcu">Co gdzie podłączyć ↓</a></p>
     </article>
   </div>
 </section>
@@ -49,6 +53,7 @@
       <p class="board-model">ESP8266 (ESP-12F), kształt Arduino Uno</p>
       <p>Ten sam układ co NodeMCU, ale piny opisane jak w Arduino i gniazdo zasilania DC. Wygodna pod nakładki (shieldy).</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka i czujniki</b> (ten sam program co NodeMCU)</p>
+      <p class="small"><a href="#pin-d1r1">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini" width="370" height="260" loading="lazy">
@@ -56,6 +61,7 @@
       <p class="board-model">ESP32-S2, USB-C</p>
       <p>Malutka i tania, z natywnym USB. Bez Bluetootha. Dobra na czujniki w ciasnym miejscu.</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka i czujniki</b></p>
+      <p class="small"><a href="#pin-s2mini">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/t-display.webp" alt="LilyGO T-Display" width="1200" height="626" loading="lazy">
@@ -63,6 +69,7 @@
       <p class="board-model">ESP32 z ekranem 1,14" (135×240)</p>
       <p>Kolorowy ekranik, dwa przyciski i złącze akumulatora. Pomysł: kieszonkowa pogodynka albo podgląd kotła.</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka i czujniki z ekranem</b></p>
+      <p class="small"><a href="#pin-tdisplay">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/relay-x4.webp" alt="Płytka z 4 przekaźnikami" width="480" height="460" loading="lazy">
@@ -73,6 +80,153 @@
   </div>
   <p class="small">Dodatek: wyświetlacz LCD 2004 (4 linie po 20 znaków) z konwerterem I²C, do podłączenia czterema przewodami do każdej płytki.</p>
   <p class="small">Płytka przekaźnikowa może przełączać 230 V. Podłączenie sieci elektrycznej zostaw osobie z uprawnieniami.</p>
+</section>
+
+<section class="wrap section-sm" id="podlaczenie">
+  <h2 class="h3">Co gdzie podłączyć</h2>
+  <p class="lead small-lead">Rozpiska pinów dla każdej płytki: gdzie podłączyć czujniki, wejścia i przekaźniki. Rysunki są robione na podstawie naszych płytek, widok od góry, od strony elementów.</p>
+  <details class="fold" id="pin-jc3248">
+    <summary>JC3248W535C (ESP32-S3, 3,5")</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Złącze</th><th>GPIO</th><th>Rekuperacja</th><th>Kocioł</th></tr></thead>
+        <tbody>
+          <tr><td>P2 pin 1</td><td>IO5</td><td>pomiar baterii, nic nie podłączaj</td><td>pomiar baterii, nic nie podłączaj</td></tr>
+          <tr><td>P2 pin 2</td><td>IO6</td><td>DHT czerpnia</td><td>DHT zewnątrz</td></tr>
+          <tr><td>P2 pin 3</td><td>IO7</td><td>DHT wyrzut</td><td>DHT kotłownia</td></tr>
+          <tr><td>P2 pin 4</td><td>IO15</td><td>DHT wyciąg</td><td>DHT dom</td></tr>
+          <tr><td>P2 pin 5</td><td>IO16</td><td>DHT nawiew</td><td>DHT nawiew kotłowni</td></tr>
+          <tr><td>P2 pin 6</td><td>IO46</td><td>przekaźnik bieg 1</td><td>–</td></tr>
+          <tr><td>P2 pin 7</td><td>IO9</td><td>przekaźnik bieg 2</td><td>wejście pompy CO (moduł optoizolacji 230 V)</td></tr>
+          <tr><td>P2 pin 8</td><td>IO14</td><td>przekaźnik bieg 3</td><td>wejście podajnika (moduł optoizolacji 230 V)</td></tr>
+          <tr><td>P3 / P4</td><td>IO17</td><td>przekaźnik zasilania rekuperatora (styk NC)</td><td>wolny (I²C)</td></tr>
+          <tr><td>P3 / P4</td><td>IO18</td><td>wolny (I²C)</td><td>wolny (I²C)</td></tr>
+          <tr><td>P3 / P4</td><td>3.3V, GND</td><td>zasilanie czujników</td><td>zasilanie czujników</td></tr>
+          <tr><td>F1 pin 3 (RXD)</td><td>IO44</td><td>–</td><td>DS18B20: woda, powrót, spaliny, piwnica</td></tr>
+          <tr><td>P5</td><td>BAT+ / BAT-</td><td>akumulator Li-ion/Li-Po 1S (3,7 V)</td><td>akumulator Li-ion/Li-Po 1S (3,7 V)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Tryb pracy wybierasz w Ustawieniach modułu. Po zmianie trybu moduł sam się restartuje, bo piny zmieniają rolę. Złącze P2 nie ma zasilania: czujniki zasilaj z P3 lub P4.</p>
+  </details>
+  <details class="fold" id="pin-cyd28">
+    <summary>ESP32-2432S028 „CYD” (2,8")</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Złącze</th><th>GPIO</th><th>Podłącz</th></tr></thead>
+        <tbody>
+          <tr><td>CN1</td><td>IO22</td><td>DHT22 nr 1</td></tr>
+          <tr><td>CN1</td><td>IO27</td><td>DHT22 nr 2</td></tr>
+          <tr><td>CN1</td><td>3.3V, GND</td><td>zasilanie czujników</td></tr>
+          <tr><td>P3</td><td>IO35</td><td>wolny, tylko wejście</td></tr>
+          <tr><td>P3</td><td>IO21</td><td>podświetlenie ekranu, nie podłączaj</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Czujniki DS18B20 na tej płytce wymagają zwolnienia jednego pinu. Opis pojawi się wraz z kolejną wersją.</p>
+  </details>
+  <details class="fold" id="pin-esp32-devkit">
+    <summary>ESP32 DevKit V1 (30 pin)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-esp32-devkit.svg"><img src="{{root}}img/pinout-esp32-devkit.svg" alt="Schemat płytki ESP32 DevKit V1 (30 pin) z zaznaczonymi pinami: czujniki DHT22, DS18B20, wejścia i przekaźniki" width="890" height="426" loading="lazy"></a></figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
+        <tbody>
+          <tr><td>D4</td><td>4</td><td>DHT22 nr 1</td></tr>
+          <tr><td>D27</td><td>27</td><td>DHT22 nr 2</td></tr>
+          <tr><td>D18</td><td>18</td><td>DS18B20 (do 4 na jednym przewodzie)</td></tr>
+          <tr><td>D32</td><td>32</td><td>Wejście 1 (czas pracy, np. pompa)</td></tr>
+          <tr><td>D33</td><td>33</td><td>Wejście 2</td></tr>
+          <tr><td>D25</td><td>25</td><td>Przekaźnik 1</td></tr>
+          <tr><td>D26</td><td>26</td><td>Przekaźnik 2</td></tr>
+          <tr><td>3V3, GND</td><td>–</td><td>Zasilanie czujników</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Piny są opisane na płytce jako D i numer GPIO, np. D27 to GPIO27.</p>
+  </details>
+  <details class="fold" id="pin-nodemcu">
+    <summary>NodeMCU v2 / v3 (ESP8266)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-nodemcu.svg"><img src="{{root}}img/pinout-nodemcu.svg" alt="Schemat płytki NodeMCU v2 / v3 (ESP8266) z zaznaczonymi pinami: czujniki DHT22, DS18B20, wejścia i przekaźniki" width="890" height="322" loading="lazy"></a></figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
+        <tbody>
+          <tr><td>D5</td><td>14</td><td>DHT22 nr 1</td></tr>
+          <tr><td>D6</td><td>12</td><td>DHT22 nr 2</td></tr>
+          <tr><td>D7</td><td>13</td><td>DS18B20 (do 4 na jednym przewodzie)</td></tr>
+          <tr><td>D2</td><td>4</td><td>Wejście 1 (czas pracy, np. pompa)</td></tr>
+          <tr><td>D1</td><td>5</td><td>Przekaźnik 1</td></tr>
+          <tr><td>3V, G</td><td>–</td><td>Zasilanie czujników</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">NodeMCU v2 (Amica) ma te same opisy D0–D8 po tej samej stronie płytki.</p>
+  </details>
+  <details class="fold" id="pin-d1r1">
+    <summary>Wemos D1 R1 (ESP8266)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-d1r1.svg"><img src="{{root}}img/pinout-d1r1.svg" alt="Schemat płytki Wemos D1 R1 (ESP8266) z zaznaczonymi pinami: czujniki DHT22, DS18B20, wejścia i przekaźniki" width="1074" height="426" loading="lazy"></a></figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
+        <tbody>
+          <tr><td>D5</td><td>14</td><td>DHT22 nr 1</td></tr>
+          <tr><td>D6</td><td>12</td><td>DHT22 nr 2</td></tr>
+          <tr><td>D7</td><td>13</td><td>DS18B20 (do 4 na jednym przewodzie)</td></tr>
+          <tr><td>D4</td><td>4</td><td>Wejście 1 (czas pracy, np. pompa)</td></tr>
+          <tr><td>D3</td><td>5</td><td>Przekaźnik 1</td></tr>
+          <tr><td>3.3V, GND</td><td>–</td><td>Zasilanie czujników</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Część pinów D1 R1 ma dwa gniazda: D5 to to samo co D13/SCK, D6 = D12, D7 = D11, D4 = D14, D3 = D15. Podłącz do jednego z nich.</p>
+  </details>
+  <details class="fold" id="pin-s2mini">
+    <summary>Wemos S2 Mini (ESP32-S2)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
+        <tbody>
+          <tr><td>16</td><td>16</td><td>DHT22 nr 1</td></tr>
+          <tr><td>18</td><td>18</td><td>DHT22 nr 2</td></tr>
+          <tr><td>33</td><td>33</td><td>DS18B20 (do 4 na jednym przewodzie)</td></tr>
+          <tr><td>35</td><td>35</td><td>Wejście 1 (czas pracy, np. pompa)</td></tr>
+          <tr><td>37</td><td>37</td><td>Wejście 2</td></tr>
+          <tr><td>39</td><td>39</td><td>Przekaźnik 1</td></tr>
+          <tr><td>40</td><td>40</td><td>Przekaźnik 2</td></tr>
+          <tr><td>3V3, GND</td><td>–</td><td>Zasilanie czujników</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Numery pinów są nadrukowane na <b>spodzie</b> płytki. Nie używaj pinów 0, 45, 46 (start płytki), 15 (dioda) ani 19 i 20 (USB). Rysunku jeszcze nie ma, bo opisy pinów są na spodzie płytki. Numery z tabeli znajdziesz na płytce.</p>
+  </details>
+  <details class="fold" id="pin-tdisplay">
+    <summary>LilyGO T-Display (ESP32)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
+        <tbody>
+          <tr><td>27</td><td>27</td><td>DHT22 nr 1</td></tr>
+          <tr><td>26</td><td>26</td><td>DHT22 nr 2</td></tr>
+          <tr><td>25</td><td>25</td><td>DS18B20 (do 4 na jednym przewodzie)</td></tr>
+          <tr><td>33</td><td>33</td><td>Wejście 1 (czas pracy, np. pompa)</td></tr>
+          <tr><td>32</td><td>32</td><td>Wejście 2</td></tr>
+          <tr><td>21</td><td>21</td><td>Przekaźnik 1</td></tr>
+          <tr><td>22</td><td>22</td><td>Przekaźnik 2</td></tr>
+          <tr><td>3V, G</td><td>–</td><td>Zasilanie czujników</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Numery pinów są nadrukowane na spodzie płytki. Ekran zajmuje piny 4, 5, 16, 18, 19 i 23, przyciski: 0 i 35. Rysunku jeszcze nie ma, bo opisy pinów są na spodzie płytki. Numery z tabeli znajdziesz na płytce.</p>
+  </details>
+  <ul class="ticks">
+    <li>DS18B20: jeden rezystor 4,7 kΩ między przewodem danych a 3,3 V na cały przewód.</li>
+    <li>Gołe czujniki DHT22 potrzebują rezystora 4,7–10 kΩ między DATA a 3,3 V. Moduły DHT na płytce mają go już wbudowany.</li>
+    <li>Wejścia: zwarcie do GND oznacza pracę. Urządzeń na 230 V nie podłączaj bezpośrednio, tylko przez moduł optoizolacji.</li>
+    <li>Moduł przekaźnika na 5 V zasilaj z pinu 5 V płytki (VIN, VU albo 5V), a sygnał podłącz do pinu przekaźnika.</li>
+    <li>Podłączenie 230 V zostaw osobie z uprawnieniami.</li>
+  </ul>
+  <p class="small">Płytka z 4 przekaźnikami: rozpiska pojawi się, gdy dostanie program.</p>
 </section>
 
 <section class="wrap section-sm">
@@ -107,3 +261,16 @@
   </details>
   <p class="small">Masz inną płytkę? Napisz na GitHubie, jaką. Dodajemy kolejne, gdy ktoś może je przetestować.</p>
 </section>
+
+<!-- SKRYPTY -->
+<script>
+  // link do #pin-... otwiera zwiniętą sekcję z rozpiską pinów
+  (function () {
+    function otworz() {
+      var el = location.hash && document.getElementById(location.hash.slice(1));
+      if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+    }
+    window.addEventListener("hashchange", otworz);
+    otworz();
+  })();
+</script>

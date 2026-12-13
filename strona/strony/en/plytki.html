@@ -14,6 +14,7 @@
       <p class="board-model">JC3248W535C</p>
       <p>The best choice for the boiler and ventilation: a large capacitive screen, SD card, battery and plenty of memory.</p>
       <p class="board-apps">Apps: <b>Boiler</b>, <b>Ventilation</b></p>
+      <p class="small"><a href="#pin-jc3248">What goes where ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/cyd28-plytka.webp" alt="ESP32-2432S028 board from below: ESP32 module, SD card, CN1 and P3 connectors" width="1200" height="715" loading="lazy">
@@ -21,6 +22,7 @@
       <p class="board-model">ESP32-2432S028 “Cheap Yellow Display”, the version with two USB ports</p>
       <p>A cheap module with a screen and SD card. Few free pins, so it works best as a weather station.</p>
       <p class="board-apps">Apps: <b>Weather station</b></p>
+      <p class="small"><a href="#pin-cyd28">What goes where ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/esp32-devkit.webp" alt="ESP32 DevKit V1 with the ESP32-WROOM-32 module and pin labels" width="1200" height="673" loading="lazy">
@@ -28,6 +30,7 @@
       <p class="board-model">DevKit V1, ESP32-WROOM-32, 30 pins</p>
       <p>Lots of pins, Wi-Fi and Bluetooth for a few euros. No screen: use it from your phone, computer or Home Assistant.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b>: 2× DHT22, up to 4× DS18B20, 2 run-time inputs, 2 relays</p>
+      <p class="small"><a href="#pin-esp32-devkit">What goes where ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/nodemcu.webp" alt="NodeMCU v3 (LoLin) board with an ESP8266MOD module, micro USB socket and RST and FLASH buttons" width="1200" height="750" loading="lazy">
@@ -35,6 +38,7 @@
       <p class="board-model">NodeMCU v2/v3 (Wemos D1 mini should work too)</p>
       <p>The cheapest way to start. Enough for a few sensors and a relay, used through Home Assistant.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b>: 2× DHT22, up to 4× DS18B20, run-time input, relay</p>
+      <p class="small"><a href="#pin-nodemcu">What goes where ↓</a></p>
     </article>
   </div>
 </section>
@@ -49,6 +53,7 @@
       <p class="board-model">ESP8266 (ESP-12F), Arduino Uno shape</p>
       <p>Same chip as NodeMCU, but pins labelled the Arduino way and a DC power jack. Handy for shields.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b> (same firmware as NodeMCU)</p>
+      <p class="small"><a href="#pin-d1r1">What goes where ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini" width="370" height="260" loading="lazy">
@@ -56,6 +61,7 @@
       <p class="board-model">ESP32-S2, USB-C</p>
       <p>Tiny and cheap, with native USB. No Bluetooth. Good for sensors in tight spots.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b></p>
+      <p class="small"><a href="#pin-s2mini">What goes where ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/t-display.webp" alt="LilyGO T-Display" width="1200" height="626" loading="lazy">
@@ -63,6 +69,7 @@
       <p class="board-model">ESP32 with a 1.14" screen (135×240)</p>
       <p>Colour mini screen, two buttons and a battery connector. Idea: a pocket weather station or a boiler preview.</p>
       <p class="board-apps">Apps: <b>Weather and sensors with screen</b></p>
+      <p class="small"><a href="#pin-tdisplay">What goes where ↓</a></p>
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/relay-x4.webp" alt="4-relay board" width="480" height="460" loading="lazy">
@@ -73,6 +80,153 @@
   </div>
   <p class="small">Add-on: LCD 2004 display (4 lines of 20 characters) with an I²C adapter, connects to any board with four wires.</p>
   <p class="small">The relay board can switch mains voltage. Leave mains wiring to a qualified electrician.</p>
+</section>
+
+<section class="wrap section-sm" id="podlaczenie">
+  <h2 class="h3">What goes where</h2>
+  <p class="lead small-lead">Pin assignments for each board: where to connect sensors, inputs and relays. The drawings are based on our own boards, seen from the top (component side).</p>
+  <details class="fold" id="pin-jc3248">
+    <summary>JC3248W535C (ESP32-S3, 3.5")</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connector</th><th>GPIO</th><th>Ventilation</th><th>Boiler</th></tr></thead>
+        <tbody>
+          <tr><td>P2 pin 1</td><td>IO5</td><td>battery measurement, leave free</td><td>battery measurement, leave free</td></tr>
+          <tr><td>P2 pin 2</td><td>IO6</td><td>DHT outdoor air intake</td><td>DHT outdoor</td></tr>
+          <tr><td>P2 pin 3</td><td>IO7</td><td>DHT exhaust</td><td>DHT boiler room</td></tr>
+          <tr><td>P2 pin 4</td><td>IO15</td><td>DHT extract</td><td>DHT house</td></tr>
+          <tr><td>P2 pin 5</td><td>IO16</td><td>DHT supply</td><td>DHT boiler room air inlet</td></tr>
+          <tr><td>P2 pin 6</td><td>IO46</td><td>relay speed 1</td><td>–</td></tr>
+          <tr><td>P2 pin 7</td><td>IO9</td><td>relay speed 2</td><td>central heating pump input (230 V optocoupler module)</td></tr>
+          <tr><td>P2 pin 8</td><td>IO14</td><td>relay speed 3</td><td>feeder input (230 V optocoupler module)</td></tr>
+          <tr><td>P3 / P4</td><td>IO17</td><td>ventilation unit power relay (NC contact)</td><td>free (I²C)</td></tr>
+          <tr><td>P3 / P4</td><td>IO18</td><td>free (I²C)</td><td>free (I²C)</td></tr>
+          <tr><td>P3 / P4</td><td>3.3V, GND</td><td>sensor power</td><td>sensor power</td></tr>
+          <tr><td>F1 pin 3 (RXD)</td><td>IO44</td><td>–</td><td>DS18B20: water, return, flue gas, basement</td></tr>
+          <tr><td>P5</td><td>BAT+ / BAT-</td><td>Li-ion/Li-Po 1S battery (3.7 V)</td><td>Li-ion/Li-Po 1S battery (3.7 V)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Choose the mode in the module's Settings. After a mode change the module restarts, because the pins change roles. Connector P2 has no power pins: power the sensors from P3 or P4.</p>
+  </details>
+  <details class="fold" id="pin-cyd28">
+    <summary>ESP32-2432S028 "CYD" (2.8")</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connector</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>CN1</td><td>IO22</td><td>DHT22 no. 1</td></tr>
+          <tr><td>CN1</td><td>IO27</td><td>DHT22 no. 2</td></tr>
+          <tr><td>CN1</td><td>3.3V, GND</td><td>sensor power</td></tr>
+          <tr><td>P3</td><td>IO35</td><td>free, input only</td></tr>
+          <tr><td>P3</td><td>IO21</td><td>screen backlight, leave free</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">DS18B20 sensors on this board need one pin to be freed. Instructions will come with the next version.</p>
+  </details>
+  <details class="fold" id="pin-esp32-devkit">
+    <summary>ESP32 DevKit V1 (30 pin)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-esp32-devkit-en.svg"><img src="{{root}}img/pinout-esp32-devkit-en.svg" alt="Drawing of the ESP32 DevKit V1 (30 pin) board with the pins marked: DHT22 sensors, DS18B20, inputs and relays" width="890" height="426" loading="lazy"></a></figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>D4</td><td>4</td><td>DHT22 no. 1</td></tr>
+          <tr><td>D27</td><td>27</td><td>DHT22 no. 2</td></tr>
+          <tr><td>D18</td><td>18</td><td>DS18B20 (up to 4 on one wire)</td></tr>
+          <tr><td>D32</td><td>32</td><td>Input 1 (run time, e.g. a pump)</td></tr>
+          <tr><td>D33</td><td>33</td><td>Input 2</td></tr>
+          <tr><td>D25</td><td>25</td><td>Relay 1</td></tr>
+          <tr><td>D26</td><td>26</td><td>Relay 2</td></tr>
+          <tr><td>3V3, GND</td><td>–</td><td>Sensor power</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Pins are labelled D plus the GPIO number, e.g. D27 is GPIO27.</p>
+  </details>
+  <details class="fold" id="pin-nodemcu">
+    <summary>NodeMCU v2 / v3 (ESP8266)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-nodemcu-en.svg"><img src="{{root}}img/pinout-nodemcu-en.svg" alt="Drawing of the NodeMCU v2 / v3 (ESP8266) board with the pins marked: DHT22 sensors, DS18B20, inputs and relays" width="890" height="322" loading="lazy"></a></figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>D5</td><td>14</td><td>DHT22 no. 1</td></tr>
+          <tr><td>D6</td><td>12</td><td>DHT22 no. 2</td></tr>
+          <tr><td>D7</td><td>13</td><td>DS18B20 (up to 4 on one wire)</td></tr>
+          <tr><td>D2</td><td>4</td><td>Input 1 (run time, e.g. a pump)</td></tr>
+          <tr><td>D1</td><td>5</td><td>Relay 1</td></tr>
+          <tr><td>3V, G</td><td>–</td><td>Sensor power</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">NodeMCU v2 (Amica) has the same D0–D8 labels on the same side of the board.</p>
+  </details>
+  <details class="fold" id="pin-d1r1">
+    <summary>Wemos D1 R1 (ESP8266)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-d1r1-en.svg"><img src="{{root}}img/pinout-d1r1-en.svg" alt="Drawing of the Wemos D1 R1 (ESP8266) board with the pins marked: DHT22 sensors, DS18B20, inputs and relays" width="1074" height="426" loading="lazy"></a></figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>D5</td><td>14</td><td>DHT22 no. 1</td></tr>
+          <tr><td>D6</td><td>12</td><td>DHT22 no. 2</td></tr>
+          <tr><td>D7</td><td>13</td><td>DS18B20 (up to 4 on one wire)</td></tr>
+          <tr><td>D4</td><td>4</td><td>Input 1 (run time, e.g. a pump)</td></tr>
+          <tr><td>D3</td><td>5</td><td>Relay 1</td></tr>
+          <tr><td>3.3V, GND</td><td>–</td><td>Sensor power</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Some D1 R1 pins have two sockets: D5 is the same as D13/SCK, D6 = D12, D7 = D11, D4 = D14, D3 = D15. Use either one.</p>
+  </details>
+  <details class="fold" id="pin-s2mini">
+    <summary>Wemos S2 Mini (ESP32-S2)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>16</td><td>16</td><td>DHT22 no. 1</td></tr>
+          <tr><td>18</td><td>18</td><td>DHT22 no. 2</td></tr>
+          <tr><td>33</td><td>33</td><td>DS18B20 (up to 4 on one wire)</td></tr>
+          <tr><td>35</td><td>35</td><td>Input 1 (run time, e.g. a pump)</td></tr>
+          <tr><td>37</td><td>37</td><td>Input 2</td></tr>
+          <tr><td>39</td><td>39</td><td>Relay 1</td></tr>
+          <tr><td>40</td><td>40</td><td>Relay 2</td></tr>
+          <tr><td>3V3, GND</td><td>–</td><td>Sensor power</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Pin numbers are printed on the <b>bottom</b> of the board. Do not use pins 0, 45, 46 (boot), 15 (LED) or 19 and 20 (USB). No drawing yet, because the pin labels are on the bottom of the board. You will find the numbers from the table there.</p>
+  </details>
+  <details class="fold" id="pin-tdisplay">
+    <summary>LilyGO T-Display (ESP32)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>27</td><td>27</td><td>DHT22 no. 1</td></tr>
+          <tr><td>26</td><td>26</td><td>DHT22 no. 2</td></tr>
+          <tr><td>25</td><td>25</td><td>DS18B20 (up to 4 on one wire)</td></tr>
+          <tr><td>33</td><td>33</td><td>Input 1 (run time, e.g. a pump)</td></tr>
+          <tr><td>32</td><td>32</td><td>Input 2</td></tr>
+          <tr><td>21</td><td>21</td><td>Relay 1</td></tr>
+          <tr><td>22</td><td>22</td><td>Relay 2</td></tr>
+          <tr><td>3V, G</td><td>–</td><td>Sensor power</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Pin numbers are printed on the bottom of the board. The screen uses pins 4, 5, 16, 18, 19 and 23, the buttons: 0 and 35. No drawing yet, because the pin labels are on the bottom of the board. You will find the numbers from the table there.</p>
+  </details>
+  <ul class="ticks">
+    <li>DS18B20: one 4.7 kΩ resistor between the data wire and 3.3 V for the whole wire.</li>
+    <li>Bare DHT22 sensors need a 4.7–10 kΩ resistor between DATA and 3.3 V. DHT modules on a small board already have one.</li>
+    <li>Inputs: shorted to GND means running. Never connect 230 V devices directly, use an optocoupler module.</li>
+    <li>Power a 5 V relay module from the board's 5 V pin (VIN, VU or 5V) and connect its signal to the relay pin.</li>
+    <li>Leave any 230 V wiring to a qualified electrician.</li>
+  </ul>
+  <p class="small">4-relay board: the pin list will come with its firmware.</p>
 </section>
 
 <section class="wrap section-sm">
@@ -107,3 +261,16 @@
   </details>
   <p class="small">Have a different board? Tell us which one on GitHub. We add boards once someone can test them.</p>
 </section>
+
+<!-- SKRYPTY -->
+<script>
+  // link do #pin-... otwiera zwiniętą sekcję z rozpiską pinów
+  (function () {
+    function otworz() {
+      var el = location.hash && document.getElementById(location.hash.slice(1));
+      if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+    }
+    window.addEventListener("hashchange", otworz);
+    otworz();
+  })();
+</script>

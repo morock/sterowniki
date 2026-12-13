@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 322" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<rect width="890" height="322" rx="16" fill="#f3f5f2"/>
+<rect x="40" y="128" width="810" height="170" rx="10" fill="#17191b"/>
+<rect x="80" y="188" width="170" height="50" rx="4" fill="#9aa1a6"/><text x="165" y="218" font-size="15" text-anchor="middle" fill="#1d1f21">ESP-12</text>
+<rect x="816" y="193.0" width="46" height="40" rx="4" fill="#c9ccce"/><text x="839" y="218.0" font-size="13" text-anchor="middle" fill="#1d1f21">USB</text>
+<text x="535.0" y="219.0" font-size="17" font-weight="600" text-anchor="middle" fill="#e8ebe6" opacity=".9">NodeMCU v2 / v3 (ESP8266)</text>
+<circle cx="110" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="110" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D0</text>
+<circle cx="156" cy="150" r="9" fill="#c0392b" stroke="#fff" stroke-width="3"/>
+<text x="156" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">D1</text>
+<line x1="156" y1="140" x2="156" y2="104" stroke="#c0392b" stroke-width="2.5"/>
+<text x="160" y="98" font-size="15" font-weight="700" fill="#c0392b" transform="rotate(-45 160 98)">przekaźnik 1</text>
+<circle cx="202" cy="150" r="9" fill="#c96a12" stroke="#fff" stroke-width="3"/>
+<text x="202" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">D2</text>
+<line x1="202" y1="140" x2="202" y2="104" stroke="#c96a12" stroke-width="2.5"/>
+<text x="206" y="98" font-size="15" font-weight="700" fill="#c96a12" transform="rotate(-45 206 98)">wejście 1</text>
+<circle cx="248" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="248" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D3</text>
+<circle cx="294" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="294" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D4</text>
+<circle cx="340" cy="150" r="9" fill="#23884a" stroke="#fff" stroke-width="3"/>
+<text x="340" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">3V</text>
+<line x1="340" y1="140" x2="340" y2="104" stroke="#23884a" stroke-width="2.5"/>
+<text x="344" y="98" font-size="15" font-weight="700" fill="#23884a" transform="rotate(-45 344 98)">+3,3 V</text>
+<circle cx="386" cy="150" r="9" fill="#2b2b2b" stroke="#fff" stroke-width="3"/>
+<text x="386" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">G</text>
+<line x1="386" y1="140" x2="386" y2="104" stroke="#2b2b2b" stroke-width="2.5"/>
+<text x="390" y="98" font-size="15" font-weight="700" fill="#2b2b2b" transform="rotate(-45 390 98)">GND (masa)</text>
+<circle cx="432" cy="150" r="9" fill="#1d6fb8" stroke="#fff" stroke-width="3"/>
+<text x="432" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">D5</text>
+<line x1="432" y1="140" x2="432" y2="104" stroke="#1d6fb8" stroke-width="2.5"/>
+<text x="436" y="98" font-size="15" font-weight="700" fill="#1d6fb8" transform="rotate(-45 436 98)">DHT22 nr 1</text>
+<circle cx="478" cy="150" r="9" fill="#1d6fb8" stroke="#fff" stroke-width="3"/>
+<text x="478" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">D6</text>
+<line x1="478" y1="140" x2="478" y2="104" stroke="#1d6fb8" stroke-width="2.5"/>
+<text x="482" y="98" font-size="15" font-weight="700" fill="#1d6fb8" transform="rotate(-45 482 98)">DHT22 nr 2</text>
+<circle cx="524" cy="150" r="9" fill="#7a3db8" stroke="#fff" stroke-width="3"/>
+<text x="524" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">D7</text>
+<line x1="524" y1="140" x2="524" y2="104" stroke="#7a3db8" stroke-width="2.5"/>
+<text x="528" y="98" font-size="15" font-weight="700" fill="#7a3db8" transform="rotate(-45 528 98)">DS18B20</text>
+<circle cx="570" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="570" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D8</text>
+<circle cx="616" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="616" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">RX</text>
+<circle cx="662" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="662" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">TX</text>
+<circle cx="708" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="708" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">G</text>
+<circle cx="754" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="754" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">3V</text>
+<circle cx="110" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="110" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">A0</text>
+<circle cx="156" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="156" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">G</text>
+<circle cx="202" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="202" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">VU</text>
+<circle cx="248" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="248" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">S3</text>
+<circle cx="294" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="294" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">S2</text>
+<circle cx="340" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="340" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">S1</text>
+<circle cx="386" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="386" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">SC</text>
+<circle cx="432" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="432" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">SO</text>
+<circle cx="478" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="478" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">SK</text>
+<circle cx="524" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="524" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">G</text>
+<circle cx="570" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="570" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">3V</text>
+<circle cx="616" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="616" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">EN</text>
+<circle cx="662" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="662" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">RST</text>
+<circle cx="708" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="708" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">G</text>
+<circle cx="754" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="754" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">VIN</text>
+</svg>
