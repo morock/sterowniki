@@ -12,7 +12,7 @@
       <h1>Bociek keeps an eye on your home.</h1>
       <p class="lead">Free firmware for popular ESP32 and ESP8266 modules: from a board without a screen that costs a few
         euros to modules with a touch screen. It measures temperature and humidity, looks after your heat
-        recovery ventilation and boiler, counts, logs and warns you. Use it on the screen, on your phone
+        recovery ventilation and boiler, plays internet radio, counts, logs and warns you. Use it on the screen, on your phone
         or in Home Assistant.</p>
       <div class="hero-btns">
         <a class="btn" href="{{link:instalacja}}">Install</a>
@@ -46,12 +46,79 @@
   <h2>How it works</h2>
   <div class="grid3 how">
     <a class="card how-step" href="{{link:plytki}}"><span class="num">1</span><h3>Pick a board</h3>
-      <p>An ESP32 or ESP8266 without a screen, or a module with a 2.8" or 3.5" screen.</p></a>
+      <p>An ESP32 or ESP8266 without a screen, or a module with a 1.14" to 3.5" screen. A 7" board is on the way.</p></a>
     <a class="card how-step" href="{{link:aplikacje}}"><span class="num">2</span><h3>Pick an app</h3>
-      <p>Weather station, ventilation, boiler or internet radio. More are on the way.</p></a>
+      <p>Weather station, ventilation, boiler, internet radio or Wi-Fi meter. More are on the way.</p></a>
     <a class="card how-step" href="{{link:instalacja}}"><span class="num">3</span><h3>Install from the browser</h3>
-      <p>Plug in a USB cable, click and set up Wi-Fi. Nothing to install on your computer.</p></a>
+      <p>Plug in a USB cable, click and set up Wi-Fi. The installer shows what goes where.</p></a>
   </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Apps</h2>
+  <p class="lead small-lead">One board, several programs to choose from. Install the one you need.</p>
+  <div class="grid3 modules">
+    <a class="module" href="{{link:pogodynka}}">
+      <span class="status ok">works</span>
+      <h3 class="h2m">Weather station</h3>
+      <p>Indoor and outdoor temperature and humidity, trends, min/max, dew point and 30-day charts.</p>
+      <span class="more">More →</span>
+    </a>
+    <a class="module cool" href="{{link:rekuperacja}}">
+      <span class="status ok">works</span>
+      <h3 class="h2m">Ventilation</h3>
+      <p>Heat recovery efficiency, frost detection, fan speeds, schedule and bathroom boost after a shower.</p>
+      <span class="more">More →</span>
+    </a>
+    <a class="module warm" href="{{link:kociol}}">
+      <span class="status test">testing</span>
+      <h3 class="h2m">Boiler</h3>
+      <p>Fuel consumption, refill forecast, ash pan, water and flue gas temperatures, heating pump run time.</p>
+      <span class="more">More →</span>
+    </a>
+    <a class="module" href="{{link:radio}}">
+      <span class="status test">testing</span>
+      <h3 class="h2m">Internet radio</h3>
+      <p>MP3 internet stations on the 3.5" board's speaker, station list on the touch screen, Home Assistant.</p>
+      <span class="more">More →</span>
+    </a>
+    <a class="module" href="{{link:plytki}}">
+      <span class="status test">testing</span>
+      <h3 class="h2m">Wi-Fi meter</h3>
+      <p>A pocket battery-powered T-Display: check the Wi-Fi signal where a module will hang. Plus a clock, battery level and two buttons for Home Assistant.</p>
+      <span class="more">Board →</span>
+    </a>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Boards it runs on</h2>
+  <p class="lead small-lead">From a screenless board that costs a few euros to a 7-inch touch screen. All photos show our own boards from the desk.</p>
+  <div class="board-strip">
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/jc3248-plytka.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status ok">works</span><b>ESP32-S3, 3.5" screen</b><small>boiler, ventilation, radio</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/cyd28-plytka.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status ok">works</span><b>ESP32, 2.8" screen (CYD)</b><small>weather station</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/esp32-devkit.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status ok">works</span><b>ESP32 DevKit</b><small>weather and sensors</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/nodemcu.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">testing</span><b>NodeMCU (ESP8266)</b><small>weather and sensors</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/t-display.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">testing</span><b>LilyGO T-Display</b><small>sensors with screen, Wi-Fi meter</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/s2mini.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">testing</span><b>Wemos S2 Mini</b><small>weather and sensors</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/d1r1.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">testing</span><b>Wemos D1 R1</b><small>weather and sensors</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/esp32-8048s070.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status plan">soon</span><b>ESP32-S3, 7" screen</b><small>in preparation</small></div></a>
+  </div>
+  <p><a href="{{link:plytki}}">All boards, comparison and wiring diagrams →</a></p>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Join Bociek</h2>
+  <p class="lead small-lead">Bociek grows thanks to the people who use it. You do not have to code to help.</p>
+  <div class="grid3 how">
+    <a class="card how-step" href="https://github.com/morock/sterowniki/issues/new"><h3>Test it on your board</h3>
+      <p>Have a board marked “testing”? Install Bociek and tell us what works and what does not. Every test moves a board to “works”.</p></a>
+    <a class="card how-step" href="https://github.com/morock/sterowniki/issues/new"><h3>Show your setup</h3>
+      <p>A photo of your boiler room, a 3D-printed case, an idea for a new app or sensor. The best ones go on the site.</p></a>
+    <a class="card how-step" href="https://github.com/morock/sterowniki"><h3>Help with code and translation</h3>
+      <p>The code is open (GPL-3.0). Fixes, support for new boards and translations are welcome.</p></a>
+  </div>
+  <p><a href="{{link:wesprzyj}}">Other ways to support →</a></p>
 </section>
 
 <section class="wrap section-sm">

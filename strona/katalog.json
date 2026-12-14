@@ -4,43 +4,62 @@
       "id": "jc3248w535",
       "pl": "ESP32-S3 z ekranem 3,5\"",
       "en": "ESP32-S3 with 3.5\" display",
-      "model": "JC3248W535C"
+      "model": "JC3248W535C",
+      "img": "img/jc3248-plytka.webp",
+      "pin": "jc3248"
     },
     {
       "id": "cyd28",
       "pl": "ESP32 z ekranem 2,8\" (CYD)",
       "en": "ESP32 with 2.8\" display (CYD)",
-      "model": "ESP32-2432S028"
+      "model": "ESP32-2432S028",
+      "img": "img/cyd28-plytka.webp",
+      "pin": "cyd28"
     },
     {
       "id": "esp32",
       "pl": "ESP32 DevKit",
       "en": "ESP32 DevKit",
-      "model": "ESP32-WROOM-32"
+      "model": "ESP32-WROOM-32",
+      "img": "img/esp32-devkit.webp",
+      "pin": "esp32-devkit",
+      "pinout": "esp32-devkit"
     },
     {
       "id": "esp8266",
       "pl": "ESP8266",
       "en": "ESP8266",
-      "model": "NodeMCU"
+      "model": "NodeMCU",
+      "img": "img/nodemcu.webp",
+      "pin": "nodemcu",
+      "pinout": "nodemcu"
     },
     {
       "id": "d1r1",
       "pl": "Wemos D1 R1",
       "en": "Wemos D1 R1",
-      "model": "ESP8266, kształt Arduino"
+      "model": "ESP8266, kształt Arduino",
+      "img": "img/d1r1.webp",
+      "pin": "d1r1",
+      "pinout": "d1r1",
+      "model_en": "ESP8266, Arduino shape"
     },
     {
       "id": "s2mini",
       "pl": "Wemos S2 Mini",
       "en": "Wemos S2 Mini",
-      "model": "ESP32-S2"
+      "model": "ESP32-S2",
+      "img": "img/s2mini.webp",
+      "pin": "s2mini"
     },
     {
       "id": "tdisplay",
       "pl": "LilyGO T-Display",
       "en": "LilyGO T-Display",
-      "model": "ESP32, ekran 1,14\""
+      "model": "ESP32, ekran 1,14\"",
+      "img": "img/t-display.webp",
+      "pin": "tdisplay",
+      "model_en": "ESP32, 1.14\" screen"
     }
   ],
   "aplikacje": {

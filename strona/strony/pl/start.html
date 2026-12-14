@@ -12,7 +12,7 @@
       <h1>Bociek czuwa nad Twoim domem.</h1>
       <p class="lead">Darmowe oprogramowanie na popularne moduły ESP32 i ESP8266: od płytki bez ekranu za kilkanaście
         złotych po moduły z ekranem dotykowym. Mierzy temperaturę i wilgotność, pilnuje rekuperacji i kotła,
-        liczy, zapisuje i ostrzega. Obsługa z ekranu, telefonu albo Home Assistanta.</p>
+        gra radio internetowe, liczy, zapisuje i ostrzega. Obsługa z ekranu, telefonu albo Home Assistanta.</p>
       <div class="hero-btns">
         <a class="btn" href="{{link:instalacja}}">Zainstaluj</a>
         <a class="btn ghost" href="{{link:aplikacje}}">Co potrafi</a>
@@ -45,12 +45,79 @@
   <h2>Jak to działa</h2>
   <div class="grid3 how">
     <a class="card how-step" href="{{link:plytki}}"><span class="num">1</span><h3>Wybierz płytkę</h3>
-      <p>ESP32 lub ESP8266 bez ekranu, albo moduł z ekranem 2,8" lub 3,5".</p></a>
+      <p>ESP32 lub ESP8266 bez ekranu albo moduł z ekranem od 1,14" do 3,5". Płytka 7" już w drodze.</p></a>
     <a class="card how-step" href="{{link:aplikacje}}"><span class="num">2</span><h3>Wybierz aplikację</h3>
-      <p>Pogodynka, rekuperacja, kocioł albo radio internetowe. Kolejne w drodze.</p></a>
+      <p>Pogodynka, rekuperacja, kocioł, radio internetowe albo miernik Wi-Fi. Kolejne w drodze.</p></a>
     <a class="card how-step" href="{{link:instalacja}}"><span class="num">3</span><h3>Zainstaluj z przeglądarki</h3>
-      <p>Podłącz kabel USB, kliknij i ustaw Wi-Fi. Bez instalowania programów.</p></a>
+      <p>Podłącz kabel USB, kliknij i ustaw Wi-Fi. Kreator pokaże, co gdzie podłączyć.</p></a>
   </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Aplikacje</h2>
+  <p class="lead small-lead">Jedna płytka, kilka programów do wyboru. Instalujesz ten, który jest Ci potrzebny.</p>
+  <div class="grid3 modules">
+    <a class="module" href="{{link:pogodynka}}">
+      <span class="status ok">działa</span>
+      <h3 class="h2m">Pogodynka</h3>
+      <p>Temperatura i wilgotność w domu i na zewnątrz, trendy, min/max, punkt rosy i wykresy z 30 dni.</p>
+      <span class="more">Więcej →</span>
+    </a>
+    <a class="module cool" href="{{link:rekuperacja}}">
+      <span class="status ok">działa</span>
+      <h3 class="h2m">Rekuperacja</h3>
+      <p>Sprawność odzysku ciepła, oblodzenie, biegi, harmonogram i wietrzenie łazienki po kąpieli.</p>
+      <span class="more">Więcej →</span>
+    </a>
+    <a class="module warm" href="{{link:kociol}}">
+      <span class="status test">w testach</span>
+      <h3 class="h2m">Kocioł</h3>
+      <p>Spalanie, prognoza zasypu, popielnik, temperatury wody i spalin, praca pompy CO.</p>
+      <span class="more">Więcej →</span>
+    </a>
+    <a class="module" href="{{link:radio}}">
+      <span class="status test">w testach</span>
+      <h3 class="h2m">Radio internetowe</h3>
+      <p>Stacje MP3 z internetu na głośniku płytki 3,5", lista stacji na ekranie dotykowym, Home Assistant.</p>
+      <span class="more">Więcej →</span>
+    </a>
+    <a class="module" href="{{link:plytki}}">
+      <span class="status test">w testach</span>
+      <h3 class="h2m">Miernik Wi-Fi</h3>
+      <p>Kieszonkowy T-Display na akumulatorze: sprawdź zasięg Wi-Fi tam, gdzie zawiśnie moduł. Do tego zegar, stan baterii i dwa przyciski dla Home Assistanta.</p>
+      <span class="more">Płytka →</span>
+    </a>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Płytki, na których działa</h2>
+  <p class="lead small-lead">Od płytki bez ekranu za kilkanaście złotych po ekran dotykowy 7 cali. Wszystkie zdjęcia to nasze płytki z biurka.</p>
+  <div class="board-strip">
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/jc3248-plytka.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status ok">działa</span><b>ESP32-S3, ekran 3,5"</b><small>kocioł, rekuperacja, radio</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/cyd28-plytka.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status ok">działa</span><b>ESP32, ekran 2,8" (CYD)</b><small>pogodynka</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/esp32-devkit.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status ok">działa</span><b>ESP32 DevKit</b><small>pogodynka i czujniki</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/nodemcu.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">w testach</span><b>NodeMCU (ESP8266)</b><small>pogodynka i czujniki</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/t-display.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">w testach</span><b>LilyGO T-Display</b><small>czujniki z ekranem, miernik Wi-Fi</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/s2mini.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">w testach</span><b>Wemos S2 Mini</b><small>pogodynka i czujniki</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/d1r1.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status test">w testach</span><b>Wemos D1 R1</b><small>pogodynka i czujniki</small></div></a>
+    <a class="mini-board" href="{{link:plytki}}"><img src="{{root}}img/esp32-8048s070.webp" alt="" width="400" height="300" loading="lazy"><div><span class="status plan">wkrótce</span><b>ESP32-S3, ekran 7"</b><small>w przygotowaniu</small></div></a>
+  </div>
+  <p><a href="{{link:plytki}}">Wszystkie płytki, porównanie i schematy podłączenia →</a></p>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Dołącz do Boćka</h2>
+  <p class="lead small-lead">Bociek rośnie dzięki ludziom, którzy go używają. Nie musisz programować, żeby pomóc.</p>
+  <div class="grid3 how">
+    <a class="card how-step" href="https://github.com/morock/sterowniki/issues/new"><h3>Przetestuj na swojej płytce</h3>
+      <p>Masz płytkę „w testach”? Zainstaluj Boćka i napisz, co działa, a co nie. Każdy test przesuwa płytkę na „działa”.</p></a>
+    <a class="card how-step" href="https://github.com/morock/sterowniki/issues/new"><h3>Pokaż swoją instalację</h3>
+      <p>Zdjęcie kotłowni, obudowa z drukarki 3D, pomysł na nową aplikację albo czujnik. Najlepsze trafią na stronę.</p></a>
+    <a class="card how-step" href="https://github.com/morock/sterowniki"><h3>Pomóż w kodzie i tłumaczeniu</h3>
+      <p>Kod jest otwarty (GPL-3.0). Poprawki, obsługa nowych płytek i tłumaczenia są mile widziane.</p></a>
+  </div>
+  <p><a href="{{link:wesprzyj}}">Inne sposoby wsparcia →</a></p>
 </section>
 
 <section class="wrap section-sm">

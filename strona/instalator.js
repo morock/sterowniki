@@ -5,25 +5,31 @@
   var lang = document.documentElement.lang === 'en' ? 'en' : 'pl';
   var root = box.dataset.root || '';
   var T = {
-    pl: { wkrotce: 'wkrótce', brak: 'Dla tej płytki nie ma jeszcze gotowej aplikacji.', wersja: 'wersja' },
-    en: { wkrotce: 'coming soon', brak: 'No app is available for this board yet.', wersja: 'version' }
+    pl: { wkrotce: 'wkrótce', brak: 'Dla tej płytki nie ma jeszcze gotowej aplikacji.', wersja: 'wersja',
+          prep: '3. Podłącz czujniki', pin: 'Co gdzie podłączyć na tej płytce →', strona: 'plytki.html',
+          bez: 'Na start nic nie musisz podłączać: wystarczy kabel USB.', schemat: 'Schemat podłączenia płytki ' },
+    en: { wkrotce: 'coming soon', brak: 'No app is available for this board yet.', wersja: 'version',
+          prep: '3. Connect the sensors', pin: 'What goes where on this board →', strona: 'boards.html',
+          bez: 'You do not need to connect anything to start: a USB cable is enough.', schemat: 'Wiring diagram of the board ' }
   }[lang];
   var elPlytki = document.getElementById('wybor-plytki');
   var elAplikacje = document.getElementById('wybor-aplikacji');
   var elWersja = document.getElementById('fw-wersja');
   var elUwaga = document.getElementById('fw-uwaga');
   var przycisk = document.getElementById('instaluj');
+  var elPrep = document.getElementById('fw-prep');
   var katalog, plytka, aplikacja;
 
-  function przyciskWyboru(nazwa, opis, aktywny, wybrany, klik) {
+  function przyciskWyboru(nazwa, opis, aktywny, wybrany, klik, img) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'choice' + (wybrany ? ' on' : '');
+    b.className = 'choice' + (wybrany ? ' on' : '') + (img ? ' z-foto' : '');
     b.disabled = !aktywny;
     b.setAttribute('aria-pressed', wybrany ? 'true' : 'false');
-    b.innerHTML = '<b></b><small></small>';
-    b.firstChild.textContent = nazwa;
-    b.lastChild.textContent = opis;
+    b.innerHTML = (img ? '<img alt="" loading="lazy">' : '') + '<b></b><small></small>';
+    if (img) b.firstChild.src = root + img;
+    b.querySelector('b').textContent = nazwa;
+    b.querySelector('small').textContent = opis;
     b.addEventListener('click', klik);
     return b;
   }
@@ -36,8 +42,8 @@
     elPlytki.innerHTML = '';
     katalog.plytki.forEach(function (p) {
       var ma = buildyDla(p.id).length > 0;
-      elPlytki.appendChild(przyciskWyboru(p[lang], ma ? p.model : T.wkrotce, ma, p.id === plytka,
-        function () { plytka = p.id; aplikacja = null; rysuj(); }));
+      elPlytki.appendChild(przyciskWyboru(p[lang], ma ? (p['model_' + lang] || p.model) : T.wkrotce, ma, p.id === plytka,
+        function () { plytka = p.id; aplikacja = null; rysuj(); }, p.img));
     });
     elAplikacje.innerHTML = '';
     var buildy = buildyDla(plytka);
@@ -48,6 +54,7 @@
         function () { aplikacja = b.aplikacja; rysuj(); }));
     });
     var build = buildy.filter(function (b) { return b.aplikacja === aplikacja; })[0];
+    rysujPrep(build);
     box.classList.toggle('brak', !build);
     elUwaga.textContent = build ? (build['uwaga_' + lang] || katalog.aplikacje[aplikacja]['uwaga_' + lang] || '') : T.brak;
     if (!build) return;
@@ -57,6 +64,33 @@
     fetch(manifest).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function (m) { elWersja.textContent = m.version; })
       .catch(function () { elWersja.textContent = T.wkrotce; });
+  }
+
+  // Panel „Podłącz czujniki”: schemat płytki (jeśli jest) i link do rozpiski pinów
+  function rysujPrep(build) {
+    if (!elPrep) return;
+    var p = katalog.plytki.filter(function (x) { return x.id === plytka; })[0];
+    elPrep.hidden = !build || !p;
+    if (elPrep.hidden) return;
+    elPrep.innerHTML = '<p class="install-label"></p>';
+    elPrep.firstChild.textContent = T.prep;
+    if (p.pinout) {
+      var svg = root + 'img/pinout-' + p.pinout + (lang === 'en' ? '-en' : '') + '.svg';
+      var a = document.createElement('a');
+      a.href = svg; a.className = 'prep-schemat';
+      a.innerHTML = '<img loading="lazy">';
+      a.firstChild.src = svg; a.firstChild.alt = T.schemat + p[lang];
+      elPrep.appendChild(a);
+    }
+    var t = document.createElement('p');
+    t.className = 'small';
+    t.textContent = T.bez + ' ';
+    if (p.pin) {
+      var l = document.createElement('a');
+      l.href = T.strona + '#pin-' + p.pin; l.textContent = T.pin;
+      t.appendChild(l);
+    }
+    elPrep.appendChild(t);
   }
 
   fetch(root + 'katalog.json?v=' + (box.dataset.v || 'dev'))
