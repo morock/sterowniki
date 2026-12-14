@@ -26,5 +26,8 @@ ESP8266 (NodeMCU) 0.1.1 - 2026-12-14  (pierwszy test na prawdziwej płytce)
     w dół do starszej.
   - Sprawdzone na NodeMCU v3 (CH340): Wi-Fi, czas, panel WWW, sprawdzanie
     aktualizacji ze strony działają; bez czujników pokazuje "brak wartości".
+  - Sprawdzone też na Wemos D1 R1 (ESP8266, 4 MB, CH340): ten sam program,
+    Wi-Fi, panel WWW, aktualizacje i dioda działają. Zamiast przycisku FLASH
+    zwarcie D8 (GPIO0) do GND; D2 (GPIO16) zajęty przez diodę stanu.
 
 ESP32 DevKit 0.1.1, pozostałe płytki 0.1.0 - pierwsze wydanie (w testach).

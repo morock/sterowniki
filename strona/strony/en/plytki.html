@@ -35,9 +35,10 @@
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/nodemcu.webp" alt="NodeMCU v3 (LoLin) board with an ESP8266MOD module, micro USB socket and RST and FLASH buttons" width="1200" height="750" loading="lazy">
-      <div class="board-top"><h2 class="h3">ESP8266</h2><span class="status test">testing</span></div>
+      <div class="board-top"><h2 class="h3">ESP8266</h2><span class="status ok">works</span></div>
       <p class="board-model">NodeMCU v2/v3 (Wemos D1 mini should work too)</p>
       <p>The cheapest way to start. Enough for a few sensors and a relay, used through Home Assistant.</p>
+      <p class="small">Tested on NodeMCU v3 (CH340): Wi-Fi, web panel, updates from the site, FLASH button and LED (they work with nothing connected).</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b>: 2× DHT22, up to 4× DS18B20, run-time input, relay</p>
       <p class="small"><a href="#pin-nodemcu">What goes where ↓</a></p>
     </article>
@@ -46,14 +47,15 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">New boards</h2>
-  <p class="lead small-lead">More boards from our desk. Three already have firmware in the installer and wait for a test on real hardware. The relay board waits for its pin description, and work on the 7" display board is under way.</p>
+  <p class="lead small-lead">More boards from our desk. Some already run on real hardware, the others have firmware in the installer and wait for a test. The relay board waits for its pin description, and work on the 7" display board is under way.</p>
   <div class="grid2 boards soon">
     <article class="board">
       <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
-      <div class="board-top"><h3 class="h3">Wemos D1 R1</h3><span class="status test">testing</span></div>
+      <div class="board-top"><h3 class="h3">Wemos D1 R1</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP8266 (ESP-12F), Arduino Uno shape</p>
       <p>Same chip as NodeMCU, but pins labelled the Arduino way and a DC power jack. Handy for shields.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b> (same firmware as NodeMCU)</p>
+      <p class="small">Tested on a real board (4 MB, CH340): Wi-Fi, web panel, updates from the site and the module LED.</p>
       <p class="small"><a href="#pin-d1r1">What goes where ↓</a></p>
     </article>
     <article class="board">
@@ -187,6 +189,7 @@
       </table>
     </div>
     <p class="small">Some D1 R1 pins have two sockets: D5 is the same as D13/SCK, D6 = D12, D7 = D11, D4 = D14, D3 = D15. Use either one.</p>
+    <p class="small">This board has no FLASH button: briefly shorting D8 (GPIO0) to GND does the same (LED, double press relay, hold to blink). The blue LED on the ESP-12 module is the “Dioda” light. D2 (GPIO16) is used by the status LED, connect nothing there.</p>
   </details>
   <details class="fold" id="pin-s2mini">
     <summary>Wemos S2 Mini (ESP32-S2)</summary>

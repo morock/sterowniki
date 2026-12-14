@@ -35,9 +35,10 @@
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/nodemcu.webp" alt="Płytka NodeMCU v3 (LoLin) z modułem ESP8266MOD, gniazdem micro USB i przyciskami RST i FLASH" width="1200" height="750" loading="lazy">
-      <div class="board-top"><h2 class="h3">ESP8266</h2><span class="status test">w testach</span></div>
+      <div class="board-top"><h2 class="h3">ESP8266</h2><span class="status ok">działa</span></div>
       <p class="board-model">NodeMCU v2/v3 (Wemos D1 mini też powinien działać)</p>
       <p>Najtańszy start. Wystarczy do kilku czujników i przekaźnika z obsługą przez Home Assistanta.</p>
+      <p class="small">Sprawdzone na NodeMCU v3 (CH340): Wi-Fi, panel WWW, aktualizacje ze strony, przycisk FLASH i dioda (działają bez niczego podłączonego).</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka i czujniki</b>: 2× DHT22, do 4× DS18B20, wejście czasu pracy, przekaźnik</p>
       <p class="small"><a href="#pin-nodemcu">Co gdzie podłączyć ↓</a></p>
     </article>
@@ -46,14 +47,15 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">Nowe płytki</h2>
-  <p class="lead small-lead">Kolejne płytki z naszego biurka. Trzy mają już program w kreatorze i czekają na test na prawdziwym sprzęcie. Płytka z przekaźnikami czeka na opis pinów, a nad płytką z ekranem 7" trwają prace.</p>
+  <p class="lead small-lead">Kolejne płytki z naszego biurka. Część już działa na prawdziwym sprzęcie, pozostałe mają program w kreatorze i czekają na test. Płytka z przekaźnikami czeka na opis pinów, a nad płytką z ekranem 7" trwają prace.</p>
   <div class="grid2 boards soon">
     <article class="board">
       <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
-      <div class="board-top"><h3 class="h3">Wemos D1 R1</h3><span class="status test">w testach</span></div>
+      <div class="board-top"><h3 class="h3">Wemos D1 R1</h3><span class="status ok">działa</span></div>
       <p class="board-model">ESP8266 (ESP-12F), kształt Arduino Uno</p>
       <p>Ten sam układ co NodeMCU, ale piny opisane jak w Arduino i gniazdo zasilania DC. Wygodna pod nakładki (shieldy).</p>
       <p class="board-apps">Aplikacje: <b>Pogodynka i czujniki</b> (ten sam program co NodeMCU)</p>
+      <p class="small">Sprawdzone na prawdziwej płytce (4 MB, CH340): Wi-Fi, panel WWW, aktualizacje ze strony i dioda na module.</p>
       <p class="small"><a href="#pin-d1r1">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
@@ -187,6 +189,7 @@
       </table>
     </div>
     <p class="small">Część pinów D1 R1 ma dwa gniazda: D5 to to samo co D13/SCK, D6 = D12, D7 = D11, D4 = D14, D3 = D15. Podłącz do jednego z nich.</p>
+    <p class="small">Przycisku FLASH ta płytka nie ma: krótkie zwarcie D8 (GPIO0) do GND działa tak samo (dioda, dwa razy przekaźnik, przytrzymanie miganie). Niebieska dioda na module ESP-12 to światło „Dioda”. D2 (GPIO16) zajmuje dioda stanu, nie podłączaj tam niczego.</p>
   </details>
   <details class="fold" id="pin-s2mini">
     <summary>Wemos S2 Mini (ESP32-S2)</summary>
