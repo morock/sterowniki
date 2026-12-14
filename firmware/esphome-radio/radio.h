@@ -617,6 +617,19 @@ inline const char *const MIESIACE[] = {"stycznia", "lutego", "marca", "kwietnia"
 // dzień tygodnia 0 = pn ... 6 = nd (z ESPTime: 1 = niedziela ... 7 = sobota)
 inline int dzien_pn(int day_of_week) { return (day_of_week + 5) % 7; }
 
+// Najniższa / najwyższa temperatura od północy (czujniki DHT na stronie zegara)
+struct MinMax {
+  float mn = NAN, mx = NAN;
+  int dzien = -1;
+  void dodaj(float v, int d) {
+    if (std::isnan(v)) return;
+    if (d != dzien) { dzien = d; mn = mx = v; return; }
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
+  }
+};
+inline MinMax mm_dom1, mm_dom2;
+
 // Najbliższy budzik: minuty do dzwonienia (-1 gdy brak), numer budzika, dzień (0 = pn)
 inline int nastepny_budzik(const Budziki &b, int dzien, int minuta_dnia, int *nr, int *dzien_bud) {
   int najl = -1;
@@ -637,6 +650,14 @@ inline int nastepny_budzik(const Budziki &b, int dzien, int minuta_dnia, int *nr
     }
   }
   return najl;
+}
+
+// Minuty do najbliższego dzwonienia jednego budzika (-1 gdy wyłączony)
+inline int za_ile_budzik(const Budzik &b, int dzien, int minuta_dnia, int *dzien_bud) {
+  Budziki t{};
+  t[0] = b;
+  int nr = 0;
+  return nastepny_budzik(t, dzien, minuta_dnia, &nr, dzien_bud);
 }
 
 inline std::string opis_dni(uint8_t dni) {
@@ -813,7 +834,8 @@ inline std::string tekst_utworow() {
     std::string t = w.tekst;
     for (auto &c : t)
       if (c == '#') c = '-';
-    o += "#8AB4F8 " + godz(w.t, false) + "  " + STACJE[w.poziom % LICZBA].nazwa + "#\n" + t + "\n\n";
+    const char *zr = w.poziom >= 0 && w.poziom < LICZBA ? STACJE[w.poziom].nazwa : "Karta SD";
+    o += "#8AB4F8 " + godz(w.t, false) + "  " + zr + "#\n" + t + "\n\n";
   }
   return o.empty() ? std::string("Tu pojawia sie grane utwory (gdy stacja podaje tytuly).") : o;
 }
@@ -832,7 +854,8 @@ inline const lv_font_t *czcionka_ikon = nullptr;
 inline lv_obj_t *wiersze[LICZBA] = {};
 inline lv_obj_t *gwiazdki[LICZBA] = {};
 inline lv_obj_t *naglowki[LICZBA_KAT] = {};
-inline lv_obj_t *chipy[LICZBA_KAT + 2] = {};  // [0] ulubione, [1] wszystkie, [2..] kategorie
+inline lv_obj_t *chipy[LICZBA_KAT + 3] = {};  // [0] ulubione, [1] wszystkie, [2..] kategorie, [ost.] karta SD
+inline std::function<void()> otworz_sd;  // przycisk "Karta SD" na pasku kategorii
 inline lv_obj_t *pusto = nullptr;
 inline lv_obj_t *lista_obj = nullptr;
 inline int wybrana = 0;  // stacja wybrana w radiu (do przewinięcia listy)
@@ -871,7 +894,7 @@ inline void zastosuj_filtr() {
     if (ile == 0) lv_obj_remove_flag(pusto, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(pusto, LV_OBJ_FLAG_HIDDEN);
   }
-  for (int c = 0; c < LICZBA_KAT + 2; c++) {
+  for (int c = 0; c < LICZBA_KAT + 2; c++) {  // (karta SD bez podświetlenia)
     if (!chipy[c]) continue;
     bool akt = (c == 0 && filtr == -2) || (c == 1 && filtr == -1) || (c >= 2 && filtr == c - 2);
     lv_obj_set_style_bg_color(chipy[c], lv_color_hex(akt ? 0x1E88E5 : 0x1E2630), 0);
@@ -903,6 +926,10 @@ inline void gwiazdka_cb(lv_event_t *e) {
 
 inline void chip_cb(lv_event_t *e) {
   int c = (int) (intptr_t) lv_event_get_user_data(e);
+  if (c == LICZBA_KAT + 2) {
+    if (otworz_sd) otworz_sd();
+    return;
+  }
   filtr = c == 0 ? -2 : c == 1 ? -1 : c - 2;
   zastosuj_filtr();
   // lista od góry albo od grającej stacji, jeśli jest w tej kategorii
@@ -946,6 +973,8 @@ inline void utworz_kategorie(lv_obj_t *rzad) {
   nowy_chip(rzad, 0, "Ulubione", true);
   nowy_chip(rzad, 1, "Wszystkie", false);
   for (int k = 0; k < LICZBA_KAT; k++) nowy_chip(rzad, k + 2, KATEGORIE[k], false);
+  lv_obj_t *sd = nowy_chip(rzad, LICZBA_KAT + 2, "Karta SD", false);
+  lv_obj_set_style_bg_color(sd, lv_color_hex(0x37474F), 0);
 }
 
 inline void utworz_liste(lv_obj_t *lista) {

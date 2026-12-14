@@ -3,6 +3,40 @@ Plytka: JC3248W535 (ESP32-S3, ekran 3,5" dotykowy, wzmacniacz I2S na plytce), ES
 Wersja widoczna na ekranie (naglowek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.07 - 2026-12-14  (strona zegara - poprawki)
+- Kafelki Dom i Dwor zaraz pod paskiem stanu; trzeci kafelek (Pokoj 2) wskakuje pod nie,
+  gdy jest drugi czujnik (wtedy mniejsze cyfry, zeby zmiescily sie budziki).
+- Pod kafelkami lista wlaczonych budzikow od najblizszego (dzien, godzina, za ile);
+  przy dzwonieniu / drzemce na gorze listy. Klik = zakladka Budziki.
+- Zegar, data i dzien tygodnia wyzej; pod nimi wieksza informacja co gra (stacja / plik
+  z karty i tytul utworu).
+- Przyciski z dwa razy wiekszymi ikonami: radio, poprzednia, graj/stop, nastepna, budziki.
+- Usuniety kwadracik za ikona budzika.
+
+v0.06 - 2026-12-14  (nowa strona zegara)
+- Zakladka Zegar przebudowana: w poziomie z lewej duzy pogrubiony zegar, pod nim data
+  i dzien tygodnia; z prawej pasek stanu (zasieg WiFi w dBm, bateria z %, ikona
+  polaczenia z Home Assistant, ikona WiFi z sila sygnalu) i kafelki temperatur.
+- Kafelki: Dom (DHT22), Dwor (pogoda z opisem) i Pokoj 2 (gdy podlaczone oba czujniki),
+  kazdy z wilgotnoscia oraz min/max (czujniki: od polnocy, dwor: prognoza na dzis).
+- W pionie: pasek u gory, zegar, data, kafelki w rzedzie, budzik i przyciski.
+- Dotkniecie zegara lub przycisk z ikona radia wraca do ekranu radia.
+
+v0.05 - 2026-12-13  (czujnik w pokoju, muzyka MP3 z karty SD)
+  - Czujniki DHT22 na IO17 i/lub IO18 (zlacze P3/P4: GND, 3,3 V, IO17,
+    IO18) - wykrywane same: na zegarze "Dom" (i "Dom 2", gdy sa oba) obok
+    "Dwor" (pogoda z internetu), w Info i w Home Assistancie
+    (Pokoj / Pokoj 2 temperatura i wilgotnosc).
+  - Karta SD: przycisk "Karta SD" na pasku kategorii -> lista plikow MP3
+    (takze w katalogach, do 300 plikow), graj od poczatku, losowo,
+    odswiez. Po koncu utworu gra nastepny; poprzednia/nastepna przelaczaja
+    utwory. Tytul (nazwa pliku) w "Teraz gra" i w historii utworow.
+  - Muzyka z karty dostepna w sieci: http://<IP modulu>:8081/ (lista plikow
+    i same pliki) - np. dla Home Assistanta albo telefonu.
+  - Home Assistant: Karta SD - graj / odswiez liste / losowo.
+  - Nazwy plikow w UTF-8 (polskie litery w nazwach; znaki spoza alfabetu
+    lacinskiego, np. chinskie, beda na ekranie puste).
+
 v0.04 - 2026-12-13  (zegar, budziki, elektronika, przygaszanie, poprawki)
   - Zakladka Zegar: duzy zegar, data, pogoda z internetu (open-meteo.com:
     temperatura, wilgotnosc, opis, min/max dzis; miejsce w panelu WWW),

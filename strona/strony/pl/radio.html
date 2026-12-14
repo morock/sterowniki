@@ -15,13 +15,16 @@
         <li>61 stacji w kategoriach: Pop, Rock, Dance, Disco polo, Złote lata, Spokojne,
           Informacje, Regionalne i Elektronika (techno, dubstep, drum &amp; bass, trance), do tego
           lista ulubionych (gwiazdka przy stacji)</li>
-        <li>Zegar z datą i pogodą (temperatura, wilgotność) oraz 4 budziki: dni tygodnia, stacja,
-          głośność narastająca, drzemka, odliczanie do najbliższego budzika</li>
+        <li>Ekran zegara: duży zegar z datą, kafelki temperatur (dom z czujnika DHT22, dwór z prognozy,
+          drugi pokój) z wilgotnością i min/max, lista najbliższych budzików, co gra i duże przyciski
+          (poprzednia, graj/stop, następna)</li>
+        <li>4 budziki: dni tygodnia, stacja, głośność narastająca, drzemka, odliczanie do najbliższego budzika</li>
         <li>Teraz gra: wykonawca i tytuł utworu; przy Radiu ZET i Antyradiu pasek postępu i czas trwania,
           przy RMF płyta, rok i następny utwór</li>
         <li>Historia granych utworów, informacje o stacji (jakość, gatunek), dziennik zdarzeń</li>
         <li>Usypianie (15–90 min) i budzik, liczniki słuchania: dziś, wczoraj, razem</li>
         <li>Ekran w pionie albo w poziomie (w poziomie lista stacji obok przycisków)</li>
+        <li>Muzyka MP3 z karty SD: lista plików, po kolei albo losowo</li>
         <li>Po zerwaniu strumienia samo łączy się ponownie</li>
         <li>Pamięta stację, głośność i jasność; po włączeniu od razu gra (można wyłączyć)</li>
         <li>Przygaszanie ekranu do wyboru (1–30 min albo nigdy), zegar po 2 minutach bez dotyku</li>
@@ -51,6 +54,8 @@
           <tr><td>P6 (JST 1,25 mm, 2 piny)</td><td>głośnik 4–8 Ω, 1–3 W</td><td>wzmacniacz jest na płytce (I2S: IO41, IO2, IO42)</td></tr>
           <tr><td>USB-C</td><td>zasilanie 5 V</td><td>zasilacz min. 1 A, przy głośnej muzyce lepiej 2 A</td></tr>
           <tr><td>P5 (BAT+ / BAT−)</td><td>ogniwo Li-Ion 3,7 V (opcjonalnie)</td><td>ładowane z USB; pomiar napięcia na IO5</td></tr>
+          <tr><td>P3 / P4 (GND, 3,3 V, IO17, IO18)</td><td>1 albo 2 czujniki DHT22 (opcjonalnie)</td><td>temperatura i wilgotność w pokoju; dane na IO17 i/lub IO18, moduł sam wykrywa</td></tr>
+          <tr><td>gniazdo TF</td><td>karta microSD z plikami MP3 (opcjonalnie)</td><td>FAT32, pliki mogą być w katalogach; w sieci pod http://IP-modułu:8081/</td></tr>
         </tbody>
       </table>
     </div>

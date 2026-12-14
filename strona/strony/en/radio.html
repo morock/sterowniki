@@ -15,13 +15,16 @@
         <li>61 stations in categories: Pop, Rock, Dance, Disco polo, Golden oldies, Easy listening,
           News &amp; talk, Regional and Electronic (techno, dubstep, drum &amp; bass, trance), plus
           a favourites list (star next to a station)</li>
-        <li>Clock with date and weather (temperature, humidity) and 4 alarms: weekdays, station,
-          rising volume, snooze, countdown to the next alarm</li>
+        <li>Clock screen: large clock with date, temperature tiles (home from a DHT22 sensor, outdoor from
+          the forecast, second room) with humidity and min/max, upcoming alarms, now playing and large
+          buttons (previous, play/stop, next)</li>
+        <li>4 alarms: weekdays, station, rising volume, snooze, countdown to the next alarm</li>
         <li>Now playing: artist and song title; progress bar and song length on Radio ZET and Antyradio,
           album, year and next song on RMF stations</li>
         <li>Played songs history, station info (bitrate, genre), event log</li>
         <li>Sleep timer (15–90 min) and alarm clock, listening counters: today, yesterday, total</li>
         <li>Portrait or landscape screen (in landscape the station list sits next to the controls)</li>
+        <li>MP3 music from the SD card: file list, in order or shuffled</li>
         <li>Reconnects by itself when the stream drops</li>
         <li>Remembers station, volume and brightness; starts playing at power-on (can be turned off)</li>
         <li>Screen dimming of your choice (1–30 min or never), clock after 2 minutes without a touch</li>
@@ -51,6 +54,8 @@
           <tr><td>P6 (JST 1.25 mm, 2 pins)</td><td>4–8 Ω speaker, 1–3 W</td><td>amplifier is on the board (I2S: IO41, IO2, IO42)</td></tr>
           <tr><td>USB-C</td><td>5 V power</td><td>at least 1 A, 2 A is better for loud music</td></tr>
           <tr><td>P5 (BAT+ / BAT−)</td><td>3.7 V Li-Ion cell (optional)</td><td>charged from USB; voltage measured on IO5</td></tr>
+          <tr><td>P3 / P4 (GND, 3.3 V, IO17, IO18)</td><td>1 or 2 DHT22 sensors (optional)</td><td>room temperature and humidity; data on IO17 and/or IO18, detected automatically</td></tr>
+          <tr><td>TF slot</td><td>microSD card with MP3 files (optional)</td><td>FAT32, files may be in folders; on the network at http://module-IP:8081/</td></tr>
         </tbody>
       </table>
     </div>

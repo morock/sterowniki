@@ -18,7 +18,7 @@ substitutions:
   device_name: radio
   friendly_name: Radio
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.04"
+  wersja: "0.07"
 
 esphome:
   name: ${device_name}
@@ -28,6 +28,7 @@ esphome:
     version: ${wersja}
   includes:
     - radio.h
+    - sd_muzyka.h
   on_boot:
     # Szybki ekran: zaraz po uruchomieniu LVGL (przed Wi-Fi) rysujemy ekran
     - priority: 390
@@ -79,6 +80,16 @@ esphome:
             radio::loguj(radio::K_INFO, str_sprintf("Start v${wersja} (nr %d): %s", id(licznik_startow),
                          radio::przyczyna_startu().c_str()), 0);
             radio::uruchom_meta();
+            // karta SD: lista MP3 w tle, serwer plików, przycisk na pasku kategorii
+            sdm::czcionka = id(f16).get_lv_font();
+            sdm::czcionka_mala = id(f14).get_lv_font();
+            sdm::wybrano = [](int i) {
+              id(sd_nr) = i;
+              id(graj_sd).execute();
+            };
+            radio::otworz_sd = []() { id(pokaz).execute(8); };
+            sdm::skanuj();
+            sdm::uruchom_serwer();
             id(ui_gotowe) = true;
         - light.turn_on:
             id: backlight
@@ -113,7 +124,16 @@ esp32:
       # najniższy próg zaniku zasilania (ok. 2,4 V) - mniej restartów przy
       # przełączaniu z USB na baterię
       CONFIG_ESP_BROWNOUT_DET_LVL_SEL_0: y
+      # karta SD: długie nazwy plików
+      CONFIG_FATFS_LFN_HEAP: y
+      CONFIG_FATFS_MAX_LFN: "255"
+      # nazwy plików w UTF-8 (polskie litery i inne alfabety w nazwach MP3)
+      CONFIG_FATFS_API_ENCODING_UTF_8: y
     advanced:
+      # karta SD: ESPHome domyślnie wycina te komponenty z kompilacji
+      include_builtin_idf_components: [fatfs, sdmmc, esp_driver_sdspi, esp_driver_sdmmc, wear_levelling]
+      # karta SD: potrzebne opendir/stat (ESPHome domyślnie wyłącza obsługę katalogów)
+      disable_vfs_support_dir: false
       # więcej stosu dla głównej pętli (ekran, długie teksty zakładek);
       # przy 8 kB zdarzało się przepełnienie stosu i restart
       loop_task_stack_size: 16384
@@ -229,17 +249,24 @@ font:
     size: 22
     bpp: 4
     glyphs: ["\U000F04CE", "\U000F04D2", "\U000F0150", "\U000F0020", "\U000F0387", "\U000F02FD", "\U000F0493",
-             "\U000F068E", "\U000F0023", "\U000F040A", "\U000F04DB", "\U000F0141", "\U000F0142", "\U000F0439", "\U000F04B2"]
-  - file: { type: gfonts, family: Roboto, weight: 300 }
+             "\U000F068E", "\U000F0023", "\U000F040A", "\U000F04DB", "\U000F0141", "\U000F0142", "\U000F0439", "\U000F04B2",
+             "\U000F07D0", "\U000F091F", "\U000F0922", "\U000F0925", "\U000F0928", "\U000F092E"]
+  # duże ikony na stronie zegara (radio, poprzedni, graj, stop, następny, budzik)
+  - file: { type: web, url: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf" }
+    id: f_ikony_d
+    size: 40
+    bpp: 4
+    glyphs: ["\U000F0439", "\U000F04AE", "\U000F040A", "\U000F04DB", "\U000F04AD", "\U000F0020"]
+  - file: { type: gfonts, family: Roboto, weight: 700 }
     id: f_zegar
-    size: 104
+    size: 96
     bpp: 4
     glyphs: "0123456789:-"
   - file: { type: gfonts, family: Roboto, weight: 700 }
     id: f44
     size: 44
     bpp: 4
-    glyphs: "0123456789%-. V:"
+    glyphs: "0123456789%-. V:°"
 
 globals:
   - id: stacja
@@ -273,6 +300,24 @@ globals:
     type: int
     restore_value: true
     initial_value: "-1"
+  # karta SD: tryb (gra z karty), numer pliku, losowo, start utworu
+  - id: sd_tryb
+    type: bool
+    initial_value: "false"
+  - id: sd_nr
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: sd_losowo
+    type: bool
+    restore_value: true
+    initial_value: "false"
+  - id: sd_gral
+    type: bool
+    initial_value: "false"
+  - id: sd_od
+    type: uint32_t
+    initial_value: "0"
   - id: licznik_startow
     type: int
     restore_value: true
@@ -370,7 +415,7 @@ globals:
   - id: przyciemniony
     type: bool
     initial_value: "false"
-  # ekran: 0 radio, 1 ustawienia, 2 informacje, 3 dziennik, 4 utwory, 5 bateria, 6 zegar, 7 budziki
+  # ekran: 0 radio, 1 ustawienia, 2 informacje, 3 dziennik, 4 utwory, 5 bateria, 6 zegar, 7 budziki, 8 karta SD
   - id: ekran
     type: int
     initial_value: "0"
@@ -473,7 +518,9 @@ script:
     then:
       - lambda: |-
           int i = radio::popraw(id(stacja));
-          bool inna = i != radio::akt_stacja || !id(chce_grac);
+          bool inna = i != radio::akt_stacja || !id(chce_grac) || id(sd_tryb);
+          id(sd_tryb) = false;
+          sdm::zaznacz(-1, false);
           id(stacja) = i;
           if (!id(chce_grac)) id(gra_od) = millis();
           id(chce_grac) = true;
@@ -490,6 +537,63 @@ script:
           id(sel_stacja).publish_state(radio::STACJE[i].nazwa);
       - script.execute: odswiez_stan
       - script.execute: odswiez_meta
+
+  # Odtwarzaj plik id(sd_nr) z karty SD
+  - id: graj_sd
+    mode: restart
+    then:
+      - lambda: |-
+          int n = (int) sdm::pliki.size();
+          if (n == 0) {
+            radio::loguj(radio::K_UWAGA, sdm::karta ? "Karta SD: brak plikow MP3" : "Brak karty SD", id(czas).now().timestamp);
+            return;
+          }
+          int i = id(sd_nr);
+          if (i < 0 || i >= n) i = 0;
+          id(sd_nr) = i;
+          if (!id(sd_tryb)) radio::loguj(radio::K_INFO, "Karta SD: odtwarzanie", id(czas).now().timestamp);
+          id(sd_tryb) = true;
+          id(sd_gral) = false;
+          id(sd_od) = millis();
+          if (!id(chce_grac)) id(gra_od) = millis();
+          id(chce_grac) = true;
+          id(stan_od) = millis();
+          radio::akt_gra = false;  // bez pobierania tytułów stacji
+          radio::akt_stacja = -1;
+          radio::zaznacz(-1, false);
+          lv_label_set_text(id(lbl_stacja), "Karta SD");
+          sdm::zaznacz(i, id(ekran) == 8);
+          auto c = id(odtwarzacz).make_call();
+          c.set_media_url(sdm::adres(i));
+          c.perform();
+      - script.execute: odswiez_stan
+      - script.execute: odswiez_meta
+
+  # Poprzednia / następna: stacja albo plik z karty
+  - id: przelacz
+    parameters:
+      krok: int
+    then:
+      - if:
+          condition:
+            lambda: 'return id(sd_tryb);'
+          then:
+            - lambda: 'id(sd_nr) = sdm::nastepny(id(sd_nr), krok, id(sd_losowo));'
+            - script.execute: graj_sd
+          else:
+            - lambda: 'id(stacja) = radio::nastepna(id(stacja), krok);'
+            - script.execute: graj
+
+  # Graj: to, czego słuchano ostatnio (radio albo karta)
+  - id: wznow
+    then:
+      - if:
+          condition:
+            lambda: 'return id(sd_tryb);'
+          then:
+            - script.execute: graj_sd
+          else:
+            - script.execute: graj
 
   - id: zatrzymaj
     then:
@@ -552,6 +656,23 @@ script:
           if (!id(ui_gotowe)) return;
           static std::string ost_tekst = "\x01";
           static uint32_t ost_wersja = 0xFFFFFFFF;
+          if (id(sd_tryb)) {
+            std::string t = sdm::nazwa(id(sd_nr));
+            if (t != ost_tekst) {
+              ost_tekst = t;
+              lv_label_set_text(id(lbl_utwor), t.c_str());
+              lv_obj_set_style_text_color(id(lbl_utwor), lv_color_hex(0xFFFFFF), 0);
+              radio::dopisz(radio::utwory, 40, id(czas).now().timestamp, radio::LICZBA, t);
+              id(ts_utwor).publish_state(t);
+            }
+            std::string nr = str_sprintf("Karta SD  ·  %d/%d", id(sd_nr) + 1, (int) sdm::pliki.size());
+            if (id(sd_losowo)) nr += "  ·  losowo";
+            if (id(usyp_min) > 0) nr += str_sprintf("  ·  usypianie %d min", (int) ((id(usyp_do) - millis()) / 60000) + 1);
+            lv_label_set_text(id(lbl_nr), nr.c_str());
+            lv_obj_add_flag(id(pasek_utw), LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(id(lbl_czas_utw), id(chce_grac) ? radio::mm_ss((millis() - id(sd_od)) / 1000).c_str() : "");
+            return;
+          }
           auto m = radio::kopia_meta();
           bool ta = m.stacja == id(stacja) && id(chce_grac);
           std::string tekst;
@@ -676,14 +797,22 @@ script:
               if (m.dlugosc > 0) o += "Czas trwania: " + radio::mm_ss(m.dlugosc) + "\n";
               if (!m.nastepny.empty()) o += "Za chwile: " + bez(m.nastepny) + "\n";
             }
+            auto ip = id(wifi_comp).wifi_sta_ip_addresses();
+            char ipb[network::IP_ADDRESS_BUFFER_SIZE] = "brak";
+            if (!ip.empty() && ip[0].is_set()) ip[0].str_to(ipb);
             o += "\n#8AB4F8 SLUCHANIE#\n";
             o += "Dzis: " + radio::godz_min(id(sl_dzis)) + ", wczoraj: " + radio::godz_min(id(sl_wczoraj)) + "\n";
             o += "Razem: " + radio::godz_min(id(sl_razem)) + "\n";
             if (id(chce_grac)) o += "Ta stacja od: " + radio::mm_ss((millis() - id(gra_od)) / 1000) + "\n";
             uint32_t s = millis() / 1000;
-            auto ip = id(wifi_comp).wifi_sta_ip_addresses();
-            char ipb[network::IP_ADDRESS_BUFFER_SIZE] = "brak";
-            if (!ip.empty() && ip[0].is_set()) ip[0].str_to(ipb);
+            o += "\n#8AB4F8 CZUJNIK I KARTA SD#\n";
+            if (std::isnan(id(t_pokoj).state)) o += "Czujnik IO17: brak (DHT22)\n";
+            else o += str_sprintf("Czujnik IO17: %.1f°C, %.0f%%\n", id(t_pokoj).state, id(h_pokoj).state);
+            if (std::isnan(id(t_pokoj2).state)) o += "Czujnik IO18: brak (DHT22)\n";
+            else o += str_sprintf("Czujnik IO18: %.1f°C, %.0f%%\n", id(t_pokoj2).state, id(h_pokoj2).state);
+            if (sdm::karta) o += str_sprintf("Karta SD: %u MB, %d plików MP3\nMuzyka z karty w sieci: http://%s:8081/\n",
+                                             (unsigned) sdm::rozmiar_mb, (int) sdm::pliki.size(), ipb);
+            else o += "Karta SD: brak\n";
             o += "\n#8AB4F8 MODUL#\n";
             o += "Wersja: v${wersja}\n";
             o += std::string("Adres IP: ") + ipb + "\n";
@@ -757,6 +886,11 @@ script:
       - if:
           condition: { lambda: 'return n == 7;' }
           then: [lvgl.page.show: { id: strona_budziki, animation: NONE }]
+      - if:
+          condition: { lambda: 'return n == 8;' }
+          then:
+            - lvgl.page.show: { id: strona_sd, animation: NONE }
+            - lambda: 'if (id(sd_tryb)) sdm::zaznacz(id(sd_nr), true);'
       - script.execute: odswiez_strone
       - script.execute: odswiez_zegar
       - script.execute: odswiez_budziki
@@ -782,16 +916,44 @@ script:
           lv_obj_set_height(id(rzad_przyciski), poziom ? 46 : 48);
           lv_obj_set_height(id(rzad_glosnosc), poziom ? 40 : 40);
           lv_label_set_text_fmt(id(lbl_obrot), "Ekran: %s", OPIS[o]);
-          // zegar: w poziomie data przechodzi do górnego paska, bez linii "teraz gra"
+          // zegar: w poziomie dwie kolumny (zegar, co gra, przyciski | pasek, kafelki, budziki),
+          // w pionie jedna kolumna: pasek, zegar, data, kafelki w rzędzie, budziki, co gra, przyciski
+          lv_obj_t *kafle[] = {id(zk_dom), id(zk_dwor), id(zk_dom2)};
           if (poziom) {
-            lv_obj_add_flag(id(zg_data), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(zg_gra), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(zg_pogoda2), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_parent(id(zg_pasek), id(zg_prawy));
+            lv_obj_move_to_index(id(zg_pasek), 0);
+            lv_obj_set_parent(id(zg_kafle), id(zg_prawy));
+            lv_obj_move_to_index(id(zg_kafle), 1);
+            lv_obj_set_parent(id(zg_bud_karta), id(zg_prawy));
+            lv_obj_move_to_index(id(zg_bud_karta), 2);
+            lv_obj_set_flex_grow(id(zg_bud_karta), 1);
+            lv_obj_set_height(id(zg_bud_karta), 1);
+            lv_obj_remove_flag(id(zg_prawy), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_flex_flow(id(zg_kafle), LV_FLEX_FLOW_COLUMN);
+            lv_obj_remove_flag(id(zg_dzien), LV_OBJ_FLAG_HIDDEN);
           } else {
-            lv_obj_remove_flag(id(zg_pogoda2), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(zg_data), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(zg_gra), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_parent(id(zg_pasek), id(zg_lewy));
+            lv_obj_move_to_index(id(zg_pasek), 0);
+            lv_obj_set_parent(id(zg_kafle), id(zg_lewy));
+            lv_obj_move_to_index(id(zg_kafle), 4);
+            lv_obj_set_parent(id(zg_bud_karta), id(zg_lewy));
+            lv_obj_move_to_index(id(zg_bud_karta), 5);
+            lv_obj_set_flex_grow(id(zg_bud_karta), 0);
+            lv_obj_set_height(id(zg_bud_karta), LV_SIZE_CONTENT);
+            lv_obj_add_flag(id(zg_prawy), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_flex_flow(id(zg_kafle), LV_FLEX_FLOW_ROW);
+            lv_obj_add_flag(id(zg_dzien), LV_OBJ_FLAG_HIDDEN);
           }
+          for (int i = 0; i < 3; i++) {
+            lv_obj_set_flex_flow(kafle[i], poziom ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN);
+            if (poziom) { lv_obj_set_size(kafle[i], lv_pct(100), LV_SIZE_CONTENT); lv_obj_set_flex_grow(kafle[i], 0); }
+            else { lv_obj_set_size(kafle[i], 1, LV_SIZE_CONTENT); lv_obj_set_flex_grow(kafle[i], 1); }
+            lv_obj_t *lew = lv_obj_get_child(kafle[i], 0);
+            lv_obj_set_width(lew, poziom ? 1 : lv_pct(100));
+            lv_obj_set_flex_grow(lew, poziom ? 1 : 0);
+          }
+          lv_obj_t *praw[] = {id(zk_dom_p), id(zk_dwor_p), id(zk_dom2_p)};
+          for (auto p : praw) lv_obj_set_style_flex_cross_place(p, poziom ? LV_FLEX_ALIGN_END : LV_FLEX_ALIGN_START, 0);
 
   - id: obroc
     then:
@@ -911,45 +1073,116 @@ script:
           if (t.is_valid()) {
             lv_label_set_text_fmt(id(zg_czas), "%02d:%02d", t.hour, t.minute);
             int dz = radio::dzien_pn(t.day_of_week);
-            std::string data = str_sprintf("%s, %d %s", radio::DNI_PELNE[dz], t.day_of_month, radio::MIESIACE[(t.month + 11) % 12]);
-            lv_label_set_text(id(zg_data), data.c_str());
-            lv_label_set_text(id(zg_gora), poziom ? data.c_str() : str_sprintf("%d %s %d", t.day_of_month, radio::MIESIACE[(t.month + 11) % 12], t.year).c_str());
+            const char *mies = radio::MIESIACE[(t.month + 11) % 12];
+            if (poziom) {
+              lv_label_set_text(id(zg_data), str_sprintf("%d %s %d", t.day_of_month, mies, t.year).c_str());
+              lv_label_set_text(id(zg_dzien), radio::DNI_PELNE[dz]);
+            } else {
+              lv_label_set_text(id(zg_data), str_sprintf("%s, %d %s", radio::DNI_PELNE[dz], t.day_of_month, mies).c_str());
+            }
           } else {
             lv_label_set_text(id(zg_czas), "--:--");
           }
-          // pogoda
-          auto w = radio::kopia_pogody();
-          if (!id(pog_wl)) {
-            lv_label_set_text(id(zg_pogoda), "Pogoda wyłączona (Ustawienia)");
-            lv_label_set_text(id(zg_pogoda2), "");
-          } else if (w.ok) {
-            lv_label_set_text_fmt(id(zg_pogoda), "%.1f°C   %.0f%%   %s", w.temp, w.wilg, radio::opis_pogody(w.kod));
-            std::string d = std::string(id(pog_miejsce).state);
-            if (!std::isnan(w.tmin)) d += str_sprintf("   dziś %.0f° / %.0f°", w.tmin, w.tmax);
-            lv_label_set_text(id(zg_pogoda2), d.c_str());
-          } else {
-            lv_label_set_text(id(zg_pogoda), "Pobieram pogodę...");
-            lv_label_set_text(id(zg_pogoda2), w.blad.c_str());
-          }
-          // budzik: dzwoni / drzemka / następny
-          bool dzw = id(dzwoni), drz = id(drzemka_do) != 0;
-          if (dzw) {
-            lv_label_set_text(id(zg_budzik), str_sprintf("Budzik dzwoni  ·  %s", radio::STACJE[id(stacja)].nazwa).c_str());
-            lv_obj_set_style_text_color(id(zg_budzik), lv_color_hex(0xFFD166), 0);
-          } else if (drz) {
-            int z = (int) ((id(drzemka_do) - millis()) / 1000);
-            lv_label_set_text(id(zg_budzik), str_sprintf("Drzemka: jeszcze %s", radio::mm_ss(z).c_str()).c_str());
-            lv_obj_set_style_text_color(id(zg_budzik), lv_color_hex(0xFFD166), 0);
-          } else if (t.is_valid()) {
-            int nr = 0, dzb = 0;
-            int za = radio::nastepny_budzik(radio::budziki_tab, radio::dzien_pn(t.day_of_week), t.hour * 60 + t.minute, &nr, &dzb);
-            if (za < 0) lv_label_set_text(id(zg_budzik), "Brak włączonych budzików");
-            else {
-              auto &b = radio::budziki_tab[nr];
-              lv_label_set_text(id(zg_budzik), str_sprintf("%s %02d:%02d  ·  za %s", radio::DNI_KROTKO[dzb], b.h, b.m,
-                                radio::godz_min((uint32_t) za * 60u - t.second).c_str()).c_str());
+          // pasek: zasięg, bateria, Home Assistant, WiFi
+          {
+            bool wl = id(wifi_comp).is_connected();
+            float r = id(wifi_rssi).state;
+            if (!wl || std::isnan(r)) lv_label_set_text(id(zg_zasieg), "");
+            else lv_label_set_text_fmt(id(zg_zasieg), "%.0f dBm", r);
+            const char *ik = !wl ? "\U000F092E" : (r > -60 ? "\U000F0928" : (r > -70 ? "\U000F0925" : (r > -80 ? "\U000F0922" : "\U000F091F")));
+            uint32_t kw = !wl ? 0xFF5050 : (r > -65 ? 0x4CD964 : (r > -78 ? 0xFFD166 : 0xFF9F43));
+            lv_label_set_text(id(zg_wifi), ik);
+            lv_obj_set_style_text_color(id(zg_wifi), lv_color_hex(kw), 0);
+            bool ha = id(api_srv)->is_connected();
+            lv_obj_set_style_text_color(id(zg_ha), lv_color_hex(ha ? 0x41BDF5 : 0x56606B), 0);
+            float p = id(bat_proc).state;
+            if (std::isnan(p)) {
+              lv_label_set_text(id(zg_bat), "");
+              lv_label_set_text(id(zg_bat_proc), "");
+            } else {
+              bool l = radio::ladowanie.laduje;
+              if (l) lv_label_set_text_fmt(id(zg_bat), "%s", radio::ikona_baterii(p));
+              else lv_label_set_text(id(zg_bat), radio::ikona_baterii(p));
+              uint32_t kb = l ? 0xFFD166 : (p > 20 ? 0xFFFFFF : 0xFF5050);
+              lv_obj_set_style_text_color(id(zg_bat), lv_color_hex(kb), 0);
+              lv_obj_set_style_text_color(id(zg_bat_proc), lv_color_hex(kb), 0);
+              lv_label_set_text_fmt(id(zg_bat_proc), "%.0f%%", p);
             }
-            lv_obj_set_style_text_color(id(zg_budzik), lv_color_hex(za < 0 ? 0x8A949E : 0xFFFFFF), 0);
+          }
+          // kafelki: Dom (DHT), Dwór (pogoda), Pokój 2 (drugi DHT, gdy są oba)
+          auto kafel = [](lv_obj_t *t, lv_obj_t *hl, lv_obj_t *mx, lv_obj_t *mn, float tv, float hv, float vmn, float vmx) {
+            if (std::isnan(tv)) lv_label_set_text(t, "--");
+            else lv_label_set_text_fmt(t, "%.1f°", tv);
+            if (std::isnan(hv)) lv_label_set_text(hl, "");
+            else lv_label_set_text_fmt(hl, "%.0f%%", hv);
+            if (std::isnan(vmx)) lv_label_set_text(mx, "");
+            else lv_label_set_text_fmt(mx, "max %.1f°", vmx);
+            if (std::isnan(vmn)) lv_label_set_text(mn, "");
+            else lv_label_set_text_fmt(mn, "min %.1f°", vmn);
+          };
+          float t1 = id(t_pokoj).state, h1 = id(h_pokoj).state, t2 = id(t_pokoj2).state, h2 = id(h_pokoj2).state;
+          bool c1 = !std::isnan(t1), c2 = !std::isnan(t2);
+          auto &m1 = (c2 && !c1) ? radio::mm_dom2 : radio::mm_dom1;
+          kafel(id(zk_dom_t), id(zk_dom_h), id(zk_dom_mx), id(zk_dom_mn), c1 ? t1 : t2, c1 ? h1 : h2, m1.mn, m1.mx);
+          lv_label_set_text(id(zk_dom_n), (c1 || c2) ? "Dom" : "Dom - brak czujnika");
+          {
+            // w poziomie przy 3 kafelkach mniejsze cyfry, żeby zostało miejsce na budziki
+            int rozm = (poziom && !(c1 && c2)) ? 44 : 26;
+            static int ost_rozm = 0;
+            if (rozm != ost_rozm) {
+              ost_rozm = rozm;
+              lv_obj_t *temp[] = {id(zk_dom_t), id(zk_dwor_t), id(zk_dom2_t)};
+              for (auto l : temp) lv_obj_set_style_text_font(l, rozm == 44 ? id(f44) : id(f26), 0);
+            }
+          }
+          if (c1 && c2) {
+            lv_obj_remove_flag(id(zk_dom2), LV_OBJ_FLAG_HIDDEN);
+            kafel(id(zk_dom2_t), id(zk_dom2_h), id(zk_dom2_mx), id(zk_dom2_mn), t2, h2, radio::mm_dom2.mn, radio::mm_dom2.mx);
+          } else {
+            lv_obj_add_flag(id(zk_dom2), LV_OBJ_FLAG_HIDDEN);
+          }
+          auto w = radio::kopia_pogody();
+          if (id(pog_wl) && w.ok) {
+            kafel(id(zk_dwor_t), id(zk_dwor_h), id(zk_dwor_mx), id(zk_dwor_mn), w.temp, w.wilg, w.tmin, w.tmax);
+            lv_label_set_text(id(zk_dwor_n), (std::string("Dwór · ") + radio::opis_pogody(w.kod)).c_str());
+          } else {
+            kafel(id(zk_dwor_t), id(zk_dwor_h), id(zk_dwor_mx), id(zk_dwor_mn), NAN, NAN, NAN, NAN);
+            lv_label_set_text(id(zk_dwor_n), !id(pog_wl) ? "Dwór - pogoda wyłączona" : "Dwór - pobieram...");
+          }
+          // budziki: dzwoni / drzemka, potem włączone budziki od najbliższego
+          bool dzw = id(dzwoni), drz = id(drzemka_do) != 0;
+          {
+            std::string s;
+            uint32_t kol = 0xFFFFFF;
+            if (dzw) {
+              s = "Dzwoni!\n";
+              kol = 0xFFD166;
+            } else if (drz) {
+              int z = (int) ((id(drzemka_do) - millis()) / 1000);
+              s = "Drzemka " + radio::mm_ss(z) + "\n";
+              kol = 0xFFD166;
+            }
+            if (t.is_valid()) {
+              int dzis = radio::dzien_pn(t.day_of_week), teraz = t.hour * 60 + t.minute;
+              std::array<std::pair<int, int>, radio::LICZBA_BUD> lista;
+              int ile = 0;
+              for (int i = 0; i < radio::LICZBA_BUD; i++) {
+                int d = 0;
+                int za = radio::za_ile_budzik(radio::budziki_tab[i], dzis, teraz, &d);
+                if (za >= 0) lista[ile++] = {za, i};
+              }
+              std::sort(lista.begin(), lista.begin() + ile);
+              for (int k = 0; k < ile; k++) {
+                auto &b = radio::budziki_tab[lista[k].second];
+                int za = lista[k].first, d = (dzis + (teraz + za) / 1440) % 7;
+                s += str_sprintf("%s %02d:%02d  za %s\n", radio::DNI_KROTKO[d], b.h, b.m,
+                                 radio::godz_min((uint32_t) za * 60u - t.second).c_str());
+              }
+              if (ile == 0 && !dzw && !drz) { s = "Brak włączonych budzików"; kol = 0x8A949E; }
+            }
+            while (!s.empty() && s.back() == '\n') s.pop_back();
+            lv_label_set_text(id(zg_budzik), s.c_str());
+            lv_obj_set_style_text_color(id(zg_budzik), lv_color_hex(kol), 0);
           }
           // przyciski: przy dzwonieniu / drzemce - Drzemka i Wyłącz
           if (dzw || drz) {
@@ -962,11 +1195,19 @@ script:
             lv_obj_add_flag(id(zg_alarm), LV_OBJ_FLAG_HIDDEN);
             lv_obj_remove_flag(id(zg_zwykle), LV_OBJ_FLAG_HIDDEN);
           }
-          // co gra
-          auto m = radio::kopia_meta();
-          std::string g = id(chce_grac) ? std::string(radio::STACJE[id(stacja)].nazwa) : std::string("Radio wyłączone");
-          if (id(chce_grac) && m.stacja == id(stacja) && !m.tekst.empty()) g += "  ·  " + m.tekst;
-          lv_label_set_text(id(zg_gra), g.c_str());
+          // co gra: stacja / plik z karty i tytuł
+          {
+            auto m = radio::kopia_meta();
+            std::string st, ut;
+            if (!id(chce_grac)) { st = "Radio wyłączone"; ut = ""; }
+            else if (id(sd_tryb)) { st = "Karta SD"; ut = sdm::nazwa(id(sd_nr)); }
+            else {
+              st = radio::STACJE[id(stacja)].nazwa;
+              if (m.stacja == id(stacja)) ut = m.tekst;
+            }
+            lv_label_set_text(id(zg_stacja), st.c_str());
+            lv_label_set_text(id(zg_utwor), ut.c_str());
+          }
           lv_label_set_text(id(zg_lbl_radio), id(chce_grac) ? "\U000F04DB" : "\U000F040A");
 
   # Ustawienia: napisy przycisków z wartościami
@@ -988,6 +1229,21 @@ interval:
       - script.execute: odswiez_meta
       - script.execute: odswiez_strone
       - script.execute: odswiez_zegar
+      - lambda: |-
+          static uint32_t ost_skan = 0;
+          if (sdm::skan_gotowy && ost_skan != sdm::skan_wersja) {
+            ost_skan = sdm::skan_wersja;
+            sdm::utworz_liste(id(sd_lista));
+            if (id(sd_tryb)) sdm::zaznacz(id(sd_nr), false);
+            if (sdm::karta)
+              lv_label_set_text_fmt(id(lbl_sd_ile), "%d plików, %u MB", (int) sdm::pliki.size(), (unsigned) sdm::rozmiar_mb);
+            else
+              lv_label_set_text(id(lbl_sd_ile), "brak karty");
+            radio::loguj(sdm::karta ? radio::K_OK : radio::K_INFO,
+                         sdm::karta ? str_sprintf("Karta SD: %d plikow MP3", (int) sdm::pliki.size()) : std::string("Brak karty SD"),
+                         id(czas).now().timestamp);
+          }
+          lv_obj_set_style_bg_color(id(btn_sd_los), lv_color_hex(id(sd_losowo) ? 0x1E88E5 : 0x37474F), 0);
       - lambda: |-
           auto t = id(czas).now();
           // licznik słuchania (dziś / wczoraj / razem)
@@ -1071,6 +1327,20 @@ interval:
     then:
       - lambda: |-
           if (!id(chce_grac)) return;
+          if (id(sd_tryb)) {
+            // karta SD: po końcu utworu (albo gdy plik nie ruszył) - następny
+            if (id(odtwarzacz).state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+              id(stan_od) = millis();
+              id(sd_gral) = true;
+              return;
+            }
+            uint32_t ile = millis() - id(stan_od);
+            if ((id(sd_gral) && ile > 2500) || ile > 15000) {
+              id(sd_nr) = sdm::nastepny(id(sd_nr), 1, id(sd_losowo));
+              id(graj_sd).execute();
+            }
+            return;
+          }
           if (id(odtwarzacz).state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
             id(stan_od) = millis();
             return;
@@ -1157,6 +1427,51 @@ sensor:
     accuracy_decimals: 0
     update_interval: 60s
     lambda: 'auto w = radio::kopia_pogody(); return w.ok ? w.wilg : NAN;'
+
+  # Czujniki w pokoju: DHT22 na IO17 i/lub IO18 (złącze P3/P4: GND, 3,3 V, IO17, IO18).
+  # Moduł pokazuje tylko te, które odpowiadają (brak czujnika = brak wartości).
+  - platform: dht
+    pin:
+      number: GPIO17
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 15s
+    temperature:
+      id: t_pokoj
+      name: "Pokój temperatura"
+      on_value:
+        - lambda: 'auto t = id(czas).now(); radio::mm_dom1.dodaj(x, t.is_valid() ? t.day_of_year : 0);'
+      filters:
+        # pojedynczy błędny odczyt pomijamy; brak dopiero, gdy 150 s bez dobrej wartości
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
+    humidity:
+      id: h_pokoj
+      name: "Pokój wilgotność"
+      filters:
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
+
+  - platform: dht
+    pin:
+      number: GPIO18
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 15s
+    temperature:
+      id: t_pokoj2
+      name: "Pokój 2 temperatura"
+      on_value:
+        - lambda: 'auto t = id(czas).now(); radio::mm_dom2.dodaj(x, t.is_valid() ? t.day_of_year : 0);'
+      filters:
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
+    humidity:
+      id: h_pokoj2
+      name: "Pokój 2 wilgotność"
+      filters:
+        - lambda: 'if (std::isnan(x)) return {}; return x;'
+        - timeout: 150s
 
   - platform: wifi_signal
     id: wifi_rssi
@@ -1416,9 +1731,17 @@ switch:
     icon: mdi:play-pause
     lambda: 'return id(chce_grac);'
     turn_on_action:
-      - script.execute: graj
+      - script.execute: wznow
     turn_off_action:
       - script.execute: zatrzymaj
+  - platform: template
+    name: "Karta SD - losowo"
+    icon: mdi:shuffle
+    lambda: 'return id(sd_losowo);'
+    turn_on_action:
+      - lambda: 'id(sd_losowo) = true;'
+    turn_off_action:
+      - lambda: 'id(sd_losowo) = false;'
   - platform: template
     name: "Graj po włączeniu"
     icon: mdi:power
@@ -1452,6 +1775,16 @@ text:
 
 button:
   - platform: template
+    name: "Karta SD - graj"
+    icon: mdi:sd
+    on_press:
+      - script.execute: graj_sd
+  - platform: template
+    name: "Karta SD - odśwież listę"
+    icon: mdi:refresh
+    on_press:
+      - lambda: 'sdm::skanuj();'
+  - platform: template
     name: "Budzik - drzemka"
     icon: mdi:alarm-snooze
     on_press:
@@ -1468,14 +1801,12 @@ button:
     name: "Następna stacja"
     icon: mdi:skip-next
     on_press:
-      - lambda: 'id(stacja) = radio::nastepna(id(stacja), 1);'
-      - script.execute: graj
+      - script.execute: { id: przelacz, krok: 1 }
   - platform: template
     name: "Poprzednia stacja"
     icon: mdi:skip-previous
     on_press:
-      - lambda: 'id(stacja) = radio::nastepna(id(stacja), -1);'
-      - script.execute: graj
+      - script.execute: { id: przelacz, krok: -1 }
 
 # ---------------------------------------------------------------------
 # Ekran (LVGL)
@@ -1616,8 +1947,7 @@ lvgl:
                                     widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
                                     on_click:
                                       then:
-                                        - lambda: 'id(stacja) = radio::nastepna(id(stacja), -1);'
-                                        - script.execute: graj
+                                        - script.execute: { id: przelacz, krok: -1 }
                                 - button:
                                     id: btn_graj
                                     flex_grow: 1
@@ -1634,7 +1964,7 @@ lvgl:
                                             then:
                                               - script.execute: zatrzymaj
                                             else:
-                                              - script.execute: graj
+                                              - script.execute: wznow
                                 - button:
                                     width: 80
                                     height: 100%
@@ -1642,8 +1972,7 @@ lvgl:
                                     widgets: [label: { align: CENTER, text: "", text_font: montserrat_24 }]
                                     on_click:
                                       then:
-                                        - lambda: 'id(stacja) = radio::nastepna(id(stacja), 1);'
-                                        - script.execute: graj
+                                        - script.execute: { id: przelacz, krok: 1 }
                           # --- głośność ---
                           - obj:
                               id: rzad_glosnosc
@@ -2103,110 +2432,287 @@ lvgl:
                       - lambda: 'App.safe_reboot();'
 
     # ================= ZEGAR =================
+    # Poziom: z lewej zegar, data, co gra i przyciski; z prawej pasek stanu, kafelki i budziki.
+    # Pion: jedna kolumna (skrypt uklad przenosi pasek, kafelki i budziki do lewej kolumny).
     - id: strona_zegar
       bg_color: 0x000000
       scrollable: false
       widgets:
         - obj:
+            id: zg_cialo
             width: 100%
             height: 100%
             styles: przezroczysty
             pad_all: 8
             scrollable: false
-            layout: { type: flex, flex_flow: column, pad_row: 4, flex_align_cross: CENTER }
+            layout: { type: flex, flex_flow: row, pad_column: 10 }
             widgets:
               - obj:
-                  width: 100%
-                  height: 36
+                  id: zg_lewy
+                  width: 1
+                  flex_grow: 1
+                  height: 100%
                   styles: przezroczysty
                   scrollable: false
-                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 8 }
+                  layout: { type: flex, flex_flow: column, pad_row: 4, flex_align_cross: CENTER }
                   widgets:
-                    - button:
-                        width: 96
-                        height: 34
-                        styles: btn_wroc
-                        widgets: [label: { align: CENTER, text: " Radio", text_font: montserrat_16 }]
+                    # cyfry 96 px mają dużo pustego miejsca nad sobą - przycinamy ramką
+                    - obj:
+                        id: zg_ramka
+                        width: 100%
+                        height: 74
+                        styles: przezroczysty
+                        scrollable: false
                         on_click: { then: [script.execute: wroc] }
-                    - label: { id: zg_gora, flex_grow: 1, text: "", text_font: f16, text_color: 0x8A949E, text_align: RIGHT, long_mode: DOT }
-              - label: { id: zg_czas, text: "--:--", text_font: f_zegar, text_color: 0xFFFFFF }
-              - label: { id: zg_data, text: "", text_font: f20, text_color: 0xC8D0D8 }
+                        widgets:
+                          - label: { id: zg_czas, align: TOP_MID, y: -18, text: "--:--", text_font: f_zegar, text_color: 0xFFFFFF }
+                    - label: { id: zg_data, text: "", text_font: f26, text_color: 0xFFFFFF }
+                    - label: { id: zg_dzien, text: "", text_font: f20, text_color: 0x8A949E }
+                    # co gra
+                    - obj:
+                        width: 100%
+                        height: 1
+                        flex_grow: 1
+                        styles: karta
+                        scrollable: false
+                        layout: { type: flex, flex_flow: column, pad_row: 2 }
+                        widgets:
+                          - label: { id: zg_stacja, width: 100%, text: "", text_font: f20, text_color: 0xFFFFFF, long_mode: DOT }
+                          - label: { id: zg_utwor, width: 100%, height: 1, flex_grow: 1, text: "", text_font: f20, text_color: 0x8AB4F8, long_mode: WRAP }
+                    # zwykle: radio, poprzednia, graj/stop, następna, budziki
+                    - obj:
+                        id: zg_zwykle
+                        width: 100%
+                        height: 56
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, pad_column: 6 }
+                        widgets:
+                          - button:
+                              flex_grow: 1
+                              width: 1
+                              height: 100%
+                              bg_color: 0x37474F
+                              radius: 8
+                              shadow_width: 0
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "\U000F0439", text_font: f_ikony_d }]
+                              on_click: { then: [script.execute: wroc] }
+                          - button:
+                              flex_grow: 1
+                              width: 1
+                              height: 100%
+                              bg_color: 0x37474F
+                              radius: 8
+                              shadow_width: 0
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "\U000F04AE", text_font: f_ikony_d }]
+                              on_click: { then: [script.execute: { id: przelacz, krok: -1 }] }
+                          - button:
+                              flex_grow: 1
+                              width: 1
+                              height: 100%
+                              bg_color: 0x2E7D32
+                              radius: 8
+                              shadow_width: 0
+                              pad_all: 0
+                              widgets: [label: { id: zg_lbl_radio, align: CENTER, text: "\U000F040A", text_font: f_ikony_d }]
+                              on_click: { then: [if: { condition: { lambda: 'return id(chce_grac);' }, then: [script.execute: zatrzymaj], else: [script.execute: wznow] }] }
+                          - button:
+                              flex_grow: 1
+                              width: 1
+                              height: 100%
+                              bg_color: 0x37474F
+                              radius: 8
+                              shadow_width: 0
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "\U000F04AD", text_font: f_ikony_d }]
+                              on_click: { then: [script.execute: { id: przelacz, krok: 1 }] }
+                          - button:
+                              flex_grow: 1
+                              width: 1
+                              height: 100%
+                              bg_color: 0x37474F
+                              radius: 8
+                              shadow_width: 0
+                              pad_all: 0
+                              widgets: [label: { align: CENTER, text: "\U000F0020", text_font: f_ikony_d }]
+                              on_click: { then: [script.execute: { id: pokaz, n: 7 }] }
+                    # dzwonienie: Drzemka, Wyłącz
+                    - obj:
+                        id: zg_alarm
+                        width: 100%
+                        height: 56
+                        styles: przezroczysty
+                        scrollable: false
+                        hidden: true
+                        layout: { type: flex, flex_flow: row, pad_column: 8 }
+                        widgets:
+                          - button:
+                              id: zg_btn_drzemka
+                              flex_grow: 3
+                              height: 100%
+                              bg_color: 0xB8860B
+                              radius: 8
+                              shadow_width: 0
+                              widgets: [label: { id: zg_lbl_drzemka, align: CENTER, text: "Drzemka", text_font: f20 }]
+                              on_click: { then: [script.execute: budzik_drzemka] }
+                          - button:
+                              flex_grow: 2
+                              height: 100%
+                              bg_color: 0xC62828
+                              radius: 8
+                              shadow_width: 0
+                              widgets: [label: { align: CENTER, text: "Wyłącz", text_font: f20 }]
+                              on_click: { then: [script.execute: budzik_wylacz] }
               - obj:
-                  width: 100%
-                  height: SIZE_CONTENT
-                  styles: karta
-                  scrollable: false
-                  layout: { type: flex, flex_flow: column, pad_row: 2 }
-                  widgets:
-                    - label: { id: zg_pogoda, width: 100%, text: "", text_font: f20, text_color: 0xFFFFFF, long_mode: DOT }
-                    - label: { id: zg_pogoda2, width: 100%, text: "", text_font: f14, text_color: 0x8A949E, long_mode: DOT }
-              - obj:
-                  width: 100%
-                  height: 40
-                  styles: karta
-                  pad_top: 0
-                  pad_bottom: 0
-                  scrollable: false
-                  pressed: { bg_color: 0x2C3846 }
-                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 8 }
-                  on_click: { then: [script.execute: { id: pokaz, n: 7 }] }
-                  widgets:
-                    - label: { text: "\U000F0020", text_font: f_ikony, text_color: 0xFFD166 }
-                    - label: { id: zg_budzik, flex_grow: 1, text: "", text_font: f16, text_color: 0xFFFFFF, long_mode: DOT }
-              - label: { id: zg_gra, width: 100%, text: "", text_font: f14, text_color: 0x8A949E, text_align: CENTER, long_mode: SCROLL_CIRCULAR }
-              - obj: { width: 100%, flex_grow: 1, styles: przezroczysty, scrollable: false }
-              # zwykle: Budziki, Radio graj/stop
-              - obj:
-                  id: zg_zwykle
-                  width: 100%
-                  height: 46
+                  id: zg_prawy
+                  width: 190
+                  height: 100%
                   styles: przezroczysty
                   scrollable: false
-                  layout: { type: flex, flex_flow: row, pad_column: 8 }
+                  layout: { type: flex, flex_flow: column, pad_row: 6 }
                   widgets:
-                    - button:
+                    - obj:
+                        id: zg_pasek
+                        width: 100%
+                        height: 28
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: row, flex_align_main: END, flex_align_cross: center, flex_align_track: center, pad_column: 8 }
+                        widgets:
+                          - label: { id: zg_zasieg, text: "", text_font: f14, text_color: 0x8A949E }
+                          - obj:
+                              width: SIZE_CONTENT
+                              height: 28
+                              styles: przezroczysty
+                              pad_left: 3
+                              pad_right: 3
+                              radius: 6
+                              scrollable: false
+                              pressed: { bg_opa: COVER, bg_color: 0x2C3846 }
+                              layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 3 }
+                              on_click:
+                                - script.execute: { id: pokaz, n: 5 }
+                              widgets:
+                                - label: { id: zg_bat, text: "", text_font: montserrat_16, text_color: 0x56606B }
+                                - label: { id: zg_bat_proc, text: "", text_font: f16, text_color: 0xFFFFFF }
+                          - label: { id: zg_ha, text: "\U000F07D0", text_font: f_ikony, text_color: 0x56606B }
+                          - label: { id: zg_wifi, text: "\U000F092E", text_font: f_ikony, text_color: 0xFF5050 }
+                    - obj:
+                        id: zg_kafle
+                        width: 100%
+                        height: SIZE_CONTENT
+                        styles: przezroczysty
+                        scrollable: false
+                        layout: { type: flex, flex_flow: column, pad_row: 6, pad_column: 6 }
+                        widgets:
+                          - obj:
+                              id: zk_dom
+                              width: 100%
+                              height: SIZE_CONTENT
+                              styles: karta
+                              pad_all: 6
+                              scrollable: false
+                              layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4, pad_row: 0 }
+                              widgets:
+                                - obj:
+                                    width: 1
+                                    height: SIZE_CONTENT
+                                    flex_grow: 1
+                                    styles: przezroczysty
+                                    scrollable: false
+                                    layout: { type: flex, flex_flow: column, pad_row: 0 }
+                                    widgets:
+                                      - label: { id: zk_dom_n, width: 100%, text: "Dom", text_font: f14, text_color: 0x8A949E, long_mode: DOT }
+                                      - label: { id: zk_dom_t, text: "--", text_font: f44, text_color: 0xFFFFFF }
+                                - obj:
+                                    id: zk_dom_p
+                                    width: SIZE_CONTENT
+                                    height: SIZE_CONTENT
+                                    styles: przezroczysty
+                                    scrollable: false
+                                    layout: { type: flex, flex_flow: column, pad_row: 0, flex_align_cross: END }
+                                    widgets:
+                                      - label: { id: zk_dom_h, text: "", text_font: f20, text_color: 0x4FC3F7 }
+                                      - label: { id: zk_dom_mx, text: "", text_font: f14, text_color: 0xFF9F43 }
+                                      - label: { id: zk_dom_mn, text: "", text_font: f14, text_color: 0x81D4FA }
+                          - obj:
+                              id: zk_dwor
+                              width: 100%
+                              height: SIZE_CONTENT
+                              styles: karta
+                              pad_all: 6
+                              scrollable: false
+                              layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4, pad_row: 0 }
+                              widgets:
+                                - obj:
+                                    width: 1
+                                    height: SIZE_CONTENT
+                                    flex_grow: 1
+                                    styles: przezroczysty
+                                    scrollable: false
+                                    layout: { type: flex, flex_flow: column, pad_row: 0 }
+                                    widgets:
+                                      - label: { id: zk_dwor_n, width: 100%, text: "Dwór", text_font: f14, text_color: 0x8A949E, long_mode: DOT }
+                                      - label: { id: zk_dwor_t, text: "--", text_font: f44, text_color: 0xFFFFFF }
+                                - obj:
+                                    id: zk_dwor_p
+                                    width: SIZE_CONTENT
+                                    height: SIZE_CONTENT
+                                    styles: przezroczysty
+                                    scrollable: false
+                                    layout: { type: flex, flex_flow: column, pad_row: 0, flex_align_cross: END }
+                                    widgets:
+                                      - label: { id: zk_dwor_h, text: "", text_font: f20, text_color: 0x4FC3F7 }
+                                      - label: { id: zk_dwor_mx, text: "", text_font: f14, text_color: 0xFF9F43 }
+                                      - label: { id: zk_dwor_mn, text: "", text_font: f14, text_color: 0x81D4FA }
+                          - obj:
+                              id: zk_dom2
+                              width: 100%
+                              height: SIZE_CONTENT
+                              styles: karta
+                              pad_all: 6
+                              hidden: true
+                              scrollable: false
+                              layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4, pad_row: 0 }
+                              widgets:
+                                - obj:
+                                    width: 1
+                                    height: SIZE_CONTENT
+                                    flex_grow: 1
+                                    styles: przezroczysty
+                                    scrollable: false
+                                    layout: { type: flex, flex_flow: column, pad_row: 0 }
+                                    widgets:
+                                      - label: { id: zk_dom2_n, width: 100%, text: "Pokój 2", text_font: f14, text_color: 0x8A949E, long_mode: DOT }
+                                      - label: { id: zk_dom2_t, text: "--", text_font: f44, text_color: 0xFFFFFF }
+                                - obj:
+                                    id: zk_dom2_p
+                                    width: SIZE_CONTENT
+                                    height: SIZE_CONTENT
+                                    styles: przezroczysty
+                                    scrollable: false
+                                    layout: { type: flex, flex_flow: column, pad_row: 0, flex_align_cross: END }
+                                    widgets:
+                                      - label: { id: zk_dom2_h, text: "", text_font: f20, text_color: 0x4FC3F7 }
+                                      - label: { id: zk_dom2_mx, text: "", text_font: f14, text_color: 0xFF9F43 }
+                                      - label: { id: zk_dom2_mn, text: "", text_font: f14, text_color: 0x81D4FA }
+                    # budziki: lista od najbliższego, klik = zakładka Budziki
+                    - obj:
+                        id: zg_bud_karta
+                        width: 100%
+                        height: 1
                         flex_grow: 1
-                        height: 100%
-                        bg_color: 0x37474F
-                        radius: 8
-                        shadow_width: 0
-                        widgets: [label: { align: CENTER, text: "\U000F0020 ", text_font: f_ikony }]
+                        styles: karta
+                        pad_all: 6
+                        scrollable: false
+                        pressed: { bg_color: 0x2C3846 }
+                        layout: { type: flex, flex_flow: row, pad_column: 6 }
                         on_click: { then: [script.execute: { id: pokaz, n: 7 }] }
-                    - button:
-                        flex_grow: 1
-                        height: 100%
-                        bg_color: 0x2E7D32
-                        radius: 8
-                        shadow_width: 0
-                        widgets: [label: { id: zg_lbl_radio, align: CENTER, text: "\U000F040A", text_font: f_ikony }]
-                        on_click: { then: [if: { condition: { lambda: 'return id(chce_grac);' }, then: [script.execute: zatrzymaj], else: [script.execute: graj] }] }
-              # dzwonienie: Drzemka, Wyłącz
-              - obj:
-                  id: zg_alarm
-                  width: 100%
-                  height: 64
-                  styles: przezroczysty
-                  scrollable: false
-                  hidden: true
-                  layout: { type: flex, flex_flow: row, pad_column: 8 }
-                  widgets:
-                    - button:
-                        id: zg_btn_drzemka
-                        flex_grow: 3
-                        height: 100%
-                        bg_color: 0xB8860B
-                        radius: 8
-                        shadow_width: 0
-                        widgets: [label: { id: zg_lbl_drzemka, align: CENTER, text: "Drzemka", text_font: f20 }]
-                        on_click: { then: [script.execute: budzik_drzemka] }
-                    - button:
-                        flex_grow: 2
-                        height: 100%
-                        bg_color: 0xC62828
-                        radius: 8
-                        shadow_width: 0
-                        widgets: [label: { align: CENTER, text: "Wyłącz", text_font: f20 }]
-                        on_click: { then: [script.execute: budzik_wylacz] }
+                        widgets:
+                          - label: { text: "\U000F0020", text_font: f_ikony, text_color: 0xFFD166 }
+                          - label: { id: zg_budzik, width: 1, flex_grow: 1, text: "", text_font: f16, text_color: 0xFFFFFF, long_mode: WRAP }
 
     # ================= BUDZIKI =================
     - id: strona_budziki
@@ -2514,3 +3020,68 @@ lvgl:
                                       while (i < n && V[i] != id(bud_wylacz)) i++;
                                       id(bud_wylacz) = V[(i + 1) % n];
                                   - script.execute: odswiez_budziki
+
+    # ================= KARTA SD =================
+    - id: strona_sd
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 6
+            scrollable: false
+            layout: { type: flex, flex_flow: column, pad_row: 6 }
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 40
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 10 }
+                  widgets:
+                    - button:
+                        width: 90
+                        height: 38
+                        styles: btn_wroc
+                        widgets: [label: { align: CENTER, text: " Wroc", text_font: montserrat_18 }]
+                        on_click: { then: [script.execute: wroc] }
+                    - label: { text: "Karta SD", text_font: f20, text_color: 0xFFFFFF }
+                    - label: { id: lbl_sd_ile, flex_grow: 1, text: "", text_font: f14, text_color: 0x8A949E, text_align: RIGHT, long_mode: DOT }
+              - obj:
+                  width: 100%
+                  height: 40
+                  styles: przezroczysty
+                  scrollable: false
+                  layout: { type: flex, flex_flow: row, pad_column: 6 }
+                  widgets:
+                    - button:
+                        flex_grow: 2
+                        height: 100%
+                        bg_color: 0x2E7D32
+                        radius: 8
+                        shadow_width: 0
+                        widgets: [label: { align: CENTER, text: "Graj od początku", text_font: f16 }]
+                        on_click: { then: [lambda: 'id(sd_nr) = id(sd_losowo) ? sdm::nastepny(-1, 1, true) : 0;', script.execute: graj_sd] }
+                    - button:
+                        id: btn_sd_los
+                        flex_grow: 1
+                        height: 100%
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "Losowo", text_font: f16 }]
+                        on_click: { then: [lambda: 'id(sd_losowo) = !id(sd_losowo);'] }
+                    - button:
+                        width: 50
+                        height: 100%
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "", text_font: montserrat_18 }]
+                        on_click: { then: [lambda: 'sdm::skanuj(); lv_label_set_text(id(lbl_sd_ile), "szukam plików...");'] }
+              - obj:
+                  id: sd_lista
+                  width: 100%
+                  flex_grow: 1
+                  styles: przezroczysty
+                  scroll_dir: VER
+                  layout: { type: flex, flex_flow: column, pad_row: 6 }
+                  widgets: []
