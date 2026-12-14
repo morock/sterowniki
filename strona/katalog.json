@@ -17,6 +17,13 @@
       "pin": "cyd28"
     },
     {
+      "id": "8048s070",
+      "pl": "ESP32-S3 z ekranem 7\"",
+      "en": "ESP32-S3 with 7\" display",
+      "model": "ESP32-8048S070C",
+      "img": "img/pogoda-7cali.webp"
+    },
+    {
       "id": "esp32",
       "pl": "ESP32 DevKit",
       "en": "ESP32 DevKit",
@@ -95,6 +102,12 @@
       "uwaga_pl": "W testach. Przed instalacją przytrzymaj przycisk 0, wciśnij RST i puść 0, wtedy płytka pojawi się na liście portów. Opis podłączenia: strona Pogodynka.",
       "uwaga_en": "Testing. Before installing, hold button 0, press RST and release 0, then the board shows up in the port list. Wiring: Weather station page."
     },
+    "pogodynka7": {
+      "pl": "Pogodynka 7\"",
+      "en": "Weather station 7\"",
+      "uwaga_pl": "W testach. Pogoda z internetu (open-meteo.com), nic nie trzeba podłączać. Miejscowość ustawiasz po instalacji w panelu WWW modułu. Zasilacz USB min. 2 A.",
+      "uwaga_en": "Testing. Weather from the internet (open-meteo.com), nothing to connect. Set your town after installing, in the module's web panel. USB power supply of at least 2 A."
+    },
     "radio": {
       "pl": "Radio internetowe",
       "en": "Internet radio",
@@ -118,6 +131,11 @@
       "plytka": "jc3248w535",
       "aplikacja": "radio",
       "manifest": "firmware/radio-jc3248w535/manifest.json"
+    },
+    {
+      "plytka": "8048s070",
+      "aplikacja": "pogodynka7",
+      "manifest": "firmware/pogodynka7-8048s070/manifest.json"
     },
     {
       "plytka": "esp32",

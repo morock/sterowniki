@@ -31,6 +31,7 @@ PLIKI = {
     "pogodynka": ("pogodynka.html", "weather.html"),
     "rekuperacja": ("rekuperacja.html", "ventilation.html"),
     "kociol": ("kociol.html", "boiler.html"),
+    "pogodynka7": ("pogodynka7.html", "weather7.html"),
     "radio": ("radio.html", "radio.html"),
     "instalacja": ("instalacja.html", "install.html"),
     "plany": ("plany.html", "roadmap.html"),
@@ -40,11 +41,12 @@ PLIKI = {
 
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
 MENU = ["plytki", "aplikacje", "instalacja", "plany", "wesprzyj"]
-NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje"}
+NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
+             "pogodynka7": "aplikacje"}
 # przycisk „Dalej” na dole strony
 DALEJ = {
     "plytki": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
-    "rekuperacja": "kociol", "kociol": "radio", "radio": "instalacja", "instalacja": "plany", "plany": "wesprzyj",
+    "rekuperacja": "kociol", "kociol": "radio", "radio": "pogodynka7", "pogodynka7": "instalacja", "instalacja": "plany", "plany": "wesprzyj",
 }
 # stare adresy -> nowe (tylko PL, strona była wcześniej tylko po polsku)
 PRZEKIEROWANIA = {"sprzet.html": "plytki.html"}
@@ -55,6 +57,7 @@ JEZYKI = {
         "menu": {"plytki": "Płytki", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
                  "plany": "Plany", "wesprzyj": "Wesprzyj", "start": "Start",
                  "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł", "radio": "Radio",
+                 "pogodynka7": "Pogodynka 7\"",
                  "zmiany": "Co nowego"},
         "tytuly": {
             "start": ("Bociek – otwarte sterowniki dla domu na ESP32",
@@ -66,6 +69,7 @@ JEZYKI = {
             "rekuperacja": ("Rekuperacja – Bociek", "Sterownik rekuperatora: sprawność odzysku ciepła, oblodzenie, biegi, harmonogram."),
             "kociol": ("Kocioł na ekogroszek – Bociek", "Monitoring kotła z zasobnikiem: spalanie, prognoza zasypu, popielnik, temperatury."),
             "radio": ("Radio internetowe – Bociek", "Radio internetowe na płytce z ekranem 3,5\": stacje MP3, ekran dotykowy, głośnik, Home Assistant."),
+            "pogodynka7": ("Pogodynka 7\" – Bociek", "Pogoda z internetu na ekranie dotykowym 7 cali: teraz, co 3 godziny, 7 dni, smog PM2,5, Home Assistant."),
             "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
@@ -87,6 +91,7 @@ JEZYKI = {
         "menu": {"plytki": "Boards", "aplikacje": "Apps", "instalacja": "Install",
                  "plany": "Roadmap", "wesprzyj": "Support", "start": "Home",
                  "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler", "radio": "Radio",
+                 "pogodynka7": "Weather station 7\"",
                  "zmiany": "What's new"},
         "tytuly": {
             "start": ("Bociek – open-source home controllers for ESP32",
@@ -98,6 +103,7 @@ JEZYKI = {
             "rekuperacja": ("Ventilation – Bociek", "Heat recovery ventilation controller: efficiency, frost detection, fan speeds, schedule."),
             "kociol": ("Coal boiler monitor – Bociek", "Monitor for a pellet/coal boiler with a hopper: consumption, refill forecast, ash pan, temperatures."),
             "radio": ("Internet radio – Bociek", "Internet radio on the 3.5\" touch-screen board: MP3 stations, speaker, Home Assistant."),
+            "pogodynka7": ("Weather station 7\" – Bociek", "Internet weather on a 7-inch touch screen: now, every 3 hours, 7 days, PM2.5 smog, Home Assistant."),
             "instalacja": ("Install from your browser – Bociek", "Flash Bociek to your board straight from the browser and set up Wi-Fi."),
             "plany": ("Roadmap – Bociek", "What is next for Bociek."),
             "wesprzyj": ("Support the project – Bociek", "How to help the free Bociek project grow."),
@@ -151,6 +157,7 @@ def wersje_firmware():
     pliki = [("Kocioł / rekuperacja", "Boiler / ventilation", "firmware/esphome-kociol/sterownik.yaml"),
              ("Pogodynka (CYD 2,8\")", "Weather station (CYD 2.8\")", "firmware/esphome-pogodynka/pogodynka.yaml"),
              ("Radio internetowe (3,5\" S3)", "Internet radio (3.5\" S3)", "firmware/esphome-radio/radio.yaml"),
+             ("Pogodynka 7\" (S3)", "Weather station 7\" (S3)", "firmware/esphome-pogodynka7/pogodynka7.yaml"),
              ("Miernik Wi-Fi (T-Display)", "Wi-Fi meter (T-Display)", "firmware/esphome-miernik/bociek-miernik.yaml"),
              ("Pogodynka i czujniki (ESP32, NodeMCU)", "Weather and sensors (ESP32, NodeMCU)",
               "firmware/czujniki/bociek-czujniki-esp32.yaml")]

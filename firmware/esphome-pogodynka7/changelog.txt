@@ -1,0 +1,39 @@
+EspTool - Pogodynka 7" - historia zmian
+Plytka: Sunton ESP32-8048S070C (ESP32-S3, 16 MB flash, 8 MB PSRAM, ekran 7" 800x480 RGB,
+dotyk GT911, USB CH340), ESPHome 2026.11
+Wersja widoczna w Home Assistant i panelu WWW ("Wersja oprogramowania").
+==========================================================================
+
+v0.02 - 2026-12-14  (PM2,5 czytelniej, publikacja)
+  - PM2,5: ocena (np. "bardzo dobra") w podpisie nad liczba - wczesniej
+    nie miescila sie w kafelku. Same zera z open-meteo = "brak danych"
+    (takze w HA puste zamiast 0).
+  - "Wersja oprogramowania" w HA i panelu WWW byla pusta - naprawione.
+  - Wersja publiczna "Bociek Pogodynka 7" w instalatorze na stronie
+    (plytka ESP32-S3 z ekranem 7"), podstrona Pogodynka 7".
+
+v0.01 - 2026-12-14  (pierwsza wersja)
+  - Pogoda z internetu (open-meteo.com, bez klucza): temperatura, odczuwalna,
+    opis z ikona, wilgotnosc, cisnienie, wiatr z kierunkiem, porywy,
+    zachmurzenie, opad dzis, wschod/zachod slonca, max/min dzis.
+  - Jakosc powietrza: PM2,5 (kolor i opis wg progow GIOS), PM10, w HA.
+  - Najblizsze godziny co 3 h (ikona, temperatura, szansa i ilosc opadu).
+  - 7 dni: ikona, max/min, szansa i suma opadu. Dotkniecie dnia pokazuje
+    jego godziny (0-21 co 3 h); ponownie albo po minucie - powrot.
+  - Naglowek: miejscowosc, data po polsku, zegar (NTP), Wi-Fi. Dotkniecie
+    naglowka - pobierz pogode teraz.
+  - Miejsce: wpisz nazwe miejscowosci w panelu WWW - wspolrzedne same
+    (wyszukiwarka open-meteo), wynik w "Pogoda - znalezione miejsce".
+  - Jasnosc ekranu dzien/noc z godzinami nocy; w nocy dotkniecie rozjasnia
+    na 30 s.
+  - Home Assistant: temperatura, odczuwalna, wilgotnosc, cisnienie, wiatr,
+    PM2.5, PM10, opis pogody, przycisk "pobierz teraz".
+  - Ustawienia plytki dopracowane przy uruchamianiu:
+    * podswietlenie PWM 1 kHz (przy 20 kHz ekran byl czarny),
+    * bufor LVGL 50% (w PSRAM) - przy 25% ESPHome zajmowal nim 192 kB
+      wewnetrznego RAM i Wi-Fi nie moglo sie zalogowac ("Auth Expired"),
+      a potem brakowalo pamieci na HTTPS,
+    * bufory Wi-Fi i TLS moga byc w PSRAM, bufor wysylania HTTP 2 kB,
+    * stabilny obraz RGB: restart w VSYNC, program z PSRAM, cache 64 kB.
+  - Kopia poprzedniego oprogramowania (GlukoDash) zapisana w
+    EspTool\esphome-pogodynka7\backup.

@@ -1,0 +1,76 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">App · <span class="status test">testing</span></p>
+    <h1>Weather station 7"</h1>
+    <p class="lead">A big 7-inch touch screen with internet weather: now, for the next hours and for the week,
+      plus smog levels and sunrise. Nothing to wire up: just the board, a power supply and Wi-Fi.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <figure class="photo"><img src="{{root}}img/pogodynka7-ekran.webp" alt="7-inch weather station: Warsaw, -0.1 degrees, mostly sunny, details, hours every 3 h and 7 days" width="1200" height="733" loading="lazy">
+    <figcaption>Main screen: now, details, next hours every 3 h and 7 days (photo from our desk, in a 3D-printed case)</figcaption></figure>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">What it shows</h2>
+      <ul class="ticks">
+        <li>Now: a big weather icon, temperature, description (in Polish), feels-like temperature and today's max/min</li>
+        <li>Humidity, pressure, wind with direction, gusts, cloud cover, today's precipitation, sunrise and sunset</li>
+        <li>Smog: PM2.5 with a colour and rating based on the Polish GIOŚ thresholds</li>
+        <li>Next hours every 3 h: icon, temperature, chance and amount of precipitation</li>
+        <li>7 days: icon, max and min, chance and total of precipitation</li>
+        <li>Internet clock and date, Wi-Fi icon</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="h3">Touch, phone and Home Assistant</h2>
+      <ul class="ticks">
+        <li>Tap a day at the bottom and the hours bar shows that day every 3 hours. Tap again, or wait a minute, to go back</li>
+        <li>Tap the clock bar to fetch the weather right away</li>
+        <li>The screen dims at night (you set the hours and brightness); a tap brightens it for 30 s</li>
+        <li>Web panel at the module's IP address: town, brightness, update interval</li>
+        <li>Home Assistant: temperature, feels-like, humidity, pressure, wind, PM2.5, PM10 and weather description</li>
+      </ul>
+      <p class="small">Weather data comes from the free <a href="https://open-meteo.com/">open-meteo.com</a> service
+        (no sign-up or key). Weather refreshes every 10 minutes, air quality every 30 minutes.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold" open>
+    <summary>Board: ESP32-8048S070 (ESP32-S3, 7" screen)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What</th><th>Details</th></tr></thead>
+        <tbody>
+          <tr><td>Board</td><td>Sunton ESP32-8048S070C: ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM), 800×480 screen, GT911 capacitive touch</td></tr>
+          <tr><td>USB</td><td>port with a CH340 converter; 5 V power supply of at least 2 A (the 7" backlight draws a lot)</td></tr>
+          <tr><td>To connect</td><td>nothing, the weather comes from the internet</td></tr>
+          <tr><td>TF card</td><td>not used yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Getting this board to work with ESPHome took a few non-obvious settings (1 kHz backlight, display buffer in PSRAM,
+      stable RGB picture). They are all commented in the code, so they help in other projects on this board too.</p>
+  </details>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">How to install</h2>
+  <ol class="install-steps">
+    <li><b>Get an ESP32-8048S070C board</b> (ESP32-S3 with a 7" screen, the "C" version with capacitive touch).</li>
+    <li><b>Connect the board</b> to your computer with a USB cable.</li>
+    <li><b>Click "Install the 7" weather station"</b>: the board and app are already selected. You need Chrome or Edge.</li>
+    <li><b>Enter your Wi-Fi</b> in the installer window. After a moment the weather appears on screen.</li>
+    <li><b>Set your town</b>: open the module's IP address in a browser (shown in the installer and in your router)
+      and type the name into "Pogoda – miejscowość". The coordinates are set automatically and the place found
+      is shown in "Pogoda – znalezione miejsce".</li>
+  </ol>
+  <p><a class="btn" href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=pogodynka7">Install the 7" weather station</a></p>
+  <p class="small">Note: installing erases whatever is on the board. If the module has no Wi-Fi, it opens a fallback network "Bociek"
+    (password Bociek-sqvfdj) where you can set up Wi-Fi.</p>
+</section>

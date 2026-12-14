@@ -1,0 +1,76 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Aplikacja · <span class="status test">w testach</span></p>
+    <h1>Pogodynka 7"</h1>
+    <p class="lead">Duży ekran dotykowy 7 cali z pogodą z internetu: teraz, na najbliższe godziny i na tydzień,
+      do tego smog i wschód słońca. Nic nie trzeba podłączać, wystarczy płytka, zasilacz i Wi-Fi.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <figure class="photo"><img src="{{root}}img/pogodynka7-ekran.webp" alt="Pogodynka 7 cali: Warszawa, -0,1 stopnia, przeważnie słonecznie, szczegóły, godziny co 3 h i 7 dni" width="1200" height="733" loading="lazy">
+    <figcaption>Ekran główny: teraz, szczegóły, najbliższe godziny co 3 h i 7 dni (zdjęcie z biurka, w obudowie z drukarki 3D)</figcaption></figure>
+</section>
+
+<section class="wrap section-sm">
+  <div class="grid2">
+    <div>
+      <h2 class="h3">Co pokazuje</h2>
+      <ul class="ticks">
+        <li>Teraz: duża ikona pogody, temperatura, opis po polsku, temperatura odczuwalna i max/min na dziś</li>
+        <li>Wilgotność, ciśnienie, wiatr z kierunkiem, porywy, zachmurzenie, opad dziś, wschód i zachód słońca</li>
+        <li>Smog: PM2,5 z kolorem i oceną według progów GIOŚ (od „bardzo dobra” do „bardzo zła”)</li>
+        <li>Najbliższe godziny co 3 h: ikona, temperatura, szansa i ilość opadu</li>
+        <li>7 dni: ikona, max i min, szansa i suma opadu</li>
+        <li>Zegar z internetu i data po polsku, ikona Wi-Fi</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="h3">Dotyk, telefon i Home Assistant</h2>
+      <ul class="ticks">
+        <li>Dotknij dnia na dole, a pasek godzin pokaże ten dzień co 3 godziny. Ponowne dotknięcie albo minuta bez dotyku wraca do najbliższych godzin</li>
+        <li>Dotknij paska z zegarem, a pogoda pobierze się od razu</li>
+        <li>W nocy ekran sam się przygasza (godziny i jasność ustawiasz), dotknięcie rozjaśnia go na 30 s</li>
+        <li>Panel WWW pod adresem IP modułu: miejscowość, jasność, częstotliwość pobierania</li>
+        <li>Home Assistant: temperatura, odczuwalna, wilgotność, ciśnienie, wiatr, PM2,5, PM10 i opis pogody</li>
+      </ul>
+      <p class="small">Dane pogodowe pochodzą z bezpłatnego serwisu <a href="https://open-meteo.com/">open-meteo.com</a>
+        (bez rejestracji i klucza). Pogoda odświeża się co 10 minut, jakość powietrza co 30 minut.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold" open>
+    <summary>Płytka: ESP32-8048S070 (ESP32-S3, ekran 7")</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Co</th><th>Opis</th></tr></thead>
+        <tbody>
+          <tr><td>Płytka</td><td>Sunton ESP32-8048S070C: ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM), ekran 800×480, dotyk pojemnościowy GT911</td></tr>
+          <tr><td>USB</td><td>gniazdo z konwerterem CH340; zasilacz 5 V min. 2 A (podświetlenie 7" pobiera sporo prądu)</td></tr>
+          <tr><td>Do podłączenia</td><td>nic, pogoda jest z internetu</td></tr>
+          <tr><td>Karta TF</td><td>na razie nieużywana</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Uruchamianie tej płytki z ESPHome wymagało kilku nieoczywistych ustawień (podświetlenie 1 kHz, bufor ekranu w PSRAM,
+      stabilny obraz RGB). Wszystkie są w kodzie z opisem, więc przydadzą się też w innych projektach na tej płytce.</p>
+  </details>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">Jak zainstalować</h2>
+  <ol class="install-steps">
+    <li><b>Kup płytkę ESP32-8048S070C</b> (ESP32-S3 z ekranem 7", wersja z dotykiem pojemnościowym „C”).</li>
+    <li><b>Podłącz płytkę</b> kablem USB do komputera.</li>
+    <li><b>Kliknij „Zainstaluj pogodynkę 7"”</b>: płytka i aplikacja będą już wybrane. Potrzebny Chrome albo Edge.</li>
+    <li><b>Podaj sieć Wi-Fi</b> w oknie instalatora. Po chwili na ekranie pojawi się pogoda.</li>
+    <li><b>Ustaw miejscowość</b>: otwórz w przeglądarce adres IP modułu (jest w instalatorze i w routerze),
+      wpisz nazwę w polu „Pogoda – miejscowość”. Współrzędne ustawią się same, a znalezione miejsce zobaczysz
+      w „Pogoda – znalezione miejsce”.</li>
+  </ol>
+  <p><a class="btn" href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=pogodynka7">Zainstaluj pogodynkę 7"</a></p>
+  <p class="small">Uwaga: instalacja kasuje to, co jest na płytce. Jeśli moduł nie ma Wi-Fi, wystawia sieć awaryjną „Bociek”
+    (hasło Bociek-sqvfdj), w której możesz ustawić Wi-Fi.</p>
+</section>

@@ -1,0 +1,585 @@
+# =====================================================================
+#  EspTool - POGODYNKA 7"
+#  Pogoda z internetu (open-meteo.com, bez klucza): teraz, co 3 godziny,
+#  7 dni, jakość powietrza (PM2,5 / PM10), wschód i zachód słońca.
+#  Zegar z internetu (NTP), Home Assistant, panel WWW.
+#
+#  Płytka: Sunton ESP32-8048S070C - ESP32-S3 (16 MB flash, 8 MB PSRAM),
+#          ekran 7" 800x480 RGB, dotyk pojemnościowy GT911, USB przez CH340.
+#
+#  Na płytce (bez podłączania):
+#    ekran RGB (model ESP32-8048S070 w ESPHome), podświetlenie IO2
+#    dotyk GT911: I2C SDA IO19, SCL IO20, reset IO38
+#    karta SD (SPI): CS IO10, MOSI IO11, CLK IO12, MISO IO13 - jeszcze nieużywana
+#
+#  Ekran:
+#    dotknięcie nagłówka (zegar, miejsce)  - pobierz pogodę teraz
+#    dotknięcie dnia na dole                - godziny tego dnia (co 3 h);
+#                                             ponownie albo po 1 min - powrót
+#
+#  Miejsce pogody: panel WWW -> "Pogoda - miejscowość" (wpisz nazwę, np.
+#  "Kraków" - współrzędne ustawią się same), albo szerokość/długość ręcznie.
+# =====================================================================
+
+substitutions:
+  device_name: pogodynka7
+  friendly_name: Pogodynka 7
+  # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
+  wersja: "0.02"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  project:
+    name: esptool.pogodynka7
+    version: ${wersja}
+  includes:
+    - pogoda7.h
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            pog7::cz = {id(f14).get_lv_font(), id(f16).get_lv_font(), id(f20).get_lv_font(),
+                        id(f24).get_lv_font(), id(f_zegar).get_lv_font(), id(f_temp).get_lv_font(),
+                        id(ik24).get_lv_font(), id(ik40).get_lv_font(), id(ik120).get_lv_font()};
+            pog7::utworz(lv_screen_active());
+            pog7::szer = id(pog_szer).state;
+            pog7::dlug = id(pog_dlug).state;
+            pog7::co_ile_min = (uint32_t) id(pog_co_ile).state;
+            pog7::start();
+            ESP_LOGI("pamiec", "Po starcie: RAM wewn. wolny %u kB (blok %u kB)",
+                     (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                     (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+        - script.execute: odswiez_pogode_ekran
+        - script.execute: jasnosc_teraz
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # bufory Wi-Fi/sieci i TLS mogą trafić do PSRAM (zapas wewnętrznego RAM)
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y
+      # stabilny obraz RGB (zalecenia Espressif): obraz nie "jedzie" po
+      # chwilowym przeciążeniu PSRAM, program i stałe wykonywane z PSRAM
+      # (zapis do flasha nie zatrzymuje ekranu), większa pamięć podręczna
+      CONFIG_LCD_RGB_RESTART_IN_VSYNC: y
+      CONFIG_SPIRAM_XIP_FROM_PSRAM: y
+      CONFIG_ESP32S3_DATA_CACHE_64KB: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  # USB na płytce to CH340 podłączony do UART0 (nie wbudowany USB ESP32-S3)
+  hardware_uart: UART0
+  logs:
+    gt911: INFO
+    touchscreen: INFO
+
+wifi:
+  id: wifi_comp
+  # bez restartu co 15 min, gdy nie ma znanej sieci Wi-Fi
+  reboot_timeout: 0s
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+  ap:
+    ssid: !secret ap_ssid
+    password: !secret ap_password
+  on_connect:
+    - lambda: 'pog7::wifi_ok = true;'
+    - script.execute: jasnosc_teraz
+  on_disconnect:
+    - lambda: 'pog7::wifi_ok = false;'
+
+captive_portal:
+
+# Panel WWW: http://<adres IP>, login admin
+web_server:
+  port: 80
+  version: 3
+  auth:
+    type: digest
+    username: admin
+    password: !secret web_password
+  sorting_groups:
+    - id: grp_pogoda
+      name: "Pogoda"
+      sorting_weight: -20
+    - id: grp_ust
+      name: "Ustawienia"
+      sorting_weight: 10
+
+api:
+  id: api_srv
+  # bez restartu co 15 min, gdy Home Assistant nie jest połączony
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# dołącza obsługę HTTPS (esp_http_client + certyfikaty) używaną w pogoda7.h
+http_request:
+  timeout: 15s
+
+time:
+  - platform: sntp
+    id: czas
+    timezone: Europe/Warsaw
+    servers:
+      - 0.pl.pool.ntp.org
+      - 1.pl.pool.ntp.org
+      - pool.ntp.org
+    on_time_sync:
+      - script.execute: odswiez_zegar
+
+# ---------------------------------------------------------------------
+# Ekran, podświetlenie, dotyk
+# ---------------------------------------------------------------------
+output:
+  - platform: ledc
+    pin: GPIO2
+    id: podswietlenie
+    frequency: 1000Hz
+
+display:
+  - platform: mipi_rgb
+    model: ESP32-8048S070
+    id: lcd
+
+i2c:
+  sda: GPIO19
+  scl: GPIO20
+  frequency: 400kHz
+
+touchscreen:
+  - platform: gt911
+    id: touch
+    display: lcd
+    reset_pin: GPIO38
+    on_touch:
+      - lambda: 'id(dotyk_ms) = millis();'
+      - script.execute: jasnosc_teraz
+
+font:
+  - file: { type: gfonts, family: Roboto, weight: 400 }
+    id: f14
+    size: 14
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    glyphs: "°µ³"
+  - file: { type: gfonts, family: Roboto, weight: 400 }
+    id: f16
+    size: 16
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    glyphs: "°"
+  - file: { type: gfonts, family: Roboto, weight: 500 }
+    id: f20
+    size: 20
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    glyphs: "°µ³"
+  - file: { type: gfonts, family: Roboto, weight: 500 }
+    id: f24
+    size: 24
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: { type: gfonts, family: Roboto, weight: 700 }
+    id: f_zegar
+    size: 36
+    bpp: 4
+    glyphs: "0123456789:-"
+  - file: { type: gfonts, family: Roboto, weight: 300 }
+    id: f_temp
+    size: 96
+    bpp: 4
+    glyphs: "0123456789-,°"
+  # ikony pogody (Material Design Icons)
+  - file: &mdi { type: web, url: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf" }
+    id: ik120
+    size: 120
+    bpp: 4
+    glyphs: &ikony_pogody ["\U000F0599", "\U000F0594", "\U000F0595", "\U000F0F31", "\U000F0590", "\U000F0591",
+                           "\U000F0592", "\U000F0597", "\U000F0596", "\U000F0598", "\U000F067F", "\U000F067E",
+                           "\U000F0F36", "\U000F0F33"]
+  - file: *mdi
+    id: ik40
+    size: 40
+    bpp: 4
+    glyphs: *ikony_pogody
+  - file: *mdi
+    id: ik24
+    size: 24
+    bpp: 4
+    glyphs: ["\U000F05A9", "\U000F05AA"]
+
+lvgl:
+  displays: [lcd]
+  touchscreens: [touch]
+  # 50%: bufor trafia do PSRAM. Przy 25% ESPHome wkłada go (192 kB) do
+  # wewnętrznego RAM i brakuje go dla Wi-Fi i HTTPS
+  buffer_size: 50%
+  # ukryte etykiety - dzięki nim ESPHome przygotowuje czcionki dla LVGL
+  # (cały ekran jest budowany w pogoda7.h)
+  widgets:
+    - obj: { hidden: true, layout: { type: flex, flex_flow: column }, widgets: [ { label: { text: "" } } ] }
+    - label: { hidden: true, text: "", text_font: f14, recolor: true }
+    - label: { hidden: true, text: "", text_font: f16 }
+    - label: { hidden: true, text: "", text_font: f20 }
+    - label: { hidden: true, text: "", text_font: f24 }
+    - label: { hidden: true, text: "", text_font: f_zegar }
+    - label: { hidden: true, text: "", text_font: f_temp }
+    - label: { hidden: true, text: "", text_font: ik24 }
+    - label: { hidden: true, text: "", text_font: ik40 }
+    - label: { hidden: true, text: "", text_font: ik120 }
+
+# ---------------------------------------------------------------------
+# Odświeżanie ekranu
+# ---------------------------------------------------------------------
+globals:
+  - id: pokazana_wersja
+    type: uint32_t
+    initial_value: "0xFFFFFFFF"
+  - id: dotyk_ms
+    type: uint32_t
+    initial_value: "0"
+
+script:
+  - id: odswiez_zegar
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          pog7::odswiez_zegar(t.timestamp, t.is_valid(), pog7::wifi_ok);
+  - id: odswiez_pogode_ekran
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          id(pokazana_wersja) = pog7::wersja;
+          pog7::odswiez(id(pog_miejsce).state, t.is_valid() ? t.timestamp : ::time(nullptr), t.is_valid());
+  - id: jasnosc_teraz
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          bool noc = false;
+          if (t.is_valid()) {
+            int od = (int) id(noc_od).state, d = (int) id(noc_do).state, h = t.hour;
+            noc = od > d ? (h >= od || h < d) : (h >= od && h < d);
+          }
+          float j = (noc ? id(jasnosc_noc).state : id(jasnosc).state) / 100.0f;
+          // po dotknięciu w nocy ekran rozjaśnia się na 30 s
+          if (noc && id(dotyk_ms) != 0 && millis() - id(dotyk_ms) < 30000) j = id(jasnosc).state / 100.0f;
+          static float ost = -1;
+          if (j != ost) ESP_LOGI("ekran", "Podswietlenie %.0f%%%s", j * 100, noc ? " (noc)" : "");
+          ost = j;
+          id(podswietlenie).set_level(j);
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (pog7::klik_naglowek) {
+            pog7::klik_naglowek = false;
+            pog7::odswiez_teraz = true;
+          }
+          // powrót z godzin wybranego dnia po minucie
+          if (pog7::wybrany_dzien >= 0 && millis() - pog7::wybrany_ms > 60000) {
+            pog7::wybrany_dzien = -1;
+            pog7::wersja = pog7::wersja + 1;
+          }
+          // wynik wyszukiwania miejscowości
+          if (pog7::geo_gotowe) {
+            pog7::geo_gotowe = false;
+            float la, lo;
+            std::string w;
+            {
+              std::lock_guard<std::mutex> l(pog7::mx);
+              la = pog7::geo_szer; lo = pog7::geo_dlug; w = pog7::geo_wynik;
+            }
+            id(pog_znalezione).publish_state(w);
+            if (!std::isnan(la) && !std::isnan(lo)) {
+              auto c1 = id(pog_szer).make_call(); c1.set_value(la); c1.perform();
+              auto c2 = id(pog_dlug).make_call(); c2.set_value(lo); c2.perform();
+            }
+          }
+      - if:
+          condition:
+            lambda: 'return id(pokazana_wersja) != pog7::wersja;'
+          then:
+            - script.execute: odswiez_pogode_ekran
+  - interval: 5s
+    then:
+      - script.execute: odswiez_zegar
+  - interval: 60s
+    then:
+      - lambda: |-
+          ESP_LOGI("pamiec", "RAM wewn. wolny %u kB (min %u kB, blok %u kB), PSRAM wolny %u kB",
+                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                   (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                   (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
+                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+      - script.execute: jasnosc_teraz
+      # "Teraz" w godzinach przesuwa się co godzinę
+      - script.execute: odswiez_pogode_ekran
+
+# ---------------------------------------------------------------------
+# Home Assistant / panel WWW
+# ---------------------------------------------------------------------
+sensor:
+  - platform: template
+    id: t_temp
+    name: "Temperatura na dworze"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: 'std::lock_guard<std::mutex> l(pog7::mx); return pog7::dane.ok ? pog7::dane.temp : NAN;'
+  - platform: template
+    name: "Temperatura odczuwalna"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: 'std::lock_guard<std::mutex> l(pog7::mx); return pog7::dane.ok ? pog7::dane.odcz : NAN;'
+  - platform: template
+    name: "Wilgotność na dworze"
+    unit_of_measurement: "%"
+    device_class: humidity
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: 'std::lock_guard<std::mutex> l(pog7::mx); return pog7::dane.ok ? pog7::dane.wilg : NAN;'
+  - platform: template
+    name: "Ciśnienie"
+    unit_of_measurement: "hPa"
+    device_class: atmospheric_pressure
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: 'std::lock_guard<std::mutex> l(pog7::mx); return pog7::dane.ok ? pog7::dane.cisn : NAN;'
+  - platform: template
+    name: "Wiatr"
+    unit_of_measurement: "km/h"
+    device_class: wind_speed
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: 'std::lock_guard<std::mutex> l(pog7::mx); return pog7::dane.ok ? pog7::dane.wiatr : NAN;'
+  - platform: template
+    name: "PM2.5"
+    unit_of_measurement: "µg/m³"
+    device_class: pm25
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: |-
+      std::lock_guard<std::mutex> l(pog7::mx);
+      auto &p = pog7::powietrze;
+      bool brak = p.pm25 == 0.0f && (std::isnan(p.pm10) || p.pm10 == 0.0f);  // same zera = brak danych
+      return (p.ok && !brak) ? p.pm25 : NAN;
+  - platform: template
+    name: "PM10"
+    unit_of_measurement: "µg/m³"
+    device_class: pm10
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: |-
+      std::lock_guard<std::mutex> l(pog7::mx);
+      auto &p = pog7::powietrze;
+      bool brak = p.pm25 == 0.0f && (std::isnan(p.pm10) || p.pm10 == 0.0f);
+      return (p.ok && !brak) ? p.pm10 : NAN;
+  - platform: wifi_signal
+    name: "Sygnał Wi-Fi"
+    update_interval: 60s
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    name: "Pogoda opis"
+    icon: mdi:weather-partly-cloudy
+    update_interval: 60s
+    web_server: { sorting_group_id: grp_pogoda }
+    lambda: |-
+      std::lock_guard<std::mutex> l(pog7::mx);
+      return std::string(pog7::dane.ok ? pog7::opis(pog7::dane.kod) : "");
+  - platform: template
+    id: pog_znalezione
+    name: "Pogoda - znalezione miejsce"
+    icon: mdi:map-search
+    entity_category: diagnostic
+    web_server: { sorting_group_id: grp_ust }
+  - platform: template
+    name: "Wersja oprogramowania"
+    icon: mdi:tag
+    entity_category: diagnostic
+    lambda: 'return std::string("${wersja}");'
+    update_interval: 1h
+  - platform: wifi_info
+    ip_address:
+      name: "Adres IP"
+      entity_category: diagnostic
+
+number:
+  - platform: template
+    id: pog_szer
+    name: "Pogoda - szerokość geograficzna"
+    icon: mdi:map-marker
+    entity_category: config
+    mode: box
+    min_value: -90
+    max_value: 90
+    step: 0.0001
+    initial_value: 52.23
+    restore_value: true
+    optimistic: true
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      - lambda: 'pog7::szer = x; pog7::odswiez_teraz = true;'
+  - platform: template
+    id: pog_dlug
+    name: "Pogoda - długość geograficzna"
+    icon: mdi:map-marker
+    entity_category: config
+    mode: box
+    min_value: -180
+    max_value: 180
+    step: 0.0001
+    initial_value: 21.01
+    restore_value: true
+    optimistic: true
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      - lambda: 'pog7::szer = id(pog_szer).state; pog7::dlug = x; pog7::odswiez_teraz = true;'
+  - platform: template
+    id: pog_co_ile
+    name: "Pogoda - pobieranie co (min)"
+    icon: mdi:timer-refresh
+    entity_category: config
+    mode: box
+    min_value: 5
+    max_value: 60
+    step: 1
+    initial_value: 10
+    restore_value: true
+    optimistic: true
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      - lambda: 'pog7::co_ile_min = (uint32_t) x;'
+  - platform: template
+    id: jasnosc
+    name: "Ekran - jasność"
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      - script.execute: jasnosc_teraz
+  - platform: template
+    id: jasnosc_noc
+    name: "Ekran - jasność w nocy"
+    icon: mdi:brightness-4
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 15
+    restore_value: true
+    optimistic: true
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      - script.execute: jasnosc_teraz
+  - platform: template
+    id: noc_od
+    name: "Ekran - noc od godziny"
+    icon: mdi:weather-night
+    entity_category: config
+    mode: box
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 22
+    restore_value: true
+    optimistic: true
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      - script.execute: jasnosc_teraz
+  - platform: template
+    id: noc_do
+    name: "Ekran - noc do godziny"
+    icon: mdi:weather-sunny
+    entity_category: config
+    mode: box
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      - script.execute: jasnosc_teraz
+
+text:
+  - platform: template
+    id: pog_miejsce
+    name: "Pogoda - miejscowość"
+    icon: mdi:map-marker
+    entity_category: config
+    mode: text
+    max_length: 40
+    optimistic: true
+    restore_value: true
+    initial_value: "Warszawa"
+    web_server: { sorting_group_id: grp_ust }
+    on_value:
+      # szukamy tylko po zmianie z panelu/HA (nie przy starcie)
+      - if:
+          condition:
+            lambda: 'return millis() > 10000;'
+          then:
+            - lambda: |-
+                {
+                  std::lock_guard<std::mutex> l(pog7::mx);
+                  pog7::geo_nazwa = x;
+                }
+                pog7::geo_szukaj = true;
+                pog7::wersja = pog7::wersja + 1;
+
+button:
+  - platform: template
+    name: "Pogoda - pobierz teraz"
+    icon: mdi:refresh
+    web_server: { sorting_group_id: grp_pogoda }
+    on_press:
+      - lambda: 'pog7::odswiez_teraz = true;'
+  - platform: restart
+    name: "Restart"
+    entity_category: config

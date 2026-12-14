@@ -47,7 +47,7 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">Nowe płytki</h2>
-  <p class="lead small-lead">Kolejne płytki z naszego biurka. Część już działa na prawdziwym sprzęcie, pozostałe mają program w kreatorze i czekają na test. Płytka z przekaźnikami czeka na opis pinów, a nad płytką z ekranem 7" trwają prace.</p>
+  <p class="lead small-lead">Kolejne płytki z naszego biurka. Część już działa na prawdziwym sprzęcie, pozostałe mają program w kreatorze i czekają na test. Płytka z przekaźnikami czeka na opis pinów. Płytka z ekranem 7" ma już pierwszą aplikację: pogodynkę.</p>
   <div class="grid2 boards soon">
     <article class="board">
       <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
@@ -82,9 +82,9 @@
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/pogoda-7cali.webp" alt="Płytka 7 cali w obudowie z drukarki 3D: pogoda dla Warszawy, prognoza godzinowa i na 7 dni" width="1200" height="720" loading="lazy">
-      <div class="board-top"><h3 class="h3">ESP32-S3 z ekranem 7"</h3><span class="status plan">w przygotowaniu</span></div>
+      <div class="board-top"><h3 class="h3">ESP32-S3 z ekranem 7"</h3><span class="status test">w testach</span></div>
       <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
-      <p>Największy ekran w projekcie: 7 cali z dotykiem pojemnościowym, karta TF i złącze głośnika. Pierwszy program w testach u nas: pogoda z prognozą godzinową i na 7 dni.</p>
+      <p>Największy ekran w projekcie: 7 cali z dotykiem pojemnościowym, karta TF i złącze głośnika. Działa na niej <a href="{{link:pogodynka7}}">Pogodynka 7"</a>. Zasilacz USB min. 2 A.</p>
     </article>
   </div>
   <p class="small">Dodatek: wyświetlacz LCD 2004 (4 linie po 20 znaków) z konwerterem I²C, do podłączenia czterema przewodami do każdej płytki.</p>
@@ -246,7 +246,7 @@
     <summary>Porównanie płytek z ekranem</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>CYD 2,8"</th><th>JC3248W535C 3,5"</th><th>ESP32-8048S070 7" <span class="status plan">w przygotowaniu</span></th><th>JC4880P443C 4,3" <span class="status plan">planowana</span></th></tr></thead>
+        <thead><tr><th></th><th>CYD 2,8"</th><th>JC3248W535C 3,5"</th><th>ESP32-8048S070 7" <span class="status test">w testach</span></th><th>JC4880P443C 4,3" <span class="status plan">planowana</span></th></tr></thead>
         <tbody>
           <tr><td>Procesor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
           <tr><td>PSRAM / Flash</td><td>brak / 4 MB</td><td>8 MB / 16 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
@@ -274,7 +274,7 @@
           <tr><td>Bluetooth</td><td>brak</td><td>4.2 i BLE</td><td>brak</td><td>BLE 5</td><td>BLE 5 przez ESP32-C6</td></tr>
           <tr><td>Natywne USB</td><td>nie (konwerter)</td><td>nie (konwerter)</td><td>tak</td><td>tak</td><td>tak, USB 2.0 HS</td></tr>
           <tr><td>Piny GPIO w układzie</td><td>17 (wolnych ok. 9)</td><td>34</td><td>43</td><td>45</td><td>55</td></tr>
-          <tr><td>Płytki w projekcie</td><td>NodeMCU, Wemos D1 R1, płytka z 4 przekaźnikami</td><td>ESP32 DevKit, CYD 2,8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3,5", ESP32-8048S070 7" (w przygotowaniu)</td><td>JC4880P443C 4,3"</td></tr>
+          <tr><td>Płytki w projekcie</td><td>NodeMCU, Wemos D1 R1, płytka z 4 przekaźnikami</td><td>ESP32 DevKit, CYD 2,8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3,5", ESP32-8048S070 7"</td><td>JC4880P443C 4,3"</td></tr>
           <tr><td>Najlepszy do</td><td>kilku czujników i przekaźnika, najtańszy</td><td>czujników, wejść i przekaźników, małych ekranów</td><td>czujników w ciasnym miejscu, bez Bluetootha</td><td>dużego ekranu dotykowego: kocioł, rekuperacja</td><td>dużego ekranu i kamery, w przyszłości</td></tr>
         </tbody>
       </table>

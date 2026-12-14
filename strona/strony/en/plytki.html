@@ -47,7 +47,7 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">New boards</h2>
-  <p class="lead small-lead">More boards from our desk. Some already run on real hardware, the others have firmware in the installer and wait for a test. The relay board waits for its pin description, and work on the 7" display board is under way.</p>
+  <p class="lead small-lead">More boards from our desk. Some already run on real hardware, the others have firmware in the installer and wait for a test. The relay board waits for its pin description. The 7" display board already has its first app: the weather station.</p>
   <div class="grid2 boards soon">
     <article class="board">
       <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
@@ -82,9 +82,9 @@
     </article>
     <article class="board">
       <img class="board-img" src="{{root}}img/pogoda-7cali.webp" alt="7-inch board in a 3D-printed case: weather for Warsaw, hourly and 7-day forecast" width="1200" height="720" loading="lazy">
-      <div class="board-top"><h3 class="h3">ESP32-S3 with 7" display</h3><span class="status plan">in preparation</span></div>
+      <div class="board-top"><h3 class="h3">ESP32-S3 with 7" display</h3><span class="status test">testing</span></div>
       <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
-      <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. First program in testing on our desk: weather with an hourly and 7-day forecast.</p>
+      <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. It runs the <a href="{{link:pogodynka7}}">7" weather station</a>. Use a USB power supply of at least 2 A.</p>
     </article>
   </div>
   <p class="small">Add-on: LCD 2004 display (4 lines of 20 characters) with an I²C adapter, connects to any board with four wires.</p>
@@ -246,7 +246,7 @@
     <summary>Display boards compared</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>CYD 2.8"</th><th>JC3248W535C 3.5"</th><th>ESP32-8048S070 7" <span class="status plan">in preparation</span></th><th>JC4880P443C 4.3" <span class="status plan">planned</span></th></tr></thead>
+        <thead><tr><th></th><th>CYD 2.8"</th><th>JC3248W535C 3.5"</th><th>ESP32-8048S070 7" <span class="status test">testing</span></th><th>JC4880P443C 4.3" <span class="status plan">planned</span></th></tr></thead>
         <tbody>
           <tr><td>Processor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
           <tr><td>PSRAM / Flash</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
@@ -274,7 +274,7 @@
           <tr><td>Bluetooth</td><td>none</td><td>4.2 and BLE</td><td>none</td><td>BLE 5</td><td>BLE 5 via ESP32-C6</td></tr>
           <tr><td>Native USB</td><td>no (converter)</td><td>no (converter)</td><td>yes</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
           <tr><td>GPIO pins on the chip</td><td>17 (about 9 free)</td><td>34</td><td>43</td><td>45</td><td>55</td></tr>
-          <tr><td>Boards in the project</td><td>NodeMCU, Wemos D1 R1, 4-relay board</td><td>ESP32 DevKit, CYD 2.8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3.5", ESP32-8048S070 7" (in preparation)</td><td>JC4880P443C 4.3"</td></tr>
+          <tr><td>Boards in the project</td><td>NodeMCU, Wemos D1 R1, 4-relay board</td><td>ESP32 DevKit, CYD 2.8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3.5", ESP32-8048S070 7"</td><td>JC4880P443C 4.3"</td></tr>
           <tr><td>Best for</td><td>a few sensors and a relay, cheapest</td><td>sensors, inputs and relays, small screens</td><td>sensors in a tight spot, no Bluetooth</td><td>a large touch screen: boiler, ventilation</td><td>a large screen and camera, in the future</td></tr>
         </tbody>
       </table>
