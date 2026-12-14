@@ -59,6 +59,29 @@ PLYTKI = {
                   ("dol", "3.3V"): "v", ("dol", "GND"): "gnd"},
         "ksztalt": "kwadratowe",
     },
+    # T-Display i S2 Mini: widok od strony elementów, obrócony tak, że USB jest po lewej
+    "tdisplay": {
+        "nazwa": "LilyGO T-Display (ESP32)", "modul": {"pl": 'ekran 1,14"', "en": '1.14" screen'}, "usb": "lewo",
+        "gora": "3V G G 12 13 15 2 17 22 21 G G".split(),
+        "dol": "5V G 27 26 25 33 32 39 38 37 36 3V".split(),
+        "uzyte": {("dol", "27"): "dht1", ("dol", "26"): "dht2", ("dol", "25"): "1w",
+                  ("dol", "33"): "we1", ("dol", "32"): "we2",
+                  ("gora", "21"): "prz1", ("gora", "22"): "prz2",
+                  ("gora", "3V"): "v", ("gora", "G"): "gnd"},
+        "ksztalt": "okragle",
+    },
+    "s2mini": {
+        "nazwa": "Wemos S2 Mini (ESP32-S2)", "modul": None, "usb": "lewo", "h": 270, "legenda": True,
+        "gora": "3V3 12 11 9 7 5 3 EN".split(),
+        "gora_w": "14 13 10 8 6 4 2 1".split(),
+        "dol_w": "15 GND 16 18 33 35 37 39".split(),
+        "dol": "VBUS GND 17 21 34 36 38 40".split(),
+        "uzyte": {("dol_w", "16"): "dht1", ("dol_w", "18"): "dht2", ("dol_w", "33"): "1w",
+                  ("dol_w", "35"): "we1", ("dol_w", "37"): "we2",
+                  ("dol_w", "39"): "prz1", ("dol", "40"): "prz2",
+                  ("gora", "3V3"): "v", ("dol_w", "GND"): "gnd"},
+        "ksztalt": "okragle",
+    },
 }
 
 ROZSTAW, MARGINES, PRZERWA = 46, 70, 26
@@ -68,10 +91,11 @@ def rysuj(klucz, p, jezyk):
     op = OPISY[jezyk]
     n = max(len(p["gora"]), len(p["dol"]))
     szer_plytki = MARGINES * 2 + (n - 1) * ROZSTAW + PRZERWA
-    gora_uz = any(r == "gora" for r, _ in p["uzyte"])
-    dol_uz = any(r == "dol" for r, _ in p["uzyte"])
-    x0, y0, h = 40, (128 if gora_uz else 24), 170          # płytka
-    W, H = szer_plytki + 80, y0 + h + (128 if dol_uz else 24)
+    leg = p.get("legenda")   # zamiast odnośników: legenda pod płytką (płytki z podwójnymi rzędami)
+    gora_uz = not leg and any(r == "gora" for r, _ in p["uzyte"])
+    dol_uz = not leg and any(r == "dol" for r, _ in p["uzyte"])
+    x0, y0, h = 40, (128 if gora_uz else 24), p.get("h", 170)          # płytka
+    W, H = szer_plytki + 80, y0 + h + (128 if dol_uz else 24) + (96 if leg else 0)
     yg, yd = y0 + 22, y0 + h - 22     # rzędy pinów
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
          f'font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">',
@@ -79,17 +103,24 @@ def rysuj(klucz, p, jezyk):
          f'<rect x="{x0}" y="{y0}" width="{szer_plytki}" height="{h}" rx="10" fill="#17191b"/>']
     # moduł i USB – dla orientacji, jak na zdjęciu
     mx = x0 + szer_plytki - 210 if p["usb"] == "lewo" else x0 + 40
-    s.append(f'<rect x="{mx}" y="{y0 + 60}" width="170" height="50" rx="4" fill="#9aa1a6"/>'
-             f'<text x="{mx + 85}" y="{y0 + 90}" font-size="15" text-anchor="middle" fill="#1d1f21">{p["modul"]}</text>')
+    modul = p["modul"][jezyk] if isinstance(p["modul"], dict) else p["modul"]
+    my = y0 + h / 2 - 25
+    if modul: s.append(f'<rect x="{mx}" y="{my}" width="170" height="50" rx="4" fill="#9aa1a6"/>'
+             f'<text x="{mx + 85}" y="{my + 30}" font-size="15" text-anchor="middle" fill="#1d1f21">{html.escape(modul)}</text>')
     ux = x0 - 12 if p["usb"] == "lewo" else x0 + szer_plytki - 34
     s.append(f'<rect x="{ux}" y="{y0 + h / 2 - 20}" width="46" height="40" rx="4" fill="#c9ccce"/>'
              f'<text x="{ux + 23}" y="{y0 + h / 2 + 5}" font-size="13" text-anchor="middle" fill="#1d1f21">USB</text>')
-    s.append(f'<text x="{x0 + szer_plytki / 2}" y="{y0 + h / 2 + 6}" font-size="17" font-weight="600" '
+    nx = x0 + szer_plytki / 2
+    s.append(f'<text x="{nx}" y="{y0 + h / 2 + 6}" font-size="17" font-weight="600" '
              f'text-anchor="middle" fill="#e8ebe6" opacity=".9">{html.escape(p["nazwa"])}</text>')
     if p["usb"] == "prawo":  # nazwa nie może nachodzić na moduł
         s[-1] = s[-1].replace(f'x="{x0 + szer_plytki / 2}"', f'x="{x0 + szer_plytki / 2 + 90}"')
     uzyte_raz = set()
-    for rzad, y, kier in (("gora", yg, -1), ("dol", yd, 1)):
+    legenda = []
+    rzedy = [("gora", yg, -1), ("dol", yd, 1)]
+    if "gora_w" in p:
+        rzedy += [("gora_w", yg + 58, -1), ("dol_w", yd - 58, 1)]
+    for rzad, y, kier in rzedy:
         x = x0 + MARGINES
         for etyk in p[rzad]:
             if etyk is None:
@@ -111,7 +142,9 @@ def rysuj(klucz, p, jezyk):
                 ly = y + 27 if kier < 0 else y - 19
                 s.append(f'<text x="{x}" y="{ly}" font-size="13" text-anchor="middle" '
                          f'fill="{"#fff" if kol else "#c7cbc5"}" font-weight="{700 if kol else 400}">{etyk}</text>')
-            if funk:
+            if funk and (leg or rzad.endswith("_w")):
+                legenda.append((etyk, funk, kol))
+            elif funk:
                 # odnośnik na zewnątrz płytki, tekst pod kątem 45°
                 y1 = y0 - 8 if kier < 0 else y0 + h + 8
                 y2 = y1 + kier * 16
@@ -120,6 +153,16 @@ def rysuj(klucz, p, jezyk):
                 s.append(f'<text x="{tx}" y="{ty}" font-size="15" font-weight="700" fill="{kol}" '
                          f'transform="rotate({-45 if kier < 0 else 45} {tx} {ty})">{html.escape(op[funk])}</text>')
             x += ROZSTAW
+    if legenda:
+        kolejnosc = list(OPISY[jezyk])
+        legenda.sort(key=lambda e: kolejnosc.index(e[1]))
+        kol_szer = (W - 80) / 3
+        for i, (etyk, funk, kol) in enumerate(legenda):
+            lx = 40 + (i % 3) * kol_szer
+            ly = y0 + h + 36 + (i // 3) * 30
+            s.append(f'<circle cx="{lx + 9}" cy="{ly - 5}" r="8" fill="{kol}"/>'
+                     f'<text x="{lx + 24}" y="{ly}" font-size="15" fill="#1d1f21"><tspan font-weight="700">{html.escape(etyk)}</tspan> '
+                     f'<tspan fill="{kol}" font-weight="700">{html.escape(op[funk].replace(etyk, "").strip(" ()") or op[funk])}</tspan></text>')
     s.append("</svg>\n")
     (IMG / f"pinout-{klucz}{'' if jezyk == 'pl' else '-en'}.svg").write_text("\n".join(s), encoding="utf-8")
     return W, H

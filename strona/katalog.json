@@ -50,7 +50,8 @@
       "en": "Wemos S2 Mini",
       "model": "ESP32-S2",
       "img": "img/s2mini.webp",
-      "pin": "s2mini"
+      "pin": "s2mini",
+      "pinout": "s2mini"
     },
     {
       "id": "tdisplay",
@@ -59,7 +60,8 @@
       "model": "ESP32, ekran 1,14\"",
       "img": "img/t-display.webp",
       "pin": "tdisplay",
-      "model_en": "ESP32, 1.14\" screen"
+      "model_en": "ESP32, 1.14\" screen",
+      "pinout": "tdisplay"
     }
   ],
   "aplikacje": {

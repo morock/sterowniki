@@ -59,7 +59,7 @@
       <p class="small"><a href="#pin-d1r1">What goes where ↓</a></p>
     </article>
     <article class="board">
-      <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini" width="370" height="260" loading="lazy">
+      <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini, component side: USB-C, buttons 0 and RST" width="1200" height="900" loading="lazy">
       <div class="board-top"><h3 class="h3">Wemos S2 Mini</h3><span class="status test">testing</span></div>
       <p class="board-model">ESP32-S2, USB-C</p>
       <p>Tiny and cheap, with native USB. No Bluetooth. Good for sensors in tight spots.</p>
@@ -81,10 +81,10 @@
       <p>Four relays on screw terminals and a built-in power supply. For pumps, lights, watering.</p>
     </article>
     <article class="board">
-      <img class="board-img" src="{{root}}img/esp32-8048s070.webp" alt="ESP32-8048S070 board from below: ESP32-S3-WROOM-1 N16R8 module, 7-inch display ribbon, TF card, connectors P1–P6, BOOT and RST buttons" width="1200" height="750" loading="lazy">
+      <img class="board-img" src="{{root}}img/pogoda-7cali.webp" alt="7-inch board in a 3D-printed case: weather for Warsaw, hourly and 7-day forecast" width="1200" height="720" loading="lazy">
       <div class="board-top"><h3 class="h3">ESP32-S3 with 7" display</h3><span class="status plan">in preparation</span></div>
       <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
-      <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. Firmware is in preparation.</p>
+      <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. First program in testing on our desk: weather with an hourly and 7-day forecast.</p>
     </article>
   </div>
   <p class="small">Add-on: LCD 2004 display (4 lines of 20 characters) with an I²C adapter, connects to any board with four wires.</p>
@@ -193,6 +193,7 @@
   </details>
   <details class="fold" id="pin-s2mini">
     <summary>Wemos S2 Mini (ESP32-S2)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-s2mini-en.svg"><img src="{{root}}img/pinout-s2mini-en.svg" alt="Drawing of the Wemos S2 Mini (ESP32-S2) board with the pins marked: DHT22 sensors, DS18B20, inputs and relays" width="568" height="414" loading="lazy"></a></figure>
     <div class="table-wrap">
       <table>
         <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
@@ -208,10 +209,11 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Pin numbers are printed on the <b>bottom</b> of the board. Do not use pins 0, 45, 46 (boot), 15 (LED) or 19 and 20 (USB). No drawing yet, because the pin labels are on the bottom of the board. You will find the numbers from the table there.</p>
+    <p class="small">Pin numbers are printed on the <b>bottom</b> of the board. Do not use pins 0, 45, 46 (boot), 15 (LED) or 19 and 20 (USB). Drawing: component side, USB on the left.</p>
   </details>
   <details class="fold" id="pin-tdisplay">
     <summary>LilyGO T-Display (ESP32)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-tdisplay-en.svg"><img src="{{root}}img/pinout-tdisplay-en.svg" alt="Drawing of the LilyGO T-Display (ESP32) board with the pins marked: DHT22 sensors, DS18B20, inputs and relays" width="752" height="426" loading="lazy"></a></figure>
     <div class="table-wrap">
       <table>
         <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
@@ -227,7 +229,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Pin numbers are printed on the bottom of the board. The screen uses pins 4, 5, 16, 18, 19 and 23, the buttons: 0 and 35. No drawing yet, because the pin labels are on the bottom of the board. You will find the numbers from the table there.</p>
+    <p class="small">Pin numbers are printed next to the screen. The screen uses pins 4, 5, 16, 18, 19 and 23, the buttons: 0 and 35. Drawing: screen side, USB on the left.</p>
   </details>
   <ul class="ticks">
     <li>DS18B20: one 4.7 kΩ resistor between the data wire and 3.3 V for the whole wire.</li>

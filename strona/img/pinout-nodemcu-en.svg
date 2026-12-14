@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 322" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
 <rect width="890" height="322" rx="16" fill="#f3f5f2"/>
 <rect x="40" y="128" width="810" height="170" rx="10" fill="#17191b"/>
-<rect x="80" y="188" width="170" height="50" rx="4" fill="#9aa1a6"/><text x="165" y="218" font-size="15" text-anchor="middle" fill="#1d1f21">ESP-12</text>
+<rect x="80" y="188.0" width="170" height="50" rx="4" fill="#9aa1a6"/><text x="165" y="218.0" font-size="15" text-anchor="middle" fill="#1d1f21">ESP-12</text>
 <rect x="816" y="193.0" width="46" height="40" rx="4" fill="#c9ccce"/><text x="839" y="218.0" font-size="13" text-anchor="middle" fill="#1d1f21">USB</text>
 <text x="535.0" y="219.0" font-size="17" font-weight="600" text-anchor="middle" fill="#e8ebe6" opacity=".9">NodeMCU v2 / v3 (ESP8266)</text>
 <circle cx="110" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>

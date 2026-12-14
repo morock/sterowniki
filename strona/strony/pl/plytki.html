@@ -59,7 +59,7 @@
       <p class="small"><a href="#pin-d1r1">Co gdzie podłączyć ↓</a></p>
     </article>
     <article class="board">
-      <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini" width="370" height="260" loading="lazy">
+      <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini od strony elementów: USB-C, przyciski 0 i RST" width="1200" height="900" loading="lazy">
       <div class="board-top"><h3 class="h3">Wemos S2 Mini</h3><span class="status test">w testach</span></div>
       <p class="board-model">ESP32-S2, USB-C</p>
       <p>Malutka i tania, z natywnym USB. Bez Bluetootha. Dobra na czujniki w ciasnym miejscu.</p>
@@ -81,10 +81,10 @@
       <p>Cztery przekaźniki na zaciskach śrubowych i wbudowany zasilacz. Do pomp, oświetlenia, nawadniania.</p>
     </article>
     <article class="board">
-      <img class="board-img" src="{{root}}img/esp32-8048s070.webp" alt="Płytka ESP32-8048S070 od spodu: moduł ESP32-S3-WROOM-1 N16R8, taśma ekranu 7 cali, karta TF, złącza P1–P6, przyciski BOOT i RST" width="1200" height="750" loading="lazy">
+      <img class="board-img" src="{{root}}img/pogoda-7cali.webp" alt="Płytka 7 cali w obudowie z drukarki 3D: pogoda dla Warszawy, prognoza godzinowa i na 7 dni" width="1200" height="720" loading="lazy">
       <div class="board-top"><h3 class="h3">ESP32-S3 z ekranem 7"</h3><span class="status plan">w przygotowaniu</span></div>
       <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
-      <p>Największy ekran w projekcie: 7 cali z dotykiem pojemnościowym, karta TF i złącze głośnika. Program jest w przygotowaniu.</p>
+      <p>Największy ekran w projekcie: 7 cali z dotykiem pojemnościowym, karta TF i złącze głośnika. Pierwszy program w testach u nas: pogoda z prognozą godzinową i na 7 dni.</p>
     </article>
   </div>
   <p class="small">Dodatek: wyświetlacz LCD 2004 (4 linie po 20 znaków) z konwerterem I²C, do podłączenia czterema przewodami do każdej płytki.</p>
@@ -193,6 +193,7 @@
   </details>
   <details class="fold" id="pin-s2mini">
     <summary>Wemos S2 Mini (ESP32-S2)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-s2mini.svg"><img src="{{root}}img/pinout-s2mini.svg" alt="Schemat płytki Wemos S2 Mini (ESP32-S2) z zaznaczonymi pinami: czujniki DHT22, DS18B20, wejścia i przekaźniki" width="568" height="414" loading="lazy"></a></figure>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
@@ -208,10 +209,11 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Numery pinów są nadrukowane na <b>spodzie</b> płytki. Nie używaj pinów 0, 45, 46 (start płytki), 15 (dioda) ani 19 i 20 (USB). Rysunku jeszcze nie ma, bo opisy pinów są na spodzie płytki. Numery z tabeli znajdziesz na płytce.</p>
+    <p class="small">Numery pinów są nadrukowane na <b>spodzie</b> płytki. Nie używaj pinów 0, 45, 46 (start płytki), 15 (dioda) ani 19 i 20 (USB). Rysunek: widok od strony elementów, USB po lewej.</p>
   </details>
   <details class="fold" id="pin-tdisplay">
     <summary>LilyGO T-Display (ESP32)</summary>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-tdisplay.svg"><img src="{{root}}img/pinout-tdisplay.svg" alt="Schemat płytki LilyGO T-Display (ESP32) z zaznaczonymi pinami: czujniki DHT22, DS18B20, wejścia i przekaźniki" width="752" height="426" loading="lazy"></a></figure>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
@@ -227,7 +229,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Numery pinów są nadrukowane na spodzie płytki. Ekran zajmuje piny 4, 5, 16, 18, 19 i 23, przyciski: 0 i 35. Rysunku jeszcze nie ma, bo opisy pinów są na spodzie płytki. Numery z tabeli znajdziesz na płytce.</p>
+    <p class="small">Numery pinów są nadrukowane obok ekranu. Ekran zajmuje piny 4, 5, 16, 18, 19 i 23, przyciski: 0 i 35. Rysunek: widok od strony ekranu, USB po lewej.</p>
   </details>
   <ul class="ticks">
     <li>DS18B20: jeden rezystor 4,7 kΩ między przewodem danych a 3,3 V na cały przewód.</li>

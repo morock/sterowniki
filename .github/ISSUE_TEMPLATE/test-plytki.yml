@@ -1,0 +1,72 @@
+name: "Test na mojej płytce / Board test report"
+description: "Zainstalowałeś Boćka? Napisz, co działa, a co nie. / Installed Bociek? Tell us what works and what does not."
+title: "[Test] płytka – aplikacja"
+labels: ["test płytki"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dziękujemy za test! Każde zgłoszenie pomaga przesunąć płytkę ze statusu „w testach” na „działa”.
+        Thank you for testing! Every report helps move a board from “testing” to “works”.
+  - type: dropdown
+    id: plytka
+    attributes:
+      label: "Płytka / Board"
+      options:
+        - "ESP32-S3 z ekranem 3,5\" (JC3248W535C)"
+        - "ESP32 z ekranem 2,8\" (CYD, ESP32-2432S028)"
+        - "ESP32 DevKit"
+        - "NodeMCU (ESP8266)"
+        - "Wemos D1 R1"
+        - "Wemos S2 Mini"
+        - "LilyGO T-Display"
+        - "Inna / Other (opisz niżej / describe below)"
+    validations:
+      required: true
+  - type: dropdown
+    id: aplikacja
+    attributes:
+      label: "Aplikacja / App"
+      options:
+        - "Kocioł / Boiler"
+        - "Rekuperacja / Ventilation"
+        - "Pogodynka / Weather station"
+        - "Pogodynka i czujniki / Weather and sensors"
+        - "Radio internetowe / Internet radio"
+        - "Miernik Wi-Fi / Wi-Fi meter"
+    validations:
+      required: true
+  - type: input
+    id: wersja
+    attributes:
+      label: "Wersja oprogramowania / Firmware version"
+      description: "Widać ją w kreatorze, na ekranie albo w panelu WWW. / Shown in the installer, on screen or in the web panel."
+      placeholder: "np. 0.1.2"
+  - type: dropdown
+    id: wynik
+    attributes:
+      label: "Jak poszło? / How did it go?"
+      options:
+        - "Wszystko działa / Everything works"
+        - "Działa, ale są drobne problemy / Works with small issues"
+        - "Nie działa / Does not work"
+    validations:
+      required: true
+  - type: textarea
+    id: opis
+    attributes:
+      label: "Co działa, a co nie? / What works and what does not?"
+      description: "Instalacja, Wi-Fi, czujniki, ekran, Home Assistant. Jakie czujniki podłączyłeś? / Install, Wi-Fi, sensors, screen, Home Assistant. Which sensors did you connect?"
+    validations:
+      required: true
+  - type: textarea
+    id: logi
+    attributes:
+      label: "Logi (opcjonalnie) / Logs (optional)"
+      description: "Kreator instalacji ma opcję podglądu logów. Usuń hasła, jeśli się pojawią. / The installer can show logs. Remove any passwords."
+      render: text
+  - type: markdown
+    attributes:
+      value: |
+        Zdjęcie płytki albo ekranu możesz przeciągnąć do pola opisu. Usuń z niego dane, których nie chcesz pokazywać (np. adres, nazwę sieci).
+        You can drag a photo of the board or screen into the description. Remove anything you do not want to share (address, network name).

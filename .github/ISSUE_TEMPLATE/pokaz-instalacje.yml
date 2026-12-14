@@ -1,0 +1,34 @@
+name: "Moja instalacja albo pomysł / My setup or idea"
+description: "Pokaż, jak u Ciebie działa Bociek, albo zaproponuj nową aplikację, czujnik lub płytkę. / Show your setup or suggest a new app, sensor or board."
+title: "[Instalacja] "
+labels: ["instalacja"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Kotłownia, obudowa z drukarki 3D, panel na ścianie, nowy pomysł: wszystko się przyda. Najlepsze zdjęcia mogą trafić na stronę projektu (zapytamy wcześniej).
+        Boiler room, 3D-printed case, wall panel, a new idea: everything helps. The best photos may go on the project site (we will ask first).
+  - type: dropdown
+    id: rodzaj
+    attributes:
+      label: "Co chcesz pokazać? / What would you like to share?"
+      options:
+        - "Moja instalacja / My setup"
+        - "Pomysł na aplikację / App idea"
+        - "Nowy czujnik albo moduł / New sensor or module"
+        - "Nowa płytka / New board"
+    validations:
+      required: true
+  - type: textarea
+    id: opis
+    attributes:
+      label: "Opis / Description"
+      description: "Co, gdzie i jak. Zdjęcia przeciągnij tutaj. / What, where and how. Drag photos here."
+    validations:
+      required: true
+  - type: checkboxes
+    id: zgoda
+    attributes:
+      label: "Zdjęcia / Photos"
+      options:
+        - label: "Zgadzam się na pokazanie moich zdjęć na stronie projektu (z podpisem albo bez). / I agree that my photos may be shown on the project site."

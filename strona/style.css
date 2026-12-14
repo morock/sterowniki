@@ -463,3 +463,5 @@ a.photo:hover img{filter:brightness(1.08)}
 .mini-board b { display: block; font-size: .95rem; margin-top: 6px; }
 .mini-board small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
 @media (max-width: 540px) { .board-strip { grid-template-columns: 1fr 1fr; gap: 10px; } }
+.photos.four { grid-template-columns: repeat(2, 1fr); max-width: none; }
+@media (max-width: 540px) { .photos.four { grid-template-columns: 1fr; } }
