@@ -1,0 +1,21 @@
+Bociek - Pogodynka i czujniki (bez ekranu) - historia zmian
+Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
+widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
+==========================================================================
+
+ESP8266 (NodeMCU) 0.1.1 - 2026-12-14  (pierwszy test na prawdziwej płytce)
+  - Przycisk FLASH: krótko - dioda niebieska, dwa razy - przekaźnik 1,
+    przytrzymanie 2 s - miganie diody (szukanie modułu).
+  - Zdarzenie "Przycisk FLASH" (krotko / podwojnie / dlugo) w Home Assistancie
+    i panelu WWW - do własnych automatyzacji.
+  - Światło "Dioda" (niebieska dioda modułu ESP-12) z jasnością i efektami
+    Pulsowanie i Miganie.
+  - Czerwona dioda przy USB (GPIO16) jako dioda stanu: miga przy braku Wi-Fi
+    lub błędzie.
+  - Wszystkie płytki: automatyczna aktualizacja tylko do NOWSZEJ wersji ze
+    strony - wcześniej moduł z wersją testową mógł się sam "zaktualizować"
+    w dół do starszej.
+  - Sprawdzone na NodeMCU v3 (CH340): Wi-Fi, czas, panel WWW, sprawdzanie
+    aktualizacji ze strony działają; bez czujników pokazuje "brak wartości".
+
+ESP32 DevKit 0.1.1, pozostałe płytki 0.1.0 - pierwsze wydanie (w testach).

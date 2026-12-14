@@ -69,6 +69,7 @@
       <li>Inputs: shorted to GND means running. Never connect 230 V devices directly, only through an optocoupler module.</li>
       <li>The module shows as many sensors as you connect. Missing ones show as "unavailable".</li>
       <li>After installing: web panel at the module's IP address; Home Assistant finds it on its own.</li>
+      <li>A NodeMCU with nothing connected is still useful: a short press of the FLASH button turns the blue LED on or off, a double press toggles relay 1, holding it for 2 s blinks the LED (to find the module). Every press reaches Home Assistant as an event, and the LED (with pulse and blink effects) can be driven from the web panel and automations. The red LED next to USB blinks when there is no Wi-Fi.</li>
     </ul>
     <p class="small">Board drawings with the pins marked: <a href="{{link:plytki}}#podlaczenie">Boards, What goes where</a>.</p>
   </details>

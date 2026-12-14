@@ -8,12 +8,24 @@
 #    D2 (GPIO4)   wejście 1 (zwarcie do GND = praca), np. moduł optoizolacji
 #    D1 (GPIO5)   przekaźnik
 #    3V3, G       zasilanie czujników
+#
+#  Na samej płytce (nic nie trzeba podłączać):
+#    przycisk FLASH (GPIO0):
+#      krótko             – dioda niebieska wł./wył.
+#      dwa razy           – przełącz przekaźnik 1
+#      przytrzymaj 2 s    – miganie diody (szukanie modułu), znowu – zgaś
+#      każde naciśnięcie trafia też do Home Assistanta jako zdarzenie
+#      „Przycisk FLASH” (krotko / podwojnie / dlugo) do automatyzacji
+#    dioda niebieska na module ESP-12 (GPIO2): światło „Dioda” z efektami
+#      Pulsowanie i Miganie (np. powiadomienie z Home Assistanta)
+#    dioda czerwona przy USB (GPIO16, NodeMCU v2 i część v3):
+#      miga, gdy brak Wi-Fi albo jest błąd; w normalnej pracy zgaszona
 #  Na ESP8266 nie ma weryfikacji certyfikatu przy aktualizacji (za mało pamięci).
 # =====================================================================
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.1.0"
+  wersja: "0.1.1"
   build_id: czujniki-esp8266
   strefa_czasowa: Europe/Warsaw
   verify_ssl: "false"
@@ -30,3 +42,95 @@ esp8266:
 
 packages:
   aplikacja: !include aplikacja.yaml
+
+# --- przycisk FLASH i diody na płytce ---
+status_led:
+  pin:
+    number: GPIO16
+    inverted: true
+
+output:
+  - platform: esp8266_pwm
+    id: dioda_pwm
+    pin: GPIO2
+    inverted: true
+    frequency: 1000 Hz
+
+light:
+  - platform: monochromatic
+    id: dioda
+    name: "Dioda"
+    icon: mdi:led-on
+    output: dioda_pwm
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0.3s
+    effects:
+      - pulse:
+          name: "Pulsowanie"
+          transition_length: 1s
+          update_interval: 1s
+      - strobe:
+          name: "Miganie"
+          colors:
+            - state: true
+              brightness: 100%
+              duration: 150ms
+            - state: false
+              duration: 350ms
+
+event:
+  - platform: template
+    id: przycisk_zdarzenie
+    name: "Przycisk FLASH"
+    icon: mdi:gesture-tap-button
+    event_types:
+      - krotko
+      - podwojnie
+      - dlugo
+
+binary_sensor:
+  - platform: gpio
+    id: przycisk_flash
+    name: "Przycisk FLASH"
+    icon: mdi:gesture-tap-button
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+    on_multi_click:
+      # przytrzymanie 2 s: miganie (szukanie modułu), ponownie – zgaś
+      - timing:
+          - ON for at least 2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: dlugo
+          - if:
+              condition:
+                light.is_on: dioda
+              then:
+                - light.turn_off: dioda
+              else:
+                - light.turn_on:
+                    id: dioda
+                    effect: "Miganie"
+      # dwa krótkie: przekaźnik 1
+      - timing:
+          - ON for at most 0.6s
+          - OFF for at most 0.4s
+          - ON for at most 0.6s
+          - OFF for at least 0.2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: podwojnie
+          - switch.toggle: przekaznik1
+      # jeden krótki: dioda
+      - timing:
+          - ON for at most 0.8s
+          - OFF for at least 0.4s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: krotko
+          - light.toggle: dioda

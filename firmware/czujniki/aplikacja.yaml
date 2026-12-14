@@ -65,9 +65,13 @@ update:
     source: https://morock.github.io/sterowniki/firmware/${build_id}/manifest.json
     update_interval: 6h
     on_update_available:
+      # tylko gdy na stronie jest NOWSZA wersja (nigdy nie cofamy
+      # programu wgranego ręcznie, np. wersji testowej)
       - if:
           condition:
-            switch.is_on: auto_aktualizacja
+            and:
+              - switch.is_on: auto_aktualizacja
+              - lambda: return bociek_nowsza(x.latest_version, x.current_version);
           then:
             - update.perform: aktualizacja
 
