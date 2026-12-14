@@ -3,6 +3,22 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+ESP32-C3 OLED 0.42" 0.1.0 - 2026-12-14  (nowa płytka, wersja testowa)
+  - Nowa płytka: fioletowa ESP32-C3 z ekranikiem OLED 72x40 (SSD1306).
+    Ekran przewija strony co 4 s: zegar z datą, temperatura (DHT 1 albo
+    DS 1), Wi-Fi z adresem IP i wersją, stan wejść i przekaźników.
+  - Przycisk BOO: krótko - następna strona, dwa razy - przekaźnik 1,
+    przytrzymanie 2 s - miganie diody; zdarzenie "Przycisk BOO" w HA.
+  - Światło "Dioda" (niebieska dioda GPIO8) z efektami, przełączniki
+    "Ekran" i "Ekran - przewijanie stron".
+  - Piny: DHT22 3 i 4, DS18B20 10, wejścia 2 i 1, przekaźniki 7 i 0.
+
+S2 Mini 0.1.1 - 2026-12-14  (pierwszy test na prawdziwej płytce)
+  - Przycisk 0: krótko - dioda, dwa razy - przekaźnik 1, przytrzymanie 2 s
+    - miganie diody; zdarzenie "Przycisk 0" w Home Assistancie.
+  - Światło "Dioda" (GPIO15) z efektami Pulsowanie i Miganie zamiast diody
+    stanu; po starcie mignie 3 razy.
+
 ESP32 DevKit 0.1.2 - 2026-12-14  (pierwszy test na prawdziwej płytce)
   - Automatyczna aktualizacja tylko do NOWSZEJ wersji (jak w NodeMCU 0.1.1).
   - Sprawdzone na ESP32 DevKit z USB-C i układem CH340 (ESP32-D0WD-V3, 4 MB):

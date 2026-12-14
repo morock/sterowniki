@@ -1,0 +1,256 @@
+# =====================================================================
+#  Bociek – Pogodynka i czujniki na ESP32-C3 z ekranikiem OLED 0,42"
+#  (fioletowa płytka „ESP32-C3 OLED”, ESP32-C3FH4, 4 MB, USB-C bez
+#  przejściówki – wgrywanie przez wbudowane USB, ekran SSD1306 72x40)
+#
+#  Podłączenie (numery jak na płytce):
+#    3    DHT22 nr 1
+#    4    DHT22 nr 2
+#    10   1-Wire: DS18B20 (do 4), rezystor 4,7 kΩ między DATA a 3,3 V
+#    2    wejście 1 (zwarcie do GND = praca)
+#    1    wejście 2
+#    7    przekaźnik 1
+#    0    przekaźnik 2
+#    V3, GD zasilanie czujników
+#  Zajęte na płytce: 5/6 (ekran, I2C), 8 (dioda), 9 (przycisk BOO),
+#  RX/TX (20/21) wolne, ale to piny konsoli.
+#
+#  Na samej płytce (nic nie trzeba podłączać):
+#    ekran 72x40 – strony co 4 s: zegar, temperatura, Wi-Fi/IP, wejścia
+#    przycisk BOO (GPIO9):
+#      krótko             – następna strona ekranu
+#      dwa razy           – przełącz przekaźnik 1
+#      przytrzymaj 2 s    – miganie diody (szukanie modułu), znowu – zgaś
+#      każde naciśnięcie trafia też do Home Assistanta jako zdarzenie
+#    dioda niebieska (GPIO8): światło „Dioda” z efektami
+#  Pierwsze wgranie: gdy port nie odpowiada, przytrzymaj BOO, wciśnij RST,
+#  puść BOO.
+# =====================================================================
+substitutions:
+  device_name: bociek
+  friendly_name: Bociek
+  wersja: "0.1.0"
+  build_id: czujniki-c3oled
+  strefa_czasowa: Europe/Warsaw
+  verify_ssl: "true"
+  przekaznik_odwrocony: "false"
+  pin_dht1: GPIO3
+  pin_dht2: GPIO4
+  pin_1wire: GPIO10
+  pin_we1: GPIO2
+  pin_we2: GPIO1
+  pin_przekaznik1: GPIO7
+  pin_przekaznik2: GPIO0
+
+esp32:
+  board: esp32-c3-devkitm-1
+  variant: esp32c3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+packages:
+  aplikacja: !include aplikacja.yaml
+  wejscie2: !include wejscie2.yaml
+
+# --- ekran OLED 0,42" ---
+i2c:
+  sda: GPIO5
+  scl: GPIO6
+  frequency: 400kHz
+
+font:
+  - file: "gfonts://Roboto Condensed@700"
+    id: f_duzy
+    size: 20
+    glyphs: " -.:%0123456789°CN/A"
+  - file: "gfonts://Roboto Condensed@400"
+    id: f_maly
+    size: 10
+    glyphs: " !%+-./0123456789:°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyząćęłńóśźżĄĆĘŁŃÓŚŹŻ"
+
+globals:
+  - id: strona
+    type: int
+    initial_value: "0"
+
+display:
+  - platform: ssd1306_i2c
+    id: ekran
+    model: "SSD1306 72x40"
+    address: 0x3C
+    update_interval: 500ms
+    lambda: |-
+      const int W = 72;
+      auto t = id(czas).now();
+      switch (id(strona) % 4) {
+        case 0: {  // zegar
+          if (t.is_valid()) {
+            it.strftime(W / 2, 0, id(f_duzy), TextAlign::TOP_CENTER, "%H:%M", t);
+            it.strftime(W / 2, 27, id(f_maly), TextAlign::TOP_CENTER, "%d.%m.%Y", t);
+          } else {
+            it.print(W / 2, 4, id(f_maly), TextAlign::TOP_CENTER, "Bociek");
+            it.print(W / 2, 20, id(f_maly), TextAlign::TOP_CENTER,
+                     id(wifi_id).is_connected() ? "czekam na czas" : "brak Wi-Fi");
+          }
+          break;
+        }
+        case 1: {  // temperatura: DHT 1, a gdy go nie ma – DS 1
+          float v = id(t1).state;
+          const char *opis = "DHT 1";
+          if (std::isnan(v)) { v = id(ds1).state; opis = "DS 1"; }
+          if (std::isnan(v)) {
+            it.print(W / 2, 0, id(f_duzy), TextAlign::TOP_CENTER, "N/A");
+            it.print(W / 2, 27, id(f_maly), TextAlign::TOP_CENTER, "brak czujnika");
+          } else {
+            it.printf(W / 2, 0, id(f_duzy), TextAlign::TOP_CENTER, "%.1f°", v);
+            if (!std::isnan(id(h1).state) && opis[0] == 'D' && opis[1] == 'H')
+              it.printf(W / 2, 27, id(f_maly), TextAlign::TOP_CENTER, "%s  %.0f%%", opis, id(h1).state);
+            else
+              it.print(W / 2, 27, id(f_maly), TextAlign::TOP_CENTER, opis);
+          }
+          break;
+        }
+        case 2: {  // Wi-Fi i adres
+          if (id(wifi_id).is_connected()) {
+            std::string ip = id(ip_tekst).state;
+            it.printf(0, 0, id(f_maly), "Wi-Fi %.0f dBm", id(sygnal).state);
+            it.print(0, 13, id(f_maly), ip.c_str());
+            it.printf(0, 26, id(f_maly), "v%s", "${wersja}");
+          } else {
+            it.print(0, 0, id(f_maly), "brak Wi-Fi");
+            it.print(0, 13, id(f_maly), "AP: Bociek");
+            it.print(0, 26, id(f_maly), "192.168.4.1");
+          }
+          break;
+        }
+        default: {  // wejścia i przekaźniki
+          it.printf(0, 0, id(f_maly), "We1 %s  We2 %s",
+                    id(we1).state ? "ON" : "-", id(we2).state ? "ON" : "-");
+          it.printf(0, 13, id(f_maly), "P1 %s  P2 %s",
+                    id(przekaznik1).state ? "ON" : "-", id(przekaznik2).state ? "ON" : "-");
+          it.printf(0, 26, id(f_maly), "dziś %d / %d", id(we1_zalaczenia), id(we2_zalaczenia));
+          break;
+        }
+      }
+
+interval:
+  - interval: 4s
+    then:
+      - if:
+          condition:
+            switch.is_on: ekran_przewijanie
+          then:
+            - lambda: id(strona) = (id(strona) + 1) % 4;
+
+# --- przycisk BOO i dioda ---
+output:
+  - platform: ledc
+    id: dioda_pwm
+    pin:
+      number: GPIO8
+      inverted: true
+
+light:
+  - platform: monochromatic
+    id: dioda
+    name: "Dioda"
+    icon: mdi:led-on
+    output: dioda_pwm
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0.3s
+    effects:
+      - pulse:
+          name: "Pulsowanie"
+          transition_length: 1s
+          update_interval: 1s
+      - strobe:
+          name: "Miganie"
+          colors:
+            - state: true
+              brightness: 100%
+              duration: 150ms
+            - state: false
+              duration: 350ms
+
+switch:
+  - platform: template
+    id: ekran_wl
+    name: "Ekran"
+    icon: mdi:monitor
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(ekran).turn_on();
+    turn_off_action:
+      - lambda: id(ekran).turn_off();
+  - platform: template
+    id: ekran_przewijanie
+    name: "Ekran – przewijanie stron"
+    icon: mdi:page-next-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+event:
+  - platform: template
+    id: przycisk_zdarzenie
+    name: "Przycisk BOO"
+    icon: mdi:gesture-tap-button
+    event_types:
+      - krotko
+      - podwojnie
+      - dlugo
+
+sensor:
+  - platform: wifi_signal
+    id: sygnal
+    internal: true
+    update_interval: 10s
+
+wifi:
+  id: wifi_id
+
+binary_sensor:
+  - platform: gpio
+    id: przycisk_boo
+    name: "Przycisk BOO"
+    icon: mdi:gesture-tap-button
+    pin:
+      number: GPIO9
+      mode: INPUT_PULLUP
+      inverted: true
+    on_multi_click:
+      - timing:
+          - ON for at least 2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: dlugo
+          - if:
+              condition:
+                light.is_on: dioda
+              then:
+                - light.turn_off: dioda
+              else:
+                - light.turn_on:
+                    id: dioda
+                    effect: "Miganie"
+      - timing:
+          - ON for at most 0.6s
+          - OFF for at most 0.4s
+          - ON for at most 0.6s
+          - OFF for at least 0.2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: podwojnie
+          - switch.toggle: przekaznik1
+      - timing:
+          - ON for at most 0.8s
+          - OFF for at least 0.4s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: krotko
+          - lambda: id(strona) = (id(strona) + 1) % 4;

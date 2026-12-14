@@ -61,6 +61,14 @@
       "pinout": "s2mini"
     },
     {
+      "id": "c3oled",
+      "pl": "ESP32-C3 z ekranikiem 0,42\"",
+      "en": "ESP32-C3 with 0.42\" screen",
+      "model": "ESP32-C3 OLED 72x40",
+      "img": "img/c3oled.webp",
+      "pin": "c3oled"
+    },
+    {
       "id": "tdisplay",
       "pl": "LilyGO T-Display",
       "en": "LilyGO T-Display",
@@ -101,6 +109,12 @@
       "en": "Weather and sensors",
       "uwaga_pl": "W testach. Przed instalacją przytrzymaj przycisk 0, wciśnij RST i puść 0, wtedy płytka pojawi się na liście portów. Opis podłączenia: strona Pogodynka.",
       "uwaga_en": "Testing. Before installing, hold button 0, press RST and release 0, then the board shows up in the port list. Wiring: Weather station page."
+    },
+    "czujniki-c3": {
+      "pl": "Pogodynka i czujniki z ekranikiem",
+      "en": "Weather and sensors with a tiny screen",
+      "uwaga_pl": "W testach. Ekranik pokazuje po kolei zegar, temperaturę, Wi-Fi z adresem IP oraz wejścia i przekaźniki. Przycisk BOO: krótko - następna strona, dwa razy - przekaźnik 1. Gdy płytki nie ma na liście portów: przytrzymaj BOO, wciśnij RST, puść BOO. Opis podłączenia: strona Pogodynka.",
+      "uwaga_en": "Testing. The tiny screen shows in turn the clock, temperature, Wi-Fi with IP address, and inputs and relays. BOO button: short - next page, twice - relay 1. If the board is not in the port list: hold BOO, press RST, release BOO. Wiring: Weather station page."
     },
     "pogodynka7": {
       "pl": "Pogodynka 7\"",
@@ -163,6 +177,11 @@
       "plytka": "s2mini",
       "aplikacja": "czujniki-s2",
       "manifest": "firmware/czujniki-s2mini/manifest.json"
+    },
+    {
+      "plytka": "c3oled",
+      "aplikacja": "czujniki-c3",
+      "manifest": "firmware/czujniki-c3oled/manifest.json"
     },
     {
       "plytka": "tdisplay",

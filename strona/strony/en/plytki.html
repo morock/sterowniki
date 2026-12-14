@@ -50,6 +50,15 @@
   <p class="lead small-lead">More boards from our desk. Some already run on real hardware, the others have firmware in the installer and wait for a test. The relay board waits for its pin description. The 7" display board already has its first app: the weather station.</p>
   <div class="grid2 boards soon">
     <article class="board">
+      <img class="board-img" src="{{root}}img/c3oled.webp" alt="ESP32-C3 board with a 0.42 inch OLED screen, USB-C socket and RST and BOO buttons" width="1200" height="900" loading="lazy">
+      <div class="board-top"><h3 class="h3">ESP32-C3 with 0.42" screen</h3><span class="status test">testing</span></div>
+      <p class="board-model">ESP32-C3 (RISC-V), 72×40 OLED, USB-C</p>
+      <p>The smallest board in the project, with a built-in tiny screen and a button. The screen shows in turn the clock, temperature, Wi-Fi and input states.</p>
+      <p class="board-apps">Apps: <b>Weather and sensors with a tiny screen</b></p>
+      <p class="small">Tested on a real board (ESP32-C3FH4): Wi-Fi, web panel, screen, BOO button and LED.</p>
+      <p class="small"><a href="#pin-c3oled">What goes where ↓</a></p>
+    </article>
+    <article class="board">
       <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
       <div class="board-top"><h3 class="h3">Wemos D1 R1</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP8266 (ESP-12F), Arduino Uno shape</p>
@@ -64,6 +73,7 @@
       <p class="board-model">ESP32-S2, USB-C</p>
       <p>Tiny and cheap, with native USB. No Bluetooth. Good for sensors in tight spots.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b></p>
+      <p class="small">Tested on a real board (ESP32-S2FNR2): Wi-Fi, web panel, button 0 (short: LED, twice: relay 1, hold: blinking) and the LED with effects.</p>
       <p class="small"><a href="#pin-s2mini">What goes where ↓</a></p>
     </article>
     <article class="board">
@@ -211,6 +221,25 @@
     </div>
     <p class="small">Pin numbers are printed on the <b>bottom</b> of the board. Do not use pins 0, 45, 46 (boot), 15 (LED) or 19 and 20 (USB). Drawing: component side, USB on the left.</p>
   </details>
+  <details class="fold" id="pin-c3oled">
+    <summary>ESP32-C3 with 0.42" screen</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>On the board</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>3</td><td>3</td><td>DHT22 no. 1</td></tr>
+          <tr><td>4</td><td>4</td><td>DHT22 no. 2</td></tr>
+          <tr><td>10</td><td>10</td><td>DS18B20 (up to 4 on one wire)</td></tr>
+          <tr><td>2</td><td>2</td><td>Input 1 (run time, e.g. a pump)</td></tr>
+          <tr><td>1</td><td>1</td><td>Input 2</td></tr>
+          <tr><td>7</td><td>7</td><td>Relay 1</td></tr>
+          <tr><td>0</td><td>0</td><td>Relay 2</td></tr>
+          <tr><td>V3, GD</td><td>–</td><td>Sensor power</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Used on the board: 5 and 6 (screen), 8 (LED), 9 (BOO button). RX and TX are console pins. BOO button: short - next screen page, twice - relay 1, hold 2 s - LED blinking.</p>
+  </details>
   <details class="fold" id="pin-tdisplay">
     <summary>LilyGO T-Display (ESP32)</summary>
     <figure class="photo pinout"><a href="{{root}}img/pinout-tdisplay-en.svg"><img src="{{root}}img/pinout-tdisplay-en.svg" alt="Drawing of the LilyGO T-Display (ESP32) board with the pins marked: DHT22 sensors, DS18B20, inputs and relays" width="752" height="426" loading="lazy"></a></figure>
@@ -265,17 +294,17 @@
     <summary>ESP chips compared</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>ESP8266</th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-S3</th><th>ESP32-P4 <span class="status plan">planned</span></th></tr></thead>
+        <thead><tr><th></th><th>ESP8266</th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-C3</th><th>ESP32-S3</th><th>ESP32-P4 <span class="status plan">planned</span></th></tr></thead>
         <tbody>
-          <tr><td>Cores</td><td>1 × 80/160 MHz</td><td>2 × 240 MHz</td><td>1 × 240 MHz</td><td>2 × 240 MHz</td><td>2 × 360–400 MHz (RISC-V)</td></tr>
-          <tr><td>On-chip RAM</td><td>160 KB</td><td>520 KB</td><td>320 KB</td><td>512 KB</td><td>768 KB</td></tr>
-          <tr><td>PSRAM / Flash on our boards</td><td>none / 4 MB</td><td>none / 4 MB</td><td>2 MB / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
-          <tr><td>Wi-Fi</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 6 via an extra ESP32-C6</td></tr>
-          <tr><td>Bluetooth</td><td>none</td><td>4.2 and BLE</td><td>none</td><td>BLE 5</td><td>BLE 5 via ESP32-C6</td></tr>
-          <tr><td>Native USB</td><td>no (converter)</td><td>no (converter)</td><td>yes</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
-          <tr><td>GPIO pins on the chip</td><td>17 (about 9 free)</td><td>34</td><td>43</td><td>45</td><td>55</td></tr>
-          <tr><td>Boards in the project</td><td>NodeMCU, Wemos D1 R1, 4-relay board</td><td>ESP32 DevKit, CYD 2.8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3.5", ESP32-8048S070 7"</td><td>JC4880P443C 4.3"</td></tr>
-          <tr><td>Best for</td><td>a few sensors and a relay, cheapest</td><td>sensors, inputs and relays, small screens</td><td>sensors in a tight spot, no Bluetooth</td><td>a large touch screen: boiler, ventilation</td><td>a large screen and camera, in the future</td></tr>
+          <tr><td>Cores</td><td>1 × 80/160 MHz</td><td>2 × 240 MHz</td><td>1 × 240 MHz</td><td>1 × 160 MHz (RISC-V)</td><td>2 × 240 MHz</td><td>2 × 360–400 MHz (RISC-V)</td></tr>
+          <tr><td>On-chip RAM</td><td>160 KB</td><td>520 KB</td><td>320 KB</td><td>400 KB</td><td>512 KB</td><td>768 KB</td></tr>
+          <tr><td>PSRAM / Flash on our boards</td><td>none / 4 MB</td><td>none / 4 MB</td><td>2 MB / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+          <tr><td>Wi-Fi</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 6 via an extra ESP32-C6</td></tr>
+          <tr><td>Bluetooth</td><td>none</td><td>4.2 and BLE</td><td>none</td><td>BLE 5</td><td>BLE 5</td><td>BLE 5 via ESP32-C6</td></tr>
+          <tr><td>Native USB</td><td>no (converter)</td><td>no (converter)</td><td>yes</td><td>yes</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
+          <tr><td>GPIO pins on the chip</td><td>17 (about 9 free)</td><td>34</td><td>43</td><td>22</td><td>45</td><td>55</td></tr>
+          <tr><td>Boards in the project</td><td>NodeMCU, Wemos D1 R1, 4-relay board</td><td>ESP32 DevKit, CYD 2.8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>ESP32-C3 with 0.42" screen</td><td>JC3248W535C 3.5", ESP32-8048S070 7"</td><td>JC4880P443C 4.3"</td></tr>
+          <tr><td>Best for</td><td>a few sensors and a relay, cheapest</td><td>sensors, inputs and relays, small screens</td><td>sensors in a tight spot, no Bluetooth</td><td>a small sensor with a glance on the tiny screen</td><td>a large touch screen: boiler, ventilation</td><td>a large screen and camera, in the future</td></tr>
         </tbody>
       </table>
     </div>

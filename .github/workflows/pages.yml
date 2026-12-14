@@ -76,6 +76,8 @@ jobs:
             chip: ESP8266
           - plytka: s2mini
             chip: ESP32-S2
+          - plytka: c3oled
+            chip: ESP32-C3
           - plytka: tdisplay
             chip: ESP32
     steps:

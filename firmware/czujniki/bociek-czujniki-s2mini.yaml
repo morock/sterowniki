@@ -11,13 +11,23 @@
 #    40   przekaźnik 2
 #    3V3, GND zasilanie czujników
 #  Nie używać: 0, 45, 46 (piny startowe), 15 (dioda na płytce), 19/20 (USB).
+#
+#  Na samej płytce (nic nie trzeba podłączać):
+#    przycisk 0 (GPIO0):
+#      krótko             – dioda wł./wył.
+#      dwa razy           – przełącz przekaźnik 1
+#      przytrzymaj 2 s    – miganie diody (szukanie modułu), znowu – zgaś
+#      każde naciśnięcie trafia też do Home Assistanta jako zdarzenie
+#      „Przycisk 0” (krotko / podwojnie / dlugo) do automatyzacji
+#    dioda niebieska (GPIO15): światło „Dioda” z efektami Pulsowanie
+#      i Miganie; po starcie mignie 3 razy (płytka żyje)
 #  Pierwsze wgranie: przytrzymaj przycisk 0, wciśnij RST, puść 0 – płytka
 #  pojawi się jako nowy port USB.
 # =====================================================================
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.1.0"
+  wersja: "0.1.1"
   build_id: czujniki-s2mini
   strefa_czasowa: Europe/Warsaw
   verify_ssl: "true"
@@ -40,6 +50,103 @@ packages:
   aplikacja: !include aplikacja.yaml
   wejscie2: !include wejscie2.yaml
 
-# dioda na płytce: świeci, gdy moduł działa
-status_led:
-  pin: GPIO15
+
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      # 3 mignięcia po starcie – płytka żyje
+      - repeat:
+          count: 3
+          then:
+            - light.turn_on:
+                id: dioda
+                brightness: 100%
+                transition_length: 0s
+            - delay: 150ms
+            - light.turn_off:
+                id: dioda
+                transition_length: 0s
+            - delay: 250ms
+
+# --- przycisk 0 i dioda na płytce ---
+output:
+  - platform: ledc
+    id: dioda_pwm
+    pin: GPIO15
+
+light:
+  - platform: monochromatic
+    id: dioda
+    name: "Dioda"
+    icon: mdi:led-on
+    output: dioda_pwm
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0.3s
+    effects:
+      - pulse:
+          name: "Pulsowanie"
+          transition_length: 1s
+          update_interval: 1s
+      - strobe:
+          name: "Miganie"
+          colors:
+            - state: true
+              brightness: 100%
+              duration: 150ms
+            - state: false
+              duration: 350ms
+
+event:
+  - platform: template
+    id: przycisk_zdarzenie
+    name: "Przycisk 0"
+    icon: mdi:gesture-tap-button
+    event_types:
+      - krotko
+      - podwojnie
+      - dlugo
+
+binary_sensor:
+  - platform: gpio
+    id: przycisk_0
+    name: "Przycisk 0"
+    icon: mdi:gesture-tap-button
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+    on_multi_click:
+      - timing:
+          - ON for at least 2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: dlugo
+          - if:
+              condition:
+                light.is_on: dioda
+              then:
+                - light.turn_off: dioda
+              else:
+                - light.turn_on:
+                    id: dioda
+                    effect: "Miganie"
+      - timing:
+          - ON for at most 0.6s
+          - OFF for at most 0.4s
+          - ON for at most 0.6s
+          - OFF for at least 0.2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: podwojnie
+          - switch.toggle: przekaznik1
+      - timing:
+          - ON for at most 0.8s
+          - OFF for at least 0.4s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: krotko
+          - light.toggle: dioda
