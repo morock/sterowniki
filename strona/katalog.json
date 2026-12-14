@@ -79,6 +79,12 @@
       "en": "Internet radio",
       "uwaga_pl": "W testach. Dźwięk z wbudowanego wzmacniacza płytki: głośnik 4–8 Ω (1–3 W) na złączu P6. Stacje w formacie MP3.",
       "uwaga_en": "Testing. Sound from the board's built-in amplifier: a 4–8 Ω speaker (1–3 W) on connector P6. MP3 stations."
+    },
+    "miernik": {
+      "pl": "Miernik Wi-Fi",
+      "en": "Wi-Fi meter",
+      "uwaga_pl": "W testach. Nic nie trzeba podłączać: zasięg Wi-Fi na żywo, zegar i stan akumulatora (Li-Ion 3,7 V na złączu płytki). Dwa przyciski działają też w Home Assistancie.",
+      "uwaga_en": "Testing. Nothing to connect: live Wi-Fi signal, clock and battery level (3.7 V Li-Ion on the board connector). Both buttons also work in Home Assistant."
     }
   },
   "buildy": [
@@ -121,6 +127,11 @@
       "plytka": "tdisplay",
       "aplikacja": "czujniki-ekran",
       "manifest": "firmware/czujniki-tdisplay/manifest.json"
+    },
+    {
+      "plytka": "tdisplay",
+      "aplikacja": "miernik",
+      "manifest": "firmware/miernik-tdisplay/manifest.json"
     }
   ]
 }

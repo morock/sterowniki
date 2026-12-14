@@ -151,6 +151,7 @@ def wersje_firmware():
     pliki = [("Kocioł / rekuperacja", "Boiler / ventilation", "firmware/esphome-kociol/sterownik.yaml"),
              ("Pogodynka (CYD 2,8\")", "Weather station (CYD 2.8\")", "firmware/esphome-pogodynka/pogodynka.yaml"),
              ("Radio internetowe (3,5\" S3)", "Internet radio (3.5\" S3)", "firmware/esphome-radio/radio.yaml"),
+             ("Miernik Wi-Fi (T-Display)", "Wi-Fi meter (T-Display)", "firmware/esphome-miernik/bociek-miernik.yaml"),
              ("Pogodynka i czujniki (ESP32, NodeMCU)", "Weather and sensors (ESP32, NodeMCU)",
               "firmware/czujniki/bociek-czujniki-esp32.yaml")]
     wynik = []

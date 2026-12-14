@@ -1,0 +1,11 @@
+Bociek Miernik (LilyGO T-Display) - zmiany
+
+0.02 (2026-12-14)
+- zasilanie z USB wykrywane po skoku napięcia akumulatora (stały próg 4,4 V nie działał przy podłączonym akumulatorze)
+- napięcie mierzone co sekundę, uśrednione z 10 s
+
+0.01 (2026-12-14)
+- pierwsza wersja: ekrany Zegar, Wi-Fi (sygnał na żywo, min/max, wykres 2 min), Bateria (procent, napięcie, wykres 2 h), Informacje
+- przyciski: prawy - następny ekran / wybudzenie, przytrzymany 2 s zeruje min/max; lewy - podświetlenie, przytrzymany 3 s usypia
+- na baterii: wygaszanie ekranu (60 s) i uśpienie (15 min), do zmiany w panelu WWW i Home Assistancie
+- przyciski i stan akumulatora widoczne w Home Assistancie, aktualizacje ze strony projektu
