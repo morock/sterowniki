@@ -45,7 +45,7 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">New boards</h2>
-  <p class="lead small-lead">More boards from our desk. Three already have firmware in the installer and wait for a test on real hardware. The relay board waits for its pin description.</p>
+  <p class="lead small-lead">More boards from our desk. Three already have firmware in the installer and wait for a test on real hardware. The relay board waits for its pin description, and work on the 7" display board is under way.</p>
   <div class="grid2 boards soon">
     <article class="board">
       <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
@@ -76,6 +76,12 @@
       <div class="board-top"><h3 class="h3">4-relay board</h3><span class="status plan">in preparation</span></div>
       <p class="board-model">ESP8266 (ESP12F_Relay_X4)</p>
       <p>Four relays on screw terminals and a built-in power supply. For pumps, lights, watering.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/esp32-8048s070.webp" alt="ESP32-8048S070 board from below: ESP32-S3-WROOM-1 N16R8 module, 7-inch display ribbon, TF card, connectors P1–P6, BOOT and RST buttons" width="1200" height="750" loading="lazy">
+      <div class="board-top"><h3 class="h3">ESP32-S3 with 7" display</h3><span class="status plan">in preparation</span></div>
+      <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
+      <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. Firmware is in preparation.</p>
     </article>
   </div>
   <p class="small">Add-on: LCD 2004 display (4 lines of 20 characters) with an I²C adapter, connects to any board with four wires.</p>
@@ -234,17 +240,17 @@
     <summary>Display boards compared</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>CYD 2.8"</th><th>JC3248W535C 3.5"</th><th>JC4880P443C 4.3" <span class="status plan">planned</span></th></tr></thead>
+        <thead><tr><th></th><th>CYD 2.8"</th><th>JC3248W535C 3.5"</th><th>ESP32-8048S070 7" <span class="status plan">in preparation</span></th><th>JC4880P443C 4.3" <span class="status plan">planned</span></th></tr></thead>
         <tbody>
-          <tr><td>Processor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
-          <tr><td>PSRAM / Flash</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
-          <tr><td>Screen</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>480×800 IPS, MIPI-DSI</td></tr>
-          <tr><td>Touch</td><td>resistive</td><td>capacitive</td><td>capacitive</td></tr>
-          <tr><td>Wireless</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td></tr>
-          <tr><td>Native USB</td><td>no (converter)</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
-          <tr><td>Free GPIO</td><td>about 3</td><td>a few, plus connectors</td><td>26-pin header, UART, RS-485, I²C</td></tr>
-          <tr><td>Battery</td><td>none</td><td>Li-Po charging</td><td>Li-Po connector</td></tr>
-          <tr><td>Audio / camera</td><td>speaker (DAC)</td><td>speaker (I²S)</td><td>microphone, speaker, CSI camera</td></tr>
+          <tr><td>Processor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
+          <tr><td>PSRAM / Flash</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+          <tr><td>Screen</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>800×480, RGB parallel</td><td>480×800 IPS, MIPI-DSI</td></tr>
+          <tr><td>Touch</td><td>resistive</td><td>capacitive</td><td>capacitive</td><td>capacitive</td></tr>
+          <tr><td>Wireless</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td></tr>
+          <tr><td>Native USB</td><td>no (converter)</td><td>yes</td><td>yes (connector P3: IO19, IO20)</td><td>yes, USB 2.0 HS</td></tr>
+          <tr><td>Free GPIO</td><td>about 3</td><td>a few, plus connectors</td><td>connectors P2–P5 (SPI, IO17–IO20)</td><td>26-pin header, UART, RS-485, I²C</td></tr>
+          <tr><td>Battery</td><td>none</td><td>Li-Po charging</td><td>none</td><td>Li-Po connector</td></tr>
+          <tr><td>Audio / camera</td><td>speaker (DAC)</td><td>speaker (I²S)</td><td>speaker (connector P6)</td><td>microphone, speaker, CSI camera</td></tr>
         </tbody>
       </table>
     </div>
@@ -262,7 +268,7 @@
           <tr><td>Bluetooth</td><td>none</td><td>4.2 and BLE</td><td>none</td><td>BLE 5</td><td>BLE 5 via ESP32-C6</td></tr>
           <tr><td>Native USB</td><td>no (converter)</td><td>no (converter)</td><td>yes</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
           <tr><td>GPIO pins on the chip</td><td>17 (about 9 free)</td><td>34</td><td>43</td><td>45</td><td>55</td></tr>
-          <tr><td>Boards in the project</td><td>NodeMCU, Wemos D1 R1, 4-relay board</td><td>ESP32 DevKit, CYD 2.8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3.5"</td><td>JC4880P443C 4.3"</td></tr>
+          <tr><td>Boards in the project</td><td>NodeMCU, Wemos D1 R1, 4-relay board</td><td>ESP32 DevKit, CYD 2.8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3.5", ESP32-8048S070 7" (in preparation)</td><td>JC4880P443C 4.3"</td></tr>
           <tr><td>Best for</td><td>a few sensors and a relay, cheapest</td><td>sensors, inputs and relays, small screens</td><td>sensors in a tight spot, no Bluetooth</td><td>a large touch screen: boiler, ventilation</td><td>a large screen and camera, in the future</td></tr>
         </tbody>
       </table>

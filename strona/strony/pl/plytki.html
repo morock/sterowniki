@@ -45,7 +45,7 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">Nowe płytki</h2>
-  <p class="lead small-lead">Kolejne płytki z naszego biurka. Trzy mają już program w kreatorze i czekają na test na prawdziwym sprzęcie. Płytka z przekaźnikami czeka na opis pinów.</p>
+  <p class="lead small-lead">Kolejne płytki z naszego biurka. Trzy mają już program w kreatorze i czekają na test na prawdziwym sprzęcie. Płytka z przekaźnikami czeka na opis pinów, a nad płytką z ekranem 7" trwają prace.</p>
   <div class="grid2 boards soon">
     <article class="board">
       <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
@@ -76,6 +76,12 @@
       <div class="board-top"><h3 class="h3">Płytka z 4 przekaźnikami</h3><span class="status plan">w przygotowaniu</span></div>
       <p class="board-model">ESP8266 (ESP12F_Relay_X4)</p>
       <p>Cztery przekaźniki na zaciskach śrubowych i wbudowany zasilacz. Do pomp, oświetlenia, nawadniania.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/esp32-8048s070.webp" alt="Płytka ESP32-8048S070 od spodu: moduł ESP32-S3-WROOM-1 N16R8, taśma ekranu 7 cali, karta TF, złącza P1–P6, przyciski BOOT i RST" width="1200" height="750" loading="lazy">
+      <div class="board-top"><h3 class="h3">ESP32-S3 z ekranem 7"</h3><span class="status plan">w przygotowaniu</span></div>
+      <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
+      <p>Największy ekran w projekcie: 7 cali z dotykiem pojemnościowym, karta TF i złącze głośnika. Program jest w przygotowaniu.</p>
     </article>
   </div>
   <p class="small">Dodatek: wyświetlacz LCD 2004 (4 linie po 20 znaków) z konwerterem I²C, do podłączenia czterema przewodami do każdej płytki.</p>
@@ -234,17 +240,17 @@
     <summary>Porównanie płytek z ekranem</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>CYD 2,8"</th><th>JC3248W535C 3,5"</th><th>JC4880P443C 4,3" <span class="status plan">planowana</span></th></tr></thead>
+        <thead><tr><th></th><th>CYD 2,8"</th><th>JC3248W535C 3,5"</th><th>ESP32-8048S070 7" <span class="status plan">w przygotowaniu</span></th><th>JC4880P443C 4,3" <span class="status plan">planowana</span></th></tr></thead>
         <tbody>
-          <tr><td>Procesor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
-          <tr><td>PSRAM / Flash</td><td>brak / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
-          <tr><td>Ekran</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>480×800 IPS, MIPI-DSI</td></tr>
-          <tr><td>Dotyk</td><td>rezystancyjny</td><td>pojemnościowy</td><td>pojemnościowy</td></tr>
-          <tr><td>Łączność</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td></tr>
-          <tr><td>Natywne USB</td><td>nie (konwerter)</td><td>tak</td><td>tak, USB 2.0 HS</td></tr>
-          <tr><td>Wolne GPIO</td><td>około 3</td><td>kilka, plus złącza</td><td>złącze 26 pin, UART, RS-485, I²C</td></tr>
-          <tr><td>Bateria</td><td>brak</td><td>ładowanie Li-Po</td><td>złącze Li-Po</td></tr>
-          <tr><td>Audio / kamera</td><td>głośnik (DAC)</td><td>głośnik (I²S)</td><td>mikrofon, głośnik, kamera CSI</td></tr>
+          <tr><td>Procesor</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
+          <tr><td>PSRAM / Flash</td><td>brak / 4 MB</td><td>8 MB / 16 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+          <tr><td>Ekran</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>800×480, RGB równoległy</td><td>480×800 IPS, MIPI-DSI</td></tr>
+          <tr><td>Dotyk</td><td>rezystancyjny</td><td>pojemnościowy</td><td>pojemnościowy</td><td>pojemnościowy</td></tr>
+          <tr><td>Łączność</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td></tr>
+          <tr><td>Natywne USB</td><td>nie (konwerter)</td><td>tak</td><td>tak (złącze P3: IO19, IO20)</td><td>tak, USB 2.0 HS</td></tr>
+          <tr><td>Wolne GPIO</td><td>około 3</td><td>kilka, plus złącza</td><td>złącza P2–P5 (SPI, IO17–IO20)</td><td>złącze 26 pin, UART, RS-485, I²C</td></tr>
+          <tr><td>Bateria</td><td>brak</td><td>ładowanie Li-Po</td><td>brak</td><td>złącze Li-Po</td></tr>
+          <tr><td>Audio / kamera</td><td>głośnik (DAC)</td><td>głośnik (I²S)</td><td>głośnik (złącze P6)</td><td>mikrofon, głośnik, kamera CSI</td></tr>
         </tbody>
       </table>
     </div>
@@ -262,7 +268,7 @@
           <tr><td>Bluetooth</td><td>brak</td><td>4.2 i BLE</td><td>brak</td><td>BLE 5</td><td>BLE 5 przez ESP32-C6</td></tr>
           <tr><td>Natywne USB</td><td>nie (konwerter)</td><td>nie (konwerter)</td><td>tak</td><td>tak</td><td>tak, USB 2.0 HS</td></tr>
           <tr><td>Piny GPIO w układzie</td><td>17 (wolnych ok. 9)</td><td>34</td><td>43</td><td>45</td><td>55</td></tr>
-          <tr><td>Płytki w projekcie</td><td>NodeMCU, Wemos D1 R1, płytka z 4 przekaźnikami</td><td>ESP32 DevKit, CYD 2,8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3,5"</td><td>JC4880P443C 4,3"</td></tr>
+          <tr><td>Płytki w projekcie</td><td>NodeMCU, Wemos D1 R1, płytka z 4 przekaźnikami</td><td>ESP32 DevKit, CYD 2,8", LilyGO T-Display</td><td>Wemos S2 Mini</td><td>JC3248W535C 3,5", ESP32-8048S070 7" (w przygotowaniu)</td><td>JC4880P443C 4,3"</td></tr>
           <tr><td>Najlepszy do</td><td>kilku czujników i przekaźnika, najtańszy</td><td>czujników, wejść i przekaźników, małych ekranów</td><td>czujników w ciasnym miejscu, bez Bluetootha</td><td>dużego ekranu dotykowego: kocioł, rekuperacja</td><td>dużego ekranu i kamery, w przyszłości</td></tr>
         </tbody>
       </table>
