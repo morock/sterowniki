@@ -49,7 +49,7 @@
     });
     var build = buildy.filter(function (b) { return b.aplikacja === aplikacja; })[0];
     box.classList.toggle('brak', !build);
-    elUwaga.textContent = build ? (katalog.aplikacje[aplikacja]['uwaga_' + lang] || '') : T.brak;
+    elUwaga.textContent = build ? (build['uwaga_' + lang] || katalog.aplikacje[aplikacja]['uwaga_' + lang] || '') : T.brak;
     if (!build) return;
     var manifest = root + build.manifest + '?v=' + (box.dataset.v || 'dev');
     przycisk.setAttribute('manifest', manifest);
