@@ -78,3 +78,23 @@
     <p class="small">Board drawings with the pins marked: <a href="{{link:plytki}}#podlaczenie">Boards, What goes where</a>.</p>
   </details>
 </section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">How to install</h2>
+  <ol class="install-steps">
+    <li><b>Pick a board</b>: with the 2.8" screen (CYD) or without a screen, with readings on your phone and in Home Assistant.</li>
+    <li><b>Connect the sensors</b> as in the wiring table above, and the board to your computer with a USB cable.</li>
+    <li><b>Click the button for your board</b>: the board and app will already be selected. You need Chrome or Edge.</li>
+    <li><b>Enter your Wi-Fi network</b> in the installer window.</li>
+  </ol>
+  <p><a class="btn" href="{{link:instalacja}}?plytka=cyd28&amp;aplikacja=pogodynka">Install on the 2.8" board</a></p>
+  <p class="small">Without a screen:
+    <a href="{{link:instalacja}}?plytka=esp32&amp;aplikacja=czujniki">ESP32 DevKit</a> ·
+    <a href="{{link:instalacja}}?plytka=esp8266&amp;aplikacja=czujniki">NodeMCU</a> ·
+    <a href="{{link:instalacja}}?plytka=d1r1&amp;aplikacja=czujniki">Wemos D1 R1</a> ·
+    <a href="{{link:instalacja}}?plytka=s2mini&amp;aplikacja=czujniki-s2">S2 Mini</a> ·
+    <a href="{{link:instalacja}}?plytka=tdisplay&amp;aplikacja=czujniki-ekran">T-Display</a> ·
+    <a href="{{link:instalacja}}?plytka=c3oled&amp;aplikacja=czujniki-c3">ESP32-C3 0.42"</a></p>
+  <p class="small">Note: installing erases what is on the board, including settings and counters.
+    Leave a module with your own firmware flashed from ESPHome alone, or use a separate board.</p>
+</section>

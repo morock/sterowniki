@@ -15,7 +15,7 @@
       <tbody>
           <tr><td><a class="spis-nazwa" href="#plytka-jc3248"><img src="{{root}}img/jc3248-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 3.5" screen</a></td><td>ESP32-S3</td><td>3.5" touch</td><td>Boiler, Ventilation, Radio</td><td><span class="status ok">works</span></td><td><a href="#pin-jc3248">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=jc3248w535">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-cyd28"><img src="{{root}}img/cyd28-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 2.8" screen (CYD)</a></td><td>ESP32</td><td>2.8" touch</td><td>Weather station</td><td><span class="status ok">works</span></td><td><a href="#pin-cyd28">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd28">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-7cali"><img src="{{root}}img/pogoda-7cali.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 7" display</a></td><td>ESP32-S3</td><td>7" touch</td><td>Weather station 7"</td><td><span class="status test">testing</span></td><td>–</td><td><a href="{{link:instalacja}}?plytka=8048s070">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-7cali"><img src="{{root}}img/pogoda-7cali.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 7" display</a></td><td>ESP32-S3</td><td>7" touch</td><td>Weather station 7"</td><td><span class="status test">testing</span></td><td><a href="#pin-7cali">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=8048s070">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-esp32"><img src="{{root}}img/esp32-devkit.webp" alt="" width="56" height="42" loading="lazy">ESP32 DevKit</a></td><td>ESP32</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-esp32-devkit">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp32">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-nodemcu"><img src="{{root}}img/nodemcu.webp" alt="" width="56" height="42" loading="lazy">NodeMCU (ESP8266)</a></td><td>ESP8266</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-nodemcu">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp8266">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-d1r1"><img src="{{root}}img/d1r1.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 R1</a></td><td>ESP8266</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-d1r1">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1r1">Install →</a></td></tr>
@@ -117,7 +117,7 @@
       <div class="board-top"><h3 class="h3">ESP32-S3 with 7" display</h3><span class="status test">testing</span></div>
       <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
       <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. It runs the <a href="{{link:pogodynka7}}">7" weather station</a>. Use a USB power supply of at least 2 A.</p>
-      <p class="small board-links"><a href="{{link:instalacja}}?plytka=8048s070">Install →</a></p>
+      <p class="small board-links"><a href="#pin-7cali">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=8048s070">Install →</a></p>
     </article>
   </div>
   <p class="small">Add-on: LCD 2004 display (4 lines of 20 characters) with an I²C adapter, connects to any board with four wires.</p>
@@ -283,6 +283,24 @@
       </table>
     </div>
     <p class="small">Pin numbers are printed next to the screen. The screen uses pins 4, 5, 16, 18, 19 and 23, the buttons: 0 and 35. Drawing: screen side, USB on the left.</p>
+  </details>
+  <details class="fold" id="pin-7cali">
+    <summary>ESP32-8048S070C (ESP32-S3, 7")</summary>
+    <p class="small">The 7" weather station needs nothing connected: it gets the weather from the internet. Below are the pins used on the board.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>GPIO</th><th>Used for</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>IO2</td><td>screen backlight</td><td>do not connect</td></tr>
+          <tr><td>IO19, IO20</td><td>GT911 touch (I²C: SDA, SCL)</td><td>you can add an I²C sensor to the same bus, e.g. a BME280</td></tr>
+          <tr><td>IO38</td><td>touch reset</td><td>do not connect</td></tr>
+          <tr><td>IO10–IO13</td><td>SD card (CS, MOSI, CLK, MISO)</td><td>do not connect</td></tr>
+          <tr><td>IO43, IO44</td><td>console over USB (CH340)</td><td>do not connect</td></tr>
+          <tr><td>the rest</td><td>RGB screen (16 data lines and control)</td><td>do not connect</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">We will describe the free pins on connectors P2–P5 once we check them on our board; sensors will follow then.</p>
   </details>
   <ul class="ticks">
     <li>DS18B20: one 4.7 kΩ resistor between the data wire and 3.3 V for the whole wire.</li>
