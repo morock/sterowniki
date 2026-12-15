@@ -1,18 +1,22 @@
 # =====================================================================
 #  EspTool - POGODYNKA DOMOWA
-#  2 czujniki DHT22: temperatura, wilgotność, min/max, trend, punkt rosy,
+#  2 czujniki DHT22 i/lub do 4 czujników DS18B20 (wykrywane same, czujniki.h):
+#  temperatura, wilgotność, min/max, trend, punkt rosy,
 #  wykresy (dziś / wczoraj / 24h / 3d / 7d), karta SD, dziennik,
 #  Home Assistant, panel WWW.
 #  (przeniesione rozwiązania ze sterownika KolajTool v0.15)
 #
-#  Płytka: ESP32-2432S028 "CYD", wersja z dwoma gniazdami USB (micro + USB-C)
-#          ESP32-WROOM-32 (4 MB flash, bez PSRAM), ekran 2.8" 240x320 ST7789,
+#  Płytka: ESP32-2432S028 "CYD" - każda odmiana ekranu (ST7789 / ILI9341 / ILI9342)
+#          ESP32-WROOM-32 (4 MB flash, bez PSRAM), ekran 2.8" 240x320,
 #          dotyk rezystancyjny XPT2046. Ekran pracuje poziomo (320x240).
 #
 #  Wyprowadzenia na płytce:
 #    Złącze CN1 (4 pin): GND, IO22, IO27, 3.3V
 #      IO22 - DHT22 nr 1  (${nazwa1})
 #      IO27 - DHT22 nr 2  (${nazwa2})
+#      Na każdym z tych pinów zamiast DHT22 mogą być czujniki DS18B20
+#      (razem do 4, równolegle, jeden rezystor 4,7 kOhm między DATA a 3.3V);
+#      wtedy prawą stronę ekranu zajmują 4 kafelki DS1..DS4.
 #      DHT22 zasilać z 3.3V; moduły DHT z płytką mają już rezystor 10k,
 #      gołe czujniki: rezystor 4,7-10 kOhm między DATA a 3.3V.
 #    Złącze P3: GND, IO35 (tylko wejście), IO22, IO21 (podświetlenie - nie ruszać)
@@ -22,12 +26,17 @@
 #    karta SD (SPI3): CLK IO18, MOSI IO23, MISO IO19, CS IO5
 #    dioda RGB: R IO4, G IO16, B IO17 (świeci stanem niskim)
 #    fotorezystor: IO34
+#    głośnik: złącze SPEAK (P4) przez wzmacniacz, sygnał IO26
+#      (w Ustawieniach "Test dzwieku" - 10 dzwiekow po 3 s do sprawdzenia
+#       glosnika albo buzzera pasywnego)
 #    przycisk BOOT: IO0
 #
 #  Przycisk BOOT:
 #    krótko     - na ekranie głównym obrót o 180°, na innych ekranach "Wroc"
 #    2-6 s      - następny tryb dotyku (8 wariantów), gdy dotyk trafia w złe
 #                 miejsce; tryb pamiętany po restarcie
+#    8-20 s     - następny sterownik ekranu (automatycznie / ST7789 / ILI9341 /
+#                 ILI9342) i restart - ratunek, gdy obraz jest nieczytelny
 #
 #  Ekran: kliknięcie kafelka -> szczegóły (min/max/średnia, kiedy, wykres).
 #  Wbudowana czcionka nie ma polskich znaków, stąd napisy bez ogonków.
@@ -37,15 +46,22 @@ substitutions:
   device_name: pogodynka
   friendly_name: Pogodynka
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.07"
+  wersja: "0.13.4"
   # Nazwy czujników (ekran bez polskich znaków)
   nazwa1: "Dom"
   nazwa2: "Zewnatrz"
-  # Sterownik ekranu - gdy obraz jest zły (kolory, odbicie, szum), spróbuj:
-  #   ESP32-2432S028-7789 (ST7789, 2x USB)  - domyślny
-  #   ESP32-2432S028-9342 (ILI9342, 2x USB)
-  #   ESP32-2432S028      (ILI9341, 1x micro USB)
-  model_lcd: ESP32-2432S028-7789
+  # DS18B20 - do 4 znaków; kolejność wg adresów czujników
+  ds1: "DS1"
+  ds2: "DS2"
+  ds3: "DS3"
+  ds4: "DS4"
+  # Napis w nagłówku ekranu (i położenie numeru wersji za nim) oraz katalog na karcie SD
+  tytul: "Pogodynka"
+  tytul_wersja_x: "90"
+  katalog_sd: pogodynka
+  # Sterownik ekranu wykrywa się sam (ekran.h). Tu tylko wartość zapasowa, gdy ekran
+  # nie odpowie na pytanie o numer: 1 = ST7789, 2 = ILI9341, 3 = ILI9342
+  sterownik_domyslny: "1"
 
 esphome:
   name: ${device_name}
@@ -54,13 +70,29 @@ esphome:
     name: esptool.pogodynka
     version: ${wersja}
   includes:
+    - ekran.h
+    - motywy.h
     - pogoda.h
     - dziennik.h
     - historia.h
     - info.h
+    - czujniki.h
   build_flags:
     - -DLV_USE_CHART=1
+    - -DPOGODA_KATALOG_SD=${katalog_sd}
   on_boot:
+  # pytanie ekranu o numer sterownika - przed uruchomieniem magistrali SPI (priorytet 1000)
+  - priority: 1100
+    then:
+      - lambda: 'pogoda::wyswietlacz.rozpoznaj();'
+  # wybór szablonu ekranu - po wczytaniu ustawień (800), przed startem ekranu (400)
+  - priority: 450
+    then:
+      - lambda: |-
+          pogoda::wyswietlacz.wybierz((int) id(ekran_wybor).active_index().value_or(0), id(ekran_ostatni), ${sterownik_domyslny});
+          const auto &sz = pogoda::wyswietlacz.szablon();
+          id(lcd).set_init_sequence(sz.init, sz.dlugosc);
+          id(lcd).set_model(pogoda::EK_TXT[pogoda::wyswietlacz.uzyty()]);
   # przed startem LVGL: obejście alokatora pamięci na ESP32 bez PSRAM (pogoda.h)
   - priority: 900
     then:
@@ -70,6 +102,9 @@ esphome:
   - priority: 390
     then:
       - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 270 : 90;'
+      - lambda: 'pogoda::wyswietlacz.madctl(id(lcd), id(orientacja));'
+      - lambda: 'pogoda::motyw_gotowy = true;'
+      - script.execute: motyw_zastosuj
       - lambda: |-
           lv_refr_now(nullptr);
           id(start_ekran_ms) = millis();
@@ -84,9 +119,28 @@ esphome:
             c.set_index(1);
             c.perform();
           }
+          // v0.13: wspólny układ dla wszystkich ekranów - ILI9342 wraca z trybu 8 do 2
+          if (id(dotyk_migracja) < 7) {
+            id(dotyk_migracja) = 7;
+            if (pogoda::wyswietlacz.uzyty() == pogoda::EK_ILI9342) {
+              auto c = id(dotyk_tryb).make_call();
+              c.set_index(1);
+              c.perform();
+            }
+          }
       - lambda: |-
           pogoda::NAZWY[0] = "${nazwa1}";
           pogoda::NAZWY[1] = "${nazwa2}";
+          pogoda::NAZWY[2] = "${ds1}";
+          pogoda::NAZWY[3] = "${ds2}";
+          pogoda::NAZWY[4] = "${ds3}";
+          pogoda::NAZWY[5] = "${ds4}";
+          pogoda::czujniki.ustaw(0, 22, id(dht1), id(ow1));
+          pogoda::czujniki.ustaw(1, 27, id(dht2), id(ow2));
+          pogoda::czujniki.ustaw_ds(0, id(ds1));
+          pogoda::czujniki.ustaw_ds(1, id(ds2));
+          pogoda::czujniki.ustaw_ds(2, id(ds3));
+          pogoda::czujniki.ustaw_ds(3, id(ds4));
           pogoda::historia.init();
           pogoda::utworz_szczegoly(id(sz_wykres), id(sz_tabela), &lv_font_montserrat_12);
           pogoda::info_utworz(id(info_lista));
@@ -96,6 +150,7 @@ esphome:
           if (pogoda::sd.zamontuj()) pogoda::dziennik.wczytaj_z_sd();
           pogoda::loguj(pogoda::K_INFO, str_sprintf("Start v${wersja} (nr %d): %s", id(licznik_startow),
                         pogoda::przyczyna_startu()), 0);
+          pogoda::loguj(pogoda::K_INFO, "Ekran: " + pogoda::wyswietlacz.opis(), 0);
           if (pogoda::sd.ok())
             pogoda::loguj(pogoda::K_OK, str_sprintf("Karta SD: %u MB, wolne %u MB", (unsigned) pogoda::sd.rozmiar_mb(),
                           (unsigned) pogoda::sd.wolne_mb()), 0);
@@ -137,6 +192,8 @@ logger:
   logs:
     xpt2046: INFO
     touchscreen: INFO
+    # brak DHT na pinie to normalny stan (mogą tam być DS18B20)
+    dht: ERROR
 
 wifi:
   id: wifi_comp
@@ -233,9 +290,9 @@ time:
             pierwszy = false;
             pogoda::loguj(pogoda::K_OK, "Zegar zsynchronizowany (NTP)", t.timestamp);
             // pierwsza próbka historii od razu, żeby min/max były widoczne bez czekania
-            float T[2] = {id(t1).state, id(t2).state};
-            float H[2] = {id(h1).state, id(h2).state};
-            for (int i = 0; i < 2; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
+            float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+            float H[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
+            for (int i = 0; i < 6; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
           }
       - script.execute: odswiez_naglowek
       - script.execute: odswiez_minmax
@@ -295,6 +352,15 @@ globals:
     type: int
     restore_value: true
     initial_value: "0"
+  # ostatnio wykryty sterownik ekranu (gdyby ekran kiedyś nie odpowiedział)
+  - id: ekran_ostatni
+    type: int
+    restore_value: true
+    initial_value: "0"
+  # test głośnika: numer ostatnio zagranego dźwięku (0 = jeszcze żaden)
+  - id: dzwiek_nr
+    type: int
+    initial_value: "0"
 
 interval:
   # Co minutę: historia, trend, karta SD, awarie czujników, podsumowanie godzinowe
@@ -305,14 +371,18 @@ interval:
                    (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                    (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
                    (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
-          float T[2] = {id(t1).state, id(t2).state};
-          float H[2] = {id(h1).state, id(h2).state};
-          for (int i = 0; i < 2; i++) pogoda::trendy.dodaj(i, T[i], H[i]);
+          float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+          float H[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
+          for (int i = 0; i < 6; i++) pogoda::trendy.dodaj(i, T[i], H[i]);
 
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
+          ESP_LOGD("ekran", "Sterownik: %s; odpowiedzi: %s", pogoda::wyswietlacz.opis().c_str(), pogoda::wyswietlacz.surowe().c_str());
+          ESP_LOGI("historia", "Godziny w pamieci: DHT %d/%d, DS %d/%d/%d/%d", pogoda::historia.ile_godzin(0),
+                   pogoda::historia.ile_godzin(1), pogoda::historia.ile_godzin(2), pogoda::historia.ile_godzin(3),
+                   pogoda::historia.ile_godzin(4), pogoda::historia.ile_godzin(5));
           if (!t.is_valid()) return;
-          for (int i = 0; i < 2; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
+          for (int i = 0; i < 6; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
 
           // karta SD: wyjęta / włożona?
           int zm = pogoda::sd.sprawdz_okresowo();
@@ -326,8 +396,10 @@ interval:
 
           // pomiary na kartę SD (plik CSV na każdy dzień)
           static bool sd_bylo = pogoda::sd.ok();
-          float R[2] = {pogoda::punkt_rosy(T[0], H[0]), pogoda::punkt_rosy(T[1], H[1])};
-          if (id(zapis_sd).state) pogoda::zapisz_pomiar(t.timestamp, T, H, R, id(swiatlo).state);
+          bool U[6];
+          for (int i = 0; i < 6; i++) U[i] = pogoda::czujniki.uzywany(i);
+          if (id(zapis_sd).state)
+            pogoda::zapisz_pomiar(t.timestamp, T, H, U, pogoda::czujniki.jest_ds(), id(swiatlo).state);
           std::string blad;
           if (pogoda::sd.wez_blad(blad)) pogoda::loguj(pogoda::K_UWAGA, "Blad SD: " + blad, t.timestamp);
           if (sd_bylo && !pogoda::sd.ok())
@@ -335,8 +407,10 @@ interval:
           sd_bylo = pogoda::sd.ok();
 
           // awarie / powrót czujników
-          static bool bylo_ok[2] = {true, true};
-          for (int i = 0; i < 2; i++) {
+          static bool bylo_ok[6] = {true, true, true, true, true, true};
+          for (int i = 0; i < 6; i++) {
+            // zaraz po starcie czujniki dopiero się wykrywają
+            if (!U[i] || millis() < 45000) { bylo_ok[i] = true; continue; }
             bool ok = !std::isnan(T[i]);
             if (ok != bylo_ok[i])
               pogoda::loguj(ok ? pogoda::K_OK : pogoda::K_UWAGA,
@@ -349,15 +423,20 @@ interval:
           if (t.minute == 0) {
             auto v = [](float x, const char *f) { return std::isnan(x) ? std::string("--") : str_sprintf(f, x); };
             std::string l;
-            for (int i = 0; i < 2; i++)
-              l += std::string(pogoda::NAZWY[i]) + " " + v(T[i], "%.1f") + "/" + v(H[i], "%.0f%%") + "  ";
+            for (int i = 0; i < 6; i++)
+              if (U[i]) l += std::string(pogoda::NAZWY[i]) + " " + v(T[i], "%.1f") +
+                             (i < 2 ? "/" + v(H[i], "%.0f%%") : std::string("")) + "  ";
             pogoda::loguj(pogoda::K_CYKL, l, t.timestamp);
             std::string bl;
             for (int i = 0; i < 2; i++) {
               if (pogoda::bledy_dht[i]) bl += str_sprintf("  %s %d", pogoda::NAZWY[i], pogoda::bledy_dht[i]);
               pogoda::bledy_dht[i] = 0;
             }
-            if (!bl.empty()) pogoda::loguj(pogoda::K_CYKL, "Bledne odczyty DHT w godzinie:" + bl, t.timestamp);
+            for (int i = 0; i < 4; i++) {
+              if (pogoda::bledy_ds[i]) bl += str_sprintf("  %s %d", pogoda::NAZWY[i + 2], pogoda::bledy_ds[i]);
+              pogoda::bledy_ds[i] = 0;
+            }
+            if (!bl.empty()) pogoda::loguj(pogoda::K_CYKL, "Bledne odczyty w godzinie:" + bl, t.timestamp);
           }
       - script.execute: odswiez_minmax
       - if:
@@ -365,6 +444,12 @@ interval:
             lambda: 'return id(ekran) == 1;'
           then:
             - script.execute: odswiez_szczegoly
+
+  # Odczyt i wykrywanie czujników (czujniki.h)
+  - interval: 10s
+    startup_delay: 4s
+    then:
+      - script.execute: czytaj_czujniki
 
   # Automatyczna jasność z fotorezystora
   - interval: 2s
@@ -411,6 +496,17 @@ output:
     pin: GPIO17
     id: led_b
     inverted: true
+  # Głośnik (złącze SPEAK, wzmacniacz na płytce) albo buzzer pasywny na IO26
+  - platform: ledc
+    pin: GPIO26
+    id: glosnik_pwm
+
+# Głośność: skala logarytmiczna 40 dB (100% = najgłośniej, 10% = -36 dB),
+# przeliczana na wypełnienie PWM w pogoda::glosnosc_pwm()
+rtttl:
+  id: glosnik
+  output: glosnik_pwm
+  gain: 0.5%
 
 light:
   - platform: monochromatic
@@ -440,9 +536,18 @@ spi:
     miso_pin: GPIO39
     interface: software
 
+# 1-Wire na tych samych pinach co DHT - używane dopiero, gdy DHT nie odpowiada
+one_wire:
+  - platform: gpio
+    id: ow1
+    pin: { number: GPIO22, allow_other_uses: true }
+  - platform: gpio
+    id: ow2
+    pin: { number: GPIO27, allow_other_uses: true }
+
 display:
   - platform: mipi_spi
-    model: ${model_lcd}
+    model: ESP32-2432S028-7789   # wymiary i piny; sekwencję startową podmienia ekran.h
     id: lcd
     spi_id: spi_lcd
     auto_clear_enabled: false
@@ -478,6 +583,32 @@ touchscreen:
 # Skrypty
 # ---------------------------------------------------------------------
 script:
+  # Czujniki: DHT + start pomiaru DS, po 0,8 s odczyt DS i odświeżenie układu kafelków
+  - id: czytaj_czujniki
+    mode: single
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          pogoda::czujniki.krok1(t.is_valid() ? t.timestamp : 0);
+      - delay: 800ms
+      - lambda: |-
+          pogoda::czujniki.krok2();
+          static int uklad = 0;   // 0 = dwa DHT (tak ekran startuje)
+          int u = (pogoda::czujniki.jest_ds() ? 2 : 0) + pogoda::czujniki.lewy();
+          if (u == uklad) return;
+          uklad = u;
+          bool ds = pogoda::czujniki.jest_ds();
+          if (ds) {
+            lv_obj_add_flag(id(kafel_prawy), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(kafle_ds), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_remove_flag(id(kafel_prawy), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(kafle_ds), LV_OBJ_FLAG_HIDDEN);
+          }
+          lv_label_set_text(id(lbl_n1), pogoda::NAZWY[pogoda::czujniki.lewy()]);
+          id(odswiez_ekran).execute();
+          id(odswiez_minmax).execute();
+
   # Hasło panelu WWW z pamięci modułu (start i po zmianie);
   # bez wpisanego hasła działa hasło z secrets.yaml
   - id: zdalne_zastosuj
@@ -502,6 +633,33 @@ script:
           lv_label_set_text(id(lbl_u_www), www ? "ustawione" : "z secrets.yaml");
           if (www) lv_obj_remove_flag(id(btn_u_www), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(btn_u_www), LV_OBJ_FLAG_HIDDEN);
+
+  # Motyw kolorystyczny z listy (motywy.h): wspólne style, potem wszystkie ekrany
+  - id: motyw_zastosuj
+    then:
+      - lambda: |-
+          if (!pogoda::motyw_gotowy) return;   // przy starcie ekran jeszcze nie istnieje
+          int stary = pogoda::motyw;
+          int nowy = (int) id(motyw_wybor).active_index().value_or(0);
+          if (nowy < 0 || nowy >= pogoda::MOTYWOW) nowy = 0;
+          lv_label_set_text(id(lbl_u_motyw), (std::string("Motyw: ") + pogoda::MOTYW_TXT[nowy]).c_str());
+          pogoda::motyw = nowy;
+          pogoda::motyw_styl(id(tile), 0x1E2630);
+          pogoda::motyw_styl(id(karta), 0x1E2630);
+          pogoda::motyw_styl(id(wiersz), 0x1E2630);
+          pogoda::motyw_styl(id(btn_szary), 0x37474F);
+          pogoda::motyw_styl(id(btn_okres), 0x37474F);
+          lv_obj_t *EK[5] = {id(strona_glowna)->obj, id(strona_szczegoly)->obj, id(strona_info)->obj,
+                             id(strona_ustawienia)->obj, id(strona_dziennik)->obj};
+          pogoda::motyw_przemaluj(EK, 5, stary);
+          lv_obj_set_style_bg_color(id(lbl_komunikat), pogoda::barwa(0x1E88E5), 0);
+          if (pogoda::sz.chart) {
+            lv_chart_set_series_color(pogoda::sz.chart, pogoda::sz.s_max, pogoda::barwa(0xFF7A59));
+            lv_chart_set_series_color(pogoda::sz.chart, pogoda::sz.s_min, pogoda::barwa(0x4FA3FF));
+          }
+          // dziennik ma kolory zapisane w tekście
+          if (id(ui_gotowe) && id(ekran) == 4) id(odswiez_dziennik).execute();
+          ESP_LOGI("ekran", "Motyw: %s", pogoda::MOTYW_TXT[nowy]);
 
   # Tryb dotyku z listy (8 wariantów: bit 0 odbicie X, bit 1 odbicie Y, bit 2 zamiana osi)
   - id: dotyk_zastosuj
@@ -551,13 +709,23 @@ script:
           c.set_transition_length(pierwszy ? 0 : 1500);
           c.perform();
 
-  # Dioda RGB: czerwona = brak Wi-Fi, żółta = brak HA, fioletowa = brak odczytu DHT
+  # Dioda RGB: czerwona = brak Wi-Fi, żółta = brak HA, fioletowa = brak odczytu czujnika
   - id: dioda_odswiez
     then:
       - lambda: |-
           uint32_t k = 0;
           if (id(dioda_wl).state) {
-            bool ok = !std::isnan(id(t1).state) && !std::isnan(id(t2).state);
+            // pin z DS: wystarczy jeden działający; pin z DHT (albo pusty): musi być odczyt
+            float D[4] = {id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+            float T[2] = {id(t1).state, id(t2).state};
+            bool ok = true;
+            for (int p = 0; p < 2; p++) {
+              bool dobry = pogoda::czujniki.tryb(p) != pogoda::PIN_DS && !std::isnan(T[p]);
+              for (int i = 0; i < 4; i++)
+                if (pogoda::czujniki.tryb(p) == pogoda::PIN_DS && pogoda::czujniki.ds_wykryty(i) &&
+                    pogoda::czujniki.ds_pin(i) == p && !std::isnan(D[i])) dobry = true;
+              ok = ok && dobry;
+            }
             k = pogoda::kolor_diody(id(wifi_comp).is_connected(), id(api_srv).is_connected(), ok);
           }
           if (k == id(dioda_ost)) return;
@@ -575,6 +743,7 @@ script:
   - id: ustaw_orientacje
     then:
       - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 270 : 90;'
+      - lambda: 'pogoda::wyswietlacz.madctl(id(lcd), id(orientacja));'
       - if:
           condition:
             lambda: 'return id(ekran) == 1;'
@@ -632,36 +801,44 @@ script:
           lv_label_set_text(id(lbl_czas), hm.c_str());
           lv_label_set_text(id(lbl_data), data.c_str());
           bool wifi = id(wifi_comp).is_connected();
-          lv_obj_set_style_text_color(id(lbl_wifi), lv_color_hex(!wifi ? 0xFF5050 : internet ? 0x60C060 : 0xFFD166), 0);
-          lv_obj_set_style_text_color(id(lbl_ha), lv_color_hex(id(api_srv).is_connected() ? 0x60C060 : 0x56606B), 0);
-          lv_obj_set_style_text_color(id(lbl_sd), lv_color_hex(pogoda::sd.ok() ? 0x60C060 : 0x56606B), 0);
+          lv_obj_set_style_text_color(id(lbl_wifi), pogoda::barwa(!wifi ? 0xFF5050 : internet ? 0x60C060 : 0xFFD166), 0);
+          lv_obj_set_style_text_color(id(lbl_ha), pogoda::barwa(id(api_srv).is_connected() ? 0x60C060 : 0x56606B), 0);
+          lv_obj_set_style_text_color(id(lbl_sd), pogoda::barwa(pogoda::sd.ok() ? 0x60C060 : 0x56606B), 0);
 
   # Aktualne odczyty na kafelkach
   - id: odswiez_ekran
     then:
       - lambda: |-
           if (!id(ui_gotowe)) return;
-          float T[2] = {id(t1).state, id(t2).state};
-          float H[2] = {id(h1).state, id(h2).state};
+          float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+          float H[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
           lv_obj_t *LT[2] = {id(lbl_t1), id(lbl_t2)};
           lv_obj_t *LH[2] = {id(lbl_h1), id(lbl_h2)};
           lv_obj_t *LX[2] = {id(lbl_x1), id(lbl_x2)};
-          for (int i = 0; i < 2; i++) {
-            lv_label_set_text(LT[i], std::isnan(T[i]) ? "--.-°" : str_sprintf("%.1f°", T[i]).c_str());
-            lv_label_set_text(LH[i], std::isnan(H[i]) ? "-- %" : str_sprintf("%.0f %%", H[i]).c_str());
+          int lewy = pogoda::czujniki.lewy();
+          for (int k = 0; k < 2; k++) {
+            int i = k == 0 ? lewy : 1;
+            lv_label_set_text(LT[k], std::isnan(T[i]) ? "--.-°" : str_sprintf("%.1f°", T[i]).c_str());
+            lv_label_set_text(LH[k], std::isnan(H[i]) ? "-- %" : str_sprintf("%.0f %%", H[i]).c_str());
             float r = pogoda::punkt_rosy(T[i], H[i]);
             float a = pogoda::wilg_bezwzgledna(T[i], H[i]);
             std::string x = std::isnan(r) ? std::string("rosa --") :
                 str_sprintf("rosa %.1f°  %.1f g/m3", r, a);
-            lv_label_set_text(LX[i], x.c_str());
+            lv_label_set_text(LX[k], x.c_str());
+          }
+          lv_obj_t *LD[4] = {id(lbl_ds1), id(lbl_ds2), id(lbl_ds3), id(lbl_ds4)};
+          for (int i = 0; i < 4; i++) {
+            float v = T[i + 2];
+            lv_label_set_text(LD[i], std::isnan(v) ? "--.-°" : str_sprintf("%.1f°", v).c_str());
+            lv_obj_set_style_text_color(LD[i], pogoda::barwa(std::isnan(v) ? 0x56606B : 0xFFFFFF), 0);
           }
           // pierwszy odczyt czujnika po starcie od razu do historii (min/max bez czekania)
-          static bool jest[2] = {false, false};
+          static bool jest[6] = {false, false, false, false, false, false};
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
           bool nowe = false;
-          for (int i = 0; i < 2; i++)
-            if (!jest[i] && t.is_valid() && !std::isnan(T[i]) && !std::isnan(H[i])) {
+          for (int i = 0; i < 6; i++)
+            if (!jest[i] && t.is_valid() && !std::isnan(T[i]) && (i >= 2 || !std::isnan(H[i]))) {
               jest[i] = true;
               pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
               nowe = true;
@@ -680,16 +857,23 @@ script:
           lv_obj_t *HM[2] = {id(lbl_hm1), id(lbl_hm2)};
           lv_obj_t *TT[2] = {id(lbl_tt1), id(lbl_tt2)};
           lv_obj_t *HT[2] = {id(lbl_ht1), id(lbl_ht2)};
+          uint32_t kd;
+          lv_obj_t *DT[4] = {id(lbl_dst1), id(lbl_dst2), id(lbl_dst3), id(lbl_dst4)};
+          for (int i = 0; i < 4; i++) {
+            lv_label_set_text(DT[i], pogoda::trendy.symbol(i + 2, false, kd));
+            lv_obj_set_style_text_color(DT[i], pogoda::barwa(kd), 0);
+          }
           for (int s = 0; s < 2; s++) {
+            int c = s == 0 ? pogoda::czujniki.lewy() : 1;
             pogoda::Wynik w;
-            if (ok) w = pogoda::historia.dzis(s, t.timestamp);
+            if (ok) w = pogoda::historia.dzis(c, t.timestamp);
             lv_label_set_text(TM[s], pogoda::minmax_txt(w.t_ok, w.tmax, w.tmin, false).c_str());
             lv_label_set_text(HM[s], pogoda::minmax_txt(w.h_ok, w.hmax, w.hmin, true).c_str());
             uint32_t k;
-            lv_label_set_text(TT[s], pogoda::trendy.symbol(s, false, k));
-            lv_obj_set_style_text_color(TT[s], lv_color_hex(k), 0);
-            lv_label_set_text(HT[s], pogoda::trendy.symbol(s, true, k));
-            lv_obj_set_style_text_color(HT[s], lv_color_hex(k), 0);
+            lv_label_set_text(TT[s], pogoda::trendy.symbol(c, false, k));
+            lv_obj_set_style_text_color(TT[s], pogoda::barwa(k), 0);
+            lv_label_set_text(HT[s], pogoda::trendy.symbol(c, true, k));
+            lv_obj_set_style_text_color(HT[s], pogoda::barwa(k), 0);
           }
 
   # --- ekran serwisowy ---
@@ -712,13 +896,31 @@ script:
           if (!ntp) t = id(czas_ha).now();
           float up = id(uptime_s).state;
 
-          auto dht = [](float tt, float hh) {
-            return std::isnan(tt) ? std::string("brak odczytu") : str_sprintf("%.1f°C  %.0f%%", tt, hh);
-          };
-          info_ustaw(I_DHT1, std::string("${nazwa1}: ") + dht(id(t1).state, id(h1).state));
-          info_kolor(I_DHT1, std::isnan(id(t1).state) ? 0xFF5050 : 0xFFFFFF);
-          info_ustaw(I_DHT2, std::string("${nazwa2}: ") + dht(id(t2).state, id(h2).state));
-          info_kolor(I_DHT2, std::isnan(id(t2).state) ? 0xFF5050 : 0xFFFFFF);
+          float IT[2] = {id(t1).state, id(t2).state};
+          float IH[2] = {id(h1).state, id(h2).state};
+          float ID[4] = {id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+          for (int p = 0; p < 2; p++) {
+            InfoPole pole = p == 0 ? I_DHT1 : I_DHT2;
+            bool dobrze = true;
+            std::string s;
+            if (czujniki.tryb(p) == PIN_DS) {
+              int n = 0;
+              for (int i = 0; i < 4; i++) {
+                if (!czujniki.ds_wykryty(i) || czujniki.ds_pin(i) != p) continue;
+                n++;
+                if (std::isnan(ID[i])) dobrze = false;
+                s += std::isnan(ID[i]) ? std::string(" --") : str_sprintf(" %.1f", ID[i]);
+              }
+              s = str_sprintf("%dx DS:", n) + s;
+            } else if (std::isnan(IT[p])) {
+              dobrze = false;
+              s = czujniki.tryb(p) == PIN_DHT ? "DHT: brak odczytu" : "nic nie wykryto";
+            } else {
+              s = str_sprintf("%s: %.1f°C  %.0f%%", NAZWY[p], IT[p], IH[p]);
+            }
+            info_ustaw(pole, s);
+            info_kolor(pole, dobrze ? 0xFFFFFF : 0xFF5050);
+          }
           float l = id(swiatlo).state;
           info_ustaw(I_SWIATLO, std::isnan(l) ? std::string("--") :
                      str_sprintf("%.2f V  (jasnosc %.0f%%)", l, id(jasnosc_ost)));
@@ -730,6 +932,7 @@ script:
           info_ustaw(I_KOMPILACJA, data_kompilacji());
           info_ustaw(I_ESPHOME, id(esphome_wersja).state);
           info_ustaw(I_PLYTKA, "ESP32-2432S028 2.8\" 320x240");
+          info_ustaw(I_EKRAN, wyswietlacz.opis());
           info_ustaw(I_UKLAD, opis_ukladu());
           info_ustaw(I_FLASH, opis_pamieci());
           info_ustaw(I_RAM, opis_ram());
@@ -781,6 +984,35 @@ script:
       - script.execute: odswiez_ustawienia
       - lvgl.page.show: { id: strona_ustawienia, animation: FADE_IN, time: 150ms }
 
+  # Test głośnika: każde wywołanie gra następny z 10 dźwięków (ok. 3 s)
+  - id: test_dzwieku
+    then:
+      - lambda: |-
+          struct D { const char *opis; const char *rtttl; };
+          static const D DZ[13] = {
+            {"melodia: Dla Elizy",        "m1:d=16,o=6,b=125:e,d#,e,d#,e,b5,d,c,8a5,p,c5,e5,a5,8b5,p,e5,g#5,b5,8c,p,e5,e,d#,e,d#,e,b5,d,c,4a5"},
+            {"melodia: Oda do radosci",   "m2:d=4,o=6,b=140:e,e,f,g,g,f,e,d,c,c,d,e,e.,8d,2d"},
+            {"melodia: kurant zegarowy",  "m3:d=4,o=6,b=100:e,c,d,2g5,p,g5,d,e,2c"},
+            {"ton niski 440 Hz",          "d1:d=1,o=4,b=80:a"},
+            {"ton sredni 1050 Hz",        "d2:d=1,o=6,b=80:c"},
+            {"ton wysoki 2100 Hz",        "d3:d=1,o=7,b=80:c"},
+            {"ton b. wysoki 3950 Hz",     "d4:d=1,o=7,b=80:b"},
+            {"szybkie pikanie",           "d5:d=16,o=7,b=120:c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p"},
+            {"podwojny pik co 1 s",       "d6:d=16,o=7,b=120:e,p,e,p,p,p,p,p,e,p,e,p,p,p,p,p,e,p,e,p,p,p,p,p"},
+            {"syrena dwutonowa",          "d7:d=8,o=6,b=120:a,e7,a,e7,a,e7,a,e7,a,e7,a,e7"},
+            {"ton narastajacy",           "d8:d=16,o=6,b=120:c,c#,d,d#,e,f,f#,g,g#,a,a#,b,c7,c#7,d7,d#7,e7,f7,f#7,g7,g#7,a7,a#7,b7"},
+            {"dzwonek ding-dong",         "d9:d=4,o=6,b=80:e,2c,p"},
+            {"melodyjka potwierdzenia",   "d10:d=8,o=6,b=120:c,e,g,c7,4p,g,2c7"},
+          };
+          int n = id(dzwiek_nr) % 13;   // 0..12
+          id(dzwiek_nr) = n + 1;        // 1..13
+          id(glosnik).stop();
+          id(glosnik).set_gain(pogoda::glosnosc_pwm(id(glosnosc).state));
+          id(glosnik).play(DZ[n].rtttl);
+          std::string t = str_sprintf("%d/13: %s", n + 1, DZ[n].opis);
+          ESP_LOGI("glosnik", "Test dzwieku %s", t.c_str());
+          if (id(ui_gotowe)) lv_label_set_text(id(lbl_u_dzwiek), t.c_str());
+
   - id: odswiez_ustawienia
     then:
       - script.execute: odswiez_zdalne
@@ -792,6 +1024,8 @@ script:
           lv_label_set_text(id(lbl_u_kh1), str_sprintf("%+.0f%%", id(korekta_h1).state).c_str());
           lv_label_set_text(id(lbl_u_kh2), str_sprintf("%+.0f%%", id(korekta_h2).state).c_str());
           lv_slider_set_value(id(sl_jasnosc), (int) id(jasnosc).state, LV_ANIM_OFF);
+          lv_slider_set_value(id(sl_glosnosc), (int) id(glosnosc).state, LV_ANIM_OFF);
+          lv_label_set_text(id(lbl_u_glosnosc), str_sprintf("%.0f%%", id(glosnosc).state).c_str());
           auto zaznacz = [](lv_obj_t *o, bool on) {
             if (on) lv_obj_add_state(o, LV_STATE_CHECKED); else lv_obj_remove_state(o, LV_STATE_CHECKED);
           };
@@ -806,7 +1040,7 @@ script:
               ? str_sprintf("%.1f / %.1f GB", pogoda::sd.wolne_mb() / 1024.0f, pogoda::sd.rozmiar_mb() / 1024.0f)
               : std::string("brak karty");
           lv_label_set_text(id(lbl_u_sd), sdt.c_str());
-          lv_obj_set_style_text_color(id(lbl_u_sd), lv_color_hex(pogoda::sd.ok() ? 0x9BE38F : 0xFFD166), 0);
+          lv_obj_set_style_text_color(id(lbl_u_sd), pogoda::barwa(pogoda::sd.ok() ? 0x9BE38F : 0xFFD166), 0);
 
   - id: odswiez_swiatlo
     then:
@@ -880,13 +1114,13 @@ script:
   - id: odswiez_szczegoly
     then:
       - lambda: |-
-          sensor::Sensor *T[2] = {id(t1), id(t2)};
-          sensor::Sensor *H[2] = {id(h1), id(h2)};
+          sensor::Sensor *T[6] = {id(t1), id(t2), id(ds1), id(ds2), id(ds3), id(ds4)};
+          sensor::Sensor *H[6] = {id(h1), id(h2), nullptr, nullptr, nullptr, nullptr};
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
           int s = pogoda::sz.czujnik;
           lv_obj_t *B[5] = {id(okres0), id(okres1), id(okres2), id(okres3), id(okres4)};
-          pogoda::odswiez_szczegoly(t.timestamp, t.is_valid(), T[s]->state, H[s]->state,
+          pogoda::odswiez_szczegoly(t.timestamp, t.is_valid(), T[s]->state, H[s] ? H[s]->state : NAN,
                                     id(lbl_sz_tytul), id(lbl_sz_teraz), id(lbl_sz_info), B);
 
 # ---------------------------------------------------------------------
@@ -894,11 +1128,13 @@ script:
 # ---------------------------------------------------------------------
 sensor:
   - platform: dht
+    id: dht1
     pin:
       number: GPIO22
       mode: { input: true, pullup: true }
+      allow_other_uses: true
     model: DHT22
-    update_interval: 10s
+    update_interval: never   # odczyt ze skryptu czytaj_czujniki
     temperature:
       id: t1
       name: "${nazwa1} temperatura"
@@ -906,7 +1142,11 @@ sensor:
         # pojedynczy błędny odczyt DHT pomijamy (zliczamy do diagnostyki),
         # brak odczytu dopiero, gdy przez 150 s nie ma żadnej dobrej wartości
         - lambda: |-
-            if (std::isnan(x)) { pogoda::bledy_dht[0]++; return {}; }
+            pogoda::dht_ok[0] = !std::isnan(x);
+            if (std::isnan(x)) {
+              if (pogoda::czujniki.tryb(0) == pogoda::PIN_DHT) pogoda::bledy_dht[0]++;
+              return {};
+            }
             float k = id(korekta_t1).state;
             return x + (std::isnan(k) ? 0.0f : k);
         - timeout: 150s
@@ -924,17 +1164,23 @@ sensor:
       web_server: { sorting_group_id: grp_pogoda, sorting_weight: 2 }
 
   - platform: dht
+    id: dht2
     pin:
       number: GPIO27
       mode: { input: true, pullup: true }
+      allow_other_uses: true
     model: DHT22
-    update_interval: 10s
+    update_interval: never   # odczyt ze skryptu czytaj_czujniki
     temperature:
       id: t2
       name: "${nazwa2} temperatura"
       filters:
         - lambda: |-
-            if (std::isnan(x)) { pogoda::bledy_dht[1]++; return {}; }
+            pogoda::dht_ok[1] = !std::isnan(x);
+            if (std::isnan(x)) {
+              if (pogoda::czujniki.tryb(1) == pogoda::PIN_DHT) pogoda::bledy_dht[1]++;
+              return {};
+            }
             float k = id(korekta_t2).state;
             return x + (std::isnan(k) ? 0.0f : k);
         - timeout: 150s
@@ -950,6 +1196,64 @@ sensor:
             return clamp(x + (std::isnan(k) ? 0.0f : k), 0.0f, 100.0f);
         - timeout: 150s
       web_server: { sorting_group_id: grp_pogoda, sorting_weight: 12 }
+
+  # --- DS18B20 (wartości podaje czujniki.h; DS1..DS4 wg adresów) ---
+  - platform: template
+    id: ds1
+    name: "${ds1} temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
+      - lambda: 'if (std::isnan(x)) { pogoda::bledy_ds[0]++; return {}; } return x;'
+      - timeout: 60s
+    on_value: { then: [script.execute: odswiez_ekran] }
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 21 }
+  - platform: template
+    id: ds2
+    name: "${ds2} temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
+      - lambda: 'if (std::isnan(x)) { pogoda::bledy_ds[1]++; return {}; } return x;'
+      - timeout: 60s
+    on_value: { then: [script.execute: odswiez_ekran] }
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 22 }
+  - platform: template
+    id: ds3
+    name: "${ds3} temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
+      - lambda: 'if (std::isnan(x)) { pogoda::bledy_ds[2]++; return {}; } return x;'
+      - timeout: 60s
+    on_value: { then: [script.execute: odswiez_ekran] }
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 23 }
+  - platform: template
+    id: ds4
+    name: "${ds4} temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
+      - lambda: 'if (std::isnan(x)) { pogoda::bledy_ds[3]++; return {}; } return x;'
+      - timeout: 60s
+    on_value: { then: [script.execute: odswiez_ekran] }
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 24 }
 
   # --- wartości wyliczane ---
   - platform: template
@@ -1126,10 +1430,16 @@ sensor:
 
 text_sensor:
   - platform: template
+    name: "Sterownik ekranu"
+    icon: mdi:monitor-screenshot
+    entity_category: diagnostic
+    update_interval: 300s
+    lambda: 'return {pogoda::wyswietlacz.opis()};'
+  - platform: template
     name: "Wersja oprogramowania"
     icon: mdi:information-outline
     entity_category: diagnostic
-    update_interval: never
+    update_interval: 300s
     lambda: 'return {"EspTool Pogodynka v${wersja}"};'
   - platform: version
     id: esphome_wersja
@@ -1149,7 +1459,7 @@ text_sensor:
     name: "Przyczyna startu"
     icon: mdi:restart-alert
     entity_category: diagnostic
-    update_interval: never
+    update_interval: 300s
     lambda: 'return {std::string(pogoda::przyczyna_startu())};'
 
 binary_sensor:
@@ -1178,6 +1488,13 @@ binary_sensor:
         max_length: 6s
         then:
           - script.execute: dotyk_nastepny
+      # zły obraz i brak dostępu do panelu WWW: następny sterownik ekranu + restart
+      - min_length: 8s
+        max_length: 20s
+        then:
+          - select.next: { id: ekran_wybor, cycle: true }
+          - delay: 500ms
+          - lambda: 'App.safe_reboot();'
 
 # ---------------------------------------------------------------------
 # Ustawienia (Home Assistant / panel WWW / ekran)
@@ -1244,6 +1561,22 @@ number:
       - lambda: 'id(jasnosc_ost) = -1;'
       - script.execute: jasnosc_teraz
     web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: glosnosc
+    name: "Głośność"
+    icon: mdi:volume-medium
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: 'id(glosnik).set_gain(pogoda::glosnosc_pwm(x));'
+      - script.execute: odswiez_ustawienia
 
   - platform: template
     id: jasnosc_min
@@ -1353,6 +1686,41 @@ number:
 
 select:
   - platform: template
+    id: motyw_wybor
+    name: "Motyw"
+    icon: mdi:palette
+    entity_category: config
+    # kolejność jak w motywy.h (MOTYW_TXT)
+    options:
+      - "Ciemny"
+      - "Jasny"
+      - "Zielony"
+      - "Turkusowy"
+      - "Czerwony"
+      - "Metaliczny"
+    initial_option: "Zielony"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: motyw_zastosuj] }
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: ekran_wybor
+    name: "Ekran - sterownik (po restarcie)"
+    icon: mdi:monitor-edit
+    entity_category: config
+    # kolejność jak enum Sterownik w ekran.h
+    options:
+      - "Automatycznie"
+      - "ST7789"
+      - "ILI9341"
+      - "ILI9342"
+    initial_option: "Automatycznie"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
     id: dotyk_tryb
     name: "Dotyk - orientacja"
     icon: mdi:gesture-tap
@@ -1373,6 +1741,12 @@ select:
     web_server: { sorting_group_id: grp_ekran }
 
 button:
+  - platform: template
+    name: "Test dźwięku (następny)"
+    icon: mdi:volume-high
+    entity_category: diagnostic
+    on_press:
+      - script.execute: test_dzwieku
   - platform: template
     id: usun_haslo_www
     name: "Panel WWW - usuń hasło"
@@ -1513,8 +1887,8 @@ lvgl:
             pressed: { bg_opa: COVER, bg_color: 0x1E2630 }
             on_click: { then: [script.execute: otworz_info] }
             widgets:
-              - label: { x: 6, y: 6, text: "Pogodynka", text_font: montserrat_16, text_color: 0xFFFFFF }
-              - label: { x: 90, y: 9, text: "v${wersja}", text_font: montserrat_12, text_color: 0x8AB4F8 }
+              - label: { x: 6, y: 6, text: "${tytul}", text_font: montserrat_16, text_color: 0xFFFFFF }
+              - label: { x: "${tytul_wersja_x}", y: 9, text: "v${wersja}", text_font: montserrat_12, text_color: 0x8AB4F8 }
         - label: { id: lbl_czas, x: 134, y: 3, text: "--:--", text_font: montserrat_20, text_color: 0xFFFFFF }
         - label: { id: lbl_data, x: 192, y: 9, text: "", text_font: montserrat_12, text_color: 0x8FD3FF }
         - label: { id: lbl_sd, x: 244, y: 7, text: "", text_color: 0x56606B }
@@ -1530,9 +1904,9 @@ lvgl:
             styles: tile
             scrollable: false
             pressed: { bg_color: 0x2C3846 }
-            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 0 }] }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: !lambda 'return pogoda::czujniki.lewy();' }] }
             widgets:
-              - label: { align: TOP_LEFT, text: "${nazwa1}", text_color: 0x8AB4F8 }
+              - label: { id: lbl_n1, align: TOP_LEFT, text: "${nazwa1}", text_color: 0x8AB4F8 }
               - label: { align: TOP_RIGHT, text: "", text_font: montserrat_12, text_color: 0x56606B }
               - label: { id: lbl_t1, align: TOP_LEFT, y: 16, text: "--.-°", text_font: montserrat_36, text_color: 0xFFFFFF }
               - label: { id: lbl_tt1, align: TOP_RIGHT, y: 30, text: "", text_font: montserrat_16, text_color: 0x56606B }
@@ -1542,6 +1916,7 @@ lvgl:
               - label: { id: lbl_hm1, align: TOP_LEFT, y: 112, text: "max --  min --", text_color: 0xB4E2FF }
               - label: { id: lbl_x1, align: TOP_LEFT, y: 136, text: "rosa --", text_font: montserrat_12, text_color: 0x8A949E }
         - obj:
+            id: kafel_prawy
             x: 162
             y: 32
             width: 154
@@ -1560,6 +1935,70 @@ lvgl:
               - label: { id: lbl_ht2, align: TOP_RIGHT, y: 86, text: "", text_font: montserrat_16, text_color: 0x56606B }
               - label: { id: lbl_hm2, align: TOP_LEFT, y: 112, text: "max --  min --", text_color: 0xB4E2FF }
               - label: { id: lbl_x2, align: TOP_LEFT, y: 136, text: "rosa --", text_font: montserrat_12, text_color: 0x8A949E }
+
+        # --- 4 kafelki DS18B20 (zamiast prawego kafelka, gdy wykryto DS) ---
+        - obj:
+            id: kafle_ds
+            hidden: true
+            x: 162
+            y: 32
+            width: 154
+            height: 176
+            styles: przezroczysty
+            scrollable: false
+            widgets:
+              - obj:
+                  x: 0
+                  y: 0
+                  width: 154
+                  height: 41
+                  styles: tile
+                  scrollable: false
+                  pressed: { bg_color: 0x2C3846 }
+                  on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 2 }] }
+                  widgets:
+                    - label: { align: LEFT_MID, text: "${ds1}", text_color: 0x8AB4F8 }
+                    - label: { id: lbl_ds1, align: LEFT_MID, x: 42, text: "--.-°", text_font: montserrat_28, text_color: 0x56606B }
+                    - label: { id: lbl_dst1, align: RIGHT_MID, text: "", text_font: montserrat_16, text_color: 0x56606B }
+              - obj:
+                  x: 0
+                  y: 45
+                  width: 154
+                  height: 41
+                  styles: tile
+                  scrollable: false
+                  pressed: { bg_color: 0x2C3846 }
+                  on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 3 }] }
+                  widgets:
+                    - label: { align: LEFT_MID, text: "${ds2}", text_color: 0x8AB4F8 }
+                    - label: { id: lbl_ds2, align: LEFT_MID, x: 42, text: "--.-°", text_font: montserrat_28, text_color: 0x56606B }
+                    - label: { id: lbl_dst2, align: RIGHT_MID, text: "", text_font: montserrat_16, text_color: 0x56606B }
+              - obj:
+                  x: 0
+                  y: 90
+                  width: 154
+                  height: 41
+                  styles: tile
+                  scrollable: false
+                  pressed: { bg_color: 0x2C3846 }
+                  on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 4 }] }
+                  widgets:
+                    - label: { align: LEFT_MID, text: "${ds3}", text_color: 0x8AB4F8 }
+                    - label: { id: lbl_ds3, align: LEFT_MID, x: 42, text: "--.-°", text_font: montserrat_28, text_color: 0x56606B }
+                    - label: { id: lbl_dst3, align: RIGHT_MID, text: "", text_font: montserrat_16, text_color: 0x56606B }
+              - obj:
+                  x: 0
+                  y: 135
+                  width: 154
+                  height: 41
+                  styles: tile
+                  scrollable: false
+                  pressed: { bg_color: 0x2C3846 }
+                  on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 5 }] }
+                  widgets:
+                    - label: { align: LEFT_MID, text: "${ds4}", text_color: 0x8AB4F8 }
+                    - label: { id: lbl_ds4, align: LEFT_MID, x: 42, text: "--.-°", text_font: montserrat_28, text_color: 0x56606B }
+                    - label: { id: lbl_dst4, align: RIGHT_MID, text: "", text_font: montserrat_16, text_color: 0x56606B }
 
         # --- dolny pasek ---
         - button:
@@ -1833,6 +2272,26 @@ lvgl:
                       scrollable: false
                       layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
                       widgets:
+                        - label: { width: 10, flex_grow: 1, id: lbl_u_motyw, text: "Motyw", text_color: 0xE0E6EC, long_mode: DOT }
+                        - button:
+                            width: 44
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [select.previous: { id: motyw_wybor, cycle: true }] }
+                        - button:
+                            width: 44
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [select.next: { id: motyw_wybor, cycle: true }] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
                         - label: { width: 10, flex_grow: 1, text: "Obrot o 180 st.", text_color: 0xE0E6EC }
                         - button:
                             width: 86
@@ -1914,6 +2373,53 @@ lvgl:
                   - label:
                       width: 100%
                       text: "Dotyk trafia obok? Przytrzymaj przycisk BOOT 2 s - nastepny tryb."
+                      text_font: montserrat_12
+                      text_color: 0x8A96A3
+                      long_mode: WRAP
+                  # ---------- GLOSNIK ----------
+                  - label: { text: "GLOSNIK / BUZZER (IO26)", text_color: 0x8FD3FF, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, id: lbl_u_dzwiek, text: "Test dzwieku 1-13", text_color: 0xE0E6EC, long_mode: DOT }
+                        - button:
+                            width: 70
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: " Graj" }]
+                            on_click: { then: [script.execute: test_dzwieku] }
+                        - button:
+                            width: 40
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [rtttl.stop: { id: glosnik }] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Glosnosc", text_color: 0xE0E6EC }
+                        - label: { id: lbl_u_glosnosc, width: 40, text: "--", text_align: RIGHT, text_color: 0xFFFFFF }
+                        - slider:
+                            id: sl_glosnosc
+                            width: 45%
+                            min_value: 0
+                            max_value: 100
+                            on_release:
+                              then:
+                                - number.set:
+                                    id: glosnosc
+                                    value: !lambda 'return roundf(x / 5.0f) * 5.0f;'
+                  - label:
+                      width: 100%
+                      text: "Kazde nacisniecie Graj - nastepny dzwiek (melodie 1-3, potem dzwieki ok. 3 s), po 13 od nowa."
                       text_font: montserrat_12
                       text_color: 0x8A96A3
                       long_mode: WRAP
@@ -2022,7 +2528,7 @@ lvgl:
                                 - lambda: 'if (x) id(dioda_wl).turn_on(); else id(dioda_wl).turn_off();'
                   - label:
                       width: 100%
-                      text: "czerwona - brak Wi-Fi, zolta - brak Home Assistant, fioletowa - brak odczytu DHT"
+                      text: "czerwona - brak Wi-Fi, zolta - brak Home Assistant, fioletowa - brak odczytu czujnika"
                       text_font: montserrat_12
                       text_color: 0x8A96A3
                       long_mode: WRAP

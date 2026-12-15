@@ -12,10 +12,10 @@
     <div>
       <h2 class="h3">What it shows</h2>
       <ul class="ticks">
-        <li>Temperature and humidity from several DHT sensors, with a trend arrow (change per hour)</li>
+        <li>Temperature and humidity from DHT22 sensors and temperature from DS18B20 sensors, with a trend arrow (change per hour)</li>
         <li>Minimum and maximum since midnight, with the time of the reading</li>
         <li>Dew point and absolute humidity: easy to check whether airing will dry your home</li>
-        <li>Charts and statistics: today, yesterday, 24 h, 7 and 30 days</li>
+        <li>Charts and statistics: today, yesterday, 24 h, 3 and 7 days</li>
         <li>Per-sensor calibration from the screen or from Home Assistant</li>
       </ul>
     </div>
@@ -24,7 +24,10 @@
       <ul class="ticks">
         <li>Automatic screen brightness from the light sensor</li>
         <li>Status LED: no Wi-Fi, no Home Assistant, sensor failure</li>
-        <li>30-day history in the module's memory, readings every minute on the SD card (CSV)</li>
+        <li>Six colour themes: green, dark, light, turquoise, red and metallic</li>
+        <li>Detects sensors by itself: up to 2 DHT22 or up to 4 DS18B20 on the same pins</li>
+        <li>Recognises the screen driver by itself, as CYD boards look the same but come with different screens</li>
+        <li>7-day history in the module's memory, readings every minute on the SD card (CSV)</li>
       </ul>
       <p class="small">On boards without a screen (ESP32 DevKit, ESP8266) the weather station works too: readings are shown in the web panel and in Home Assistant.</p>
       <figure class="photo"><img src="{{root}}img/nodemcu-obudowa.webp" alt="NodeMCU v3 screwed into a 3D-printed case with mounting tabs, a second board shown from below" width="1200" height="900" loading="lazy"><figcaption>NodeMCU (ESP8266) in a 3D-printed case, ready to screw to a wall. Next to it: the back of the board.</figcaption></figure>
@@ -49,7 +52,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">DS18B20 sensors on this board need one pin to be freed up. Details will come with the next version.</p>
+    <p class="small">Instead of a DHT22 you can connect DS18B20 sensors to IO22 or IO27: up to 4 in total, in parallel, with one 4.7 kΩ resistor between DATA and 3.3 V. The module detects what is connected and then shows 4 tiles, DS1–DS4.</p>
   </details>
   <details class="fold">
     <summary>How to connect the sensors (ESP32 DevKit, NodeMCU, D1 R1, S2 Mini, T-Display, C3 0.42")</summary>

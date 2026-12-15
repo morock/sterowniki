@@ -3,6 +3,76 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPH
 Wersja widoczna na ekranie (nagłówek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.13.4 - 2026-12-15  (pewniejsze rozpoznawanie ekranu)
+  - Ekrany ST7789 podaja rozne numery (tu 81 81 B3), dlatego gdy ekran nie poda
+    numeru 9341/9342, program sprawdza uklad pamieci obrazu (zapis i odczyt
+    probek): pionowy 240x320 = ST7789, poziomy 320x240 = ILI9342.
+    Wydluza to start o ok. 0,5 s.
+  - Plytka z COM10 ma ST7789 (wczesniejsze ILI9341/ILI9342 bylo pomylka):
+    pog-ili9342.yaml -> pog-st7789.yaml, nazwa modulu Pog-ST7789.
+  - Sprawdzone na plytkach z ST7789; szablony ILI9341 i ILI9342 sa z ESPHome,
+    na prawdziwym ekranie jeszcze nie sprawdzone.
+
+v0.13 - 2026-12-15  (ekran rozpoznawany automatycznie)
+  - Przy starcie program pyta ekran o numer sterownika i sam dobiera szablon:
+    ST7789, ILI9341 albo ILI9342 (plytki wygladaja tak samo, ekrany maja rozne).
+    Jeden program na wszystkie odmiany CYD 2,8"; dotyk wspolny (tryb 2).
+  - Info -> URZADZENIE -> "Ekran", dziennik (przy starcie) i HA / panel WWW
+    "Sterownik ekranu": jaki sterownik i skad wiadomo (wykryty / domyslny...).
+  - Wybor reczny: "Ekran - sterownik (po restarcie)" w HA / panelu WWW albo
+    przycisk BOOT 8-20 s (nastepny sterownik + restart).
+  - Dziennik: polaczenia z komputera opisane "Podglad z komputera..." zamiast
+    "API polaczone/rozlaczone"; bez falszywego "brak odczytu" zaraz po starcie.
+  - pogodynka2.yaml -> pog-ili9342.yaml (nazwa modulu Pog-ILI9342).
+
+v0.12.2 - 2026-12-15  (ekran ILI9342)
+  - pogodynka2.yaml: ekran ILI9342 (fabrycznie poziomy) zamiast ILI9341 -
+    na ILI9341 tekst byl zamazany, a z boku teczowe piksele.
+  - Obroty ekranu i domyslny tryb dotyku ustawiane w substitutions
+    (obrot_0, obrot_1, dotyk_domyslny) - inne plytki bez zmian.
+
+v0.12.1 - 2026-12-15  (porzadki po v0.12)
+  - Wersja publiczna: automatyczna aktualizacja instaluje tylko wersje NOWSZA
+    (wczesniej modul z nowszym programem cofalby sie do starszego ze strony).
+  - Log: bez ostrzezen DHT co 10 s, gdy na pinie nie ma DHT; co minute
+    liczba godzin historii w pamieci.
+
+v0.12 - 2026-12-15  (DS18B20, zielony motyw, wspolny program z Rybkami)
+  - Czujniki wykrywane same na IO22 i IO27: najpierw DHT22, a gdy nie
+    odpowiada - DS18B20 (razem do 4). Gdy sa DS, po prawej stronie ekranu
+    zamiast kafelka DHT sa 4 kafelki DS1..DS4 (temperatura + trend, klik =
+    wykres). Dolozony czujnik DS wykrywany bez restartu (ok. 1 min).
+  - DS1..DS4 takze w historii, dzienniku, CSV na karcie, Info, diodzie i HA.
+  - Domyslny motyw: Zielony (wczesniej wybrany motyw zostaje).
+  - Modul Rybki przechodzi na ten sam program (rybki.yaml): zostaje nazwa,
+    katalog /rybki na karcie SD, historia pomiarow i encje w HA.
+  - "Wersja oprogramowania" i "Przyczyna startu" w HA nie sa juz puste.
+  - Nowy wariant pogodynka2.yaml: plytka z ekranem ILI9341.
+
+v0.11 - 2026-12-15  (motywy kolorystyczne)
+  - 6 motywow ekranu: Ciemny (dotychczasowy), Jasny, Zielony, Turkusowy,
+    Czerwony, Metaliczny (szarosc z przejsciem tonalnym na kafelkach).
+  - Wybor: Ustawienia -> EKRAN -> "Motyw" (strzalki), albo lista "Motyw"
+    w Home Assistant / panelu WWW. Zmiana od razu, pamietana po restarcie.
+  - Nowy plik motywy.h (tabela kolorow motywow).
+
+v0.10 - 2026-12-14  (cichszy glosnik, melodie)
+  - Glosnosc w skali logarytmicznej (40 dB): 10 % jest teraz naprawde ciche
+    (wczesniej 10 % bylo prawie tak glosne jak 100 %).
+  - Test dzwieku: na poczatek 3 melodie - Dla Elizy, Oda do radosci,
+    kurant zegarowy; razem 13 dzwiekow.
+
+v0.09 - 2026-12-14  (glosnosc)
+  - Glosnosc glosnika/buzzera 0-100 % (krok 5 %), domyslnie 10 %, pamietana
+    po restarcie: suwak w Ustawieniach -> GLOSNIK oraz "Glosnosc" w HA / WWW.
+
+v0.08 - 2026-12-14  (test glosnika)
+  - Glosnik/buzzer na IO26 (zlacze SPEAK).
+  - Ustawienia -> "GLOSNIK / BUZZER": przycisk Graj odtwarza kolejno 10 dzwiekow
+    po ok. 3 s (tony 440/1050/2100/3950 Hz, pikanie, podwojny pik, syrena,
+    ton narastajacy, dzwonek, melodyjka), potem od nowa; przycisk Stop.
+  - To samo z Home Assistant / panelu WWW: przycisk "Test dzwieku (nastepny)".
+
 v0.07 - 2026-12-13  (szybszy start ekranu - jak Kociol v0.16)
   - Ekran rysuje sie zaraz po uruchomieniu LVGL, zamiast czekac na koniec
     startu modulu (Wi-Fi, karta SD, czujniki), od razu we wlasciwej orientacji.

@@ -87,7 +87,10 @@ update:
     on_update_available:
       - if:
           condition:
-            switch.is_on: auto_aktualizacja
+            and:
+              - switch.is_on: auto_aktualizacja
+              # nie cofaj do starszej wersji, gdy na stronie jest jeszcze poprzednia
+              - lambda: 'return pogoda::nowsza_wersja(id(aktualizacja).update_info.latest_version.c_str(), "${{wersja}}");'
           then:
             - lambda: |-
                 pogoda::loguj(pogoda::K_INFO, "Aktualizacja do " + id(aktualizacja).update_info.latest_version,

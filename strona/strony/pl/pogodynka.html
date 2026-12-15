@@ -12,10 +12,10 @@
     <div>
       <h2 class="h3">Co pokazuje</h2>
       <ul class="ticks">
-        <li>Temperatura i wilgotność z kilku czujników DHT, ze strzałką trendu (zmiana na godzinę)</li>
+        <li>Temperatura i wilgotność z czujników DHT22 oraz temperatura z czujników DS18B20, ze strzałką trendu (zmiana na godzinę)</li>
         <li>Minimum i maksimum od północy, z godziną odczytu</li>
         <li>Punkt rosy i wilgotność bezwzględna: łatwo sprawdzić, czy wietrzenie osuszy dom</li>
-        <li>Wykresy i statystyki: dziś, wczoraj, 24 h, 7 i 30 dni</li>
+        <li>Wykresy i statystyki: dziś, wczoraj, 24 h, 3 i 7 dni</li>
         <li>Korekta odczytu każdego czujnika z ekranu albo z Home Assistanta</li>
       </ul>
     </div>
@@ -24,7 +24,10 @@
       <ul class="ticks">
         <li>Automatyczna jasność ekranu z czujnika światła</li>
         <li>Dioda sygnalizuje stan: brak Wi-Fi, brak Home Assistanta, awaria czujnika</li>
-        <li>Historia 30 dni w pamięci modułu, odczyty co minutę na karcie SD (CSV)</li>
+        <li>Sześć motywów kolorystycznych: zielony, ciemny, jasny, turkusowy, czerwony i metaliczny</li>
+        <li>Sam wykrywa czujniki: do 2 DHT22 albo do 4 DS18B20 na tych samych pinach</li>
+        <li>Sam rozpoznaje sterownik ekranu, bo płytki CYD wyglądają tak samo, a mają różne ekrany</li>
+        <li>Historia 7 dni w pamięci modułu, odczyty co minutę na karcie SD (CSV)</li>
       </ul>
       <p class="small">Na płytkach bez ekranu (ESP32 DevKit, ESP8266) pogodynka też działa: odczyty widać w panelu WWW i w Home Assistancie.</p>
       <figure class="photo"><img src="{{root}}img/nodemcu-obudowa.webp" alt="NodeMCU v3 przykręcony w wydrukowanej obudowie z uszami montażowymi, obok druga płytka od spodu" width="1200" height="900" loading="lazy"><figcaption>NodeMCU (ESP8266) w obudowie z drukarki 3D, gotowy do przykręcenia na ścianę. Obok spód płytki.</figcaption></figure>
@@ -49,7 +52,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Czujniki DS18B20 na tej płytce wymagają zwolnienia jednego pinu. Opis pojawi się wraz z kolejną wersją.</p>
+    <p class="small">Na IO22 albo IO27 zamiast DHT22 możesz podłączyć czujniki DS18B20: razem do 4, równolegle, z jednym rezystorem 4,7 kΩ między DATA a 3,3 V. Moduł sam wykrywa, co jest podłączone, i pokazuje wtedy 4 kafelki DS1–DS4.</p>
   </details>
   <details class="fold">
     <summary>Jak podłączyć czujniki (ESP32 DevKit, NodeMCU, D1 R1, S2 Mini, T-Display, C3 0,42")</summary>

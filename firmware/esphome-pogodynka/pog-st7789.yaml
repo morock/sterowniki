@@ -1,0 +1,8 @@
+# Pog-ST7789 - pogodynka, ten sam program co pogodynka.yaml, inna nazwa urządzenia.
+# Kompilacja / wgrywanie:  esphome run pog-st7789.yaml
+substitutions:
+  device_name: pog-st7789
+  friendly_name: Pog-ST7789
+
+packages:
+  pogodynka: !include pogodynka.yaml

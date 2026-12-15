@@ -41,8 +41,9 @@
     <article class="board" id="plytka-cyd28">
       <img class="board-img" src="{{root}}img/cyd28-plytka.webp" alt="ESP32-2432S028 board from below: ESP32 module, SD card, CN1 and P3 connectors" width="1200" height="715" loading="lazy">
       <div class="board-top"><h2 class="h3">ESP32 with 2.8" screen (CYD)</h2><span class="status ok">works</span></div>
-      <p class="board-model">ESP32-2432S028 “Cheap Yellow Display”, the version with two USB ports</p>
+      <p class="board-model">ESP32-2432S028 “Cheap Yellow Display”, checked on the version with two USB ports</p>
       <p>A cheap module with a screen and SD card. Few free pins, so it works best as a weather station.</p>
+      <p class="small">These boards look the same but may have different screen drivers: ST7789, ILI9341 or ILI9342. There is one program, and it recognises the screen at start-up. We have checked ST7789 on real boards, the other two still need testing. If the picture is unreadable, hold BOOT for 8–20 s and release it (next driver and restart), or choose the driver in the web panel: “Ekran - sterownik”.</p>
       <p class="board-apps">Apps: <b>Weather station</b></p>
       <p class="small board-links"><a href="#pin-cyd28">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=cyd28">Install →</a></p>
     </article>
@@ -157,15 +158,15 @@
       <table>
         <thead><tr><th>Connector</th><th>GPIO</th><th>Connect</th></tr></thead>
         <tbody>
-          <tr><td>CN1</td><td>IO22</td><td>DHT22 no. 1</td></tr>
-          <tr><td>CN1</td><td>IO27</td><td>DHT22 no. 2</td></tr>
+          <tr><td>CN1</td><td>IO22</td><td>DHT22 no. 1 or DS18B20</td></tr>
+          <tr><td>CN1</td><td>IO27</td><td>DHT22 no. 2 or DS18B20</td></tr>
           <tr><td>CN1</td><td>3.3V, GND</td><td>sensor power</td></tr>
           <tr><td>P3</td><td>IO35</td><td>free, input only</td></tr>
           <tr><td>P3</td><td>IO21</td><td>screen backlight, leave free</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">DS18B20 sensors on this board need one pin to be freed. Instructions will come with the next version.</p>
+    <p class="small">Instead of a DHT22 you can connect DS18B20 sensors to IO22 or IO27: up to 4 in total, in parallel, with one 4.7 kΩ resistor between DATA and 3.3 V. The module detects what is connected and then shows 4 tiles, DS1–DS4.</p>
   </details>
   <details class="fold" id="pin-esp32-devkit">
     <summary>ESP32 DevKit V1 (30 pin)</summary>

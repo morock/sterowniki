@@ -3,12 +3,14 @@
 //  (przeniesione z KolajTool v0.15, piny dla płytki ESP32-2432S028)
 //
 //  Karta SD (gniazdo TF na płytce, VSPI = SPI3): CS IO5, MOSI IO23, CLK IO18, MISO IO19
+//  Katalog na karcie: POGODA_KATALOG_SD (substitutions: katalog_sd), np. pogodynka
 //    /sd/pogodynka/dziennik.txt           - dziennik zdarzeń (dopisywany)
 //    /sd/pogodynka/pomiary/RRRR-MM-DD.csv - pomiary co minutę (Excel: separator ;)
 //  Bez karty dziennik działa tylko w pamięci RAM (ostatnie 50 wpisów).
 //  Po starcie z kartą wczytywane są ostatnie wpisy z pliku.
 // =====================================================================
 #pragma once
+#include "motywy.h"
 #include <cerrno>
 #include <cmath>
 #include <cstdio>
@@ -29,8 +31,14 @@
 namespace pogoda {
 
 static const char *const TAG_D = "dziennik";
-static const char *const SD_KATALOG = "/sd/pogodynka";
-static const char *const SD_POMIARY = "/sd/pogodynka/pomiary";
+#ifndef POGODA_KATALOG_SD
+#define POGODA_KATALOG_SD pogodynka
+#endif
+#define POGODA_TXT2(x) #x
+#define POGODA_TXT(x) POGODA_TXT2(x)
+#define SD_SCIEZKA "/sd/" POGODA_TXT(POGODA_KATALOG_SD)
+static const char *const SD_KATALOG = SD_SCIEZKA;
+static const char *const SD_POMIARY = SD_SCIEZKA "/pomiary";
 
 // ---------------------------------------------------------------------
 //  Karta SD
@@ -205,7 +213,7 @@ inline KartaSD sd;
 // ---------------------------------------------------------------------
 enum Kat : uint8_t { K_INFO, K_OK, K_UWAGA, K_ALARM, K_CYKL };
 static const char *const KAT_TXT[5] = {"INFO", "OK", "UWAGA", "ALARM", "CYKL"};
-static const char *const KAT_KOLOR[5] = {"FFFFFF", "9BE38F", "FFD166", "FF6B6B", "8FD3FF"};
+static const uint32_t KAT_KOLOR[5] = {0xFFFFFF, 0x9BE38F, 0xFFD166, 0xFF6B6B, 0x8FD3FF};
 
 struct Wpis {
   time_t czas;  // 0 = jeszcze nieznany (przed synchronizacją zegara)
@@ -325,7 +333,7 @@ class Dziennik {
         snprintf(t, sizeof(t), "+%us", (unsigned) (w.ms / 1000));
       }
       if (!s.empty()) s += "\n";
-      s += std::string("#8A949E ") + t + "#  #" + KAT_KOLOR[w.kat] + " " + w.tekst + "#";
+      s += esphome::str_sprintf("#%06X %s#  #%06X ", (unsigned) kol(0x8A949E), t, (unsigned) kol(KAT_KOLOR[w.kat])) + w.tekst + "#";
     }
     return s;
   }
@@ -345,38 +353,46 @@ inline void loguj(Kat k, const std::string &t, time_t teraz) { dziennik.dodaj(k,
 
 // Liczniki pominiętych błędnych odczytów DHT (zerowane co godzinę)
 inline int bledy_dht[2] = {0, 0};
+// to samo dla DS18B20
+inline int bledy_ds[4] = {0, 0, 0, 0};
 
-// "Home Assistant polaczony" albo "API polaczone: aioesphomeapi (192.168.1.13)"
+// "Home Assistant polaczony" albo "Podglad z komputera 192.168.1.13: start"
 inline std::string opis_klienta(const std::string &info, const std::string &adres, bool polaczony) {
   if (info.find("Home Assistant") != std::string::npos)
     return polaczony ? "Home Assistant polaczony" : "Home Assistant rozlaczony";
-  std::string nazwa = info.substr(0, info.find(' '));
-  return std::string(polaczony ? "API polaczone: " : "API rozlaczone: ") + nazwa + " (" + adres + ")";
+  return "Podglad z komputera " + adres + (polaczony ? ": start" : ": koniec");
 }
 
 // Wiersz pomiarów do CSV (przecinek dziesiętny dla polskiego Excela)
-inline void zapisz_pomiar(time_t teraz, const float *t, const float *h, const float *rosa, float swiatlo) {
+//   czas; [temperatura; wilgotność; punkt rosy] dla każdego DHT; temperatury DS1..DS4; światło
+//   uzyte - które z 6 czujników zapisywać; gdy zestaw się zmieni, dopisywany jest nowy nagłówek
+inline void zapisz_pomiar(time_t teraz, const float *t, const float *h, const bool *uzyte, bool ds, float swiatlo) {
   if (!sd.ok() || teraz < 1600000000) return;
   struct tm a;
   localtime_r(&teraz, &a);
   char plik[64], czas[24];
-  strftime(plik, sizeof(plik), "/sd/pogodynka/pomiary/%Y-%m-%d.csv", &a);
+  strftime(plik, sizeof(plik), SD_SCIEZKA "/pomiary/%Y-%m-%d.csv", &a);
   strftime(czas, sizeof(czas), "%Y-%m-%d %H:%M", &a);
   auto f = [](float v, const char *fmt) { return std::isnan(v) ? std::string("") : esphome::str_sprintf(fmt, v); };
-  std::string l = czas;
-  for (int i = 0; i < 2; i++) l += ";" + f(t[i], "%.1f") + ";" + f(h[i], "%.0f") + ";" + f(rosa[i], "%.1f");
+  std::string l = czas, naglowek = "czas";
+  for (int i = 0; i < DS_PIERWSZY; i++) {
+    if (!uzyte[i]) continue;
+    std::string n = NAZWY[i];
+    naglowek += ";" + n + "_t;" + n + "_h;" + n + "_rosa";
+    l += ";" + f(t[i], "%.1f") + ";" + f(h[i], "%.0f") + ";" + f(punkt_rosy(t[i], h[i]), "%.1f");
+  }
+  for (int i = DS_PIERWSZY; ds && i < CZUJNIKI; i++) {
+    naglowek += std::string(";") + NAZWY[i] + "_t";
+    l += ";" + f(t[i], "%.2f");
+  }
+  naglowek += ";swiatlo_V\n";
   l += ";" + f(swiatlo, "%.2f") + "\n";
   for (size_t i = 16; i < l.size(); i++)
     if (l[i] == '.') l[i] = ',';
-  static std::string naglowek;
-  if (naglowek.empty()) {
-    naglowek = "czas";
-    for (int i = 0; i < 2; i++) {
-      std::string n = NAZWY[i];
-      naglowek += ";" + n + "_t;" + n + "_h;" + n + "_rosa";
-    }
-    naglowek += ";swiatlo_V\n";
-  }
+  static std::string poprzedni;
+  struct stat st;
+  if (!poprzedni.empty() && poprzedni != naglowek && stat(plik, &st) == 0) l = naglowek + l;
+  poprzedni = naglowek;
   sd.dopisz(plik, l, naglowek.c_str());
 }
 

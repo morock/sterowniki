@@ -17,11 +17,12 @@
 #include "sdkconfig.h"
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
+#include "motywy.h"
 
 namespace pogoda {
 
 enum InfoPole {
-  I_NAZWA, I_PROGRAM, I_KOMPILACJA, I_ESPHOME, I_PLYTKA, I_UKLAD, I_FLASH, I_RAM, I_TEMP,
+  I_NAZWA, I_PROGRAM, I_KOMPILACJA, I_ESPHOME, I_PLYTKA, I_EKRAN, I_UKLAD, I_FLASH, I_RAM, I_TEMP,
   I_START, I_UPTIME, I_PRZYCZYNA, I_RESTARTY, I_CZAS,
   I_SSID, I_POLACZONO, I_SYGNAL, I_IP, I_MAC, I_HA, I_ROZLACZENIA,
   I_SD_STAN, I_SD_KARTA, I_SD_POJ, I_SD_WOLNE, I_SD_ZAPIS,
@@ -34,7 +35,7 @@ inline lv_obj_t *info_karta(lv_obj_t *rodzic, const char *tytul, uint32_t kolor)
   lv_obj_t *k = lv_obj_create(rodzic);
   lv_obj_set_width(k, lv_pct(100));
   lv_obj_set_height(k, LV_SIZE_CONTENT);
-  lv_obj_set_style_bg_color(k, lv_color_hex(0x1E2630), 0);
+  lv_obj_set_style_bg_color(k, barwa(0x1E2630), 0);
   lv_obj_set_style_radius(k, 8, 0);
   lv_obj_set_style_border_width(k, 0, 0);
   lv_obj_set_style_pad_all(k, 6, 0);
@@ -44,7 +45,7 @@ inline lv_obj_t *info_karta(lv_obj_t *rodzic, const char *tytul, uint32_t kolor)
   lv_obj_remove_flag(k, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_t *t = lv_label_create(k);
   lv_label_set_text(t, tytul);
-  lv_obj_set_style_text_color(t, lv_color_hex(kolor), 0);
+  lv_obj_set_style_text_color(t, barwa(kolor), 0);
   return k;
 }
 
@@ -62,13 +63,13 @@ inline void info_wiersz(lv_obj_t *karta, InfoPole p, const char *klucz) {
   lv_obj_t *k = lv_label_create(r);
   lv_label_set_text(k, klucz);
   lv_obj_set_width(k, 96);
-  lv_obj_set_style_text_color(k, lv_color_hex(0x8A949E), 0);
+  lv_obj_set_style_text_color(k, barwa(0x8A949E), 0);
   lv_obj_t *v = lv_label_create(r);
   lv_label_set_text(v, "--");
   lv_obj_set_flex_grow(v, 1);
   lv_label_set_long_mode(v, LV_LABEL_LONG_DOT);
   lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_RIGHT, 0);
-  lv_obj_set_style_text_color(v, lv_color_hex(0xFFFFFF), 0);
+  lv_obj_set_style_text_color(v, barwa(0xFFFFFF), 0);
   info_wart[p] = v;
 }
 
@@ -76,8 +77,8 @@ inline void info_utworz(lv_obj_t *lista) {
   if (info_wart[I_NAZWA]) return;
   lv_obj_set_scroll_dir(lista, LV_DIR_VER);
   lv_obj_t *k = info_karta(lista, "CZUJNIKI", 0xFF9F80);
-  info_wiersz(k, I_DHT1, "DHT1 (IO22)");
-  info_wiersz(k, I_DHT2, "DHT2 (IO27)");
+  info_wiersz(k, I_DHT1, "IO22");
+  info_wiersz(k, I_DHT2, "IO27");
   info_wiersz(k, I_SWIATLO, "Swiatlo (IO34)");
   info_wiersz(k, I_DOTYK, "Dotyk");
   info_wiersz(k, I_DOTYK_TRYB, "Dotyk - tryb");
@@ -87,6 +88,7 @@ inline void info_utworz(lv_obj_t *lista) {
   info_wiersz(k, I_KOMPILACJA, "Kompilacja");
   info_wiersz(k, I_ESPHOME, "ESPHome");
   info_wiersz(k, I_PLYTKA, "Plytka");
+  info_wiersz(k, I_EKRAN, "Ekran");
   info_wiersz(k, I_UKLAD, "Uklad");
   info_wiersz(k, I_FLASH, "Pamiec");
   info_wiersz(k, I_RAM, "Wolny RAM");
@@ -117,7 +119,7 @@ inline void info_ustaw(InfoPole p, const std::string &s) {
   if (info_wart[p]) lv_label_set_text(info_wart[p], s.c_str());
 }
 inline void info_kolor(InfoPole p, uint32_t kolor) {
-  if (info_wart[p]) lv_obj_set_style_text_color(info_wart[p], lv_color_hex(kolor), 0);
+  if (info_wart[p]) lv_obj_set_style_text_color(info_wart[p], barwa(kolor), 0);
 }
 
 // --- pomocnicze teksty ---

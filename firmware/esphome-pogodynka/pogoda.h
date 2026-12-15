@@ -4,6 +4,7 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
@@ -23,9 +24,11 @@ inline void napraw_pamiec_lvgl() {
   if (p) lv_free_core(p);
 }
 
-static const int CZUJNIKI = 2;
-// nazwy czujników (z substitutions: nazwa1 / nazwa2) - ustawiane w on_boot
-inline const char *NAZWY[CZUJNIKI] = {"Czujnik 1", "Czujnik 2"};
+// 0, 1 = DHT22 (temperatura + wilgotność), 2..5 = DS18B20 (tylko temperatura)
+static const int CZUJNIKI = 6;
+static const int DS_PIERWSZY = 2;
+// nazwy czujników (z substitutions: nazwa1, nazwa2, ds1..ds4) - ustawiane w on_boot
+inline const char *NAZWY[CZUJNIKI] = {"Czujnik 1", "Czujnik 2", "DS1", "DS2", "DS3", "DS4"};
 
 // Punkt rosy (wzór Magnusa), °C
 inline float punkt_rosy(float t, float h) {
@@ -78,7 +81,7 @@ class Trendy {
 
  private:
   float t_[CZUJNIKI][N] = {}, h_[CZUJNIKI][N] = {};
-  int poz_[CZUJNIKI] = {0, 0}, ile_[CZUJNIKI] = {0, 0};
+  int poz_[CZUJNIKI] = {}, ile_[CZUJNIKI] = {};
 };
 inline Trendy trendy;
 
@@ -109,6 +112,16 @@ inline uint32_t kolor_diody(bool wifi, bool ha, bool czujniki_ok) {
   return 0;
 }
 
+// Czy wersja "a" jest nowsza niż "b" ("0.12.1" > "0.12" > "0.07")
+inline bool nowsza_wersja(const char *a, const char *b) {
+  int x[3] = {0, 0, 0}, y[3] = {0, 0, 0};
+  sscanf(a, "%d.%d.%d", &x[0], &x[1], &x[2]);
+  sscanf(b, "%d.%d.%d", &y[0], &y[1], &y[2]);
+  for (int i = 0; i < 3; i++)
+    if (x[i] != y[i]) return x[i] > y[i];
+  return false;
+}
+
 // Tekst min/max na kafelek: "max 23.4  min 18.1"
 inline std::string minmax_txt(bool ok, float mx, float mn, bool wilg) {
   if (!ok) return "max --  min --";
@@ -123,6 +136,16 @@ inline std::string opis_dotyku(int m) {
   if (m & 1) s += ", odbicie X";
   if (m & 2) s += ", odbicie Y";
   return s;
+}
+
+// Głośność 0..100 % -> wypełnienie PWM głośnika (rtttl gain).
+// Skala logarytmiczna 40 dB: 100 % = 0 dB (wypełnienie 50 %), 10 % = -36 dB.
+// Amplituda tonu podstawowego fali prostokątnej ~ sin(pi * wypełnienie).
+inline float glosnosc_pwm(float v) {
+  if (std::isnan(v) || v <= 0.0f) return 0.0f;
+  if (v > 100.0f) v = 100.0f;
+  float a = powf(10.0f, (v - 100.0f) / 100.0f * 40.0f / 20.0f);
+  return asinf(a) / 3.14159265f;
 }
 
 }  // namespace pogoda

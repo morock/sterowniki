@@ -19,6 +19,7 @@
 #include "esphome/core/log.h"
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
+#include "motywy.h"
 #include "pogoda.h"
 
 namespace pogoda {
@@ -94,34 +95,44 @@ class Historia {
  public:
   void init() {
     if (gotowe_) return;
-    for (int s = 0; s < CZUJNIKI; s++) {
-      dane_[s] = (Kubel *) calloc(GODZIN, sizeof(Kubel));
-      if (dane_[s] == nullptr) {
-        ESP_LOGE(TAG_H, "Brak pamieci na historie czujnika %d", s);
-        return;
-      }
-    }
     nvs_handle_t h;
     if (nvs_open("pogoda_hist", NVS_READONLY, &h) == ESP_OK) {
-      for (int s = 0; s < CZUJNIKI; s++) {
-        size_t rozm = GODZIN * sizeof(Kubel);
-        char klucz[4] = {'h', char('0' + s), 0};
-        if (nvs_get_blob(h, klucz, dane_[s], &rozm) != ESP_OK || rozm != GODZIN * sizeof(Kubel))
-          memset(dane_[s], 0, GODZIN * sizeof(Kubel));
+      for (int s = 0; s < CZUJNIKI; s++) wczytaj_(h, s, s);
+      nvs_close(h);
+    }
+    // historia z dawnego programu Rybki (0 = DHT, 1..4 = DS1..DS4) - przejęcie jednorazowe
+    if (nvs_open("rybki_hist", NVS_READONLY, &h) == ESP_OK) {
+      bool przejeto = false;
+      for (int i = 0; i < 5; i++) {
+        int s = i == 0 ? 0 : DS_PIERWSZY + i - 1;
+        if (!dane_[s] && wczytaj_(h, i, s)) przejeto = true;
       }
       nvs_close(h);
-      ESP_LOGI(TAG_H, "Wczytano historie z pamieci flash");
+      if (przejeto) {
+        gotowe_ = zmiany_ = true;
+        zapisz();
+        ESP_LOGI(TAG_H, "Przejeto historie z programu Rybki");
+      }
     }
     gotowe_ = true;
   }
 
   bool gotowe() const { return gotowe_; }
 
+  // ile godzin z pomiarami temperatury jest w pamięci (do kontroli w logu)
+  int ile_godzin(int s) const {
+    int n = 0;
+    for (int g = 0; dane_[s] && g < GODZIN; g++) n += dane_[s][g].n_t > 0;
+    return n;
+  }
+
   void dodaj(int s, float t, float h, time_t teraz) {
     if (!gotowe_ || s < 0 || s >= CZUJNIKI) return;
     uint32_t g = teraz / 3600;
     if (ostatnia_godz_ != 0 && g != ostatnia_godz_) zapisz();  // minęła pełna godzina
     ostatnia_godz_ = g;
+    if (std::isnan(t) && std::isnan(h)) return;
+    if (!przydziel_(s)) return;
     Kubel &k = dane_[s][g % GODZIN];
     if (k.godzina != g) {
       memset(&k, 0, sizeof(k));
@@ -150,6 +161,7 @@ class Historia {
     nvs_handle_t h;
     if (nvs_open("pogoda_hist", NVS_READWRITE, &h) != ESP_OK) return;
     for (int s = 0; s < CZUJNIKI; s++) {
+      if (!dane_[s]) continue;
       char klucz[4] = {'h', char('0' + s), 0};
       nvs_set_blob(h, klucz, dane_[s], GODZIN * sizeof(Kubel));
     }
@@ -162,7 +174,8 @@ class Historia {
   // Kasuje całą historię (pamięć i flash)
   void wyczysc() {
     if (!gotowe_) return;
-    for (int s = 0; s < CZUJNIKI; s++) memset(dane_[s], 0, GODZIN * sizeof(Kubel));
+    for (int s = 0; s < CZUJNIKI; s++)
+      if (dane_[s]) memset(dane_[s], 0, GODZIN * sizeof(Kubel));
     zmiany_ = true;
     zapisz();
   }
@@ -170,7 +183,7 @@ class Historia {
   // Statystyki z godzin [start, koniec)
   Wynik zapytaj(int s, uint32_t start, uint32_t koniec) const {
     Wynik w;
-    if (!gotowe_ || s < 0 || s >= CZUJNIKI) return w;
+    if (!gotowe_ || s < 0 || s >= CZUJNIKI || !dane_[s]) return w;
     int64_t ts = 0, hs = 0;
     uint32_t tn = 0, hn = 0;
     if (koniec - start > (uint32_t) GODZIN) start = koniec - GODZIN;
@@ -209,6 +222,7 @@ class Historia {
     for (int p = 0; p < z.punkty; p++) {
       int32_t mn = INT32_MAX, mx = INT32_MIN;
       for (int j = 0; j < na_punkt; j++) {
+        if (!dane_[s]) break;
         uint32_t g = z.start + p * na_punkt + j;
         const Kubel &k = dane_[s][g % GODZIN];
         if (k.godzina != g) continue;
@@ -230,6 +244,25 @@ class Historia {
   }
 
  private:
+  // ok. 5 kB na czujnik - tylko dla tych, które naprawdę coś zmierzyły
+  bool przydziel_(int s) {
+    if (dane_[s]) return true;
+    dane_[s] = (Kubel *) calloc(GODZIN, sizeof(Kubel));
+    if (!dane_[s]) ESP_LOGE(TAG_H, "Brak pamieci na historie czujnika %d", s);
+    return dane_[s] != nullptr;
+  }
+  bool wczytaj_(nvs_handle_t h, int nr_klucza, int s) {
+    char klucz[4] = {'h', char('0' + nr_klucza), 0};
+    size_t rozm = 0;
+    if (nvs_get_blob(h, klucz, nullptr, &rozm) != ESP_OK || rozm != GODZIN * sizeof(Kubel)) return false;
+    if (!przydziel_(s)) return false;
+    if (nvs_get_blob(h, klucz, dane_[s], &rozm) != ESP_OK) {
+      memset(dane_[s], 0, GODZIN * sizeof(Kubel));
+      return false;
+    }
+    ESP_LOGI(TAG_H, "Wczytano historie: %s", NAZWY[s]);
+    return true;
+  }
   Kubel *dane_[CZUJNIKI] = {};
   bool gotowe_ = false;
   bool zmiany_ = false;
@@ -286,7 +319,7 @@ inline std::string kiedy(time_t t, time_t teraz) {
 inline lv_obj_t *etykieta_(lv_obj_t *rodzic, int x, int y, uint32_t kolor, const lv_font_t *font) {
   lv_obj_t *l = lv_label_create(rodzic);
   lv_obj_set_pos(l, x, y);
-  lv_obj_set_style_text_color(l, lv_color_hex(kolor), 0);
+  lv_obj_set_style_text_color(l, barwa(kolor), 0);
   lv_obj_set_style_text_font(l, font, 0);
   lv_label_set_text(l, "");
   return l;
@@ -303,15 +336,15 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
   lv_obj_set_style_pad_right(c, 2, 0);
   lv_obj_set_style_pad_top(c, 16, 0);
   lv_obj_set_style_pad_bottom(c, 14, 0);
-  lv_obj_set_style_line_color(c, lv_color_hex(0x2C3642), LV_PART_MAIN);
+  lv_obj_set_style_line_color(c, barwa(0x2C3642), LV_PART_MAIN);
   lv_obj_set_style_line_width(c, 2, LV_PART_ITEMS);
   lv_obj_set_style_width(c, 0, LV_PART_INDICATOR);
   lv_obj_set_style_height(c, 0, LV_PART_INDICATOR);
   lv_obj_clear_flag(c, LV_OBJ_FLAG_CLICKABLE);
   lv_chart_set_type(c, LV_CHART_TYPE_LINE);
   lv_chart_set_div_line_count(c, 5, 5);
-  sz.s_max = lv_chart_add_series(c, lv_color_hex(0xFF7A59), LV_CHART_AXIS_PRIMARY_Y);
-  sz.s_min = lv_chart_add_series(c, lv_color_hex(0x4FA3FF), LV_CHART_AXIS_PRIMARY_Y);
+  sz.s_max = lv_chart_add_series(c, barwa(0xFF7A59), LV_CHART_AXIS_PRIMARY_Y);
+  sz.s_min = lv_chart_add_series(c, barwa(0x4FA3FF), LV_CHART_AXIS_PRIMARY_Y);
   sz.chart = c;
   sz.os_gora = etykieta_(box_w, 0, 14, 0x8A949E, maly);
   sz.os_dol = etykieta_(box_w, 0, 0, 0x8A949E, maly);
@@ -336,17 +369,20 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
 
 inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h_teraz, lv_obj_t *tytul,
                               lv_obj_t *teraz_lbl, lv_obj_t *info, lv_obj_t *const *przyciski) {
+  bool ds = sz.czujnik >= DS_PIERWSZY;  // DS18B20 - tylko temperatura
+  if (ds) sz.wilg = false;
   lv_label_set_text(tytul, NAZWY[sz.czujnik]);
   std::string tn = std::isnan(t_teraz) ? std::string("--.-°C") : esphome::str_sprintf("%.1f°C", t_teraz);
-  tn += std::isnan(h_teraz) ? std::string("  --%") : esphome::str_sprintf("  %.0f%%", h_teraz);
+  if (!ds) tn += std::isnan(h_teraz) ? std::string("  --%") : esphome::str_sprintf("  %.0f%%", h_teraz);
   lv_label_set_text(teraz_lbl, tn.c_str());
   for (int i = 0; i < OKRESOW; i++) {
     if (i == sz.okres) lv_obj_add_state(przyciski[i], LV_STATE_CHECKED);
     else lv_obj_remove_state(przyciski[i], LV_STATE_CHECKED);
   }
+  lv_label_set_text(sz.tab[0][2], ds ? "" : "Wilg.");
   // nagłówek wybranej kolumny = to, co widać na wykresie
-  lv_obj_set_style_text_color(sz.tab[0][1], lv_color_hex(sz.wilg ? 0x8A949E : 0xFF9F80), 0);
-  lv_obj_set_style_text_color(sz.tab[0][2], lv_color_hex(sz.wilg ? 0x80C8FF : 0x8A949E), 0);
+  lv_obj_set_style_text_color(sz.tab[0][1], barwa(sz.wilg ? 0x8A949E : 0xFF9F80), 0);
+  lv_obj_set_style_text_color(sz.tab[0][2], barwa(sz.wilg ? 0x80C8FF : 0x8A949E), 0);
   lv_label_set_text(sz.opis, sz.wilg ? "Wilgotnosc %" : "Temperatura °C");
 
   if (!czas_ok) {
@@ -369,6 +405,9 @@ inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h
   lv_label_set_text(sz.tab[3][2], v(w.h_ok, w.hmin, "%.0f%%").c_str());
   lv_label_set_text(sz.tab[4][2], w.h_ok ? kiedy_krotko(w.kiedy_hmin, teraz, z_godz).c_str() : "");
   lv_label_set_text(sz.tab[5][2], v(w.h_ok, w.havg, "%.0f%%").c_str());
+
+  if (ds)
+    for (int r = 1; r < 6; r++) lv_label_set_text(sz.tab[r][2], "");
 
   static int32_t mins[125], maxs[125];
   int32_t lo = 0, hi = 0;
