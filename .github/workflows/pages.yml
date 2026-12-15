@@ -335,6 +335,8 @@ jobs:
           mkdir _site/firmware
           cp firmware-out/* _site/firmware/
           for d in fw-out/fw-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); cp -r "$d" "_site/firmware/${n#fw-}"; done
+          # spis wszystkich wersji programu dla panelu modułów
+          python3 strona/indeks_firmware.py _site
           [ -d img ] && cp -r img _site/ || true
           [ -f CNAME ] && cp CNAME _site/ || true
           # unikalny dopisek do adresów, żeby przeglądarki nie trzymały starej wersji

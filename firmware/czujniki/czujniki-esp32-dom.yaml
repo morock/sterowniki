@@ -4,6 +4,10 @@
 # ten sam program co bociek-czujniki-esp32.yaml (kopia z repo),
 # plus domowe Wi-Fi z secrets.yaml i wgrywanie przez sieć lokalną.
 # Kompilacja / wgrywanie (PowerShell):  esphome run czujniki-esp32-dom.yaml
+# program wgrywany ręcznie: panel modułów nie proponuje aktualizacji ze strony
+substitutions:
+  kanal: dom
+
 packages:
   czujniki: !include bociek-czujniki-esp32.yaml
 

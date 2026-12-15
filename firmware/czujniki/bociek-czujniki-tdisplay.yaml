@@ -17,8 +17,11 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.1.0"
+  wersja: "0.1.1"
   build_id: czujniki-tdisplay
+  plytka: tdisplay
+  # publiczny: program ze strony; w plikach *-dom.yaml: dom
+  kanal: publiczny
   strefa_czasowa: Europe/Warsaw
   verify_ssl: "true"
   przekaznik_odwrocony: "false"

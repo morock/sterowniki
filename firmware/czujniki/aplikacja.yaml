@@ -36,6 +36,21 @@ wifi:
 
 captive_portal:
 
+# Tożsamość w sieci: panel modułów Boćka znajduje moduł i porównuje wersję
+# z firmware/index.json na stronie. kanal: publiczny (program ze strony,
+# można aktualizować) albo dom (program wgrywany ręcznie, panel tylko pokazuje).
+mdns:
+  services:
+    - service: "_bociek"
+      protocol: "_tcp"
+      port: 80
+      txt:
+        app: czujniki
+        build: ${build_id}
+        wersja: ${wersja}
+        plytka: ${plytka}
+        kanal: ${kanal}
+
 # Ustawienie Wi-Fi z przeglądarki zaraz po wgraniu (ESP Web Tools)
 improv_serial:
 
@@ -249,3 +264,9 @@ text_sensor:
       name: "Adres IP"
   - platform: version
     name: "Wersja ESPHome"
+  - platform: template
+    name: "Program"
+    icon: mdi:package-variant-closed
+    entity_category: diagnostic
+    update_interval: 5min
+    lambda: return {"czujniki ${wersja} (${build_id}, ${kanal})"};

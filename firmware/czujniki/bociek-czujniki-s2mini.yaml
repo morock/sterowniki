@@ -27,8 +27,11 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.1.1"
+  wersja: "0.1.2"
   build_id: czujniki-s2mini
+  plytka: s2mini
+  # publiczny: program ze strony; w plikach *-dom.yaml: dom
+  kanal: publiczny
   strefa_czasowa: Europe/Warsaw
   verify_ssl: "true"
   przekaznik_odwrocony: "false"

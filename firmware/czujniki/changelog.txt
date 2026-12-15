@@ -3,6 +3,14 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Wszystkie płytki: ESP32 0.1.3, ESP8266 0.1.2, S2 Mini 0.1.2, T-Display 0.1.1,
+ESP32-C3 OLED 0.1.1 - 2026-12-15
+  - Tożsamość w sieci dla panelu modułów: usługa mDNS _bociek._tcp
+    (aplikacja, wersja programu, płytka, wersja, kanał publiczny/dom).
+  - Nowy czujnik diagnostyczny "Program": aplikacja, wersja, build i kanał.
+  - Pliki *-dom.yaml ustawiają kanał "dom": panel nie proponuje dla nich
+    aktualizacji ze strony.
+
 ESP32-C3 OLED 0.42" 0.1.0 - 2026-12-14  (nowa płytka, wersja testowa)
   - Nowa płytka: fioletowa ESP32-C3 z ekranikiem OLED 72x40 (SSD1306).
     Ekran przewija strony co 4 s: zegar z datą, temperatura (DHT 1 albo
