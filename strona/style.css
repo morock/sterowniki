@@ -465,3 +465,21 @@ a.photo:hover img{filter:brightness(1.08)}
 @media (max-width: 540px) { .board-strip { grid-template-columns: 1fr 1fr; gap: 10px; } }
 .photos.four { grid-template-columns: repeat(2, 1fr); max-width: none; }
 @media (max-width: 540px) { .photos.four { grid-template-columns: 1fr; } }
+
+/* spis płytek */
+.spis td { vertical-align: middle; }
+.spis .spis-nazwa { display: flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; }
+.spis .spis-nazwa img { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; flex: none; }
+.spis td:last-child, .spis td:nth-last-child(2) { white-space: nowrap; }
+.board-links a { font-weight: 600; }
+.board:target { outline: 2px solid var(--accent); outline-offset: 4px; }
+.spis .status { white-space: nowrap; }
+@media (max-width: 640px) {
+  .spis thead { display: none; }
+  .spis tr { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .spis td { border: 0; padding: 0; }
+  .spis td:first-child { grid-column: 1 / -1; }
+  .spis .spis-nazwa { white-space: normal; }
+  .spis td:nth-child(2), .spis td:nth-child(3) { display: none; }
+  .spis td:nth-child(4) { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; }
+}
