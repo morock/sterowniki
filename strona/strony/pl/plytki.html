@@ -300,7 +300,21 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Wolne piny na złączach P2–P5 opiszemy po sprawdzeniu na naszej płytce, wtedy też dojdą czujniki.</p>
+    <figure class="photo pinout"><a href="{{root}}img/8048s070-tyl.webp"><img src="{{root}}img/8048s070-tyl.webp" alt="Tył płytki ESP32-8048S070: moduł ESP32-S3-WROOM-1, karta TF, złącza P1–P6, przyciski RST i BOOT" width="1200" height="855" loading="lazy"></a></figure>
+    <p class="small">Złącza na górnej krawędzi (widok od tyłu, jak na zdjęciu), opisy według nadruku na płytce:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Złącze</th><th>Piny (nadruk)</th><th>Do czego</th></tr></thead>
+        <tbody>
+          <tr><td>P4, P5</td><td>IO18, IO17, 3,3 V, GND</td><td><b>wolne</b>, z zasilaniem: tu podłączysz czujniki (np. DHT22, DS18B20) albo moduł I²C. P4 i P5 to te same sygnały, w dwóch rodzajach wtyczek</td></tr>
+          <tr><td>P3 „USB / UART1”</td><td>IO20, IO19, IO18, IO17</td><td>IO19 i IO20 zajmuje dotyk (I²C), czujnik I²C może dołączyć do tej magistrali; IO17 i IO18 jak na P4</td></tr>
+          <tr><td>P2 „SPI”</td><td>IO13, IO12, IO11, IO19</td><td>magistrala SPI wspólna z kartą TF; bez zasilania na złączu</td></tr>
+          <tr><td>P1 (z boku, przy USB)</td><td>+5 V, TXD, RXD, GND</td><td>konsola i zasilanie 5 V, nie podłączaj czujników</td></tr>
+          <tr><td>P6 „Speak”</td><td>–</td><td>głośnik (wzmacniacz na płytce)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Złącza P2 i P3 nie mają zasilania: 3,3 V i GND weź z P4 albo P5. Czwarty pin P2 ma nadruk IO19, ten sam co dotyk na P3, więc nie podłączaj do niego niczego, dopóki tego nie sprawdzimy. Jeśli kiedyś użyjemy głośnika P6, sprawdzimy też, czy wzmacniacz nie korzysta z IO17 lub IO18.</p>
   </details>
   <ul class="ticks">
     <li>DS18B20: jeden rezystor 4,7 kΩ między przewodem danych a 3,3 V na cały przewód.</li>
