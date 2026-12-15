@@ -299,17 +299,17 @@
     <summary>Display boards compared</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>ESP32-C3 0.42" <span class="status test">testing</span></th><th>LilyGO T-Display 1.14" <span class="status test">testing</span></th><th>CYD 2.8"</th><th>JC3248W535C 3.5"</th><th>ESP32-8048S070 7" <span class="status test">testing</span></th><th>JC4880P443C 4.3" <span class="status plan">planned</span></th></tr></thead>
+        <thead><tr><th></th><th>ESP32-C3 0.42" <span class="status test">testing</span></th><th>LilyGO T-Display 1.14" <span class="status test">testing</span></th><th>CYD 2.8"</th><th>JC3248W535C 3.5"</th><th>JC4880P443C 4.3" <span class="status plan">planned</span></th><th>ESP32-8048S070 7" <span class="status test">testing</span></th></tr></thead>
         <tbody>
-          <tr><td>Processor</td><td>ESP32-C3, 1×160 MHz (RISC-V)</td><td>ESP32, 2×240 MHz</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td></tr>
-          <tr><td>PSRAM / Flash</td><td>none / 4 MB (in chip)</td><td>none / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
-          <tr><td>Screen</td><td>72×40 mono OLED, I²C</td><td>135×240 IPS, SPI</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>800×480, RGB parallel</td><td>480×800 IPS, MIPI-DSI</td></tr>
+          <tr><td>Processor</td><td>ESP32-C3, 1×160 MHz (RISC-V)</td><td>ESP32, 2×240 MHz</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td><td>ESP32-S3, 2×240 MHz</td></tr>
+          <tr><td>PSRAM / Flash</td><td>none / 4 MB (in chip)</td><td>none / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td><td>8 MB / 16 MB</td></tr>
+          <tr><td>Screen</td><td>72×40 mono OLED, I²C</td><td>135×240 IPS, SPI</td><td>240×320 TN, SPI</td><td>320×480 IPS, QSPI</td><td>480×800 IPS, MIPI-DSI</td><td>800×480, RGB parallel</td></tr>
           <tr><td>Touch</td><td>none (BOO button)</td><td>none (2 buttons)</td><td>resistive</td><td>capacitive</td><td>capacitive</td><td>capacitive</td></tr>
-          <tr><td>Wireless</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td></tr>
-          <tr><td>Native USB</td><td>yes, USB-C</td><td>no (converter), USB-C</td><td>no (converter)</td><td>yes</td><td>yes (connector P3: IO19, IO20)</td><td>yes, USB 2.0 HS</td></tr>
-          <tr><td>Free GPIO</td><td>about 9</td><td>about 12 on headers</td><td>about 3</td><td>a few, plus connectors</td><td>connectors P2–P5 (SPI, IO17–IO20)</td><td>26-pin header, UART, RS-485, I²C</td></tr>
-          <tr><td>Battery</td><td>none</td><td>battery connector with charging</td><td>none</td><td>Li-Po charging</td><td>none</td><td>Li-Po connector</td></tr>
-          <tr><td>Audio / camera</td><td>none</td><td>none</td><td>speaker (DAC)</td><td>speaker (I²S)</td><td>speaker (connector P6)</td><td>microphone, speaker, CSI camera</td></tr>
+          <tr><td>Wireless</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td><td>Wi-Fi 4, BLE 5</td></tr>
+          <tr><td>Native USB</td><td>yes, USB-C</td><td>no (converter), USB-C</td><td>no (converter)</td><td>yes</td><td>yes, USB 2.0 HS</td><td>yes (connector P3: IO19, IO20)</td></tr>
+          <tr><td>Free GPIO</td><td>about 9</td><td>about 12 on headers</td><td>about 3</td><td>a few, plus connectors</td><td>26-pin header, UART, RS-485, I²C</td><td>connectors P2–P5 (SPI, IO17–IO20)</td></tr>
+          <tr><td>Battery</td><td>none</td><td>battery connector with charging</td><td>none</td><td>Li-Po charging</td><td>Li-Po connector</td><td>none</td></tr>
+          <tr><td>Audio / camera</td><td>none</td><td>none</td><td>speaker (DAC)</td><td>speaker (I²S)</td><td>microphone, speaker, CSI camera</td><td>speaker (connector P6)</td></tr>
         </tbody>
       </table>
     </div>
