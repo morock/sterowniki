@@ -26,3 +26,9 @@ ota:
 switch:
   - id: !extend auto_aktualizacja
     restore_mode: ALWAYS_OFF
+
+# Encja „Oprogramowanie” ukryta: Home Assistant i panel nie zaproponują
+# wgrania publicznego programu na moduł domowy.
+update:
+  - id: !extend aktualizacja
+    internal: true

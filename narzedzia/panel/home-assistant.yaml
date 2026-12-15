@@ -1,0 +1,54 @@
+# =====================================================================
+#  Bociek w Home Assistancie: spis modułów i aktualizacje
+#
+#  1. KARTA na pulpicie: Pulpit -> Edytuj -> Dodaj kartę -> Ręcznie (YAML),
+#     wklej fragment „KARTA”.
+#  2. SKRYPT „Aktualizuj wszystkie”: Ustawienia -> Automatyzacje i sceny ->
+#     Skrypty -> Dodaj -> Edytuj w YAML, wklej fragment „SKRYPT”.
+#
+#  Moduły Boćka mają encję aktualizacji „Oprogramowanie” (update.*_oprogramowanie).
+#  Moduły domowe (pliki *-dom.yaml) mają ją ukrytą, więc HA nigdy nie wgra
+#  na nie publicznego programu. Pojedynczy moduł zaktualizujesz też w
+#  Ustawienia -> Aktualizacje.
+# =====================================================================
+
+# ---------------------------------------------------------------- KARTA
+type: vertical-stack
+cards:
+  - type: markdown
+    title: Moduły Boćka
+    content: |
+      {% set m = states.update | selectattr('entity_id', 'search', 'oprogramowanie') | sort(attribute='name') | list %}
+      {% set stare = m | selectattr('state', 'eq', 'on') | list %}
+      **{{ m | count }}** modułów, **{{ stare | count }}** do aktualizacji
+
+      | Moduł | Zainstalowana | Na stronie | Stan |
+      |:--|:--|:--|:--|
+      {% for s in m -%}
+      | {{ device_attr(s.entity_id, 'name_by_user') or device_attr(s.entity_id, 'name') or s.name }} | {{ s.attributes.installed_version or '–' }} | {{ s.attributes.latest_version or '–' }} | {{ '🟠 do aktualizacji' if s.state == 'on' else ('🟢 aktualne' if s.state == 'off' else '⚪ ' ~ s.state) }}{{ ' (trwa ' ~ s.attributes.update_percentage ~ '%)' if s.attributes.in_progress else '' }} |
+      {% endfor %}
+  - type: button
+    name: Aktualizuj wszystkie moduły Boćka
+    icon: mdi:cloud-download-outline
+    tap_action:
+      action: perform-action
+      perform_action: script.bociek_aktualizuj_wszystkie
+      confirmation:
+        text: Zaktualizować wszystkie moduły Boćka, które mają nową wersję?
+
+# ---------------------------------------------------------------- SKRYPT
+# (osobno, w edytorze skryptów; identyfikator skryptu: bociek_aktualizuj_wszystkie)
+#
+# alias: Bociek – aktualizuj wszystkie moduły
+# icon: mdi:cloud-download-outline
+# mode: single
+# sequence:
+#   - variables:
+#       do_aktualizacji: >-
+#         {{ states.update | selectattr('entity_id', 'search', 'oprogramowanie')
+#            | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list }}
+#   - condition: template
+#     value_template: "{{ do_aktualizacji | count > 0 }}"
+#   - action: update.install
+#     target:
+#       entity_id: "{{ do_aktualizacji }}"

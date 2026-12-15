@@ -10,6 +10,8 @@ ESP32-C3 OLED 0.1.1 - 2026-12-15
   - Nowy czujnik diagnostyczny "Program": aplikacja, wersja, build i kanał.
   - Pliki *-dom.yaml ustawiają kanał "dom": panel nie proponuje dla nich
     aktualizacji ze strony.
+  - Pliki *-dom.yaml: encja "Oprogramowanie" ukryta (internal), więc Home
+    Assistant nie zaproponuje wgrania publicznego programu na moduł domowy.
 
 ESP32-C3 OLED 0.42" 0.1.0 - 2026-12-14  (nowa płytka, wersja testowa)
   - Nowa płytka: fioletowa ESP32-C3 z ekranikiem OLED 72x40 (SSD1306).

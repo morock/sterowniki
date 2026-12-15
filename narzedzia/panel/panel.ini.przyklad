@@ -1,0 +1,9 @@
+; Skopiuj jako panel.ini (ten plik nie trafia do repozytorium).
+[panel]
+; port strony panelu: http://SERV:8080
+port = 8080
+; 0.0.0.0 = panel dostępny z całej sieci domowej, 127.0.0.1 = tylko z SERV
+adres = 0.0.0.0
+; login i hasło panelu WWW modułów, jeśli je ustawiłeś (to samo dla wszystkich)
+login =
+haslo =
