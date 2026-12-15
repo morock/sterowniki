@@ -288,7 +288,7 @@
     <summary>ESP32-8048S070C (ESP32-S3, 7")</summary>
     <p class="small">The 7" weather station needs nothing connected: it gets the weather from the internet. Below are the pins used on the board.</p>
     <div class="table-wrap">
-      <table>
+      <table class="piny-opis">
         <thead><tr><th>GPIO</th><th>Used for</th><th>Notes</th></tr></thead>
         <tbody>
           <tr><td>IO2</td><td>screen backlight</td><td>do not connect</td></tr>
@@ -303,18 +303,18 @@
     <figure class="photo pinout"><a href="{{root}}img/8048s070-tyl.webp"><img src="{{root}}img/8048s070-tyl.webp" alt="Back of the ESP32-8048S070 board: ESP32-S3-WROOM-1 module, TF card, connectors P1–P6, RST and BOOT buttons" width="1200" height="855" loading="lazy"></a></figure>
     <p class="small">Connectors on the top edge (back view, as in the photo), labels as printed on the board:</p>
     <div class="table-wrap">
-      <table>
+      <table class="piny-opis">
         <thead><tr><th>Connector</th><th>Pins (printed)</th><th>Used for</th></tr></thead>
         <tbody>
-          <tr><td>P4, P5</td><td>IO18, IO17, 3.3 V, GND</td><td><b>free</b>, with power: connect sensors here (e.g. DHT22, DS18B20) or an I²C module. P4 and P5 carry the same signals, with two plug types</td></tr>
+          <tr><td>P4, P5</td><td>IO18, IO17, 3.3&nbsp;V, GND</td><td><b>free</b>, with power: connect sensors here (e.g. DHT22, DS18B20) or an I²C module. P4 and P5 carry the same signals, with two plug types</td></tr>
           <tr><td>P3 "USB / UART1"</td><td>IO20, IO19, IO18, IO17</td><td>IO19 and IO20 are used by touch (I²C), an I²C sensor can join this bus; IO17 and IO18 as on P4</td></tr>
           <tr><td>P2 "SPI"</td><td>IO13, IO12, IO11, IO19</td><td>SPI bus shared with the TF card; no power on the connector</td></tr>
-          <tr><td>P1 (side, by USB)</td><td>+5 V, TXD, RXD, GND</td><td>console and 5 V power, do not connect sensors</td></tr>
+          <tr><td>P1 (side, by USB)</td><td>+5&nbsp;V, TXD, RXD, GND</td><td>console and 5&nbsp;V power, do not connect sensors</td></tr>
           <tr><td>P6 "Speak"</td><td>–</td><td>speaker (amplifier on the board)</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">P2 and P3 have no power: take 3.3 V and GND from P4 or P5. The fourth pin of P2 is printed IO19, the same as touch on P3, so do not connect anything to it until we check it. If we ever use the P6 speaker, we will also check that the amplifier does not use IO17 or IO18.</p>
+    <p class="small">P2 and P3 have no power: take 3.3&nbsp;V and GND from P4 or P5. The fourth pin of P2 is printed IO19, the same as touch on P3, so do not connect anything to it until we check it. If we ever use the P6 speaker, we will also check that the amplifier does not use IO17 or IO18.</p>
   </details>
   <ul class="ticks">
     <li>DS18B20: one 4.7 kΩ resistor between the data wire and 3.3 V for the whole wire.</li>

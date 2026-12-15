@@ -483,3 +483,10 @@ a.photo:hover img{filter:brightness(1.08)}
   .spis td:nth-child(2), .spis td:nth-child(3) { display: none; }
   .spis td:nth-child(4) { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; }
 }
+/* tabele złączy z opisem: piny mogą się zawijać, opis dostaje miejsce */
+.piny-opis td:nth-child(2) { white-space: normal; min-width: 7.5em; }
+.piny-opis td:first-child { white-space: nowrap; }
+@media (max-width: 640px) {
+  .piny-opis th, .piny-opis td { padding: 8px 6px; font-size: .86rem; }
+  .piny-opis td:first-child { white-space: normal; }
+}
