@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 568 426" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<rect width="568" height="426" rx="16" fill="#f3f5f2"/>
+<rect x="40" y="128" width="488" height="170" rx="10" fill="#17191b"/>
+<rect x="28" y="193.0" width="46" height="40" rx="4" fill="#c9ccce"/><text x="51" y="218.0" font-size="13" text-anchor="middle" fill="#1d1f21">USB</text>
+<text x="284.0" y="219.0" font-size="17" font-weight="600" text-anchor="middle" fill="#e8ebe6" opacity=".9">ESP32-C3 + OLED 0.42&quot;</text>
+<circle cx="110" cy="150" r="9" fill="#7a3db8" stroke="#fff" stroke-width="3"/>
+<text x="110" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">10</text>
+<line x1="110" y1="140" x2="110" y2="104" stroke="#7a3db8" stroke-width="2.5"/>
+<text x="114" y="98" font-size="15" font-weight="700" fill="#7a3db8" transform="rotate(-45 114 98)">DS18B20</text>
+<circle cx="156" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="156" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">9</text>
+<circle cx="202" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="202" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">8</text>
+<circle cx="248" cy="150" r="9" fill="#c0392b" stroke="#fff" stroke-width="3"/>
+<text x="248" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">7</text>
+<line x1="248" y1="140" x2="248" y2="104" stroke="#c0392b" stroke-width="2.5"/>
+<text x="252" y="98" font-size="15" font-weight="700" fill="#c0392b" transform="rotate(-45 252 98)">relay 1</text>
+<circle cx="294" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="294" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">6</text>
+<circle cx="340" cy="150" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="340" y="177" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">5</text>
+<circle cx="386" cy="150" r="9" fill="#1d6fb8" stroke="#fff" stroke-width="3"/>
+<text x="386" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">4</text>
+<line x1="386" y1="140" x2="386" y2="104" stroke="#1d6fb8" stroke-width="2.5"/>
+<text x="390" y="98" font-size="15" font-weight="700" fill="#1d6fb8" transform="rotate(-45 390 98)">DHT22 no. 2</text>
+<circle cx="432" cy="150" r="9" fill="#1d6fb8" stroke="#fff" stroke-width="3"/>
+<text x="432" y="177" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">3</text>
+<line x1="432" y1="140" x2="432" y2="104" stroke="#1d6fb8" stroke-width="2.5"/>
+<text x="436" y="98" font-size="15" font-weight="700" fill="#1d6fb8" transform="rotate(-45 436 98)">DHT22 no. 1</text>
+<circle cx="110" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="110" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">V5</text>
+<circle cx="156" cy="276" r="9" fill="#2b2b2b" stroke="#fff" stroke-width="3"/>
+<text x="156" y="257" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">GD</text>
+<line x1="156" y1="286" x2="156" y2="322" stroke="#2b2b2b" stroke-width="2.5"/>
+<text x="160" y="328" font-size="15" font-weight="700" fill="#2b2b2b" transform="rotate(45 160 328)">GND</text>
+<circle cx="202" cy="276" r="9" fill="#23884a" stroke="#fff" stroke-width="3"/>
+<text x="202" y="257" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">V3</text>
+<line x1="202" y1="286" x2="202" y2="322" stroke="#23884a" stroke-width="2.5"/>
+<text x="206" y="328" font-size="15" font-weight="700" fill="#23884a" transform="rotate(45 206 328)">+3.3 V</text>
+<circle cx="248" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="248" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">RX</text>
+<circle cx="294" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
+<text x="294" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">TX</text>
+<circle cx="340" cy="276" r="9" fill="#c96a12" stroke="#fff" stroke-width="3"/>
+<text x="340" y="257" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">2</text>
+<line x1="340" y1="286" x2="340" y2="322" stroke="#c96a12" stroke-width="2.5"/>
+<text x="344" y="328" font-size="15" font-weight="700" fill="#c96a12" transform="rotate(45 344 328)">input 1</text>
+<circle cx="386" cy="276" r="9" fill="#c96a12" stroke="#fff" stroke-width="3"/>
+<text x="386" y="257" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">1</text>
+<line x1="386" y1="286" x2="386" y2="322" stroke="#c96a12" stroke-width="2.5"/>
+<text x="390" y="328" font-size="15" font-weight="700" fill="#c96a12" transform="rotate(45 390 328)">input 2</text>
+<circle cx="432" cy="276" r="9" fill="#c0392b" stroke="#fff" stroke-width="3"/>
+<text x="432" y="257" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">0</text>
+<line x1="432" y1="286" x2="432" y2="322" stroke="#c0392b" stroke-width="2.5"/>
+<text x="436" y="328" font-size="15" font-weight="700" fill="#c0392b" transform="rotate(45 436 328)">relay 2</text>
+</svg>

@@ -70,6 +70,16 @@ PLYTKI = {
                   ("gora", "3V"): "v", ("gora", "G"): "gnd"},
         "ksztalt": "okragle",
     },
+    "c3oled": {
+        "nazwa": {"pl": 'ESP32-C3 + OLED 0,42"', "en": 'ESP32-C3 + OLED 0.42"'}, "modul": None, "usb": "lewo",
+        "gora": "10 9 8 7 6 5 4 3".split(),
+        "dol": "V5 GD V3 RX TX 2 1 0".split(),
+        "uzyte": {("gora", "3"): "dht1", ("gora", "4"): "dht2", ("gora", "10"): "1w",
+                  ("dol", "2"): "we1", ("dol", "1"): "we2",
+                  ("gora", "7"): "prz1", ("dol", "0"): "prz2",
+                  ("dol", "V3"): "v", ("dol", "GD"): "gnd"},
+        "ksztalt": "okragle",
+    },
     "s2mini": {
         "nazwa": "Wemos S2 Mini (ESP32-S2)", "modul": None, "usb": "lewo", "h": 270, "legenda": True,
         "gora": "3V3 12 11 9 7 5 3 EN".split(),
@@ -112,7 +122,7 @@ def rysuj(klucz, p, jezyk):
              f'<text x="{ux + 23}" y="{y0 + h / 2 + 5}" font-size="13" text-anchor="middle" fill="#1d1f21">USB</text>')
     nx = x0 + szer_plytki / 2
     s.append(f'<text x="{nx}" y="{y0 + h / 2 + 6}" font-size="17" font-weight="600" '
-             f'text-anchor="middle" fill="#e8ebe6" opacity=".9">{html.escape(p["nazwa"])}</text>')
+             f'text-anchor="middle" fill="#e8ebe6" opacity=".9">{html.escape(p["nazwa"][jezyk] if isinstance(p["nazwa"], dict) else p["nazwa"])}</text>')
     if p["usb"] == "prawo":  # nazwa nie może nachodzić na moduł
         s[-1] = s[-1].replace(f'x="{x0 + szer_plytki / 2}"', f'x="{x0 + szer_plytki / 2 + 90}"')
     uzyte_raz = set()
