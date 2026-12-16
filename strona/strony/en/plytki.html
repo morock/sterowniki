@@ -15,6 +15,7 @@
       <tbody>
           <tr><td><a class="spis-nazwa" href="#plytka-jc3248"><img src="{{root}}img/jc3248-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 3.5" screen</a></td><td>ESP32-S3</td><td>3.5" touch</td><td>Boiler, Ventilation, Radio</td><td><span class="status ok">works</span></td><td><a href="#pin-jc3248">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=jc3248w535">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-cyd28"><img src="{{root}}img/cyd28-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 2.8" screen (CYD)</a></td><td>ESP32</td><td>2.8" touch</td><td>Weather station</td><td><span class="status ok">works</span></td><td><a href="#pin-cyd28">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd28">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-cyd35"><img src="{{root}}img/cyd35-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 3.5" screen (CYD)</a></td><td>ESP32</td><td>3.5" touch</td><td>Weather station</td><td><span class="status test">testing</span></td><td><a href="#pin-cyd35">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd35">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-7cali"><img src="{{root}}img/pogoda-7cali.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 7" display</a></td><td>ESP32-S3</td><td>7" touch</td><td>Weather station 7"</td><td><span class="status test">testing</span></td><td><a href="#pin-7cali">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=8048s070">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-esp32"><img src="{{root}}img/esp32-devkit.webp" alt="" width="56" height="42" loading="lazy">ESP32 DevKit</a></td><td>ESP32</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-esp32-devkit">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp32">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-nodemcu"><img src="{{root}}img/nodemcu.webp" alt="" width="56" height="42" loading="lazy">NodeMCU (ESP8266)</a></td><td>ESP8266</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-nodemcu">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp8266">Install →</a></td></tr>
@@ -46,6 +47,15 @@
       <p class="small">These boards look the same but may have different screen drivers: ST7789, ILI9341 or ILI9342. There is one program, and it recognises the screen at start-up. We have checked ST7789 on real boards, the other two still need testing. If the picture is unreadable, hold BOOT for 8–20 s and release it (next driver and restart), or choose the driver in the web panel: “Ekran - sterownik”.</p>
       <p class="board-apps">Apps: <b>Weather station</b></p>
       <p class="small board-links"><a href="#pin-cyd28">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=cyd28">Install →</a></p>
+    </article>
+    <article class="board" id="plytka-cyd35">
+      <img class="board-img" src="{{root}}img/cyd35-plytka.webp" alt="ESP32-3248S035R board (marked ESP32-035) from below: ESP32-WROOM-32 module, SD card, CN1 and P3 connectors" width="1200" height="671" loading="lazy">
+      <div class="board-top"><h2 class="h3">ESP32 with 3.5" screen</h2><span class="status test">testing</span></div>
+      <p class="board-model">ESP32-3248S035R, marked ESP32-035 on the board: 480×320 screen (ST7796), resistive touch, ESP32-WROOM-32 without PSRAM</p>
+      <p>The CYD 2.8" big brother: same chip, SD card and speaker, but a 3.5" screen with easier-to-read values. A good wall weather station.</p>
+      <p class="small">Comes with 6 colour themes, as on the 2.8" weather station.</p>
+      <p class="board-apps">Apps: <b>Weather station</b></p>
+      <p class="small board-links"><a href="#pin-cyd35">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=cyd35">Install →</a></p>
     </article>
     <article class="board" id="plytka-esp32">
       <img class="board-img" src="{{root}}img/esp32-devkit.webp" alt="ESP32 DevKit V1 with the ESP32-WROOM-32 module and pin labels" width="1200" height="673" loading="lazy">
@@ -167,6 +177,22 @@
       </table>
     </div>
     <p class="small">Instead of a DHT22 you can connect DS18B20 sensors to IO22 or IO27: up to 4 in total, in parallel, with one 4.7 kΩ resistor between DATA and 3.3 V. The module detects what is connected and then shows 4 tiles, DS1–DS4.</p>
+  </details>
+  <details class="fold" id="pin-cyd35">
+    <summary>ESP32-3248S035R (3.5", marked ESP32-035)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connector</th><th>GPIO</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>CN1</td><td>IO22</td><td>DHT22 no. 1</td></tr>
+          <tr><td>CN1</td><td>IO21</td><td>DHT22 no. 2</td></tr>
+          <tr><td>CN1</td><td>3.3V, GND</td><td>sensor power</td></tr>
+          <tr><td>P3</td><td>IO35</td><td>free, input only</td></tr>
+          <tr><td>SPEAK</td><td>IO26</td><td>speaker (beeps)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">The backlight is on IO27 here, so IO21 is free for the second sensor. Format the SD card as FAT32 (exFAT does not work).</p>
   </details>
   <details class="fold" id="pin-esp32-devkit">
     <summary>ESP32 DevKit V1 (30 pin)</summary>

@@ -20,6 +20,7 @@ REPO = "https://github.com/morock/sterowniki/blob/main/"
 BUILDY = {
     "kociol": ("bociek.sterownik", "firmware/esphome-kociol/changelog.txt"),
     "pogodynka-cyd28": ("bociek.pogodynka", "firmware/esphome-pogodynka/changelog.txt"),
+    "pogodynka-cyd35": ("bociek.pogodynka35", "firmware/esphome-pogodynka35/changelog.txt"),
     "pogodynka7-8048s070": ("bociek.pogodynka7", "firmware/esphome-pogodynka7/changelog.txt"),
     "radio-jc3248w535": ("bociek.radio", "firmware/esphome-radio/changelog.txt"),
     "miernik-tdisplay": ("bociek.miernik", "firmware/esphome-miernik/changelog.txt"),

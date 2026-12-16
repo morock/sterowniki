@@ -1,0 +1,2427 @@
+# =====================================================================
+#  EspTool - POGODYNKA DOMOWA
+#  2 czujniki DHT22: temperatura, wilgotność, min/max, trend, punkt rosy,
+#  wykresy (dziś / wczoraj / 24h / 3d / 7d), karta SD, dziennik,
+#  Home Assistant, panel WWW.
+#  (przeniesione rozwiązania ze sterownika KolajTool v0.15)
+#
+#  Płytka: Sunton ESP32-3248S035R "CYD 3,5"" - ESP32-WROOM-32 (4 MB flash, bez PSRAM),
+#          ekran 3.5" 320x480 ST7796 (SPI), dotyk rezystancyjny XPT2046 na tej
+#          samej magistrali SPI. Ekran pracuje poziomo (480x320).
+#
+#  Wyprowadzenia na płytce:
+#    Złącze CN1 (4 pin): GND, IO22, IO21, 3.3V
+#      IO22 - DHT22 nr 1  (${nazwa1})
+#      IO21 - DHT22 nr 2  (${nazwa2})
+#      DHT22 zasilać z 3.3V; moduły DHT z płytką mają już rezystor 10k,
+#      gołe czujniki: rezystor 4,7-10 kOhm między DATA a 3.3V.
+#  Na płytce (bez podłączania):
+#    ekran + dotyk SPI2: CLK IO14, MOSI IO13, MISO IO12; ekran CS IO15, DC IO2;
+#      dotyk CS IO33, IRQ IO36; podświetlenie IO27
+#    karta SD (SPI3): CLK IO18, MOSI IO23, MISO IO19, CS IO5
+#    dioda RGB: R IO4, G IO16, B IO17 (świeci stanem niskim)
+#    fotorezystor: IO34,  głośnik (złącze SPEAK): IO26
+#    przycisk BOOT: IO0
+#
+#  Przycisk BOOT:
+#    krótko     - na ekranie głównym obrót o 180°, na innych ekranach "Wroc"
+#    2-6 s      - następny tryb dotyku (8 wariantów), gdy dotyk trafia w złe
+#                 miejsce; tryb pamiętany po restarcie
+#
+#  Ekran: kliknięcie kafelka -> szczegóły (min/max/średnia, kiedy, wykres).
+#  Wbudowana czcionka nie ma polskich znaków, stąd napisy bez ogonków.
+# =====================================================================
+
+substitutions:
+  device_name: pogodynka35
+  friendly_name: Pogodynka 3.5
+  # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
+  wersja: "0.05.2"
+  # Nazwy czujników (ekran bez polskich znaków)
+  nazwa1: "Dom"
+  nazwa2: "Zewnatrz"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  project:
+    name: esptool.pogodynka35
+    version: ${wersja}
+  includes:
+    - motywy.h
+    - pogoda.h
+    - dziennik.h
+    - historia.h
+    - info.h
+  build_flags:
+    - -DLV_USE_CHART=1
+  on_boot:
+  # przed startem LVGL: obejście alokatora pamięci na ESP32 bez PSRAM (pogoda.h)
+  - priority: 900
+    then:
+      - lambda: 'pogoda::napraw_pamiec_lvgl();'
+  # Szybki ekran: zaraz po uruchomieniu LVGL (przed Wi-Fi, kartą SD, czujnikami)
+  # rysujemy ekran we właściwej orientacji, żeby nie był czarny do końca startu.
+  - priority: 390
+    then:
+      - lambda: 'pogoda::lcd_profil(id(lcd), (int) id(ekran_kolory).active_index().value_or(0));'
+      - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 270 : 90;'
+      - lambda: 'pogoda::motyw_gotowy = true;'
+      - script.execute: motyw_zastosuj
+      - lambda: |-
+          lv_refr_now(nullptr);
+          id(start_ekran_ms) = millis();
+          ESP_LOGI("start", "Ekran narysowany po %u ms", (unsigned) id(start_ekran_ms));
+  - priority: -100
+    then:
+      - lambda: |-
+          // jednorazowo ustaw tryb dotyku 4 (sprawdzony na ESP32-3248S035R, obrót 270°)
+          if (id(dotyk_migracja) < 8) {
+            id(dotyk_migracja) = 8;
+            auto c = id(dotyk_tryb).make_call();
+            c.set_index(3);
+            c.perform();
+          }
+      - lambda: |-
+          pogoda::NAZWY[0] = "${nazwa1}";
+          pogoda::NAZWY[1] = "${nazwa2}";
+          pogoda::historia.init();
+          lv_label_set_recolor(id(lbl_dziennik), true);
+          id(licznik_startow) += 1;
+          // karta SD + dziennik (po starcie wczytujemy wcześniejsze wpisy z karty)
+          if (pogoda::sd.zamontuj()) pogoda::dziennik.wczytaj_z_sd();
+          pogoda::loguj(pogoda::K_INFO, str_sprintf("Start v${wersja} (nr %d): %s", id(licznik_startow),
+                        pogoda::przyczyna_startu()), 0);
+          if (pogoda::sd.ok())
+            pogoda::loguj(pogoda::K_OK, str_sprintf("Karta SD: %u MB, wolne %u MB", (unsigned) pogoda::sd.rozmiar_mb(),
+                          (unsigned) pogoda::sd.wolne_mb()), 0);
+          else
+            pogoda::loguj(pogoda::K_UWAGA, "Brak karty SD - dziennik tylko w pamieci", 0);
+          if (!pogoda::historia.gotowe())
+            pogoda::loguj(pogoda::K_ALARM, "Brak pamieci RAM na historie pomiarow", 0);
+          pogoda::loguj(pogoda::K_INFO, str_sprintf("Ekran po %.1f s, start gotowy po %.1f s",
+                        id(start_ekran_ms) / 1000.0f, millis() / 1000.0f), 0);
+          id(ui_gotowe) = true;
+      - script.execute: dotyk_zastosuj
+      - script.execute: zdalne_zastosuj
+      - script.execute: ustaw_orientacje
+      - script.execute: odswiez_ekran
+      - script.execute: odswiez_naglowek
+      - script.execute: odswiez_minmax
+  on_shutdown:
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          pogoda::loguj(pogoda::K_INFO, "Restart / wylaczenie", t.is_valid() ? t.timestamp : 0);
+          pogoda::historia.zapisz();
+
+esp32:
+  board: esp32dev
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_FATFS_LFN_HEAP: y
+      CONFIG_FATFS_MAX_LFN: "255"
+      # oszczędność RAM (płytka bez PSRAM): karta SD ma sektory 512 B, nie 4096,
+      # a Wi-Fi wystarczy mniej buforów odbiorczych przygotowanych na stałe
+      CONFIG_FATFS_SECTOR_4096: n
+      CONFIG_FATFS_SECTOR_512: y
+      CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "6"
+      # bufory szyfrowania przydzielane tylko na czas potrzeby (aktualizacja ze strony)
+      CONFIG_MBEDTLS_DYNAMIC_BUFFER: y
+    advanced:
+      # karta SD: ESPHome domyślnie wycina te komponenty z kompilacji
+      include_builtin_idf_components: [fatfs, sdmmc, esp_driver_sdspi, esp_driver_sdmmc, wear_levelling]
+      # karta SD: potrzebne mkdir/stat (ESPHome domyślnie wyłącza obsługę katalogów)
+      disable_vfs_support_dir: false
+
+logger:
+  logs:
+    xpt2046: INFO
+    touchscreen: INFO
+
+wifi:
+  id: wifi_comp
+  # bez restartu co 15 min, gdy nie ma znanej sieci Wi-Fi (moduł działa dalej sam)
+  reboot_timeout: 0s
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+  ap:
+    ssid: !secret ap_ssid
+    password: !secret ap_password
+  on_connect:
+    - lambda: |-
+        id(wifi_od) = millis() / 1000.0f;
+        auto t = id(czas).now();
+        pogoda::loguj(pogoda::K_OK, "Wi-Fi polaczone", t.is_valid() ? t.timestamp : 0);
+  on_disconnect:
+    - lambda: |-
+        if (!std::isnan(id(wifi_od))) {
+          auto t = id(czas).now();
+          pogoda::loguj(pogoda::K_UWAGA, "Wi-Fi rozlaczone", t.is_valid() ? t.timestamp : 0);
+          id(wifi_zaniki) += 1;
+        }
+        id(wifi_od) = NAN;
+
+captive_portal:
+
+# Panel WWW: http://pogodynka.local (albo adres IP z ekranu Informacje), login admin
+web_server:
+  port: 80
+  version: 3
+  auth:
+    type: digest
+    username: admin
+    password: !secret web_password
+  sorting_groups:
+    - id: grp_pogoda
+      name: "Pogodynka"
+      sorting_weight: -20
+    - id: grp_ekran
+      name: "Ekran i dioda"
+      sorting_weight: 10
+    - id: grp_korekta
+      name: "Czujniki - korekta"
+      sorting_weight: 20
+    - id: grp_zdalne
+      name: "Zdalny dostęp"
+      sorting_weight: 40
+
+api:
+  id: api_srv
+  # bez restartu co 15 min, gdy Home Assistant nie jest połączony
+  reboot_timeout: 0s
+  on_client_connected:
+    - lambda: |-
+        auto t = id(czas).now();
+        pogoda::loguj(pogoda::K_OK, pogoda::opis_klienta(client_info, client_address, true),
+                      t.is_valid() ? t.timestamp : 0);
+  on_client_disconnected:
+    - lambda: |-
+        auto t = id(czas).now();
+        bool ha = client_info.find("Home Assistant") != std::string::npos;
+        pogoda::loguj(ha ? pogoda::K_UWAGA : pogoda::K_INFO, pogoda::opis_klienta(client_info, client_address, false),
+                      t.is_valid() ? t.timestamp : 0);
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+    on_begin:
+      - lambda: |-
+          auto t = id(czas).now();
+          pogoda::loguj(pogoda::K_INFO, "Aktualizacja OTA...", t.is_valid() ? t.timestamp : 0);
+          pogoda::historia.zapisz();
+
+# Czas z internetu (NTP), zapasowo z Home Assistanta
+time:
+  - platform: sntp
+    id: czas
+    timezone: Europe/Warsaw
+    servers:
+      - 0.pl.pool.ntp.org
+      - 1.pl.pool.ntp.org
+      - pool.ntp.org
+    on_time_sync:
+      - lambda: |-
+          static bool pierwszy = true;
+          auto t = id(czas).now();
+          pogoda::dziennik.ustal_czas(t.timestamp);
+          if (pierwszy) {
+            pierwszy = false;
+            pogoda::loguj(pogoda::K_OK, "Zegar zsynchronizowany (NTP)", t.timestamp);
+            // pierwsza próbka historii od razu, żeby min/max były widoczne bez czekania
+            float T[2] = {id(t1).state, id(t2).state};
+            float H[2] = {id(h1).state, id(h2).state};
+            for (int i = 0; i < 2; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
+          }
+      - script.execute: odswiez_naglowek
+      - script.execute: odswiez_minmax
+  - platform: homeassistant
+    id: czas_ha
+    timezone: Europe/Warsaw
+
+globals:
+  - id: g_web_haslo
+    type: std::string
+    restore_value: true
+    max_restore_data_length: 64
+  # 0 = poziomo (90°), 1 = poziomo odwrócony (270°) - jak w starym programie esp32mini35
+  - id: orientacja
+    type: int
+    restore_value: true
+    initial_value: "1"
+  # ekran: 0 = główny, 1 = szczegóły, 2 = informacje, 3 = ustawienia, 4 = dziennik
+  - id: ekran
+    type: int
+    initial_value: "0"
+  - id: start_ekran_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: ui_gotowe
+    type: bool
+    initial_value: "false"
+  - id: przyciemniony
+    type: bool
+    initial_value: "false"
+  # ostatnio ustawiona jasność (-1 = ustaw od nowa)
+  - id: jasnosc_ost
+    type: float
+    initial_value: "-1"
+  - id: dziennik_pokazany
+    type: uint32_t
+    initial_value: "0"
+  - id: licznik_startow
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: wifi_od
+    type: float
+    initial_value: "NAN"
+  - id: wifi_zaniki
+    type: int
+    initial_value: "0"
+  # ostatni dotyk (do sprawdzania kalibracji na ekranie Informacje)
+  - id: dotyk_txt
+    type: std::string
+    initial_value: '"--"'
+  - id: dioda_ost
+    type: uint32_t
+    initial_value: "0xFFFFFFFF"
+  # numer wersji, do której wykonano jednorazowe ustawienie trybu dotyku
+  - id: dotyk_migracja
+    type: int
+    restore_value: true
+    initial_value: "0"
+  # test głośnika: numer ostatnio zagranego dźwięku (0 = jeszcze żaden)
+  - id: dzwiek_nr
+    type: int
+    initial_value: "0"
+
+interval:
+  # Co minutę: historia, trend, karta SD, awarie czujników, podsumowanie godzinowe
+  - interval: 60s
+    then:
+      - lambda: |-
+          ESP_LOGI("pamiec", "Wolny RAM %u kB, najmniej od startu %u kB, najwiekszy blok %u kB",
+                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                   (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                   (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
+          float T[2] = {id(t1).state, id(t2).state};
+          float H[2] = {id(h1).state, id(h2).state};
+          for (int i = 0; i < 2; i++) pogoda::trendy.dodaj(i, T[i], H[i]);
+
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          if (!t.is_valid()) return;
+          for (int i = 0; i < 2; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
+
+          // karta SD: wyjęta / włożona?
+          int zm = pogoda::sd.sprawdz_okresowo();
+          if (zm < 0) pogoda::loguj(pogoda::K_UWAGA, "Karta SD wyjeta", t.timestamp);
+          if (zm > 0) {
+            pogoda::loguj(pogoda::K_OK, str_sprintf("Karta SD wlozona: %u MB, wolne %u MB",
+                          (unsigned) pogoda::sd.rozmiar_mb(), (unsigned) pogoda::sd.wolne_mb()), t.timestamp);
+            pogoda::dziennik.zapisz_na_sd(t.timestamp);
+          }
+          if (zm != 0 && id(ekran) == 3) id(odswiez_ustawienia).execute();
+
+          // pomiary na kartę SD (plik CSV na każdy dzień)
+          static bool sd_bylo = pogoda::sd.ok();
+          float R[2] = {pogoda::punkt_rosy(T[0], H[0]), pogoda::punkt_rosy(T[1], H[1])};
+          if (id(zapis_sd).state) pogoda::zapisz_pomiar(t.timestamp, T, H, R, id(swiatlo).state);
+          std::string blad;
+          if (pogoda::sd.wez_blad(blad)) pogoda::loguj(pogoda::K_UWAGA, "Blad SD: " + blad, t.timestamp);
+          if (sd_bylo && !pogoda::sd.ok())
+            pogoda::loguj(pogoda::K_UWAGA, "Karta SD wyjeta lub blad zapisu", t.timestamp);
+          sd_bylo = pogoda::sd.ok();
+
+          // awarie / powrót czujników
+          static bool bylo_ok[2] = {true, true};
+          for (int i = 0; i < 2; i++) {
+            bool ok = !std::isnan(T[i]);
+            if (ok != bylo_ok[i])
+              pogoda::loguj(ok ? pogoda::K_OK : pogoda::K_UWAGA,
+                            str_sprintf("Czujnik %s: %s", pogoda::NAZWY[i], ok ? "odczyt OK" : "brak odczytu"),
+                            t.timestamp);
+            bylo_ok[i] = ok;
+          }
+
+          // co pełną godzinę krótkie podsumowanie
+          if (t.minute == 0) {
+            auto v = [](float x, const char *f) { return std::isnan(x) ? std::string("--") : str_sprintf(f, x); };
+            std::string l;
+            for (int i = 0; i < 2; i++)
+              l += std::string(pogoda::NAZWY[i]) + " " + v(T[i], "%.1f") + "/" + v(H[i], "%.0f%%") + "  ";
+            pogoda::loguj(pogoda::K_CYKL, l, t.timestamp);
+            std::string bl;
+            for (int i = 0; i < 2; i++) {
+              if (pogoda::bledy_dht[i]) bl += str_sprintf("  %s %d", pogoda::NAZWY[i], pogoda::bledy_dht[i]);
+              pogoda::bledy_dht[i] = 0;
+            }
+            if (!bl.empty()) pogoda::loguj(pogoda::K_CYKL, "Bledne odczyty DHT w godzinie:" + bl, t.timestamp);
+          }
+      - script.execute: odswiez_minmax
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 1;'
+          then:
+            - script.execute: odswiez_szczegoly
+
+  # Automatyczna jasność z fotorezystora
+  - interval: 2s
+    then:
+      - script.execute: jasnosc_teraz
+
+  # Zegar, ikony, dioda, odświeżanie otwartych ekranów
+  - interval: 5s
+    then:
+      - script.execute: odswiez_naglowek
+      - script.execute: dioda_odswiez
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 2;'
+          then:
+            - script.execute: odswiez_info
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 3;'
+          then:
+            - script.execute: odswiez_swiatlo
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 4 && pogoda::dziennik.zmiana() != id(dziennik_pokazany);'
+          then:
+            - script.execute: odswiez_dziennik
+
+# ---------------------------------------------------------------------
+# Ekran, podświetlenie, dotyk, dioda RGB
+# ---------------------------------------------------------------------
+output:
+  - platform: ledc
+    pin: GPIO27
+    id: backlight_pwm
+  - platform: ledc
+    pin: GPIO4
+    id: led_r
+    inverted: true
+  - platform: ledc
+    pin: GPIO16
+    id: led_g
+    inverted: true
+  - platform: ledc
+    pin: GPIO17
+    id: led_b
+    inverted: true
+  # Głośnik (złącze SPEAK, wzmacniacz na płytce) albo buzzer pasywny na IO26
+  - platform: ledc
+    pin: GPIO26
+    id: glosnik_pwm
+
+rtttl:
+  id: glosnik
+  output: glosnik_pwm
+  gain: 60%
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Podświetlenie"
+    id: backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+    web_server: { sorting_group_id: grp_ekran }
+  - platform: rgb
+    id: dioda
+    internal: true
+    red: led_r
+    green: led_g
+    blue: led_b
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+
+# ekran i dotyk na jednej magistrali SPI2
+spi:
+  - id: spi_lcd
+    clk_pin: GPIO14
+    mosi_pin: GPIO13
+    miso_pin:
+      number: GPIO12
+      ignore_strapping_warning: true
+    interface: spi2
+
+display:
+  - platform: mipi_spi
+    model: ST7796
+    id: lcd
+    spi_id: spi_lcd
+    cs_pin:
+      number: GPIO15
+      ignore_strapping_warning: true
+    dc_pin:
+      number: GPIO2
+      ignore_strapping_warning: true
+    color_order: BGR
+    invert_colors: false
+    data_rate: 40MHz
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: xpt2046
+    id: dotyk
+    spi_id: spi_lcd
+    cs_pin: GPIO33
+    interrupt_pin: GPIO36
+    display: lcd
+    threshold: 400
+    calibration:
+      x_min: 200
+      x_max: 3800
+      y_min: 200
+      y_max: 3800
+    on_touch:
+      - lambda: |-
+          id(dotyk_txt) = str_sprintf("%d,%d  (surowe %d,%d)", touch.x, touch.y, touch.x_raw, touch.y_raw);
+          ESP_LOGD("dotyk", "Dotyk %s", id(dotyk_txt).c_str());
+      - if:
+          condition:
+            lambda: 'return id(przyciemniony);'
+          then:
+            - lambda: |-
+                id(przyciemniony) = false;
+                id(jasnosc_ost) = -1;
+            - script.execute: jasnosc_teraz
+
+# ---------------------------------------------------------------------
+# Skrypty
+# ---------------------------------------------------------------------
+script:
+  # Hasło panelu WWW z pamięci modułu (start i po zmianie);
+  # bez wpisanego hasła działa hasło z secrets.yaml
+  - id: zdalne_zastosuj
+    then:
+      - lambda: |-
+          static char haslo[65];
+          auto *ws = web_server_base::global_web_server_base;
+          const std::string &h = id(g_web_haslo);
+          if (ws != nullptr && !h.empty()) {
+            strncpy(haslo, h.c_str(), sizeof(haslo) - 1);
+            haslo[sizeof(haslo) - 1] = 0;
+            ws->set_auth_username("admin");
+            ws->set_auth_password(haslo);
+          }
+      - script.execute: odswiez_zdalne
+
+  - id: odswiez_zdalne
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          bool www = !id(g_web_haslo).empty();
+          lv_label_set_text(id(lbl_u_www), www ? "ustawione" : "z secrets.yaml");
+          if (www) lv_obj_remove_flag(id(btn_u_www), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(btn_u_www), LV_OBJ_FLAG_HIDDEN);
+
+  # Motyw kolorystyczny z listy (motywy.h): wspólne style, potem wszystkie ekrany
+  - id: motyw_zastosuj
+    then:
+      - lambda: |-
+          if (!pogoda::motyw_gotowy) return;   // przy starcie ekran jeszcze nie istnieje
+          int stary = pogoda::motyw;
+          int nowy = (int) id(motyw_wybor).active_index().value_or(0);
+          if (nowy < 0 || nowy >= pogoda::MOTYWOW) nowy = 0;
+          lv_label_set_text(id(lbl_u_motyw), (std::string("Motyw: ") + pogoda::MOTYW_TXT[nowy]).c_str());
+          pogoda::motyw = nowy;
+          pogoda::motyw_styl(id(tile), 0x1E2630);
+          pogoda::motyw_styl(id(karta), 0x1E2630);
+          pogoda::motyw_styl(id(wiersz), 0x1E2630);
+          pogoda::motyw_styl(id(btn_szary), 0x37474F);
+          pogoda::motyw_styl(id(btn_okres), 0x37474F);
+          lv_obj_t *EK[5] = {id(strona_glowna)->obj, id(strona_szczegoly)->obj, id(strona_info)->obj,
+                             id(strona_ustawienia)->obj, id(strona_dziennik)->obj};
+          pogoda::motyw_przemaluj(EK, 5, stary);
+          lv_obj_set_style_bg_color(id(lbl_komunikat), pogoda::barwa(0x1E88E5), 0);
+          if (pogoda::sz.chart) {
+            lv_chart_set_series_color(pogoda::sz.chart, pogoda::sz.s_max, pogoda::barwa(0xFF7A59));
+            lv_chart_set_series_color(pogoda::sz.chart, pogoda::sz.s_min, pogoda::barwa(0x4FA3FF));
+          }
+          // dziennik ma kolory zapisane w tekście
+          if (id(ui_gotowe) && id(ekran) == 4) id(odswiez_dziennik).execute();
+          ESP_LOGI("ekran", "Motyw: %s", pogoda::MOTYW_TXT[nowy]);
+
+  # Tryb dotyku z listy (8 wariantów: bit 0 odbicie X, bit 1 odbicie Y, bit 2 zamiana osi)
+  - id: dotyk_zastosuj
+    then:
+      - lambda: |-
+          int m = (int) id(dotyk_tryb).active_index().value_or(3);
+          id(dotyk)->set_swap_xy(m & 4);
+          id(dotyk)->set_mirror_x(m & 1);
+          id(dotyk)->set_mirror_y(m & 2);
+          if (id(ui_gotowe)) lv_label_set_text(id(lbl_u_dotyk), pogoda::opis_dotyku(m).c_str());
+
+  - id: dotyk_nastepny
+    then:
+      - select.next:
+          id: dotyk_tryb
+          cycle: true
+      - script.execute:
+          id: komunikat
+          tekst: !lambda 'return "Dotyk: tryb " + pogoda::opis_dotyku((int) id(dotyk_tryb).active_index().value_or(3));'
+
+  # Komunikat na wierzchu ekranu przez 4 s
+  - id: komunikat
+    mode: restart
+    parameters:
+      tekst: string
+    then:
+      - lambda: 'lv_label_set_text(id(lbl_komunikat), tekst.c_str());'
+      - lvgl.widget.show: lbl_komunikat
+      - delay: 4s
+      - lvgl.widget.hide: lbl_komunikat
+
+  # Jasność: ręczna albo automatyczna z fotorezystora
+  - id: jasnosc_teraz
+    then:
+      - lambda: |-
+          if (id(przyciemniony)) return;
+          float cel = id(jasnosc).state;
+          if (id(auto_jasnosc).state)
+            cel = pogoda::jasnosc_auto(id(swiatlo).state, id(ldr_jasno).state, id(ldr_ciemno).state,
+                                       id(jasnosc_min).state, id(jasnosc).state);
+          if (std::isnan(cel)) cel = 100;
+          if (id(jasnosc_ost) >= 0 && fabsf(cel - id(jasnosc_ost)) < 2.0f) return;
+          bool pierwszy = id(jasnosc_ost) < 0;
+          id(jasnosc_ost) = cel;
+          auto c = id(backlight).turn_on();
+          c.set_brightness(cel / 100.0f);
+          c.set_transition_length(pierwszy ? 0 : 1500);
+          c.perform();
+
+  # Dioda RGB: czerwona = brak Wi-Fi, żółta = brak HA, fioletowa = brak odczytu DHT
+  - id: dioda_odswiez
+    then:
+      - lambda: |-
+          uint32_t k = 0;
+          if (id(dioda_wl).state) {
+            bool ok = !std::isnan(id(t1).state) && !std::isnan(id(t2).state);
+            k = pogoda::kolor_diody(id(wifi_comp).is_connected(), id(api_srv).is_connected(), ok);
+          }
+          if (k == id(dioda_ost)) return;
+          id(dioda_ost) = k;
+          if (k == 0) {
+            auto c = id(dioda).turn_off();
+            c.perform();
+          } else {
+            auto c = id(dioda).turn_on();
+            c.set_rgb(((k >> 16) & 0xFF) / 255.0f, ((k >> 8) & 0xFF) / 255.0f, (k & 0xFF) / 255.0f);
+            c.set_brightness(0.25f);
+            c.perform();
+          }
+
+  - id: ustaw_orientacje
+    then:
+      - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 270 : 90;'
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 1;'
+          then:
+            - lvgl.page.show: { id: strona_szczegoly, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 2;'
+          then:
+            - lvgl.page.show: { id: strona_info, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 3;'
+          then:
+            - lvgl.page.show: { id: strona_ustawienia, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 4;'
+          then:
+            - lvgl.page.show: { id: strona_dziennik, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 0;'
+          then:
+            - lvgl.page.show: { id: strona_glowna, animation: NONE }
+
+  - id: obroc
+    then:
+      - lambda: 'id(orientacja) = id(orientacja) ? 0 : 1;'
+      - script.execute: ustaw_orientacje
+
+  - id: wroc
+    then:
+      - lambda: 'id(ekran) = 0;'
+      - script.execute: ustaw_orientacje
+      # ekrany tworzone na żądanie: po wyjściu oddajemy pamięć
+      - lambda: |-
+          pogoda::info_usun(id(info_lista));
+          pogoda::usun_szczegoly(id(sz_wykres), id(sz_tabela));
+          lv_label_set_text(id(lbl_dziennik), "");
+      - script.execute: odswiez_ekran
+      - script.execute: odswiez_minmax
+
+  # Nagłówek: zegar, data, ikony
+  #   Wi-Fi: zielona = Wi-Fi + internet (NTP), żółta = bez internetu, czerwona = brak Wi-Fi
+  #   domek: zielony = Home Assistant połączony;  karta: zielona = karta SD działa
+  - id: odswiez_naglowek
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          static const char *const DNI[7] = {"nd", "pn", "wt", "sr", "cz", "pt", "sb"};
+          auto t = id(czas).now();
+          bool internet = t.is_valid();
+          if (!internet) t = id(czas_ha).now();
+          std::string hm = "--:--", data = "";
+          if (t.is_valid()) {
+            hm = t.strftime("%H:%M");
+            data = std::string(DNI[t.day_of_week - 1]) + " " + t.strftime("%d.%m");
+          }
+          lv_label_set_text(id(lbl_czas), hm.c_str());
+          lv_label_set_text(id(lbl_data), data.c_str());
+          bool wifi = id(wifi_comp).is_connected();
+          lv_obj_set_style_text_color(id(lbl_wifi), pogoda::barwa(!wifi ? 0xFF5050 : internet ? 0x60C060 : 0xFFD166), 0);
+          lv_obj_set_style_text_color(id(lbl_ha), pogoda::barwa(id(api_srv).is_connected() ? 0x60C060 : 0x56606B), 0);
+          lv_obj_set_style_text_color(id(lbl_sd), pogoda::barwa(pogoda::sd.ok() ? 0x60C060 : 0x56606B), 0);
+
+  # Aktualne odczyty na kafelkach
+  - id: odswiez_ekran
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          float T[2] = {id(t1).state, id(t2).state};
+          float H[2] = {id(h1).state, id(h2).state};
+          lv_obj_t *LT[2] = {id(lbl_t1), id(lbl_t2)};
+          lv_obj_t *LH[2] = {id(lbl_h1), id(lbl_h2)};
+          lv_obj_t *LX[2] = {id(lbl_x1), id(lbl_x2)};
+          for (int i = 0; i < 2; i++) {
+            lv_label_set_text(LT[i], std::isnan(T[i]) ? "--.-°" : str_sprintf("%.1f°", T[i]).c_str());
+            lv_label_set_text(LH[i], std::isnan(H[i]) ? "-- %" : str_sprintf("%.0f %%", H[i]).c_str());
+            float r = pogoda::punkt_rosy(T[i], H[i]);
+            float a = pogoda::wilg_bezwzgledna(T[i], H[i]);
+            std::string x = std::isnan(r) ? std::string("rosa --") :
+                str_sprintf("rosa %.1f°  %.1f g/m3", r, a);
+            lv_label_set_text(LX[i], x.c_str());
+          }
+          // pierwszy odczyt czujnika po starcie od razu do historii (min/max bez czekania)
+          static bool jest[2] = {false, false};
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          bool nowe = false;
+          for (int i = 0; i < 2; i++)
+            if (!jest[i] && t.is_valid() && !std::isnan(T[i]) && !std::isnan(H[i])) {
+              jest[i] = true;
+              pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
+              nowe = true;
+            }
+          if (nowe) id(odswiez_minmax).execute();
+
+  # Min/max od północy i strzałki trendu na kafelkach
+  - id: odswiez_minmax
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          bool ok = t.is_valid();
+          lv_obj_t *TM[2] = {id(lbl_tm1), id(lbl_tm2)};
+          lv_obj_t *HM[2] = {id(lbl_hm1), id(lbl_hm2)};
+          lv_obj_t *TT[2] = {id(lbl_tt1), id(lbl_tt2)};
+          lv_obj_t *HT[2] = {id(lbl_ht1), id(lbl_ht2)};
+          for (int s = 0; s < 2; s++) {
+            pogoda::Wynik w;
+            if (ok) w = pogoda::historia.dzis(s, t.timestamp);
+            lv_label_set_text(TM[s], pogoda::minmax_txt(w.t_ok, w.tmax, w.tmin, false).c_str());
+            lv_label_set_text(HM[s], pogoda::minmax_txt(w.h_ok, w.hmax, w.hmin, true).c_str());
+            uint32_t k;
+            lv_label_set_text(TT[s], pogoda::trendy.symbol(s, false, k));
+            lv_obj_set_style_text_color(TT[s], pogoda::barwa(k), 0);
+            lv_label_set_text(HT[s], pogoda::trendy.symbol(s, true, k));
+            lv_obj_set_style_text_color(HT[s], pogoda::barwa(k), 0);
+          }
+
+  # --- ekran serwisowy ---
+  - id: otworz_info
+    then:
+      - lambda: |-
+          id(ekran) = 2;
+          pogoda::info_utworz(id(info_lista));
+          ESP_LOGI("ekran", "Informacje (wolny RAM %u kB, blok %u kB)",
+                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                   (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
+      - script.execute: odswiez_info
+      - lvgl.page.show: { id: strona_info, animation: FADE_IN, time: 150ms }
+
+  - id: odswiez_info
+    then:
+      - lambda: |-
+          using namespace pogoda;
+          auto t = id(czas).now();
+          bool ntp = t.is_valid();
+          if (!ntp) t = id(czas_ha).now();
+          float up = id(uptime_s).state;
+
+          auto dht = [](float tt, float hh) {
+            return std::isnan(tt) ? std::string("brak odczytu") : str_sprintf("%.1f°C  %.0f%%", tt, hh);
+          };
+          info_ustaw(I_DHT1, std::string("${nazwa1}: ") + dht(id(t1).state, id(h1).state));
+          info_kolor(I_DHT1, std::isnan(id(t1).state) ? 0xFF5050 : 0xFFFFFF);
+          info_ustaw(I_DHT2, std::string("${nazwa2}: ") + dht(id(t2).state, id(h2).state));
+          info_kolor(I_DHT2, std::isnan(id(t2).state) ? 0xFF5050 : 0xFFFFFF);
+          float l = id(swiatlo).state;
+          info_ustaw(I_SWIATLO, std::isnan(l) ? std::string("--") :
+                     str_sprintf("%.2f V  (jasnosc %.0f%%)", l, id(jasnosc_ost)));
+          info_ustaw(I_DOTYK, id(dotyk_txt));
+          info_ustaw(I_DOTYK_TRYB, opis_dotyku((int) id(dotyk_tryb).active_index().value_or(3)));
+
+          info_ustaw(I_NAZWA, "${friendly_name}  (${device_name})");
+          info_ustaw(I_PROGRAM, "EspTool Pogodynka v${wersja}");
+          info_ustaw(I_KOMPILACJA, data_kompilacji());
+          info_ustaw(I_ESPHOME, id(esphome_wersja).state);
+          info_ustaw(I_PLYTKA, "ESP32-3248S035R 3.5\" 480x320");
+          info_ustaw(I_UKLAD, opis_ukladu());
+          info_ustaw(I_FLASH, opis_pamieci());
+          info_ustaw(I_RAM, opis_ram());
+          float tc = id(temp_uklad).state;
+          info_ustaw(I_TEMP, std::isnan(tc) ? std::string("--") : str_sprintf("%.0f°C", tc));
+
+          if (!std::isnan(up) && t.is_valid()) info_ustaw(I_START, data_godzina(t.timestamp - (time_t) up));
+          else info_ustaw(I_START, "--");
+          info_ustaw(I_UPTIME, std::isnan(up) ? std::string("--") : czas_trwania((uint32_t) up));
+          info_ustaw(I_PRZYCZYNA, przyczyna_startu());
+          info_ustaw(I_RESTARTY, str_sprintf("%d", id(licznik_startow)));
+          if (t.is_valid()) info_ustaw(I_CZAS, data_godzina(t.timestamp) + (ntp ? "  NTP" : "  HA"));
+          else info_ustaw(I_CZAS, "brak synchronizacji");
+          info_kolor(I_CZAS, ntp ? 0x9BE38F : 0xFFD166);
+
+          bool wifi = id(wifi_comp).is_connected();
+          info_ustaw(I_SSID, wifi ? id(wifi_ssid).state : std::string("brak polaczenia"));
+          info_kolor(I_SSID, wifi ? 0xFFFFFF : 0xFF5050);
+          float od = id(wifi_od);
+          if (wifi && !std::isnan(od) && t.is_valid()) {
+            uint32_t ile = (uint32_t) (millis() / 1000.0f - od);
+            info_ustaw(I_POLACZONO, data_godzina(t.timestamp - ile).substr(11) + "  (" + czas_trwania(ile) + ")");
+          } else {
+            info_ustaw(I_POLACZONO, "--");
+          }
+          uint32_t kol;
+          info_ustaw(I_SYGNAL, opis_sygnalu(wifi ? id(wifi_rssi).state : NAN, kol));
+          info_kolor(I_SYGNAL, kol);
+          info_ustaw(I_IP, wifi ? id(wifi_ip).state : std::string("--"));
+          info_ustaw(I_MAC, id(wifi_mac).state);
+          bool ha = id(api_srv).is_connected();
+          info_ustaw(I_HA, ha ? "polaczony" : "brak polaczenia");
+          info_kolor(I_HA, ha ? 0x9BE38F : 0xFFD166);
+          info_ustaw(I_ROZLACZENIA, str_sprintf("%d od startu", id(wifi_zaniki)));
+
+          bool sdok = sd.ok();
+          info_ustaw(I_SD_STAN, sdok ? "zamontowana" : "brak karty");
+          info_kolor(I_SD_STAN, sdok ? 0x9BE38F : 0xFFD166);
+          info_ustaw(I_SD_KARTA, sdok ? sd.opis_karty() : std::string("--"));
+          info_ustaw(I_SD_POJ, sdok ? str_sprintf("%.2f GB", sd.rozmiar_mb() / 1024.0f) : std::string("--"));
+          info_ustaw(I_SD_WOLNE, sdok ? str_sprintf("%.2f GB (%.0f%%)", sd.wolne_mb() / 1024.0f,
+                     sd.rozmiar_mb() ? 100.0f * sd.wolne_mb() / sd.rozmiar_mb() : 0.0f) : std::string("--"));
+          info_ustaw(I_SD_ZAPIS, id(zapis_sd).state ? "pomiary co 1 min + dziennik" : "tylko dziennik");
+
+  # --- ustawienia ---
+  - id: otworz_ustawienia
+    then:
+      - lambda: 'id(ekran) = 3;'
+      - script.execute: odswiez_ustawienia
+      - lvgl.page.show: { id: strona_ustawienia, animation: FADE_IN, time: 150ms }
+
+  # Test głośnika: każde wywołanie gra następny z 10 dźwięków (ok. 3 s)
+  - id: test_dzwieku
+    then:
+      - lambda: |-
+          struct D { const char *opis; const char *rtttl; };
+          static const D DZ[10] = {
+            {"ton niski 440 Hz",          "d1:d=1,o=4,b=80:a"},
+            {"ton sredni 1050 Hz",        "d2:d=1,o=6,b=80:c"},
+            {"ton wysoki 2100 Hz",        "d3:d=1,o=7,b=80:c"},
+            {"ton b. wysoki 3950 Hz",     "d4:d=1,o=7,b=80:b"},
+            {"szybkie pikanie",           "d5:d=16,o=7,b=120:c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p,c,p"},
+            {"podwojny pik co 1 s",       "d6:d=16,o=7,b=120:e,p,e,p,p,p,p,p,e,p,e,p,p,p,p,p,e,p,e,p,p,p,p,p"},
+            {"syrena dwutonowa",          "d7:d=8,o=6,b=120:a,e7,a,e7,a,e7,a,e7,a,e7,a,e7"},
+            {"ton narastajacy",           "d8:d=16,o=6,b=120:c,c#,d,d#,e,f,f#,g,g#,a,a#,b,c7,c#7,d7,d#7,e7,f7,f#7,g7,g#7,a7,a#7,b7"},
+            {"dzwonek ding-dong",         "d9:d=4,o=6,b=80:e,2c,p"},
+            {"melodyjka potwierdzenia",   "d10:d=8,o=6,b=120:c,e,g,c7,4p,g,2c7"},
+          };
+          int n = id(dzwiek_nr) % 10;   // 0..9
+          id(dzwiek_nr) = n + 1;        // 1..10
+          id(glosnik).stop();
+          id(glosnik).play(DZ[n].rtttl);
+          std::string t = str_sprintf("%d/10: %s", n + 1, DZ[n].opis);
+          ESP_LOGI("glosnik", "Test dzwieku %s", t.c_str());
+          if (id(ui_gotowe)) lv_label_set_text(id(lbl_u_dzwiek), t.c_str());
+
+  - id: odswiez_ustawienia
+    then:
+      - script.execute: odswiez_zdalne
+      - script.execute: odswiez_swiatlo
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          lv_label_set_text(id(lbl_u_kt1), str_sprintf("%+.1f°", id(korekta_t1).state).c_str());
+          lv_label_set_text(id(lbl_u_kt2), str_sprintf("%+.1f°", id(korekta_t2).state).c_str());
+          lv_label_set_text(id(lbl_u_kh1), str_sprintf("%+.0f%%", id(korekta_h1).state).c_str());
+          lv_label_set_text(id(lbl_u_kh2), str_sprintf("%+.0f%%", id(korekta_h2).state).c_str());
+          lv_slider_set_value(id(sl_jasnosc), (int) id(jasnosc).state, LV_ANIM_OFF);
+          auto zaznacz = [](lv_obj_t *o, bool on) {
+            if (on) lv_obj_add_state(o, LV_STATE_CHECKED); else lv_obj_remove_state(o, LV_STATE_CHECKED);
+          };
+          zaznacz(id(sw_auto), id(auto_jasnosc).state);
+          zaznacz(id(sw_wygas), id(wygaszanie).state);
+          zaznacz(id(sw_dioda), id(dioda_wl).state);
+          zaznacz(id(sw_zapis), id(zapis_sd).state);
+          lv_label_set_text(id(lbl_u_dotyk),
+                            pogoda::opis_dotyku((int) id(dotyk_tryb).active_index().value_or(3)).c_str());
+          lv_label_set_text(id(lbl_u_kolory), ("Kolory ekranu: profil " +
+                            std::to_string((int) id(ekran_kolory).active_index().value_or(0) + 1)).c_str());
+          pogoda::sd.odswiez_miejsce();
+          std::string sdt = pogoda::sd.ok()
+              ? str_sprintf("%.1f / %.1f GB", pogoda::sd.wolne_mb() / 1024.0f, pogoda::sd.rozmiar_mb() / 1024.0f)
+              : std::string("brak karty");
+          lv_label_set_text(id(lbl_u_sd), sdt.c_str());
+          lv_obj_set_style_text_color(id(lbl_u_sd), pogoda::barwa(pogoda::sd.ok() ? 0x9BE38F : 0xFFD166), 0);
+
+  - id: odswiez_swiatlo
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          float l = id(swiatlo).state;
+          std::string s = std::isnan(l) ? std::string("--") : str_sprintf("%.2f V -> %.0f%%", l, id(jasnosc_ost));
+          lv_label_set_text(id(lbl_u_ldr), s.c_str());
+
+  # --- dziennik ---
+  - id: otworz_dziennik
+    then:
+      - lambda: |-
+          id(ekran) = 4;
+          ESP_LOGI("ekran", "Dziennik (wolny RAM %u kB)", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
+      - script.execute: odswiez_dziennik
+      - lvgl.page.show: { id: strona_dziennik, animation: FADE_IN, time: 150ms }
+
+  - id: odswiez_dziennik
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          lv_label_set_text(id(lbl_dziennik), pogoda::dziennik.na_ekran(t.timestamp, t.is_valid(), 60).c_str());
+          id(dziennik_pokazany) = pogoda::dziennik.zmiana();
+          std::string g = str_sprintf("%d wpisow, ", pogoda::dziennik.ile());
+          g += pogoda::sd.ok() ? "zapis na SD" : "bez karty SD";
+          lv_label_set_text(id(lbl_dz_stan), g.c_str());
+
+  - id: sprawdz_sd
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          time_t ts = t.is_valid() ? t.timestamp : 0;
+          if (pogoda::sd.zamontuj_ponownie()) {
+            pogoda::loguj(pogoda::K_OK, str_sprintf("Sprawdzenie karty SD: %u MB, wolne %u MB",
+                          (unsigned) pogoda::sd.rozmiar_mb(), (unsigned) pogoda::sd.wolne_mb()), ts);
+            pogoda::dziennik.zapisz_na_sd(ts);
+          } else {
+            pogoda::loguj(pogoda::K_UWAGA, "Sprawdzenie karty SD: brak karty", ts);
+          }
+          std::string blad;
+          if (pogoda::sd.wez_blad(blad)) pogoda::loguj(pogoda::K_UWAGA, "Blad SD: " + blad, ts);
+      - script.execute: odswiez_ustawienia
+
+  # --- szczegóły czujnika ---
+  - id: otworz_szczegoly
+    parameters:
+      nr: int
+    then:
+      - lambda: |-
+          pogoda::sz.czujnik = nr;
+          pogoda::sz.okres = 0;
+          pogoda::sz.wilg = false;
+          id(ekran) = 1;
+          pogoda::utworz_szczegoly(id(sz_wykres), id(sz_tabela), &lv_font_montserrat_12);
+      - script.execute: odswiez_szczegoly
+      - lvgl.page.show: { id: strona_szczegoly, animation: FADE_IN, time: 150ms }
+
+  - id: wybierz_okres
+    parameters:
+      nr: int
+    then:
+      - lambda: 'pogoda::sz.okres = nr;'
+      - script.execute: odswiez_szczegoly
+
+  - id: przelacz_wykres
+    then:
+      - lambda: 'pogoda::sz.wilg = !pogoda::sz.wilg;'
+      - script.execute: odswiez_szczegoly
+
+  - id: odswiez_szczegoly
+    then:
+      - lambda: |-
+          sensor::Sensor *T[2] = {id(t1), id(t2)};
+          sensor::Sensor *H[2] = {id(h1), id(h2)};
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          int s = pogoda::sz.czujnik;
+          lv_obj_t *B[5] = {id(okres0), id(okres1), id(okres2), id(okres3), id(okres4)};
+          pogoda::odswiez_szczegoly(t.timestamp, t.is_valid(), T[s]->state, H[s]->state,
+                                    id(lbl_sz_tytul), id(lbl_sz_teraz), id(lbl_sz_info), B);
+
+# ---------------------------------------------------------------------
+# Czujniki
+# ---------------------------------------------------------------------
+sensor:
+  - platform: dht
+    pin:
+      number: GPIO22
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 10s
+    temperature:
+      id: t1
+      name: "${nazwa1} temperatura"
+      filters:
+        # pojedynczy błędny odczyt DHT pomijamy (zliczamy do diagnostyki),
+        # brak odczytu dopiero, gdy przez 150 s nie ma żadnej dobrej wartości
+        - lambda: |-
+            if (std::isnan(x)) { pogoda::bledy_dht[0]++; return {}; }
+            float k = id(korekta_t1).state;
+            return x + (std::isnan(k) ? 0.0f : k);
+        - timeout: 150s
+      on_value: { then: [script.execute: odswiez_ekran] }
+      web_server: { sorting_group_id: grp_pogoda, sorting_weight: 1 }
+    humidity:
+      id: h1
+      name: "${nazwa1} wilgotność"
+      filters:
+        - lambda: |-
+            if (std::isnan(x)) return {};
+            float k = id(korekta_h1).state;
+            return clamp(x + (std::isnan(k) ? 0.0f : k), 0.0f, 100.0f);
+        - timeout: 150s
+      web_server: { sorting_group_id: grp_pogoda, sorting_weight: 2 }
+
+  - platform: dht
+    pin:
+      number: GPIO21
+      mode: { input: true, pullup: true }
+    model: DHT22
+    update_interval: 10s
+    temperature:
+      id: t2
+      name: "${nazwa2} temperatura"
+      filters:
+        - lambda: |-
+            if (std::isnan(x)) { pogoda::bledy_dht[1]++; return {}; }
+            float k = id(korekta_t2).state;
+            return x + (std::isnan(k) ? 0.0f : k);
+        - timeout: 150s
+      on_value: { then: [script.execute: odswiez_ekran] }
+      web_server: { sorting_group_id: grp_pogoda, sorting_weight: 11 }
+    humidity:
+      id: h2
+      name: "${nazwa2} wilgotność"
+      filters:
+        - lambda: |-
+            if (std::isnan(x)) return {};
+            float k = id(korekta_h2).state;
+            return clamp(x + (std::isnan(k) ? 0.0f : k), 0.0f, 100.0f);
+        - timeout: 150s
+      web_server: { sorting_group_id: grp_pogoda, sorting_weight: 12 }
+
+  # --- wartości wyliczane ---
+  - platform: template
+    name: "${nazwa1} punkt rosy"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: 'return pogoda::punkt_rosy(id(t1).state, id(h1).state);'
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 3 }
+  - platform: template
+    name: "${nazwa1} wilgotność bezwzględna"
+    icon: mdi:water
+    unit_of_measurement: "g/m³"
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: 'return pogoda::wilg_bezwzgledna(id(t1).state, id(h1).state);'
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 4 }
+  - platform: template
+    name: "${nazwa2} punkt rosy"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: 'return pogoda::punkt_rosy(id(t2).state, id(h2).state);'
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 13 }
+  - platform: template
+    name: "${nazwa2} wilgotność bezwzględna"
+    icon: mdi:water
+    unit_of_measurement: "g/m³"
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: 'return pogoda::wilg_bezwzgledna(id(t2).state, id(h2).state);'
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 14 }
+
+  # --- min / max od północy ---
+  - platform: template
+    name: "${nazwa1} temperatura max dziś"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(0, t.timestamp); return w.t_ok ? w.tmax : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 5 }
+  - platform: template
+    name: "${nazwa1} temperatura min dziś"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(0, t.timestamp); return w.t_ok ? w.tmin : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 6 }
+  - platform: template
+    name: "${nazwa1} wilgotność max dziś"
+    unit_of_measurement: "%"
+    device_class: humidity
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(0, t.timestamp); return w.h_ok ? w.hmax : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 7 }
+  - platform: template
+    name: "${nazwa1} wilgotność min dziś"
+    unit_of_measurement: "%"
+    device_class: humidity
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(0, t.timestamp); return w.h_ok ? w.hmin : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 8 }
+  - platform: template
+    name: "${nazwa2} temperatura max dziś"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(1, t.timestamp); return w.t_ok ? w.tmax : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 15 }
+  - platform: template
+    name: "${nazwa2} temperatura min dziś"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(1, t.timestamp); return w.t_ok ? w.tmin : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 16 }
+  - platform: template
+    name: "${nazwa2} wilgotność max dziś"
+    unit_of_measurement: "%"
+    device_class: humidity
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(1, t.timestamp); return w.h_ok ? w.hmax : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 17 }
+  - platform: template
+    name: "${nazwa2} wilgotność min dziś"
+    unit_of_measurement: "%"
+    device_class: humidity
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto t = id(czas).now(); if (!t.is_valid()) return NAN;
+      auto w = pogoda::historia.dzis(1, t.timestamp); return w.h_ok ? w.hmin : NAN;
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 18 }
+
+  # --- fotorezystor (im jaśniej, tym niższe napięcie) ---
+  - platform: adc
+    pin: GPIO34
+    id: swiatlo
+    name: "Czujnik światła"
+    icon: mdi:brightness-auto
+    attenuation: 12db
+    update_interval: 2s
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    filters:
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1
+      - delta: 0.01
+    web_server: { sorting_group_id: grp_ekran }
+
+  # --- diagnostyka ---
+  - platform: wifi_signal
+    id: wifi_rssi
+    name: "WiFi sygnał"
+    update_interval: 15s
+
+  - platform: uptime
+    id: uptime_s
+    name: "Czas pracy"
+    update_interval: 10s
+    entity_category: diagnostic
+
+  - platform: internal_temperature
+    id: temp_uklad
+    name: "Temperatura układu"
+    update_interval: 30s
+    entity_category: diagnostic
+
+  - platform: template
+    name: "Wolna pamięć RAM"
+    icon: mdi:memory
+    unit_of_measurement: "kB"
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: 'return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024.0f;'
+
+  - platform: template
+    name: "Liczba startów"
+    icon: mdi:restart
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 300s
+    lambda: 'return (float) id(licznik_startow);'
+
+text_sensor:
+  - platform: template
+    name: "Wersja oprogramowania"
+    icon: mdi:information-outline
+    entity_category: diagnostic
+    update_interval: 300s
+    lambda: 'return {"EspTool Pogodynka v${wersja}"};'
+  - platform: version
+    id: esphome_wersja
+    name: "Wersja ESPHome"
+    hide_timestamp: true
+  - platform: wifi_info
+    ip_address:
+      id: wifi_ip
+      name: "Adres IP"
+    ssid:
+      id: wifi_ssid
+      name: "Sieć Wi-Fi"
+    mac_address:
+      id: wifi_mac
+      name: "Adres MAC"
+  - platform: template
+    name: "Przyczyna startu"
+    icon: mdi:restart-alert
+    entity_category: diagnostic
+    update_interval: never
+    lambda: 'return {std::string(pogoda::przyczyna_startu())};'
+
+binary_sensor:
+  # Fizyczny przycisk BOOT
+  - platform: gpio
+    id: przycisk_boot
+    pin:
+      number: GPIO0
+      inverted: true
+      mode: { input: true, pullup: true }
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on: 30ms
+    on_click:
+      - min_length: 30ms
+        max_length: 1s
+        then:
+          - if:
+              condition:
+                lambda: 'return id(ekran) != 0;'
+              then:
+                - script.execute: wroc
+              else:
+                - script.execute: obroc
+      - min_length: 2s
+        max_length: 6s
+        then:
+          - script.execute: dotyk_nastepny
+
+# ---------------------------------------------------------------------
+# Ustawienia (Home Assistant / panel WWW / ekran)
+# ---------------------------------------------------------------------
+switch:
+  - platform: template
+    id: auto_jasnosc
+    name: "Jasność automatyczna (czujnik światła)"
+    icon: mdi:brightness-auto
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - lambda: 'id(jasnosc_ost) = -1;'
+      - script.execute: jasnosc_teraz
+      - script.execute: odswiez_ustawienia
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: wygaszanie
+    name: "Przyciemnianie ekranu po 5 min"
+    icon: mdi:brightness-4
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state: { then: [script.execute: odswiez_ustawienia] }
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: dioda_wl
+    name: "Dioda sygnalizacyjna"
+    icon: mdi:led-on
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - script.execute: dioda_odswiez
+      - script.execute: odswiez_ustawienia
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: zapis_sd
+    name: "Zapis pomiarów na kartę SD"
+    icon: mdi:sd
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: odswiez_ustawienia] }
+
+number:
+  - platform: template
+    id: jasnosc
+    name: "Jasność ekranu"
+    icon: mdi:brightness-6
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: 'id(jasnosc_ost) = -1;'
+      - script.execute: jasnosc_teraz
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: jasnosc_min
+    name: "Jasność w ciemności"
+    icon: mdi:brightness-4
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: 'id(jasnosc_ost) = -1;'
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: ldr_jasno
+    name: "Czujnik światła - napięcie gdy jasno"
+    icon: mdi:white-balance-sunny
+    unit_of_measurement: "V"
+    entity_category: config
+    mode: box
+    min_value: 0
+    max_value: 3.3
+    step: 0.01
+    initial_value: 0.10
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: ldr_ciemno
+    name: "Czujnik światła - napięcie gdy ciemno"
+    icon: mdi:weather-night
+    unit_of_measurement: "V"
+    entity_category: config
+    mode: box
+    min_value: 0
+    max_value: 3.3
+    step: 0.01
+    initial_value: 1.00
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: korekta_t1
+    name: "${nazwa1} korekta temperatury"
+    icon: mdi:thermometer-plus
+    unit_of_measurement: "°C"
+    entity_category: config
+    min_value: -5
+    max_value: 5
+    step: 0.1
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_ustawienia] }
+    web_server: { sorting_group_id: grp_korekta }
+
+  - platform: template
+    id: korekta_h1
+    name: "${nazwa1} korekta wilgotności"
+    icon: mdi:water-plus
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: -20
+    max_value: 20
+    step: 1
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_ustawienia] }
+    web_server: { sorting_group_id: grp_korekta }
+
+  - platform: template
+    id: korekta_t2
+    name: "${nazwa2} korekta temperatury"
+    icon: mdi:thermometer-plus
+    unit_of_measurement: "°C"
+    entity_category: config
+    min_value: -5
+    max_value: 5
+    step: 0.1
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_ustawienia] }
+    web_server: { sorting_group_id: grp_korekta }
+
+  - platform: template
+    id: korekta_h2
+    name: "${nazwa2} korekta wilgotności"
+    icon: mdi:water-plus
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: -20
+    max_value: 20
+    step: 1
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: odswiez_ustawienia] }
+    web_server: { sorting_group_id: grp_korekta }
+
+select:
+  - platform: template
+    id: motyw_wybor
+    name: "Motyw"
+    icon: mdi:palette
+    entity_category: config
+    # kolejność jak w motywy.h (MOTYW_TXT)
+    options:
+      - "Ciemny"
+      - "Jasny"
+      - "Zielony"
+      - "Turkusowy"
+      - "Czerwony"
+      - "Metaliczny"
+    initial_option: "Zielony"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: motyw_zastosuj] }
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: dotyk_tryb
+    name: "Dotyk - orientacja"
+    icon: mdi:gesture-tap
+    entity_category: config
+    options:
+      - "1: XY"
+      - "2: XY, odbicie X"
+      - "3: XY, odbicie Y"
+      - "4: XY, odbicie X i Y"
+      - "5: zamiana XY"
+      - "6: zamiana XY, odbicie X"
+      - "7: zamiana XY, odbicie Y"
+      - "8: zamiana XY, odbicie X i Y"
+    initial_option: "4: XY, odbicie X i Y"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: dotyk_zastosuj] }
+    web_server: { sorting_group_id: grp_ekran }
+  # Kolory ekranu: ST7796 na części płytek 3,5" bez pełnej gammy daje niebieski odcień
+  - platform: template
+    id: ekran_kolory
+    name: "Ekran - profil kolorów"
+    icon: mdi:palette
+    entity_category: config
+    options:
+      - "1: ESPHome (podstawowy)"
+      - "2: TFT_eSPI (gamma)"
+      - "3: LovyanGFX (gamma)"
+    initial_option: "1: ESPHome (podstawowy)"
+    optimistic: true
+    restore_value: true
+    on_value:
+      then:
+        - lambda: |-
+            int p = (int) id(ekran_kolory).active_index().value_or(0);
+            if (!id(ui_gotowe)) return;
+            lv_label_set_text(id(lbl_u_kolory), ("Kolory ekranu: profil " + std::to_string(p + 1)).c_str());
+            if (p > 0) {
+              pogoda::lcd_profil(id(lcd), p);
+              lv_obj_invalidate(lv_scr_act());
+            }
+        - if:
+            condition:
+              lambda: 'return id(ui_gotowe) && id(ekran_kolory).active_index().value_or(0) == 0;'
+            then:
+              - script.execute: { id: komunikat, tekst: "Profil 1 - restart za 3 s" }
+              - delay: 3s
+              - lambda: 'App.safe_reboot();'
+    web_server: { sorting_group_id: grp_ekran }
+
+button:
+  - platform: template
+    name: "Test dźwięku (następny)"
+    icon: mdi:volume-high
+    entity_category: diagnostic
+    on_press:
+      - script.execute: test_dzwieku
+  - platform: template
+    id: usun_haslo_www
+    name: "Panel WWW - usuń hasło"
+    icon: mdi:lock-open-variant-outline
+    entity_category: config
+    web_server: { sorting_group_id: grp_zdalne }
+    on_press:
+      - lambda: |-
+          id(g_web_haslo).clear();
+          pogoda::loguj(pogoda::K_UWAGA, "Usunieto haslo panelu WWW - dziala haslo z secrets.yaml po restarcie",
+                        id(czas).now().timestamp);
+      - script.execute: zdalne_zastosuj
+  - platform: template
+    name: "Sprawdź kartę SD"
+    icon: mdi:sd
+    entity_category: diagnostic
+    on_press:
+      - script.execute: sprawdz_sd
+  - platform: template
+    id: wyczysc_historie
+    name: "Wyczyść historię pomiarów"
+    icon: mdi:delete-clock
+    entity_category: config
+    on_press:
+      - lambda: |-
+          pogoda::historia.wyczysc();
+          pogoda::loguj(pogoda::K_UWAGA, "Wyczyszczono historie pomiarow", id(czas).now().timestamp);
+      - script.execute: odswiez_minmax
+  - platform: restart
+    name: "Uruchom ponownie"
+    entity_category: config
+
+text:
+  - platform: template
+    id: t_web_haslo
+    name: "Panel WWW - hasło (login admin)"
+    icon: mdi:lock
+    entity_category: config
+    mode: password
+    max_length: 64
+    update_interval: never
+    lambda: 'return std::string(id(g_web_haslo).empty() ? "" : "********");'
+    set_action:
+      - lambda: 'if (x == "********") return; id(g_web_haslo) = x;'
+      - script.execute: zdalne_zastosuj
+      - component.update: t_web_haslo
+    web_server: { sorting_group_id: grp_zdalne }
+
+# ---------------------------------------------------------------------
+# Interfejs na ekranie (320x240 poziomo)
+# ---------------------------------------------------------------------
+lvgl:
+  displays: [lcd]
+  touchscreens: [dotyk]
+  buffer_size: 4%
+  rotation: 90
+  on_idle:
+    - timeout: 90s
+      then:
+        - if:
+            condition:
+              lambda: 'return id(ekran) != 0;'
+            then:
+              - script.execute: wroc
+    - timeout: 300s
+      then:
+        - if:
+            condition:
+              lambda: 'return id(wygaszanie).state && !id(przyciemniony);'
+            then:
+              - lambda: 'id(przyciemniony) = true;'
+              - light.turn_on: { id: backlight, brightness: 5%, transition_length: 2s }
+  style_definitions:
+    - id: tile
+      bg_color: 0x1E2630
+      border_width: 0
+      radius: 8
+      pad_all: 6
+    - id: btn_szary
+      bg_color: 0x37474F
+      radius: 6
+      pad_all: 2
+    - id: btn_okres
+      bg_color: 0x37474F
+      radius: 6
+      pad_all: 0
+    - id: karta
+      bg_color: 0x1E2630
+      radius: 8
+      pad_all: 6
+      border_width: 0
+    - id: wiersz
+      bg_color: 0x1E2630
+      radius: 6
+      border_width: 0
+      pad_left: 8
+      pad_right: 4
+      pad_top: 0
+      pad_bottom: 0
+    - id: przezroczysty
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      radius: 0
+
+  # komunikat na wierzchu (np. zmiana trybu dotyku)
+  top_layer:
+    widgets:
+      - label:
+          id: lbl_komunikat
+          hidden: true
+          align: TOP_MID
+          y: 36
+          width: 290
+          text: ""
+          text_align: CENTER
+          long_mode: WRAP
+          bg_color: 0x1E88E5
+          bg_opa: COVER
+          radius: 8
+          pad_all: 8
+          text_color: 0xFFFFFF
+
+  pages:
+    # ================= STRONA GŁÓWNA =================
+    - id: strona_glowna
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        # --- nagłówek ---
+        - obj:
+            x: 0
+            y: 0
+            width: 190
+            height: 40
+            styles: przezroczysty
+            scrollable: false
+            pressed: { bg_opa: COVER, bg_color: 0x1E2630 }
+            on_click: { then: [script.execute: otworz_info] }
+            widgets:
+              - label: { x: 8, y: 8, text: "Pogodynka", text_font: montserrat_20, text_color: 0xFFFFFF }
+              - label: { x: 122, y: 12, text: "v${wersja}", text_font: montserrat_14, text_color: 0x8AB4F8 }
+        - label: { id: lbl_czas, x: 196, y: 4, text: "--:--", text_font: montserrat_28, text_color: 0xFFFFFF }
+        - label: { id: lbl_data, x: 286, y: 12, text: "", text_font: montserrat_16, text_color: 0x8FD3FF }
+        - label: { id: lbl_sd, x: 376, y: 9, text: "\uF7C2", text_font: montserrat_20, text_color: 0x56606B }
+        - label: { id: lbl_ha, x: 404, y: 9, text: "\uF015", text_font: montserrat_20, text_color: 0x56606B }
+        - label: { id: lbl_wifi, x: 442, y: 9, text: "\uF1EB", text_font: montserrat_20, text_color: 0xFF5050 }
+
+        # --- 2 kafelki ---
+        - obj:
+            x: 4
+            y: 44
+            width: 234
+            height: 224
+            styles: tile
+            pad_all: 8
+            scrollable: false
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 0 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "${nazwa1}", text_font: montserrat_18, text_color: 0x8AB4F8 }
+              - label: { align: TOP_RIGHT, y: 2, text: "\uF054", text_font: montserrat_14, text_color: 0x56606B }
+              - label: { id: lbl_t1, align: TOP_LEFT, y: 22, text: "--.-°", text_font: montserrat_48, text_color: 0xFFFFFF }
+              - label: { id: lbl_tt1, align: TOP_RIGHT, y: 38, text: "", text_font: montserrat_20, text_color: 0x56606B }
+              - label: { id: lbl_tm1, align: TOP_LEFT, y: 80, text: "max --  min --", text_font: montserrat_18, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h1, align: TOP_LEFT, y: 106, text: "-- %", text_font: montserrat_36, text_color: 0x8FD3FF }
+              - label: { id: lbl_ht1, align: TOP_RIGHT, y: 114, text: "", text_font: montserrat_20, text_color: 0x56606B }
+              - label: { id: lbl_hm1, align: TOP_LEFT, y: 150, text: "max --  min --", text_font: montserrat_18, text_color: 0xB4E2FF }
+              - label: { id: lbl_x1, align: TOP_LEFT, y: 180, text: "rosa --", text_font: montserrat_16, text_color: 0x8A949E }
+        - obj:
+            x: 242
+            y: 44
+            width: 234
+            height: 224
+            styles: tile
+            pad_all: 8
+            scrollable: false
+            pressed: { bg_color: 0x2C3846 }
+            on_click: { then: [script.execute: { id: otworz_szczegoly, nr: 1 }] }
+            widgets:
+              - label: { align: TOP_LEFT, text: "${nazwa2}", text_font: montserrat_18, text_color: 0x8AB4F8 }
+              - label: { align: TOP_RIGHT, y: 2, text: "\uF054", text_font: montserrat_14, text_color: 0x56606B }
+              - label: { id: lbl_t2, align: TOP_LEFT, y: 22, text: "--.-°", text_font: montserrat_48, text_color: 0xFFFFFF }
+              - label: { id: lbl_tt2, align: TOP_RIGHT, y: 38, text: "", text_font: montserrat_20, text_color: 0x56606B }
+              - label: { id: lbl_tm2, align: TOP_LEFT, y: 80, text: "max --  min --", text_font: montserrat_18, text_color: 0xC8D0D8 }
+              - label: { id: lbl_h2, align: TOP_LEFT, y: 106, text: "-- %", text_font: montserrat_36, text_color: 0x8FD3FF }
+              - label: { id: lbl_ht2, align: TOP_RIGHT, y: 114, text: "", text_font: montserrat_20, text_color: 0x56606B }
+              - label: { id: lbl_hm2, align: TOP_LEFT, y: 150, text: "max --  min --", text_font: montserrat_18, text_color: 0xB4E2FF }
+              - label: { id: lbl_x2, align: TOP_LEFT, y: 180, text: "rosa --", text_font: montserrat_16, text_color: 0x8A949E }
+
+        # --- dolny pasek ---
+        - button:
+            x: 4
+            y: 274
+            width: 152
+            height: 42
+            styles: btn_szary
+            widgets: [label: { align: CENTER, text: "\uF00B Dziennik", text_font: montserrat_18 }]
+            on_click: { then: [script.execute: otworz_dziennik] }
+        - button:
+            x: 164
+            y: 274
+            width: 152
+            height: 42
+            styles: btn_szary
+            widgets: [label: { align: CENTER, text: "\uF0C9 Info", text_font: montserrat_18 }]
+            on_click: { then: [script.execute: otworz_info] }
+        - button:
+            x: 324
+            y: 274
+            width: 152
+            height: 42
+            styles: btn_szary
+            widgets: [label: { align: CENTER, text: "\uF013 Ustawienia", text_font: montserrat_18 }]
+            on_click: { then: [script.execute: otworz_ustawienia] }
+
+    # ================= SZCZEGÓŁY CZUJNIKA =================
+    - id: strona_szczegoly
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 4
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 4
+            widgets:
+              # --- wróć, nazwa, aktualny odczyt ---
+              - obj:
+                  width: 100%
+                  height: 30
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 6
+                  widgets:
+                    - button:
+                        width: 72
+                        height: 28
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: " Wroc" }]
+                        on_click: { then: [script.execute: wroc] }
+                    - label:
+                        id: lbl_sz_tytul
+                        flex_grow: 1
+                        text: ""
+                        text_font: montserrat_16
+                        text_color: 0xFFFFFF
+                        long_mode: DOT
+                    - label:
+                        id: lbl_sz_teraz
+                        text: ""
+                        text_font: montserrat_16
+                        text_color: 0xFFD166
+              # --- wybór okresu ---
+              - obj:
+                  width: 100%
+                  height: 26
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    pad_column: 4
+                  widgets:
+                    - button:
+                        id: okres0
+                        flex_grow: 1
+                        height: 26
+                        styles: btn_okres
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "Dzis" }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 0 }] }
+                    - button:
+                        id: okres1
+                        flex_grow: 1
+                        height: 26
+                        styles: btn_okres
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "Wczoraj" }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 1 }] }
+                    - button:
+                        id: okres2
+                        flex_grow: 1
+                        height: 26
+                        styles: btn_okres
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "24h" }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 2 }] }
+                    - button:
+                        id: okres3
+                        flex_grow: 1
+                        height: 26
+                        styles: btn_okres
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "3d" }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 3 }] }
+                    - button:
+                        id: okres4
+                        flex_grow: 1
+                        height: 26
+                        styles: btn_okres
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "7d" }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 4 }] }
+              # --- wykres + tabela (kliknięcie = temperatura <-> wilgotność) ---
+              - obj:
+                  width: 100%
+                  flex_grow: 1
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    pad_column: 4
+                  widgets:
+                    - obj:
+                        id: sz_wykres
+                        flex_grow: 1
+                        height: 100%
+                        styles: karta
+                        pad_all: 2
+                        scrollable: false
+                        pressed: { bg_color: 0x2C3846 }
+                        on_click: { then: [script.execute: przelacz_wykres] }
+                    - obj:
+                        id: sz_tabela
+                        width: 126
+                        height: 100%
+                        styles: karta
+                        pad_all: 5
+                        scrollable: false
+                        pressed: { bg_color: 0x2C3846 }
+                        on_click: { then: [script.execute: przelacz_wykres] }
+              # --- opis / legenda ---
+              - obj:
+                  width: 100%
+                  height: 14
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    pad_column: 8
+                  widgets:
+                    - label: { id: lbl_sz_info, flex_grow: 1, text: "", text_font: montserrat_12, text_color: 0x8A949E, long_mode: DOT }
+                    - label: { text: "max", text_font: montserrat_12, text_color: 0xFF7A59 }
+                    - label: { text: "min", text_font: montserrat_12, text_color: 0x4FA3FF }
+
+    # ================= INFORMACJE =================
+    - id: strona_info
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 4
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 4
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 30
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        width: 72
+                        height: 28
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: " Wroc" }]
+                        on_click: { then: [script.execute: wroc] }
+                    - label: { flex_grow: 1, text: "Informacje", text_font: montserrat_16, text_color: 0xFFFFFF }
+              # przewijana lista kart (wypełniana w info.h)
+              - obj:
+                  id: info_lista
+                  width: 100%
+                  pad_right: 10
+                  flex_grow: 1
+                  styles: przezroczysty
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 6
+                  widgets:
+                    - label: { text: "", height: 0 }
+
+    # ================= USTAWIENIA =================
+    - id: strona_ustawienia
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 4
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 4
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 30
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        width: 72
+                        height: 28
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: " Wroc" }]
+                        on_click: { then: [script.execute: wroc] }
+                    - label: { flex_grow: 1, text: "Ustawienia", text_font: montserrat_16, text_color: 0xFFFFFF }
+              - obj:
+                  width: 100%
+                  flex_grow: 1
+                  styles: przezroczysty
+                  pad_right: 8
+                  scroll_dir: VER
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 4
+                  widgets:
+                  # ---------- EKRAN ----------
+                  - label: { text: "EKRAN", text_color: 0xFFD166, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, id: lbl_u_motyw, text: "Motyw", text_color: 0xE0E6EC, long_mode: DOT }
+                        - button:
+                            width: 44
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [select.previous: { id: motyw_wybor, cycle: true }] }
+                        - button:
+                            width: 44
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [select.next: { id: motyw_wybor, cycle: true }] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Obrot o 180 st.", text_color: 0xE0E6EC }
+                        - button:
+                            width: 86
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: " Obroc" }]
+                            on_click: { then: [script.execute: obroc] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Jasnosc max", text_color: 0xE0E6EC }
+                        - slider:
+                            id: sl_jasnosc
+                            width: 45%
+                            min_value: 10
+                            max_value: 100
+                            on_release:
+                              then:
+                                - number.set:
+                                    id: jasnosc
+                                    value: !lambda 'return x;'
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Jasnosc automatyczna", text_color: 0xE0E6EC }
+                        - switch:
+                            id: sw_auto
+                            width: 50
+                            height: 26
+                            on_change:
+                              then:
+                                - lambda: 'if (x) id(auto_jasnosc).turn_on(); else id(auto_jasnosc).turn_off();'
+                  - obj:
+                      width: 100%
+                      height: 30
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Czujnik swiatla", text_color: 0xE0E6EC }
+                        - label: { id: lbl_u_ldr, text: "--", text_color: 0xFFFFFF }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Przyciemniaj po 5 min", text_color: 0xE0E6EC }
+                        - switch:
+                            id: sw_wygas
+                            width: 50
+                            height: 26
+                            on_change:
+                              then:
+                                - lambda: 'if (x) id(wygaszanie).turn_on(); else id(wygaszanie).turn_off();'
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, id: lbl_u_dotyk, text: "Dotyk", text_color: 0xE0E6EC, long_mode: DOT }
+                        - button:
+                            width: 70
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "Zmien" }]
+                            on_click: { then: [script.execute: dotyk_nastepny] }
+                  - label:
+                      width: 100%
+                      text: "Dotyk trafia obok? Przytrzymaj przycisk BOOT 2 s - nastepny tryb."
+                      text_font: montserrat_12
+                      text_color: 0x8A96A3
+                      long_mode: WRAP
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, id: lbl_u_kolory, text: "Kolory ekranu", text_color: 0xE0E6EC, long_mode: DOT }
+                        - button:
+                            width: 70
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "Zmien" }]
+                            on_click:
+                              then:
+                                - select.next: { id: ekran_kolory, cycle: true }
+                        - button:
+                            width: 60
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "Test" }]
+                            on_click:
+                              then:
+                                - lvgl.page.show: { id: strona_kolory, animation: FADE_IN, time: 150ms }
+                  - label:
+                      width: 100%
+                      text: "Kolory uciekaja w niebieski? Zmien profil i porownaj na ekranie Test. Profil 1 wraca po restarcie."
+                      text_font: montserrat_12
+                      text_color: 0x8A96A3
+                      long_mode: WRAP
+                  # ---------- GLOSNIK ----------
+                  - label: { text: "GLOSNIK / BUZZER (IO26)", text_color: 0x8FD3FF, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, id: lbl_u_dzwiek, text: "Test dzwieku 1-10", text_color: 0xE0E6EC, long_mode: DOT }
+                        - button:
+                            width: 70
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: " Graj" }]
+                            on_click: { then: [script.execute: test_dzwieku] }
+                        - button:
+                            width: 40
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [rtttl.stop: { id: glosnik }] }
+                  - label:
+                      width: 100%
+                      text: "Kazde nacisniecie Graj - nastepny dzwiek (ok. 3 s), po 10 od nowa."
+                      text_font: montserrat_12
+                      text_color: 0x8A96A3
+                      long_mode: WRAP
+                  # ---------- CZUJNIKI ----------
+                  - label: { text: "KOREKTA CZUJNIKOW", text_color: 0xFF9F80, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "${nazwa1} temp.", text_color: 0xE0E6EC }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.decrement: { id: korekta_t1, cycle: false }] }
+                        - label: { id: lbl_u_kt1, width: 54, text: "--", text_align: CENTER, text_color: 0xFFFFFF }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.increment: { id: korekta_t1, cycle: false }] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "${nazwa1} wilg.", text_color: 0xE0E6EC }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.decrement: { id: korekta_h1, cycle: false }] }
+                        - label: { id: lbl_u_kh1, width: 54, text: "--", text_align: CENTER, text_color: 0xFFFFFF }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.increment: { id: korekta_h1, cycle: false }] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "${nazwa2} temp.", text_color: 0xE0E6EC }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.decrement: { id: korekta_t2, cycle: false }] }
+                        - label: { id: lbl_u_kt2, width: 54, text: "--", text_align: CENTER, text_color: 0xFFFFFF }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.increment: { id: korekta_t2, cycle: false }] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "${nazwa2} wilg.", text_color: 0xE0E6EC }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.decrement: { id: korekta_h2, cycle: false }] }
+                        - label: { id: lbl_u_kh2, width: 54, text: "--", text_align: CENTER, text_color: 0xFFFFFF }
+                        - button:
+                            width: 36
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "" }]
+                            on_click: { then: [number.increment: { id: korekta_h2, cycle: false }] }
+                  # ---------- DIODA ----------
+                  - label: { text: "DIODA RGB", text_color: 0xC792EA, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Sygnalizacja stanu", text_color: 0xE0E6EC }
+                        - switch:
+                            id: sw_dioda
+                            width: 50
+                            height: 26
+                            on_change:
+                              then:
+                                - lambda: 'if (x) id(dioda_wl).turn_on(); else id(dioda_wl).turn_off();'
+                  - label:
+                      width: 100%
+                      text: "czerwona - brak Wi-Fi, zolta - brak Home Assistant, fioletowa - brak odczytu DHT"
+                      text_font: montserrat_12
+                      text_color: 0x8A96A3
+                      long_mode: WRAP
+                  # ---------- KARTA SD ----------
+                  - label: { text: "KARTA SD", text_color: 0x8FD3FF, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, id: lbl_u_sd, text: "--", text_color: 0xFFFFFF }
+                        - button:
+                            width: 80
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "Sprawdz" }]
+                            on_click: { then: [script.execute: sprawdz_sd] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Pomiary co 1 min", text_color: 0xE0E6EC }
+                        - switch:
+                            id: sw_zapis
+                            width: 50
+                            height: 26
+                            on_change:
+                              then:
+                                - lambda: 'if (x) id(zapis_sd).turn_on(); else id(zapis_sd).turn_off();'
+                  # ---------- ZDALNY DOSTĘP ----------
+                  - label: { text: "ZDALNY DOSTEP", text_color: 0x8AB4F8, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Haslo WWW", text_color: 0xE0E6EC }
+                        - label: { id: lbl_u_www, text: "--", text_color: 0xFFFFFF }
+                        - button:
+                            id: btn_u_www
+                            width: 60
+                            height: 30
+                            styles: btn_szary
+                            widgets: [label: { align: CENTER, text: "Usun" }]
+                            on_long_press: { then: [button.press: usun_haslo_www] }
+                  - label:
+                      width: 100%
+                      text: "Haslo ustawia sie w panelu WWW lub w Home Assistant. Usun = przytrzymaj."
+                      text_font: montserrat_12
+                      text_color: 0x8A96A3
+                      long_mode: WRAP
+                  # ---------- URZĄDZENIE ----------
+                  - label: { text: "URZADZENIE  v${wersja}", text_color: 0xFF9F80, pad_top: 4 }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Historia (przytrzymaj)", text_color: 0xE0E6EC }
+                        - button:
+                            width: 90
+                            height: 30
+                            styles: btn_szary
+                            bg_color: 0x8D6E63
+                            widgets: [label: { align: CENTER, text: " Wyczysc" }]
+                            on_long_press: { then: [button.press: wyczysc_historie] }
+                  - obj:
+                      width: 100%
+                      height: 36
+                      styles: wiersz
+                      scrollable: false
+                      layout: { type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center, pad_column: 4 }
+                      widgets:
+                        - label: { width: 10, flex_grow: 1, text: "Restart (przytrzymaj)", text_color: 0xE0E6EC }
+                        - button:
+                            width: 90
+                            height: 30
+                            styles: btn_szary
+                            bg_color: 0xB23A3A
+                            widgets: [label: { align: CENTER, text: " Restart" }]
+                            on_long_press:
+                              then:
+                                - lambda: |-
+                                    pogoda::loguj(pogoda::K_INFO, "Restart z ekranu ustawien", id(czas).now().timestamp);
+                                    App.safe_reboot();
+
+    # ================= DZIENNIK =================
+    - id: strona_dziennik
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 4
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 4
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 30
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        width: 72
+                        height: 28
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: " Wroc" }]
+                        on_click: { then: [script.execute: wroc] }
+                    - label: { flex_grow: 1, text: "Dziennik", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - label: { id: lbl_dz_stan, text: "", text_font: montserrat_12, text_color: 0x8A949E }
+              - obj:
+                  width: 100%
+                  flex_grow: 1
+                  styles: karta
+                  scroll_dir: VER
+                  widgets:
+                    - label:
+                        id: lbl_dziennik
+                        width: 100%
+                        text: ""
+                        text_font: montserrat_12
+                        text_color: 0xFFFFFF
+
+    # ================= TEST KOLORÓW =================
+    - id: strona_kolory
+      bg_color: 0x000000
+      scrollable: false
+      widgets:
+        - button:
+            x: 4
+            y: 4
+            width: 72
+            height: 32
+            styles: btn_szary
+            bg_color: 0x1E88E5
+            bg_grad_dir: NONE   # ten ekran nie zmienia motywu (prawdziwe kolory)
+            widgets: [label: { align: CENTER, text: " Wroc" }]
+            on_click: { then: [script.execute: otworz_ustawienia] }
+        - label: { id: lbl_kol_profil, x: 86, y: 10, text: "Test kolorow", text_font: montserrat_16, text_color: 0xFFFFFF }
+        - button:
+            x: 384
+            y: 4
+            width: 92
+            height: 32
+            styles: btn_szary
+            widgets: [label: { align: CENTER, text: "Profil +1" }]
+            on_click:
+              then:
+                - select.next: { id: ekran_kolory, cycle: true }
+                - lambda: |-
+                    int p = (int) id(ekran_kolory).active_index().value_or(0);
+                    lv_label_set_text(id(lbl_kol_profil), ("Profil " + std::to_string(p + 1)).c_str());
+        - obj: { x: 4, y: 44, width: 114, height: 128, bg_color: 0xFF0000, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Czerwony", text_font: montserrat_14, text_color: 0xFFFFFF }] }
+        - obj: { x: 122, y: 44, width: 114, height: 128, bg_color: 0x00FF00, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Zielony", text_font: montserrat_14, text_color: 0x000000 }] }
+        - obj: { x: 240, y: 44, width: 114, height: 128, bg_color: 0x0000FF, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Niebieski", text_font: montserrat_14, text_color: 0xFFFFFF }] }
+        - obj: { x: 358, y: 44, width: 114, height: 128, bg_color: 0xFFFFFF, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Bialy", text_font: montserrat_14, text_color: 0x000000 }] }
+        - obj: { x: 4, y: 180, width: 114, height: 128, bg_color: 0x808080, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Szary 50%", text_font: montserrat_14, text_color: 0xFFFFFF }] }
+        - obj: { x: 122, y: 180, width: 114, height: 128, bg_color: 0x404040, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Szary 25%", text_font: montserrat_14, text_color: 0xFFFFFF }] }
+        - obj: { x: 240, y: 180, width: 114, height: 128, bg_color: 0x1E2630, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Kafelek", text_font: montserrat_14, text_color: 0xFFFFFF }] }
+        - obj: { x: 358, y: 180, width: 114, height: 128, bg_color: 0xFFFF00, border_width: 1, border_color: 0x56606B, radius: 4, scrollable: false, widgets: [label: { align: BOTTOM_MID, text: "Zolty", text_font: montserrat_14, text_color: 0x000000 }] }

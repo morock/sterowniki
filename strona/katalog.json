@@ -17,6 +17,14 @@
       "pin": "cyd28"
     },
     {
+      "id": "cyd35",
+      "pl": "ESP32 z ekranem 3,5\"",
+      "en": "ESP32 with 3.5\" display",
+      "model": "ESP32-3248S035R",
+      "img": "img/cyd35-plytka.webp",
+      "pin": "cyd35"
+    },
+    {
       "id": "8048s070",
       "pl": "ESP32-S3 z ekranem 7\"",
       "en": "ESP32-S3 with 7\" display",
@@ -168,6 +176,13 @@
       "plytka": "cyd28",
       "aplikacja": "pogodynka",
       "manifest": "firmware/pogodynka-cyd28/manifest.json"
+    },
+    {
+      "plytka": "cyd35",
+      "aplikacja": "pogodynka",
+      "manifest": "firmware/pogodynka-cyd35/manifest.json",
+      "uwaga_pl": "Płytka ESP32-3248S035R (napis ESP32-035, ekran ST7796, dotyk rezystancyjny). Czujniki DHT22 na złączu CN1: IO22 i IO21.",
+      "uwaga_en": "ESP32-3248S035R board (marked ESP32-035, ST7796 display, resistive touch). DHT22 sensors on connector CN1: IO22 and IO21."
     },
     {
       "plytka": "d1r1",

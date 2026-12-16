@@ -1,0 +1,52 @@
+EspTool - Pogodynka 3,5" - historia zmian
+Plytka: Sunton ESP32-3248S035R 3,5" 480x320 (ST7796, dotyk XPT2046, ESP32-WROOM bez PSRAM), ESPHome 2026.11
+Projekt bazowy: ../esphome-pogodynka (CYD 2,8").
+==========================================================================
+
+v0.05.2 - 2026-12-16  (ekrany tworzone na zadanie)
+  - Info i szczegoly czujnika (wykres, tabela) powstaja dopiero przy otwarciu,
+    a po wyjsciu oddaja pamiec - potrzebna m.in. do aktualizacji ze strony.
+
+v0.05.1 - 2026-12-16  (wiecej wolnego RAM, stabilna siec)
+  - Z karta SD zostawalo tylko kilka kB pamieci: gubily sie pakiety Wi-Fi,
+    modul znikal z sieci i nie rysowaly sie niektore cyfry. Mniejsze bufory
+    karty SD, Wi-Fi i ekranu, motywy bez zbednych danych.
+  - "Wolny RAM" (Info, HA, log) pokazuje pamiec, ktorej program naprawde moze
+    uzyc - wczesniej liczba byla zawyzona o ok. 46 kB.
+
+v0.05 - 2026-12-16  (motywy kolorystyczne)
+  - 6 motywow jak w Pogodynce 2,8": Zielony (domyslny), Ciemny, Jasny,
+    Turkusowy, Czerwony, Metaliczny. Wybor: Ustawienia -> EKRAN -> "Motyw"
+    albo lista "Motyw" w HA / panelu WWW; pamietany po restarcie.
+  - Ekran "Test" (profile kolorow) nie zmienia motywu - pokazuje prawdziwe barwy.
+  - Dziennik: polaczenia z komputera opisane "Podglad z komputera...".
+  - Wersja publiczna: automatyczna aktualizacja tylko do wersji nowszej.
+
+v0.04 - 2026-12-14  (kolory ekranu - diagnostyka)
+  - Ustawienia: wiersz "Kolory ekranu" - profil 1 (ESPHome, podstawowa inicjalizacja),
+    2 (TFT_eSPI) lub 3 (LovyanGFX) - profile 2 i 3 dosylaja gamme i napiecia ST7796.
+    Na pierwszej plytce szarosci wpadaly w niebieski, czerwien w roz.
+  - Ekran "Test": pola czerwone, zielone, niebieskie, biale, szare, zolte i kolor kafelka.
+  - Profil kolorow tez w panelu WWW / HA ("Ekran - profil kolorow"); powrot do 1 = restart.
+  - Poprawka: "Wersja oprogramowania" w HA nie byla wysylana (odswiezanie co 5 min).
+
+v0.03 - 2026-12-14  (dotyk - poprawny tryb domyslny)
+  - Dotyk domyslnie w trybie 4 (XY bez zamiany, odbicie X i Y) - sprawdzony
+    dotykiem na ESP32-3248S035R przy obrocie 270 st. (tryb 5 z v0.02 mial
+    zamienione osie). Przy wgraniu ustawiany jednorazowo.
+
+v0.02 - 2026-12-14  (dotyk - wlasciwy tryb domyslny)
+  - Dotyk domyslnie w trybie 5 (zamiana XY, bez odbic) - okazal sie bledny.
+  - Wiecej wolnego RAM: bufor ekranu 6% zamiast 8%, karta SD max 2 otwarte
+    pliki. Po wlozeniu karty zostawalo ok. 50 kB i modul gubil siec.
+
+v0.01 - 2026-12-14  (start - Pogodynka v0.07 na plytce 3,5")
+  - Program Pogodynki v0.07 (2x DHT22, min/max, trend, punkt rosy, wykresy
+    7 dni, karta SD, dziennik, Info, Ustawienia, glosnik, HA, panel WWW).
+  - Ekran ST7796 i dotyk XPT2046 na wspolnej magistrali SPI2 (piny ze starego
+    programu esp32mini35), podswietlenie IO27, obrot 270 st.
+  - DHT22: IO22 i IO21 (zlacze CN1); IO26 zostaje dla glosnika.
+  - Strona glowna rozlozona na 480x320: wieksze cyfry (48 i 36 px),
+    przyciski 152x42.
+  - Dotyk domyslnie w trybie 6 (zamiana XY, odbicie X).
+  - Pierwszy modul: MAC 5C:01:3B:87:BC:54 (dawniej esp32mini35).
