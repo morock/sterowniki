@@ -113,6 +113,14 @@ inline void info_utworz(lv_obj_t *lista) {
   info_wiersz(k, I_SD_POJ, "Pojemnosc");
   info_wiersz(k, I_SD_WOLNE, "Wolne");
   info_wiersz(k, I_SD_ZAPIS, "Zapis");
+  motyw_obiekt(lista, motyw);  // przejścia tonalne motywu metalicznego
+}
+
+// Ekran Info zajmuje ok. 25 kB, więc istnieje tylko wtedy, gdy jest otwarty.
+inline void info_usun(lv_obj_t *lista) {
+  if (!info_wart[I_NAZWA]) return;
+  for (auto &w : info_wart) w = nullptr;
+  lv_obj_clean(lista);
 }
 
 inline void info_ustaw(InfoPole p, const std::string &s) {
@@ -179,9 +187,9 @@ inline std::string opis_pamieci() {
 // wolny RAM teraz / najmniej od startu / największy wolny blok
 inline std::string opis_ram() {
   return esphome::str_sprintf("%u kB (min %u, blok %u)",
-                              (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                              (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                              (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+                              (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                              (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                              (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
 }
 
 inline std::string opis_sygnalu(float rssi, uint32_t &kolor) {

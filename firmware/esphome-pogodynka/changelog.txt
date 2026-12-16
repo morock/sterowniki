@@ -3,6 +3,14 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPH
 Wersja widoczna na ekranie (nagłówek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.13.5 - 2026-12-16  (wiecej wolnego RAM)
+  - Info i szczegoly czujnika (wykres, tabela) powstaja dopiero przy otwarciu,
+    a po wyjsciu oddaja pamiec; mniejsze bufory karty SD i Wi-Fi. Pamiec jest
+    potrzebna m.in. do aktualizacji ze strony (jak Pogodynka 3,5" v0.05.2).
+  - "Wolny RAM" (Info, HA, log) pokazuje pamiec, ktorej program naprawde moze
+    uzyc - wczesniej liczba byla zawyzona o ok. 44 kB.
+  - Nowy wariant turkus.yaml (modul Turkus).
+
 v0.13.4 - 2026-12-15  (pewniejsze rozpoznawanie ekranu)
   - Ekrany ST7789 podaja rozne numery (tu 81 81 B3), dlatego gdy ekran nie poda
     numeru 9341/9342, program sprawdza uklad pamieci obrazu (zapis i odczyt

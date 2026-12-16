@@ -1,0 +1,8 @@
+# Turkus - pogodynka w turkusowej obudowie, ten sam program co pogodynka.yaml.
+# Kompilacja / wgrywanie:  esphome run turkus.yaml
+substitutions:
+  device_name: turkus
+  friendly_name: Turkus
+
+packages:
+  pogodynka: !include pogodynka.yaml

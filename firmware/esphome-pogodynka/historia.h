@@ -367,10 +367,23 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
   lv_label_set_text(sz.tab[5][0], "sr.");
 }
 
+// Wykres i tabela istnieją tylko przy otwartym ekranie szczegółów (oszczędność RAM).
+inline void usun_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t) {
+  if (!sz.chart) return;
+  sz.chart = nullptr;
+  sz.s_max = sz.s_min = nullptr;
+  sz.os_gora = sz.os_dol = sz.opis = nullptr;
+  for (auto &r : sz.tab)
+    for (auto &k : r) k = nullptr;
+  lv_obj_clean(box_w);
+  lv_obj_clean(box_t);
+}
+
 inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h_teraz, lv_obj_t *tytul,
                               lv_obj_t *teraz_lbl, lv_obj_t *info, lv_obj_t *const *przyciski) {
   bool ds = sz.czujnik >= DS_PIERWSZY;  // DS18B20 - tylko temperatura
   if (ds) sz.wilg = false;
+  if (!sz.chart) return;
   lv_label_set_text(tytul, NAZWY[sz.czujnik]);
   std::string tn = std::isnan(t_teraz) ? std::string("--.-°C") : esphome::str_sprintf("%.1f°C", t_teraz);
   if (!ds) tn += std::isnan(h_teraz) ? std::string("  --%") : esphome::str_sprintf("  %.0f%%", h_teraz);

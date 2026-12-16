@@ -115,8 +115,14 @@ inline void motyw_obiekt(lv_obj_t *o, int stary) {
         if (!motyw_zamien(v.color, stary)) continue;
         lv_obj_set_local_style_prop(o, p, v, st);
         if (p == LV_STYLE_BG_COLOR && !ekran) {
-          lv_obj_set_style_bg_grad_color(o, motyw_cien(v.color), st);
-          if (st == LV_PART_MAIN) lv_obj_set_style_bg_grad_dir(o, motyw_przejscie(), st);
+          // przejście tonalne tylko w motywie, który je ma - każda właściwość to dodatkowy RAM
+          if (motyw_przejscie() != LV_GRAD_DIR_NONE) {
+            lv_obj_set_style_bg_grad_color(o, motyw_cien(v.color), st);
+            if (st == LV_PART_MAIN) lv_obj_set_style_bg_grad_dir(o, motyw_przejscie(), st);
+          } else {
+            lv_obj_remove_local_style_prop(o, LV_STYLE_BG_GRAD_COLOR, st);
+            lv_obj_remove_local_style_prop(o, LV_STYLE_BG_GRAD_DIR, st);
+          }
         }
       }
   }

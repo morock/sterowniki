@@ -46,7 +46,7 @@ substitutions:
   device_name: pogodynka
   friendly_name: Pogodynka
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.13.4"
+  wersja: "0.13.5"
   # Nazwy czujników (ekran bez polskich znaków)
   nazwa1: "Dom"
   nazwa2: "Zewnatrz"
@@ -142,8 +142,6 @@ esphome:
           pogoda::czujniki.ustaw_ds(2, id(ds3));
           pogoda::czujniki.ustaw_ds(3, id(ds4));
           pogoda::historia.init();
-          pogoda::utworz_szczegoly(id(sz_wykres), id(sz_tabela), &lv_font_montserrat_12);
-          pogoda::info_utworz(id(info_lista));
           lv_label_set_recolor(id(lbl_dziennik), true);
           id(licznik_startow) += 1;
           // karta SD + dziennik (po starcie wczytujemy wcześniejsze wpisy z karty)
@@ -182,6 +180,13 @@ esp32:
     sdkconfig_options:
       CONFIG_FATFS_LFN_HEAP: y
       CONFIG_FATFS_MAX_LFN: "255"
+      # oszczędność RAM (płytka bez PSRAM): karta SD ma sektory 512 B, nie 4096,
+      # a Wi-Fi wystarczy mniej buforów odbiorczych przygotowanych na stałe
+      CONFIG_FATFS_SECTOR_4096: n
+      CONFIG_FATFS_SECTOR_512: y
+      CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "6"
+      # bufory szyfrowania przydzielane tylko na czas potrzeby (aktualizacja ze strony)
+      CONFIG_MBEDTLS_DYNAMIC_BUFFER: y
     advanced:
       # karta SD: ESPHome domyślnie wycina te komponenty z kompilacji
       include_builtin_idf_components: [fatfs, sdmmc, esp_driver_sdspi, esp_driver_sdmmc, wear_levelling]
@@ -368,9 +373,9 @@ interval:
     then:
       - lambda: |-
           ESP_LOGI("pamiec", "Wolny RAM %u kB, najmniej od startu %u kB, najwiekszy blok %u kB",
-                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                   (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                   (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                   (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                   (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
           float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
           float H[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
           for (int i = 0; i < 6; i++) pogoda::trendy.dodaj(i, T[i], H[i]);
@@ -779,6 +784,11 @@ script:
     then:
       - lambda: 'id(ekran) = 0;'
       - script.execute: ustaw_orientacje
+      # ekrany tworzone na żądanie: po wyjściu oddajemy pamięć
+      - lambda: |-
+          pogoda::info_usun(id(info_lista));
+          pogoda::usun_szczegoly(id(sz_wykres), id(sz_tabela));
+          lv_label_set_text(id(lbl_dziennik), "");
       - script.execute: odswiez_ekran
       - script.execute: odswiez_minmax
 
@@ -881,9 +891,10 @@ script:
     then:
       - lambda: |-
           id(ekran) = 2;
+          pogoda::info_utworz(id(info_lista));
           ESP_LOGI("ekran", "Informacje (wolny RAM %u kB, blok %u kB)",
-                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                   (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                   (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
       - script.execute: odswiez_info
       - lvgl.page.show: { id: strona_info, animation: FADE_IN, time: 150ms }
 
@@ -1055,7 +1066,7 @@ script:
     then:
       - lambda: |-
           id(ekran) = 4;
-          ESP_LOGI("ekran", "Dziennik (wolny RAM %u kB)", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+          ESP_LOGI("ekran", "Dziennik (wolny RAM %u kB)", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
       - script.execute: odswiez_dziennik
       - lvgl.page.show: { id: strona_dziennik, animation: FADE_IN, time: 150ms }
 
@@ -1096,6 +1107,7 @@ script:
           pogoda::sz.okres = 0;
           pogoda::sz.wilg = false;
           id(ekran) = 1;
+          pogoda::utworz_szczegoly(id(sz_wykres), id(sz_tabela), &lv_font_montserrat_12);
       - script.execute: odswiez_szczegoly
       - lvgl.page.show: { id: strona_szczegoly, animation: FADE_IN, time: 150ms }
 
@@ -1418,7 +1430,7 @@ sensor:
     accuracy_decimals: 0
     entity_category: diagnostic
     update_interval: 60s
-    lambda: 'return heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024.0f;'
+    lambda: 'return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024.0f;'
 
   - platform: template
     name: "Liczba startów"
