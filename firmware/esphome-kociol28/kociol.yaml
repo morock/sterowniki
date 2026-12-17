@@ -1,0 +1,2184 @@
+# =====================================================================
+#  EspTool 2,8" - wspólny program: KOCIOŁ / ODBIÓR / AKWARIUM / REKUPERACJA (rola z ustawień)
+#
+#  To nakładka na Pogodynkę 2,8": cały program pogodynka.yaml działa pod
+#  spodem bez zmian (czujniki, wykresy, karta SD, dziennik, motywy, panel WWW),
+#  a ten plik dokłada kocioł przeniesiony z wersji 3,5" (esphome-kociol v0.16):
+#  licznik podajnika, spalanie, zasobnik, popielnik, pompę CO i temperatury.
+#
+#  Płytka: ESP32-2432S028 "CYD" 2,8" - dawny sterownik pieca EspminiA.
+#  Podłączenie:
+#    IO22        - DHT22                        (wykrywany sam)
+#    IO27        - czujniki DS18B20, do 4 sztuk (wykrywane same; role w ustawieniach)
+#    IO16 / IO17 - I2C: SDA / SCL ekspandera PCF8575 (adres 0x20-0x27 znajdowany sam)
+#      P01       - licznik podajnika (ślimaka)
+#      pozostałe - zasilanie pieca i pompa CO (wejścia wybiera się w ustawieniach)
+#    Bez ekspandera: sygnał podajnika można podłączyć wprost do IO16 albo IO17
+#    i wybrać to wejście w "Ustawienia kotła".
+#    Dioda RGB świeci tylko na czerwono - zielony i niebieski to piny I2C.
+#
+#  Kompilacja: w EspTool\esphome-kociol28 (tam jest secrets.yaml). Pliki Pogodynki
+#  kopiuje tam skrypt przygotuj.ps1 z tego katalogu.
+#      esphome run kociol.yaml --device 192.168.1.193
+#
+#  Pliki: wejscia.h (ekspander i piny), kociol.h (obliczenia), kociol_ui.h (ekrany).
+# =====================================================================
+
+substitutions:
+  device_name: kociol28
+  friendly_name: Kocioł
+  wersja: "0.24.5"
+  program: "Modul 2.8"
+  tytul: "Pogoda"
+  tytul_wersja_x: "70"
+  katalog_sd: kociol
+  nazwa1: "Nawiew"            # DHT22 w nawiewie z zewnątrz do piwnicy (czerpnia 1 m nad ziemią, z filtrem)
+  nazwa2: "DHT 2"
+  koc_nazwa_dht: "Nawiew"     # podpis kafelka DHT na stronie kotła
+  klucz_synchro: !secret klucz_synchro   # wspólny dla pieca i podglądów (podpis poleceń)
+  # rola przy pierwszym starcie (potem z ustawień): Kociol = liczy węgiel, Odbior = pokazuje inne moduły,
+  # Akwarium = temperatury wody z DS18B20 i ostrzeżenia, Rekuperacja = biegi, harmonogram, wietrzenie
+  rola: "Kociol"
+  # ekran główny modułu bez funkcji przy pierwszym starcie: 0 kocioł, 1 akwarium, 2 rekuperacja, 3 zegar, 4 własne czujniki
+  ekran_glowny: "0"
+  # bateria mierzona układem INA219 albo INA3221 (bateria.h): 1 = SDA IO23, SCL ina_scl (22 albo 19); pasek baterii na dole zegara
+  ina219: "0"
+  ina_scl: "22"
+  # miasto do pogody z internetu przy pierwszym starcie (potem wyszukiwarka na ekranie); puste = Warszawa
+  pogoda_miasto: "Dzialdowo"
+  pogoda_lat: "53.24"
+  pogoda_lon: "20.17"
+  # sieci z secrets.yaml jeszcze raz, żeby dołożyć do nich sieci wpisane na ekranie (uklad.h)
+  wifi1_s: !secret wifi_ssid_1
+  wifi1_h: !secret wifi_password_1
+  wifi2_s: !secret wifi_ssid_2
+  wifi2_h: !secret wifi_password_2
+  akw_ds1: "DS1"              # nazwy czujników DS w roli Akwarium (pierwszy start)
+  akw_ds2: "DS2"
+  akw_ds3: "DS3"
+  akw_ds4: "DS4"
+  # --- wartości przejęte ze starego programu EspminiA v0.45 (działają przy pierwszym starcie) ---
+  koc_gramy: "21"             # gramy na jedno załączenie / impuls podajnika
+  koc_zasobnik: "600"         # pojemność zasobnika, kg (ostatni zasyp: 585 kg)
+  koc_tona: "1450"            # cena węgla, zł za tonę
+  koc_razem_kg: "505.9"       # licznik "od początku"
+  koc_razem_imp: "24092"
+  koc_ds_woda: "DS2"
+  koc_ds_powrot: "DS1"
+
+packages:
+  pogodynka: !include pogodynka.yaml
+
+esphome:
+  project:
+    name: esptool.kociol28
+    version: ${wersja}
+  includes:
+    - wejscia.h
+    - kociol.h
+    - akwarium.h
+    - rekuperacja.h
+    - synchro.h
+    - dzwieki.h
+    - uklad.h
+    - internet.h
+    - wps.h
+    - bateria.h
+    - kociol_ui.h
+    - ekrany.h
+    - kopia.h
+    - zrzut.h
+  build_flags:
+    - -DLV_USE_BUTTONMATRIX=1   # klawiatura na ekranie (ekrany.h)
+  on_boot:
+    # sieci Wi-Fi wpisane na ekranie - przed startem Wi-Fi (priorytet 250)
+    - priority: 300
+      then:
+        - lambda: |-
+            static const char *const STALE[2] = {"${wifi1_s}", "${wifi2_s}"};
+            kolaj::wifi_stale = STALE;
+            const int n = kolaj::uklad.wczytaj_sieci();
+            if (!n) return;
+            auto *w = wifi::global_wifi_component;
+            w->init_sta(2 + n);  // lista ma stałą wielkość, dlatego układana jest od nowa
+            auto dodaj = [w](const char *s, const char *h, int wazna) {
+              wifi::WiFiAP a;
+              a.set_ssid(s);
+              a.set_password(h);
+              a.set_priority(wazna);
+              w->add_sta(a);
+            };
+            for (int i = 0; i < kolaj::SIECI; i++)
+              if (kolaj::uklad.sieci[i].ssid[0]) dodaj(kolaj::uklad.sieci[i].ssid, kolaj::uklad.sieci[i].haslo, i ? 0 : 5);
+            dodaj("${wifi1_s}", "${wifi1_h}", 0);
+            dodaj("${wifi2_s}", "${wifi2_h}", 0);
+    # strona kotła gotowa, zanim Pogodynka pierwszy raz narysuje ekran (priorytet 390)
+    - priority: 391
+      then:
+        - lambda: |-
+            kolaj::kui.nazwa_dht = "${koc_nazwa_dht}";
+            kolaj::kui.strona = id(strona_kociol)->obj;
+            kolaj::kui.wersja = "v${wersja}";
+            kolaj::akw.init();
+        - lvgl.page.show: { id: strona_kociol, animation: NONE }
+    - priority: -110
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            koc.log = [](Kat k, const std::string &t) {
+              auto c = id(czas).now();
+              pogoda::loguj(k, t, c.is_valid() ? c.timestamp : 0);
+            };
+            pompa.log = koc.log;
+            sync_modul.nazwa = "${device_name}";
+            sync_modul.program = "v${wersja}";
+            sync_modul.klucz = "${klucz_synchro}";
+            // piec: polecenia z podglądu
+            sync_modul.wykonaj = [](const char *kto, int co, float v, uint32_t ts) -> bool {
+              static const char *const CO[7] = {"?", "zasyp", "stan zasobnika", "zasobnik pusty", "popiol zwazony", "popielnik oprozniony", "usuniecie zasypu"};
+              if (sync_modul.rola == M_REKUPERACJA) return rek.wykonaj(co, v, ts, kto);
+              if (sync_modul.rola != M_KOCIOL || co < P_ZASYP || co > P_USUN_ZASYP) return false;
+              if ((co == P_ZASYP || co == P_POPIOL) && (v <= 0 || v > 1000)) return false;
+              if (co == P_USTAW_STAN && (v < 0 || v > 2000)) return false;
+              int nr = -1;
+              if (co == P_USUN_ZASYP) {
+                for (int i = 0; i < KOC_ZAL; i++)
+                  if (ts && koc.s.zal[i].ts == ts && koc.s.zal[i].kg > 0) nr = i;
+                if (nr < 0) return false;
+              }
+              koc.log(K_INFO, std::string("Polecenie z ") + kto + ": " + CO[co]);
+              switch (co) {
+                case P_ZASYP: koc.zaladuj(v); break;
+                case P_USTAW_STAN: koc.ustaw_stan(v); break;
+                case P_PUSTY: id(koc_pusty).execute(); break;
+                case P_POPIOL: id(koc_popiol_zapisz).execute(v); break;
+                case P_POPIOL_PUSTY: koc.popiol_oprozniony(); break;
+                case P_USUN_ZASYP: koc.usun_zaladunek(nr); break;
+              }
+              return true;
+            };
+            // podgląd: wynik polecenia w tytule ekranu i w Dzienniku
+            sync_modul.wynik = [](WynikPolecenia w) {
+              static const char *const T[6] = {"Wysylam...", LV_SYMBOL_OK " Zapisane w module", "Modul odrzucil polecenie",
+                                               "Brak potwierdzenia - sprawdz", "Czekaj, wysylam...", "Brak polaczenia z modulem"};
+              kui.komunikat = T[w];
+              kui.komunikat_do = millis() + (w == W_ZROBIONE ? 2000 : 6000);
+              koc.zmiana = true;
+              if (id(ekran) >= 6) lv_label_set_text(id(koc_tytul), T[w]);
+              if (w == W_ZROBIONE) koc.log(K_OK, "Polecenie zapisane w module");
+              if (w == W_ODRZUCONE || w == W_BRAK_ODPOWIEDZI || w == W_BRAK_PIECA) koc.log(K_UWAGA, std::string("Polecenie: ") + T[w]);
+            };
+            akw.log = koc.log;
+            // ogłoszenie tego modułu na liście "Moduly" u innych
+            sync_modul.opisz = [](SyncObecny &o) {
+              bool al = false;
+              {
+                const float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+                opis_pogody.clear();
+                for (float x : T)
+                  if (!std::isnan(x)) opis_pogody += (opis_pogody.empty() ? "" : "  ") + stopnie(x);
+              }
+              std::string t = opis_wlasny(al);
+              strncpy(o.opis, t.c_str(), sizeof(o.opis) - 1);
+              while (strlen(o.opis) && ((uint8_t) o.opis[strlen(o.opis) - 1]) == 0xC2) o.opis[strlen(o.opis) - 1] = 0;  // ucięty znak stopnia
+              o.alarm = al;
+            };
+            sync_modul.przedstaw = [](SyncNazwa &x) {
+              memcpy(x.nazwa, uklad.u.nazwa, sizeof(x.nazwa));
+              memcpy(x.opis, uklad.u.opis, sizeof(x.opis));
+              if (sync_modul.rola == M_KOCIOL) x.prognoza = prognoza.minut;
+            };
+            sync_modul.moje_czujniki = wlasne_czujniki;
+            sync_modul.moj_ekran = [](SyncEkran &x) {
+              Uklad::ustaw(x.co, sizeof(x.co), co_pokazuje());
+              for (int i = 0; i < pogoda::CZUJNIKI; i++) x.czujnikow += cz_jest(i);
+            };
+            sync_modul.alarm = [](const Modul &m, bool jest) {
+              koc.log(jest ? K_ALARM : K_OK, nazwa_modulu(m) + (jest ? std::string(": ") + m.opis : std::string(": juz w porzadku")));
+            };
+            const uint8_t rola = (uint8_t) id(rola_modulu).active_index().value_or(M_ODBIOR);
+            const bool podglad = rola != M_KOCIOL;
+            rek.log = koc.log;
+            dzwieki.init();
+            {  // v0.18 i starsze: ekran główny był częścią ustawień dźwięku, tylko w roli Odbior
+              const int s = rola != M_ODBIOR ? -1 : ${ekran_glowny} >= 3 ? ${ekran_glowny} : dzwieki.u.odbior;
+              static const uint8_t O[3] = {M_KOCIOL, M_AKWARIUM, M_REKUPERACJA};
+              uklad.init("${friendly_name}", s == 3 ? G_ZEGAR : s >= 0 && s < 3 ? G_ODCZYT : G_WLASNY, O[s >= 0 && s < 3 ? s : 0],
+                         "${pogoda_miasto}", ${pogoda_lat}f, ${pogoda_lon}f);
+              uklad.nazwy_czujnikow();
+              Uklad::ustaw(sync_modul.wybrany, sizeof(sync_modul.wybrany), uklad.u.zrodlo);
+              kui.io_glosnik = ${io_glosnik};
+            }
+            dzwieki.graj = [](int glos, const char *melodia) {
+              id(glosnik).set_gain(pogoda::glosnosc_pwm(glos));
+              id(glosnik).play(melodia);
+            };
+            if (rola == M_REKUPERACJA) rek.init();
+            if (rola == M_AKWARIUM) {
+              const char *const N[4] = {"${akw_ds1}", "${akw_ds2}", "${akw_ds3}", "${akw_ds4}"};
+              akw.wczytaj(N);
+            }
+            bateria.wl = ${ina219};
+            bateria.pin_scl = ${ina_scl};
+            bateria.log = koc.log;
+            if (bateria.wl) bateria.init();
+            sync_modul.start(rola);
+            if (podglad) {
+              memset(&koc.s, 0, sizeof(koc.s));
+              koc.s.magic = KOC_MAGIC;
+            } else {
+              koc.init(${koc_razem_kg}f, ${koc_razem_imp});
+              prognoza.init();
+              pompa.init();
+            }
+            kui.odsw = id(btn_odsw);
+            kui.glosnosc = id(glosnosc);
+            kui.po_budowie = [] { id(odswiez_naglowek).execute(); };
+            usun_glowna();
+            id(widok_domyslny).execute();
+            utworz_glowna();
+            kui.wpis = id(koc_wpis);
+            kui.pop_wpis = id(koc_pop_wpis);
+            kui.akcja = [](int a) { id(koc_akcja).execute(a); };
+            // lista na ekranie "Ustawienia kotła"
+            kui.dodaj_poz({"EKRAN", nullptr, nullptr, nullptr, "Ekran"});
+            kui.dodaj_poz({"Motyw", nullptr, id(motyw_wybor)});
+            kui.dodaj_poz({"Jasnosc max", id(jasnosc), nullptr, nullptr, "%.0f %%"});
+            kui.dodaj_poz({"Jasnosc automatyczna", nullptr, nullptr, id(auto_jasnosc)});
+            kui.dodaj_poz({"Jasnosc w ciemnosci", id(jasnosc_min), nullptr, nullptr, "%.0f %%"});
+            kui.dodaj_poz({"Czujnik swiatla", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+              return str_sprintf("%.2f V,  ekran %.0f %%", id(swiatlo).state, id(backlight).remote_values.is_on() ? id(backlight).remote_values.get_brightness() * 100 : 0.0f); }});
+            {
+              static const UstProste GA = {[] { return (float) (uklad.u.gasnie % 5); }, [](float v) { uklad.u.gasnie = v; uklad.zmien(); }, 0, 4, 1, GASNIE_TXT};
+              static const UstProste GB = {[] { return (float) (uklad.u.gasnie_bat % 5); }, [](float v) { uklad.u.gasnie_bat = v; uklad.zmien(); }, 0, 4, 1, GASNIE_BAT_TXT};
+              kui.dodaj_poz({"Ekran gasnie sam", nullptr, nullptr, id(wygaszanie)});
+              kui.dodaj_poz({"Gasnie po", nullptr, nullptr, nullptr, nullptr, &GA});
+              if (${ina219}) kui.dodaj_poz({"Na baterii po", nullptr, nullptr, nullptr, nullptr, &GB});
+            }
+            kui.dodaj_poz({"DOTYK, OBROT, DIODA", nullptr, nullptr, nullptr, "Dotyk, dioda"});
+            kui.dodaj_poz({"Obrot o 180 stopni", nullptr, nullptr, nullptr, nullptr, nullptr, "Obroc", A_OBROC});
+            kui.dodaj_poz({"Dotyk", nullptr, id(dotyk_tryb)});
+            kui.dodaj_poz({"Dotyk trafia obok? Przytrzymaj przycisk BOOT na plytce 2 sekundy - wlaczy sie nastepny tryb.", nullptr, nullptr, nullptr, "?"});
+            kui.dodaj_poz({"Dioda sygnalizacyjna", nullptr, nullptr, id(dioda_wl)});
+            kui.dodaj_poz({"Dioda: czerwona = brak Wi-Fi, zolta = brak Home Assistanta, fioletowa = brak odczytu czujnika.", nullptr, nullptr, nullptr, "?"});
+            kui.dodaj_poz({"Sterownik ekranu", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, [] { return pogoda::wyswietlacz.opis(); }});
+            {
+              static const UstProste WL = {[] { return (float) dzwieki.u.wl; }, [](float v) { dzwieki.u.wl = v; }, 0, 1, 1, NIE_TAK};
+              static const UstProste GL = {[] { return (float) dzwieki.u.glosnosc; }, [](float v) { dzwieki.u.glosnosc = v; }, 1, 100, 1};
+              static const UstProste CN = {[] { return (float) dzwieki.u.cisza; }, [](float v) { dzwieki.u.cisza = v; }, 0, 1, 1, NIE_TAK};
+              static const UstProste CO = {[] { return (float) dzwieki.u.cisza_od; }, [](float v) { dzwieki.u.cisza_od = v; }, 0, 23, 1};
+              static const UstProste CD = {[] { return (float) dzwieki.u.cisza_do; }, [](float v) { dzwieki.u.cisza_do = v; }, 0, 23, 1};
+              kui.dodaj_poz({"DZWIEK", nullptr, nullptr, nullptr, "Dzwiek"});
+              if (kui.io_glosnik == 26) {
+                kui.dodaj_poz({"Test glosnika (13 dzwiekow)", nullptr, nullptr, nullptr, nullptr, nullptr, LV_SYMBOL_PLAY " Graj", A_TEST, []() -> std::string {
+                  const char *t = lv_label_get_text(id(lbl_u_dzwiek));
+                  return *t ? t : "Test glosnika (13 dzwiekow)"; }});
+                kui.dodaj_poz({"Zatrzymaj dzwiek", nullptr, nullptr, nullptr, nullptr, nullptr, LV_SYMBOL_STOP " Stop", A_TEST_STOP});
+              }
+              kui.dodaj_poz({"Glosnosc", id(glosnosc), nullptr, nullptr, "%.0f %%"});
+              static const UstProste KL = {[] { return (float) (uklad.u.klik != 0); }, [](float v) { uklad.u.klik = v; uklad.zmien(); }, 0, 1, 1, NIE_TAK};
+              if (kui.io_glosnik == 26) kui.dodaj_poz({"Dzwiek dotkniecia", nullptr, nullptr, nullptr, nullptr, &KL});
+              kui.dodaj_poz({"Glosnik", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+                return kui.io_glosnik == 26 ? "zlacze SPEAK, sygnal IO26" : "brak - zlacze zajmuje czujnik"; }});
+              if (kui.io_glosnik == 26)
+                kui.dodaj_poz({"Do zlacza SPEAK pasuje glosniczek 8 omow, 1-2 W (wzmacniacz jest na plytce) albo buzzer pasywny. Modul nie potrafi sprawdzic, czy "
+                               "jest podlaczony - trzeba posluchac testu. Zacznij od glosnosci 10 %. Budzik ma swoja glosnosc.", nullptr, nullptr, nullptr, "?"});
+              kui.dodaj_poz({"DZWIEK OSTRZEZEN", nullptr, nullptr, nullptr, "Alarmy"});
+              static const UstProste OK = {[] { return (float) !uklad.u.bez_okna; }, [](float v) { uklad.u.bez_okna = v == 0; uklad.zmien(); }, 0, 1, 1, NIE_TAK};
+              kui.dodaj_poz({"Duze okno na ekranie", nullptr, nullptr, nullptr, nullptr, &OK});
+              kui.dodaj_poz({"Dzwiek ostrzezen", nullptr, nullptr, nullptr, nullptr, &WL});
+              kui.dodaj_poz({"Glosnosc ostrzezen", nullptr, nullptr, nullptr, "%.0f %%", &GL});
+              kui.dodaj_poz({"Cisza nocna", nullptr, nullptr, nullptr, nullptr, &CN});
+              kui.dodaj_poz({"Cisza od godziny", nullptr, nullptr, nullptr, "%.0f:00", &CO});
+              kui.dodaj_poz({"Cisza do godziny", nullptr, nullptr, nullptr, "%.0f:00", &CD});
+              kui.dodaj_poz({"Gra przy nowym ostrzezeniu z tego albo innego modulu (np. piec zgasl) i przypomina co 15 minut. W ciszy nocnej milczy i nie zapala ekranu.", nullptr, nullptr, nullptr, "?"});
+            }
+            kui.dodaj_poz({"KOREKTA CZUJNIKOW", nullptr, nullptr, nullptr, "Korekta"});
+            kui.dodaj_poz({"Czujnik 1 - temp.", id(korekta_t1), nullptr, nullptr, "%+.1f"});
+            kui.dodaj_poz({"Czujnik 1 - wilg.", id(korekta_h1), nullptr, nullptr, "%+.0f %%"});
+            kui.dodaj_poz({"Czujnik 2 - temp.", id(korekta_t2), nullptr, nullptr, "%+.1f"});
+            kui.dodaj_poz({"Czujnik 2 - wilg.", id(korekta_h2), nullptr, nullptr, "%+.0f %%"});
+            kui.dodaj_poz({"Dotyczy DHT22: porownaj z dobrym termometrem i wpisz roznice.", nullptr, nullptr, nullptr, "?"});
+            kui.dodaj_poz({"KARTA SD", nullptr, nullptr, nullptr, "Karta SD"});
+            kui.dodaj_poz({"Stan", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+              return pogoda::sd.ok() ? str_sprintf("%u MB, wolne %u MB", (unsigned) pogoda::sd.rozmiar_mb(), (unsigned) pogoda::sd.wolne_mb()) : "brak karty"; }});
+            kui.dodaj_poz({"Sprawdz karte", nullptr, nullptr, nullptr, nullptr, nullptr, "Sprawdz", A_SD});
+            kui.dodaj_poz({"Pomiary co minute", nullptr, nullptr, id(zapis_sd)});
+            kui.dodaj_poz({"Katalog ${katalog_sd}: dziennik.txt i pomiary w plikach CSV (Excel). Karta FAT32, mozna ja wkladac i wyjmowac w czasie pracy.", nullptr, nullptr, nullptr, "?"});
+            kui.dodaj_poz({"Kopia ustawien", nullptr, nullptr, nullptr, nullptr, nullptr, "Zapisz", A_KOPIA_ZAPISZ});
+            kui.dodaj_poz({"Wczytaj ustawienia", nullptr, nullptr, nullptr, nullptr, nullptr, "Wybierz", A_KOPIA});
+            kui.dodaj_poz({"MODUL", nullptr, nullptr, nullptr, "Modul"});
+            kui.dodaj_poz({"Wersja", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return "v${wersja}"; }});
+            kui.dodaj_poz({"Czas pracy", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, [] { return pogoda::czas_trwania(millis() / 1000); }});
+            kui.dodaj_poz({"Wolna pamiec", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+              return str_sprintf("%u kB, najmniej %u kB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                                 (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024)); }});
+            kui.dodaj_poz({"Strona WWW", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, [] { return "http://" + id(wifi_ip).state; }});
+            kui.dodaj_poz({"Haslo WWW (login admin)", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return id(g_web_haslo).empty() ? "domyslne" : "wlasne"; }});
+            kui.dodaj_poz({"Wroc do domyslnego hasla", nullptr, nullptr, nullptr, "!", nullptr, "Usun", A_HASLO});
+            kui.dodaj_poz({"Historia pomiarow", nullptr, nullptr, nullptr, "!", nullptr, "Wyczysc", A_HISTORIA});
+            kui.dodaj_poz({"Uruchom ponownie", nullptr, nullptr, nullptr, "!", nullptr, "Restart", A_RESTART});
+            kui.dodaj_poz({"Czerwone przyciski dzialaja po przytrzymaniu. Wyczysc kasuje wykresy czujnikow tego modulu; liczniki pieca zostaja.", nullptr, nullptr, nullptr, "?"});
+            if (rola == M_AKWARIUM) {
+              kui.dodaj_poz({"AKWARIUM", nullptr, nullptr, nullptr, "*Akwarium"});
+              static const UstProste N[4] = {
+                  {[] { return (float) akw.u.nazwa[0]; }, [](float v) { akw.u.nazwa[0] = v; }, 0, AKW_NAZW - 1, 1, AKW_NAZWY},
+                  {[] { return (float) akw.u.nazwa[1]; }, [](float v) { akw.u.nazwa[1] = v; }, 0, AKW_NAZW - 1, 1, AKW_NAZWY},
+                  {[] { return (float) akw.u.nazwa[2]; }, [](float v) { akw.u.nazwa[2] = v; }, 0, AKW_NAZW - 1, 1, AKW_NAZWY},
+                  {[] { return (float) akw.u.nazwa[3]; }, [](float v) { akw.u.nazwa[3] = v; }, 0, AKW_NAZW - 1, 1, AKW_NAZWY}};
+              static const UstProste MN = {[] { return akw.u.min; }, [](float v) { akw.u.min = v; }, 10, 35, 0.5f};
+              static const UstProste MX = {[] { return akw.u.max; }, [](float v) { akw.u.max = v; }, 10, 35, 0.5f};
+              static const char *const C[4] = {"Czujnik DS1", "Czujnik DS2", "Czujnik DS3", "Czujnik DS4"};
+              for (int i = 0; i < 4; i++) kui.dodaj_poz({C[i], nullptr, nullptr, nullptr, nullptr, &N[i]});
+              kui.dodaj_poz({"Woda najmniej", nullptr, nullptr, nullptr, "%.1f st.", &MN});
+              kui.dodaj_poz({"Woda najwiecej", nullptr, nullptr, nullptr, "%.1f st.", &MX});
+            }
+            if (rola == M_REKUPERACJA) {
+              static const UstProste Z[4] = {
+                  {[] { return (float) rek.d.u.zrodlo[0]; }, [](float v) { rek.d.u.zrodlo[0] = v; }, 0, ZRODEL - 1, 1, ZRODLO_TXT},
+                  {[] { return (float) rek.d.u.zrodlo[1]; }, [](float v) { rek.d.u.zrodlo[1] = v; }, 0, ZRODEL - 1, 1, ZRODLO_TXT},
+                  {[] { return (float) rek.d.u.zrodlo[2]; }, [](float v) { rek.d.u.zrodlo[2] = v; }, 0, ZRODEL - 1, 1, ZRODLO_TXT},
+                  {[] { return (float) rek.d.u.zrodlo[3]; }, [](float v) { rek.d.u.zrodlo[3] = v; }, 0, ZRODEL - 1, 1, ZRODLO_TXT}};
+              static const UstProste P[3] = {
+                  {[] { return (float) rek.d.u.przeplyw[0]; }, [](float v) { rek.d.u.przeplyw[0] = v; }, 30, 180, 5},
+                  {[] { return (float) rek.d.u.przeplyw[1]; }, [](float v) { rek.d.u.przeplyw[1] = v; }, 30, 180, 5},
+                  {[] { return (float) rek.d.u.przeplyw[2]; }, [](float v) { rek.d.u.przeplyw[2] = v; }, 30, 180, 5}};
+              static const UstProste BW = {[] { return (float) rek.d.u.boost_wl; }, [](float v) { rek.d.u.boost_wl = v; }, 0, 1, 1, NIE_TAK};
+              static const UstProste BP = {[] { return rek.d.u.prog_boost; }, [](float v) { rek.d.u.prog_boost = v; }, 50, 95, 1};
+              static const UstProste OP = {[] { return rek.d.u.prog_obl; }, [](float v) { rek.d.u.prog_obl = v; }, -5, 5, 0.5f};
+              static const UstProste PK = {[] { return (float) rek.d.u.przekazniki; }, [](float v) { rek.d.u.przekazniki = v; }, 0, 1, 1, NIE_TAK};
+              kui.dodaj_poz({"CZUJNIKI REKUPERACJI", nullptr, nullptr, nullptr, "*Czujniki"});
+              for (int i = 0; i < REK_PUNKTOW; i++) kui.dodaj_poz({PUNKT_TXT[i], nullptr, nullptr, nullptr, nullptr, &Z[i]});
+              kui.dodaj_poz({"BIEGI (jak w rekuperatorze)", nullptr, nullptr, nullptr, "*Biegi"});
+              kui.dodaj_poz({"Bieg 1", nullptr, nullptr, nullptr, "%.0f m3/h", &P[0]});
+              kui.dodaj_poz({"Bieg 2", nullptr, nullptr, nullptr, "%.0f m3/h", &P[1]});
+              kui.dodaj_poz({"Bieg 3", nullptr, nullptr, nullptr, "%.0f m3/h", &P[2]});
+              kui.dodaj_poz({"BOOST I OBLODZENIE", nullptr, nullptr, nullptr, "*Boost"});
+              kui.dodaj_poz({"Boost od wilgotnosci", nullptr, nullptr, nullptr, nullptr, &BW});
+              kui.dodaj_poz({"Wilgotnosc wyciagu od", nullptr, nullptr, nullptr, "%.0f %%", &BP});
+              kui.dodaj_poz({"Oblodzenie: wyrzut pon.", nullptr, nullptr, nullptr, "%.1f st.", &OP});
+              kui.dodaj_poz({"PRZEKAZNIKI", nullptr, nullptr, nullptr, "*Przekazniki"});
+              kui.dodaj_poz({"Podlaczone (przytrzymaj)", nullptr, nullptr, nullptr, "!", &PK});
+            }
+            if (podglad) { id(koc_gotowy) = true; return; }  // reszta ustawień jest w module pieca
+            kui.dodaj_poz({"PODAJNIK", nullptr, nullptr, nullptr, "*Podajnik"});
+            kui.dodaj_poz({"Wejscie", nullptr, id(koc_wejscie)});
+            kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(koc_odwroc)});
+            kui.dodaj_poz({"Liczenie wegla", nullptr, id(koc_metoda)});
+            kui.dodaj_poz({"Gramy na zalaczenie", id(koc_gimp), nullptr, nullptr, "%.1f g"});
+            kui.dodaj_poz({"Wydajnosc (czas)", id(koc_gs), nullptr, nullptr, "%.1f g/s"});
+            kui.dodaj_poz({"POMPA CO", nullptr, nullptr, nullptr, "*Pompa CO"});
+            kui.dodaj_poz({"Wejscie", nullptr, id(pompa_wejscie)});
+            kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(pompa_odwroc)});
+            kui.dodaj_poz({"ZASILANIE PIECA", nullptr, nullptr, nullptr, "*Zasilanie"});
+            kui.dodaj_poz({"Wejscie", nullptr, id(zas_wejscie)});
+            kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(zas_odwroc)});
+            kui.dodaj_poz({"CZUJNIKI DS18B20", nullptr, nullptr, nullptr, "*Czujniki DS"});
+            kui.dodaj_poz({"Woda (zasilanie)", nullptr, id(ds_rola_woda)});
+            kui.dodaj_poz({"Powrot", nullptr, id(ds_rola_powrot)});
+            kui.dodaj_poz({"Spaliny", nullptr, id(ds_rola_spaliny)});
+            kui.dodaj_poz({"Piwnica", nullptr, id(ds_rola_piwnica)});
+            kui.dodaj_poz({"ZASOBNIK I POPIELNIK", nullptr, nullptr, nullptr, "*Zasobnik"});
+            kui.dodaj_poz({"Pojemnosc zasobnika", id(koc_zas_poj), nullptr, nullptr, "%.0f kg"});
+            kui.dodaj_poz({"Prognoza ze sredniej", id(koc_dni), nullptr, nullptr, "%.0f dni"});
+            kui.dodaj_poz({"Pojemnosc popielnika", id(koc_pop_poj), nullptr, nullptr, "%.0f kg"});
+            kui.dodaj_poz({"Popiol z wegla", id(koc_popiol_proc), nullptr, nullptr, "%.1f %%"});
+            kui.dodaj_poz({"OSTRZEZENIA", nullptr, nullptr, nullptr, "*Ostrzezenia"});
+            kui.dodaj_poz({"Wegla na mniej niz", id(koc_alarm_dni), nullptr, nullptr, "%.1f dnia"});
+            kui.dodaj_poz({"Podajnik stoi ponad", id(koc_stoi), nullptr, nullptr, "%.0f min"});
+            kui.dodaj_poz({"Piec zgasl: woda pon.", id(koc_zgasl), nullptr, nullptr, "%.0f st."});
+            kui.dodaj_poz({"KOSZT OGRZEWANIA", nullptr, nullptr, nullptr, "*Cena wegla"});
+            kui.dodaj_poz({"Cena wegla za tone", id(koc_tona_zl), nullptr, nullptr, "%.0f zl"});
+            kui.dodaj_poz({"DZIEN, NOC, PODTRZYMANIE", nullptr, nullptr, nullptr, "*Dzien i noc"});
+            kui.dodaj_poz({"Podtrzymanie: przerwa >", id(koc_podtrz), nullptr, nullptr, "%.0f min"});
+            kui.dodaj_poz({"Dzien od godziny", id(koc_dzien_od), nullptr, nullptr, "%.0f:00"});
+            kui.dodaj_poz({"Dzien do godziny", id(koc_dzien_do), nullptr, nullptr, "%.0f:00"});
+            id(koc_gotowy) = true;
+        - script.execute: koc_ustawienia
+        - lambda: 'if (!kolaj::sync_modul.podglad || kolaj::sync_modul.rola == kolaj::M_REKUPERACJA) kolaj::wejscia.start(id(i2c_exp));'
+        - script.execute: odswiez_naglowek
+        - script.execute: koc_odswiez
+  on_shutdown:
+    then:
+      - lambda: |-
+          kolaj::koc.zapisz(true);
+          kolaj::pompa.zapisz(true);
+          if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA) kolaj::rek.zapisz();
+          if (kolaj::bateria.jest()) kolaj::bateria.zapisz();
+
+# ---------------------------------------------------------------------
+# Piny: IO16 / IO17 oddane magistrali I2C (zielony i niebieski diody odłączone)
+# ---------------------------------------------------------------------
+i2c:
+  id: i2c_exp
+  sda: GPIO16
+  scl: GPIO17
+  scan: true
+  frequency: 100kHz
+
+output:
+  - id: !remove led_g
+  - id: !remove led_b
+  - platform: template
+    id: led_g_pusty
+    type: float
+    write_action:
+      - lambda: 'return;'
+  - platform: template
+    id: led_b_pusty
+    type: float
+    write_action:
+      - lambda: 'return;'
+
+light:
+  - id: !extend dioda
+    green: led_g_pusty
+    blue: led_b_pusty
+
+# Zmiana ekranu z Home Assistanta: esphome.<nazwa>_ekran, nr = 0 strona glowna,
+# 1 szczegoly DHT, 2 informacje, 3 ustawienia, 4 dziennik, 5 pogoda, 6 zasyp, 7 spalanie, 8 liczniki, 9 ustawienia,
+# 10 wykres akwarium, 11 wybor modulu, 12 harmonogram, 13 menu, 14 funkcja, 16 Wi-Fi, 17 czujniki, 18 budziki, 23 magistrala,
+# 20 strona kotla, 21 akwarium, 22 rekuperacja, 24 zegar, 25 wlasne czujniki, 26 pogoda, 28 podlaczenia, 30 bateria, 31 ustawienia baterii, 32 kopia ustawien
+api:
+  max_connections: 5
+  actions:
+    - action: ekran
+      variables:
+        nr: int
+      then:
+        - lambda: |-
+            if (nr != 0 && id(ekran) != 0) id(wroc).execute();
+            switch (nr) {
+              case 0: id(widok_domyslny).execute(); id(wroc).execute(); break;
+              case 20: id(pokaz_modul).execute(kolaj::V_KOCIOL); break;
+              case 21: id(pokaz_modul).execute(kolaj::V_AKWARIUM); break;
+              case 22: id(pokaz_modul).execute(kolaj::V_REKUPERACJA); break;
+              case 24: id(pokaz_modul).execute(kolaj::V_ZEGAR); break;
+              case 25: id(pokaz_modul).execute(kolaj::V_CZUJNIKI); break;
+              case 1: kolaj::przejdz([] { id(otworz_szczegoly).execute(0); }); break;
+              case 2: kolaj::przejdz([] { id(otworz_info).execute(); }); break;
+              case 3: id(otworz_ustawienia).execute(); break;
+              case 4: kolaj::przejdz([] { id(otworz_dziennik).execute(); }); break;
+              case 5: id(pokaz_modul).execute(kolaj::V_ZEGAR); break;
+              default: if ((nr >= 6 && nr <= 18 && nr != 15) || nr == 23 || nr == 26 || nr == 28 || (nr >= 30 && nr <= 32)) id(koc_otworz).execute(nr);
+            }
+    # okres wykresu spalania: 0 = 24h, 1 = 3 dni, 2 = 7 dni, 3 = 30 dni (+10 = temperatury); slupek -1 = podsumowanie
+    - action: wykres
+      variables:
+        okres: int
+        slupek: int
+      then:
+        - lambda: |-
+            kolaj::wyk_temp = okres >= 10;
+            okres %= 10;
+            if (okres < 0 || okres > 3) return;
+            kolaj::wyk_okres = okres;
+            kolaj::wyk_wybrany = slupek >= 0 && slupek < kolaj::OKRES_ILE[okres] ? slupek : -1;
+            kolaj::odswiez_podrzedna();
+    # cofnięcie zasypu: nr 0 = najnowszy (na podglądzie wykonuje to piec)
+    - action: usun_zasyp
+      variables:
+        nr: int
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            if (nr < 0 || nr >= KOC_ZAL || koc.s.zal[nr].kg <= 0) return;
+            if (sync_modul.podglad) sync_modul.polec(P_USUN_ZASYP, 0, koc.s.zal[nr].ts);
+            else koc.usun_zaladunek(nr);
+    # zrzut ekranu przez log (narzedzia/zrzut.py): pas ekranu od wiersza y
+    - action: zrzut
+      variables:
+        y: int
+        wys: int
+      then:
+        - lambda: 'if (y >= 0 && wys > 0 && wys <= 16 && y + wys <= 240) kolaj::zrzut_pas(y, wys);'
+    # próbne dotknięcie ekranu (sprawdzanie na odległość), x y od lewego górnego rogu; działa jak palec, także budzi ekran
+    - action: dotyk
+      variables:
+        x: int
+        y: int
+      then:
+        - lambda: 'kolaj::dotyk_proba(-1, 0);'
+        - script.execute: dotyk_budzi
+        - lambda: 'if (x >= 0 && x < 320 && y >= 0 && y < 240) kolaj::dotyk_proba(x, y);'
+    # rekuperacja jak z ekranu, także z innego modułu: co 10 = tryb 0-4 (4 = OFF), 11 = wietrzenie 2 / 3, 12 = ON, 13 = harmonogram 0 / 1
+    - action: rekuperacja
+      variables:
+        co: int
+        wartosc: int
+      then:
+        - lambda: 'if (co >= kolaj::P_REK_TRYB && co <= kolaj::P_REK_HARM_WL) kolaj::rek_polec(co, wartosc);'
+    # otwarcie grupy na ekranie Ustawienia (nr kolejny nagłówka, od 0)
+    - action: grupa_ustawien
+      variables:
+        nr: int
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            for (int i = 0; i < kui.ile_poz && id(ekran) == E_USTAWIENIA; i++)
+              if (kui.poz[i].naglowek() && nr-- == 0) kui.akcja(A_GRUPA0 + i);
+    - action: przewin
+      variables:
+        y: int
+      then:
+        - lambda: 'if (id(ekran) >= 6) lv_obj_scroll_to_y(id(koc_lista), y, LV_ANIM_OFF);'
+
+web_server:
+  sorting_groups:
+    - id: grp_kociol
+      name: "Kocioł"
+      sorting_weight: -50
+    - id: grp_kociol_akcje
+      name: "Kocioł - załadunek i popiół"
+      sorting_weight: -45
+    - id: grp_kociol_ust
+      name: "Kocioł - ustawienia"
+      sorting_weight: -40
+
+# krótki dźwięk przy każdym dotknięciu (Ustawienia -> Dzwiek), o ile nic innego nie gra
+touchscreen:
+  - id: !extend dotyk
+    on_touch:
+      - lambda: |-
+          if (kolaj::uklad.u.klik && !kolaj::uklad.dzwoni()) kolaj::dzwieki.graj(id(glosnosc).state, "k:d=32,o=7,b=250:c");
+
+globals:
+  # zawsze 0 (dawniej 1 = strona Pogody); co widać na ekranie głównym, mówi kui.co
+  - id: widok
+    type: int
+    initial_value: "0"
+  - id: koc_gotowy
+    type: bool
+    initial_value: "false"
+
+interval:
+  - interval: 200ms
+    then:
+      - lambda: |-
+          if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA && id(koc_gotowy)) kolaj::rek.przekazniki(millis());
+          kolaj::sync_modul.petla();
+          if (kolaj::kui.probka_ms && millis() - kolaj::kui.probka_ms > 250) {
+            kolaj::kui.probka_ms = 0;
+            id(glosnik).stop();
+            kolaj::dzwieki.graj(kolaj::kui.probka, "p:d=8,o=5,b=160:c,e,g");
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (!id(koc_gotowy)) return;
+          auto t = id(czas).now();
+          if (!t.is_valid()) t = id(czas_ha).now();
+          bool ok = t.is_valid();
+          time_t ts = ok ? t.timestamp : 0;
+          if (ok) { koc.teraz = ts; koc.czas_ok = true; }
+          {  // własne czujniki do ekranów głównych
+            const float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+            for (int i = 0; i < 6; i++) kui.wt[i] = T[i];
+            kui.wh[0] = id(h1).state;
+            kui.wh[1] = id(h2).state;
+          }
+          if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
+          uklad.tick();
+          bateria.tick(ts, ok);
+          {  // ekran gaśnie po wybranym czasie, na baterii może szybciej
+            uint32_t po = GASNIE_MIN[uklad.u.gasnie % 5];
+            if (bateria.jest() && bateria.sr_i > 15 && uklad.u.gasnie_bat % 5) po = std::min<uint32_t>(po, GASNIE_BAT_MIN[uklad.u.gasnie_bat % 5]);
+            if (id(wygaszanie).state && id(backlight).remote_values.is_on() && !bud_okno && lv_display_get_inactive_time(nullptr) > po * 60000) {
+              auto c = id(backlight).turn_off();
+              c.set_transition_length(2000);
+              c.perform();
+            }
+          }
+          if (wps.tick() && wps.stan() == Wps::UDANE) {
+            uklad.dodaj_siec(wps.ssid, wps.haslo);
+            wps.haslo.clear();
+            koc.log(K_OK, "Siec dodana przez WPS - restart");
+            id(restart_wifi).execute();
+          }
+          if (internet.tick(kui.co == V_ZEGAR || id(ekran) == E_POGODA, !kui.ssid.empty(), uklad.u.lat, uklad.u.lon) && id(ekran) == E_MIASTA)
+            lv_async_call(przebuduj, nullptr);
+          // budzik: ekran się zapala i zasłania wszystko, melodia gra aż do wyłączenia
+          if (ok && uklad.budz(ts)) {
+            koc.log(K_INFO, "Budzik dzwoni");
+            bud_pokaz();
+            auto c = id(backlight).turn_on();
+            c.set_transition_length(0);
+            c.perform();
+            id(jasnosc_ost) = -1;
+            id(jasnosc_teraz).execute();
+          }
+          if (bud_okno && !uklad.dzwoni()) bud_zamknij();
+          if (uklad.dzwoni() && millis() / 1000 % 4 == 0) dzwieki.graj(uklad.u.bud_glos, MELODIE[uklad.u.bud_mel % MELODII]);
+          if (!sync_modul.podglad) {
+            Zdarzenie z;
+            while (wejscia.odbierz(z)) {
+              ESP_LOGD("wejscia", "%s: %s (%u ms)", z.rola == R_PODAJNIK ? "Podajnik" : z.rola == R_POMPA ? "Pompa CO" : "Zasilanie", z.praca ? "start" : "stop", (unsigned) z.ms);
+              if (z.rola == R_PODAJNIK) koc.zdarzenie(z.praca, z.licz, z.ms);
+              if (z.rola == R_POMPA) pompa.zdarzenie(z.praca, z.licz);
+            }
+            koc.ust.ds_woda = ds_nr(id(ds_rola_woda));
+            koc.ust.ds_powrot = ds_nr(id(ds_rola_powrot));
+            koc.woda = id(t_woda).state;
+            koc.woda_trend = koc.ust.ds_woda < 0 ? NAN : pogoda::trendy.zmiana(pogoda::DS_PIERWSZY + koc.ust.ds_woda, false);
+            auto &b = sync_modul.b;
+            b.woda = id(t_woda).state;
+            b.powrot = id(t_powrot).state;
+            b.spaliny = id(t_spaliny).state;
+            b.piwnica = id(t_piwnica).state;
+            b.dht = id(t1).state;
+            b.wilg = id(h1).state;
+            koc.tick(ts, ok, millis());
+            prognoza.tick(koc);
+            pompa.tick(ts, ok);
+            if (pompa.aktywny) koc.pompa_sekunda();
+
+            // dziennik: ekspander odpowiada / przestał odpowiadać
+            static int byl = -1;
+            if (wejscia.potrzebny() && !wejscia.wprost() && millis() > 10000) {
+              int jest = wejscia.adres ? 1 : 0;
+              if (jest != byl) koc.log(jest ? K_OK : K_ALARM, "Ekspander: " + wejscia.opis());
+              byl = jest;
+            }
+
+            // dziennik: zmiany wejść ekspandera bez przypisanej roli (pomaga znaleźć, co gdzie jest)
+            static int maska_ost = -1;
+            if (wejscia.adres) {
+              int m = wejscia.maska;
+              for (int i = 0; i < 16 && maska_ost >= 0; i++) {
+                bool zajete = false;
+                for (auto &w : wejscia.wejscie) zajete |= w == i;
+                if (!zajete && ((m ^ maska_ost) >> i & 1))
+                  koc.log(K_INFO, str_sprintf("Wejscie P%d%d: %s", i / 8, i % 8, (m >> i & 1) ? "wysokie (wylaczone)" : "niskie (wlaczone)"));
+              }
+              maska_ost = m;
+            } else {
+              maska_ost = -1;
+            }
+
+            // dziennik: zanik i powrót zasilania pieca
+            static int zasilanie = -1;
+            static time_t zanik = 0;
+            if (millis() > 10000 && wejscia.stan(R_ZASILANIE) >= 0) {
+              int jest = wejscia.praca[R_ZASILANIE] ? 1 : 0;
+              if (jest != zasilanie) {
+                if (!jest) {
+                  koc.log(K_ALARM, "Brak zasilania pieca");
+                  zanik = ts;
+                } else if (zasilanie == 0) {
+                  koc.log(K_OK, "Zasilanie pieca wrocilo" +
+                                (ok && zanik ? " po " + koc_czas_pracy((uint32_t) (ts - zanik)) : std::string("")));
+                }
+                zasilanie = jest;
+                koc.zmiana = true;
+              }
+            }
+          } else {
+            if (sync_modul.rola == M_AKWARIUM) {
+              const float T[4] = {id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+              const bool pierwszy = !std::isnan(id(t1).state);  // DHT może być na dowolnym z dwóch złączy
+              akw.d.pow_t = pierwszy ? id(t1).state : id(t2).state;
+              akw.d.pow_h = pierwszy ? id(h1).state : id(h2).state;
+              akw.tick(T, ts, ok);
+            }
+            if (sync_modul.rola == M_REKUPERACJA) {
+              const float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+              const float H[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
+              rek.tick(T, H, ts, ok);
+              if (rek.zmiana) { rek.zmiana = false; koc.zmiana = true; }
+            }
+            // dziennik: połączenie z kotłem (ostrzeżenia przychodzą z ogłoszeń modułów)
+            static int bylo = -1;
+            int jest = sync_modul.polaczony() ? 1 : 0;
+            if (sync_modul.rola == M_ODBIOR && sync_modul.chce_kociol) {
+              if (jest != bylo && (jest || bylo == 1)) koc.log(jest ? K_OK : K_UWAGA, jest ? "Polaczono z modulem pieca" : "Brak polaczenia z modulem pieca");
+              if (jest || bylo != -1) bylo = jest;
+            }
+          }
+          bool wlasny = false;
+          const std::string opis_teraz = opis_wlasny(wlasny);
+          dzwieki.tick(sync_modul.maska_alarmow() | (wlasny || bateria.slaba() ? 1 : 0), ts, ok);
+          // duże okno; w ciszy nocnej pojawia się, ale nie zapala ekranu
+          if (ostrzezenia(wlasny, opis_teraz) && !(ok && dzwieki.u.cisza && dzwieki.cisza(ts))) {
+            auto c = id(backlight).turn_on();
+            c.set_transition_length(0);
+            c.perform();
+            id(jasnosc_ost) = -1;
+            id(jasnosc_teraz).execute();
+          }
+          // dane z innych modułów tylko wtedy, gdy są potrzebne
+          sync_modul.chce_czujniki = kui.co == V_ZDALNE;
+          // wybrany moduł pojawił się albo zmienił funkcję - inny rodzaj ekranu
+          if (uklad.u.glowny == G_ODCZYT && id(ekran) == 0 && millis() / 1000 % 5 == 0 && kui.co != widok_glowny() && (kui.co == V_ZDALNE || widok_glowny() == V_ZDALNE))
+            id(pokaz_modul).execute(widok_glowny());
+          sync_modul.chce_kociol = sync_modul.podglad && kui.co == V_KOCIOL;
+          sync_modul.chce_rola = kui.co == V_KOCIOL ? (uint8_t) M_ROL : rola_widoku();
+          sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
+
+          // w pamięci zostaje tylko widoczny ekran
+          if (kui.otwarty && id(ekran) != kui.otwarty) usun_podrzedna(id(koc_lista));
+          if (id(ekran) != 0 || id(widok) != 0) usun_glowna();
+          // ekran otwarty na odległość nie wywołuje on_idle (ten działa raz po dotyku) - zamykamy go sami
+          static int ekran_byl = 0;
+          static uint32_t ekran_od = 0;
+          static int widok_byl = -1;  // pogoda albo strona innego modułu
+          const int widok_jest = id(widok) * 10 + kui.co;
+          if (id(ekran) != ekran_byl || widok_jest != widok_byl) { ekran_byl = id(ekran); widok_byl = widok_jest; ekran_od = millis(); }
+          if (id(ekran) != 0 && millis() - ekran_od > 90000 && lv_display_get_inactive_time(nullptr) > 90000) id(wroc).execute();
+          // mało pamięci = brak nowych połączeń: najpierw zamykamy ekran, a gdy to nie pomoże - restart (liczniki są zapisywane)
+          static int malo_s = 0;
+          const unsigned wolne = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
+          malo_s = wolne < 10 ? malo_s + 1 : 0;
+          if (malo_s == 45 && id(ekran) != 0) id(wroc).execute();
+          if (malo_s >= 120) {
+            koc.log(K_ALARM, str_sprintf("Za malo pamieci (%u kB) - restart", wolne));
+            App.safe_reboot();
+            malo_s = 0;
+          }
+          // po 90 s bez dotyku wracamy do głównej pracy tego modułu
+          if (id(ekran) == 0 && millis() - ekran_od > 90000 && lv_display_get_inactive_time(nullptr) > 90000) {
+            int teraz_co = kui.co, teraz_widok = id(widok);
+            id(widok_domyslny).execute();
+            if (teraz_widok != id(widok) || teraz_co != kui.co) id(ustaw_orientacje).execute();
+          }
+          static uint8_t n = 0;
+          n++;
+          if (id(ekran) >= 6 || (id(ekran) == 0 && id(widok) == 0 && (koc.zmiana || pompa.zmiana || n % 3 == 0)))
+            id(koc_odswiez).execute();
+
+script:
+  # ----- dopiski do skryptów Pogodynki -----
+  - id: !extend ustaw_orientacje
+    then:
+      - lambda: |-
+          if (id(ekran) != kolaj::kui.otwarty) kolaj::usun_podrzedna(id(koc_lista));
+          if (id(ekran) == 0 && id(widok) == 0) {
+            kolaj::utworz_glowna();
+            id(odswiez_naglowek).execute();
+            id(koc_odswiez).execute();
+          }
+      - if:
+          condition:
+            lambda: 'return id(ekran) == 0 && id(widok) == 0;'
+          then:
+            - lvgl.page.show: { id: strona_kociol, animation: NONE }
+      - if:
+          condition:
+            lambda: 'return id(ekran) >= 6;'
+          then:
+            - lvgl.page.show: { id: strona_koc, animation: NONE }
+  - id: !extend motyw_zastosuj
+    then:
+      - lambda: |-
+          if (!pogoda::motyw_gotowy) return;
+          static int poprzedni = 0;
+          kolaj::style_kolory();
+          lv_obj_t *EK[2] = {id(strona_kociol)->obj, id(strona_koc)->obj};
+          pogoda::motyw_przemaluj(EK, 2, poprzedni);
+          poprzedni = pogoda::motyw;
+  - id: !extend odswiez_naglowek
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe)) return;
+          using namespace kolaj;
+          u_txt(kui.czas, lv_label_get_text(id(lbl_czas)));
+          u_txt(kui.data, lv_label_get_text(id(lbl_data)));
+          lv_obj_t *SKAD[3] = {id(lbl_sd), id(lbl_ha), id(lbl_wifi)}, *DOKAD[3] = {kui.ik_sd, kui.ik_ha, kui.ik_wifi};
+          for (int i = 0; i < 3 && DOKAD[i]; i++)
+            lv_obj_set_style_text_color(DOKAD[i], lv_obj_get_style_text_color(SKAD[i], LV_PART_MAIN), 0);
+
+  # ustawienia Pogodynki są na liście ustawień kotła
+  - id: !extend otworz_ustawienia
+    then:
+      - script.execute: { id: koc_otworz, nr: 9 }
+
+  # ----- kocioł -----
+  # co pokazuje strona główna, gdy nikt niczego nie wybrał
+  - id: widok_domyslny
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          id(widok) = 0;
+          kui.co = widok_glowny();
+  # strona główna wybranego modułu
+  - id: pokaz_modul
+    parameters:
+      co: int
+    then:
+      - lambda: |-
+          kolaj::kui.co = co;
+          id(widok) = 0;
+          id(wroc).execute();
+  - id: rola_zmieniona
+    mode: restart
+    then:
+      - delay: 5s
+      - lambda: |-
+          if (!id(koc_gotowy)) return;
+          if (id(rola_modulu).active_index().value_or(0) == kolaj::sync_modul.rola) return;
+          kolaj::koc.log(kolaj::K_UWAGA, "Zmieniona rola modulu - restart");
+          App.safe_reboot();
+  - id: koc_ustawienia
+    then:
+      - lambda: |-
+          if (!id(koc_gotowy) || kolaj::sync_modul.podglad) return;  // podgląd dostaje ustawienia z pieca
+          using namespace kolaj;
+          auto &u = koc.ust;
+          u.g_s = id(koc_gs).state;
+          u.g_imp = id(koc_gimp).state;
+          u.metoda = id(koc_metoda).current_option() == std::string("Impulsy") ? 1 : 0;
+          u.dzien_od = (int) id(koc_dzien_od).state;
+          u.dzien_do = (int) id(koc_dzien_do).state;
+          u.dni_prognozy = (int) id(koc_dni).state;
+          u.zasobnik_poj = id(koc_zas_poj).state;
+          u.alarm_dni = id(koc_alarm_dni).state;
+          u.podtrz_min = (int) id(koc_podtrz).state;
+          u.stoi_min = (int) id(koc_stoi).state;
+          u.zgasl_temp = id(koc_zgasl).state;
+          u.worek_zl = id(koc_tona_zl).state;  // cena za tonę; układ KocUst zostaje, bo wysyłany jest do podglądów
+          u.worek_kg = 1000;
+          u.popiel_poj = id(koc_pop_poj).state;
+          u.popiol_proc = id(koc_popiol_proc).state;
+          wejscia.wejscie[R_PODAJNIK] = (int) id(koc_wejscie).active_index().value_or(WEJ_BRAK);
+          wejscia.wejscie[R_POMPA] = (int) id(pompa_wejscie).active_index().value_or(WEJ_BRAK);
+          wejscia.odwroc[R_PODAJNIK] = id(koc_odwroc).state;
+          wejscia.odwroc[R_POMPA] = id(pompa_odwroc).state;
+          wejscia.wejscie[R_ZASILANIE] = (int) id(zas_wejscie).active_index().value_or(WEJ_BRAK);
+          wejscia.odwroc[R_ZASILANIE] = id(zas_odwroc).state;
+          koc.zmiana = true;
+
+  - id: koc_odswiez
+    then:
+      - lambda: |-
+          if (!id(ui_gotowe) || !id(koc_gotowy)) return;
+          using namespace kolaj;
+          if (id(ekran) == 0) {
+            Odczyty &o = kui.o;
+            o.woda = id(t_woda).state;
+            o.powrot = id(t_powrot).state;
+            o.spaliny = id(t_spaliny).state;
+            o.piwnica = id(t_piwnica).state;
+            o.dht = id(t1).state;
+            o.wilg = id(h1).state;
+            if (sync_modul.podglad) {
+              const auto &b = sync_modul.b;
+              o.woda = b.woda; o.powrot = b.powrot; o.spaliny = b.spaliny; o.piwnica = b.piwnica; o.dht = b.dht; o.wilg = b.wilg;
+            }
+            odswiez_glowna();
+          } else if (id(ekran) >= 6) {
+            odswiez_podrzedna();
+          }
+          koc.zmiana = false;
+          pompa.zmiana = false;
+
+  # "Wroc" na ekranach podrzędnych: piętro wyżej albo ekran główny
+  - id: wstecz
+    then:
+      - lambda: |-
+          if (id(ekran) == kolaj::E_WPS) kolaj::wps.przerwij();
+          const int nr = kolaj::poprzedni();
+          if (nr == kolaj::E_USTAWIENIA) kolaj::kui.grupa = -1;
+          if (nr) id(koc_otworz).execute(nr);
+          else id(wroc).execute();
+  - id: restart_wifi
+    then:
+      - delay: 2s
+      - lambda: 'App.safe_reboot();'
+  # otwarcie ekranu Zasyp / Spalanie / Liczniki / Ustawienia kotła
+  - id: koc_otworz
+    parameters:
+      nr: int
+    then:
+      - lambda: |-
+          id(ekran) = nr;
+          lv_label_set_text(id(koc_tytul), "");
+      - lvgl.page.show: { id: strona_koc, animation: NONE }
+      # budowa po zakończeniu obsługi kliknięcia: najpierw znika strona główna, potem powstaje nowa treść
+      - lambda: |-
+          lv_async_call([](void *) {
+            using namespace kolaj;
+            if (id(ekran) < 6) return;
+            usun_glowna();
+            lv_label_set_text(id(koc_tytul), utworz_podrzedna(id(koc_lista), id(ekran)));
+            odswiez_podrzedna();
+            ESP_LOGI("ekran", "%s (wolny RAM %u kB, blok %u kB)", lv_label_get_text(id(koc_tytul)),
+                     (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                     (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
+          }, nullptr);
+
+  - id: koc_akcja
+    parameters:
+      a: int
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          auto ds = [](int nr) { if (nr >= 0) przejdz([nr] { id(otworz_szczegoly).execute(pogoda::DS_PIERWSZY + nr); }); };
+          if (a == A_NIC) return;
+          if (a >= A_MODUL0) {  // wybór modułu do odczytu: zostaje na stałe
+            const int i = a - A_MODUL0 - 1;
+            if (i < 0 || i >= Synchro::MODULOW || !do_wyboru(sync_modul.moduly[i])) return;
+            uklad.u.glowny = G_ODCZYT;
+            uklad.u.odczyt = sync_modul.moduly[i].rola;
+            Uklad::ustaw(uklad.u.zrodlo, sizeof(uklad.u.zrodlo), sync_modul.moduly[i].nazwa);
+            Uklad::ustaw(sync_modul.wybrany, sizeof(sync_modul.wybrany), uklad.u.zrodlo);
+            sync_modul.zapomnij_dane();
+            uklad.zmien();
+            lv_async_call([](void *) { id(pokaz_modul).execute(widok_glowny()); }, nullptr);
+            return;
+          }
+          auto otworz = [](int nr) { id(koc_otworz).execute(nr); };
+          auto tytul = [](const char *x) { lv_label_set_text(id(koc_tytul), x); };
+          if (a >= A_KOP_WSP0 && a < A_AKW0) {  // kopia z karty: wspólne albo wszystko
+            static int nr;
+            nr = a - A_KOP_WSP0;
+            tytul("Wczytuje...");
+            lv_async_call([](void *) {
+              const int n = kopia_wczytaj(kopie[nr % 8], nr >= 8);
+              lv_label_set_text(id(koc_tytul), n < 0 ? "Nie da sie wczytac" : str_sprintf("Wczytano: %d", n).c_str());
+              koc.log(n < 0 ? K_UWAGA : K_OK, str_sprintf("Ustawienia z kopii \"%s\": %d", kopie[nr % 8].c_str(), n));
+            }, nullptr);
+            return;
+          }
+          if (a >= A_MIASTO0 && a < A_KOP_WSP0) {
+            const Miasto &m = internet.wyniki[a - A_MIASTO0];
+            Uklad::ustaw(uklad.u.miasto, sizeof(uklad.u.miasto), m.nazwa);
+            uklad.u.lat = m.lat;
+            uklad.u.lon = m.lon;
+            uklad.zmien();
+            internet.od_nowa();
+            otworz(E_POGODA);
+            return;
+          }
+          if (a < A_MIASTO0 && a >= A_GRUPA0) {  // grupa ustawień
+            kui.skad = id(ekran) == E_MAG ? E_MAG : E_USTAWIENIA;
+            kui.grupa = a - A_GRUPA0;
+            otworz(E_USTAWIENIA);
+            return;
+          }
+          if (a >= A_SIEC_USUN0 && a < A_GRUPA0) {
+            uklad.usun_siec(wifi_lista[a - A_SIEC_USUN0].ssid);
+            wifi_lista[a - A_SIEC_USUN0] = wifi_lista[--wifi_ile];
+            if (auto *d = lv_indev_active()) lv_indev_wait_release(d);  // lista się zmieni pod palcem
+            lv_async_call(przebuduj, nullptr);
+            return;
+          }
+          if (a >= A_SIEC0 && a < A_SIEC_USUN0) {
+            const SiecWidoczna &w = wifi_lista[a - A_SIEC0];
+            if (kui.ssid == w.ssid) return tytul("To obecna siec");
+            if (wifi_zapisana(w.ssid)) return tytul("Ta siec jest juz w programie");
+            wpis_otworz(W_HASLO, 0, w.ssid);
+            otworz(E_WPIS);
+            return;
+          }
+          if (a >= A_BUDZIK_WL0 && a < A_SIEC0) {
+            auto &b = uklad.u.bud[a - A_BUDZIK_WL0];
+            b.wl = !b.wl;
+            uklad.zmien();
+            odswiez_podrzedna();
+            return;
+          }
+          if (a >= A_BUDZIK0 && a < A_BUDZIK_WL0) { kui.budzik = a - A_BUDZIK0; otworz(E_BUDZIK); return; }
+          if (a >= A_GLOWNY_CZ0 && a < A_BUDZIK0) {
+            uklad.u.czujnik = a - A_GLOWNY_CZ0;
+            uklad.zmien();
+            lv_async_call(przebuduj, nullptr);
+            return;
+          }
+          if (a >= A_NAZWA_CZ0 && a < A_GLOWNY_CZ0) { wpis_otworz(W_CZUJNIK, a - A_NAZWA_CZ0); otworz(E_WPIS); return; }
+          if (a >= A_SZCZ0 && a < A_NAZWA_CZ0) { int nr = a - A_SZCZ0; przejdz([nr] { id(otworz_szczegoly).execute(nr); }); return; }
+          if (a >= A_ROLA0 && a < A_SZCZ0) {  // funkcja modułu: zmiana po 5 s, razem z restartem
+            const int nowa = a - A_ROLA0;
+            auto c = id(rola_modulu).make_call();
+            c.set_index(nowa);
+            c.perform();
+            if (nowa == sync_modul.rola) return tytul("Bez zmian");
+            uklad.u.glowny = nowa == M_ODBIOR ? G_ZEGAR : G_WLASNY;
+            uklad.zmien();
+            return tytul("Restart za 5 s...");
+          }
+          if (a >= A_GLOWNY0 && a < A_ROLA0) {
+            uklad.u.glowny = a - A_GLOWNY0;
+            uklad.zmien();
+            lv_async_call([](void *) { id(pokaz_modul).execute(widok_glowny()); }, nullptr);
+            return;
+          }
+          switch (a) {
+            case A_MENU: otworz(E_MENU); return;
+            case A_WYSWIETLACZ: case A_DZWIEK:
+              kui.skad = E_MENU;
+              kui.tylko_funkcja = false;
+              for (int i = 0; i < kui.ile_poz; i++)
+                if (kui.poz[i].naglowek() && strcmp(kui.poz[i].nazwa, a == A_DZWIEK ? "DZWIEK" : "EKRAN") == 0) kui.grupa = i;
+              otworz(E_USTAWIENIA);
+              return;
+            case A_USTAWIENIA: case A_UST_FUNKCJI:
+              kui.grupa = -1;
+              kui.tylko_funkcja = a == A_UST_FUNKCJI;
+              otworz(E_USTAWIENIA);
+              return;
+            case A_FUNKCJA: otworz(E_FUNKCJA); return;
+            case A_CZUJNIKI: otworz(E_CZUJNIKI); return;
+            case A_MAG: otworz(E_MAG); return;
+            case A_BUDZIKI: otworz(E_BUDZIKI); return;
+            case A_WIFI: wifi_szukaj(); otworz(E_WIFI); return;
+            case A_NAZWA: wpis_otworz(W_NAZWA); otworz(E_WPIS); return;
+            case A_PROGNOZA: otworz(E_POGODA); return;
+            case A_MIASTO: wpis_otworz(W_MIASTO); otworz(E_WPIS); return;
+            case A_SIEC_NAZWA: wpis_otworz(W_SIEC); otworz(E_WPIS); return;
+            case A_SZUKAJ_CZ: pogoda::czujniki.szukaj(); id(czytaj_czujniki).execute(); return tytul("Szukam czujnikow...");
+            case A_ODSWIEZ:
+              if (id(ekran) == E_POGODA) { internet.pobierz(uklad.u.lat, uklad.u.lon); return tytul("Pobieram..."); }
+              if (id(ekran) == E_WIFI) wifi_szukaj();
+              else sync_modul.szukaj_modulow();
+              lv_async_call(przebuduj, nullptr);
+              return;
+            case A_BUD_MEL:
+              uklad.u.bud_mel = (uklad.u.bud_mel + 1) % MELODII;
+              uklad.zmien();
+              dzwieki.graj(uklad.u.bud_glos, MELODIE[uklad.u.bud_mel]);
+              odswiez_podrzedna();
+              return;
+            case A_BUD_GLOS:
+              uklad.u.bud_glos = uklad.u.bud_glos >= 100 ? 10 : uklad.u.bud_glos + 10;
+              uklad.zmien();
+              kui.zagraj_probke(uklad.u.bud_glos);
+              odswiez_podrzedna();
+              return;
+            case A_DRZEMKA: {
+              static const uint8_t D[6] = {5, 10, 15, 20, 30, 45};
+              int i = 0;
+              while (i < 6 && D[i] != uklad.drzemka_min()) i++;
+              uklad.u.drzemka = D[(i + 1) % 6];
+              uklad.zmien();
+              odswiez_podrzedna();
+              return;
+            }
+            case A_KOPIA: otworz(E_KOPIA); return;
+            case A_KOPIA_ZAPISZ: {
+              const bool ok = kopia_zapisz();
+              koc.log(ok ? K_OK : K_UWAGA, ok ? "Ustawienia zapisane na karcie SD" : "Kopia ustawien: blad zapisu");
+              return tytul(ok ? "Zapisano kopie" : pogoda::sd.ok() ? "Blad zapisu" : "Brak karty SD");
+            }
+            case A_TEST: id(test_dzwieku).execute(); odswiez_podrzedna(); return;
+            case A_TEST_STOP: id(glosnik).stop(); return;
+            case A_SD: id(sprawdz_sd).execute(); odswiez_podrzedna(); return tytul(pogoda::sd.ok() ? "Karta dziala" : "Brak karty");
+            case A_HASLO: id(usun_haslo_www).press(); odswiez_podrzedna(); return tytul("Haslo domyslne");
+            case A_HISTORIA: id(wyczysc_historie).press(); return tytul("Historia wyczyszczona");
+            case A_RESTART: koc.log(K_INFO, "Restart z ekranu ustawien"); tytul("Restart..."); id(restart_wifi).execute(); return;
+            case A_BATERIA: otworz(E_BATERIA); return;
+            case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul("Liczniki wyzerowane");
+            case A_BATUST: otworz(E_BATUST); return;
+            case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;
+            case A_BAT_VZERO: bateria.bez_poprawki(); odswiez_podrzedna(); return;
+            case A_BAT_KIER: bateria.odwroc(); odswiez_podrzedna(); return;
+            case A_BAT_MNIEJ: case A_BAT_WIECEJ:
+              bateria.u.pojemnosc = std::min(20000, std::max(100, (int) bateria.u.pojemnosc + (a == A_BAT_WIECEJ ? 100 : -100)));
+              bateria.zmien();
+              odswiez_podrzedna();
+              return;
+            case A_PODLACZ: kui.skad = id(ekran); otworz(E_PODLACZ); return;
+            case A_WPS: wps.start(); otworz(E_WPS); return;
+            case A_WPS_STOP: wps.przerwij(); otworz(E_WIFI); return;
+            case A_PRAWA: uklad.u.prawa = (uklad.u.prawa + 1) % Z_ILE; uklad.zmien(); odswiez_podrzedna(); return;
+            case A_WPIS_DRUGI:
+              if (wpis.co == W_HASLO) {
+                wpis.ukryj = !wpis.ukryj;
+                wpis_pokaz();
+                return;
+              }
+              wpis_otworz(wpis.co == W_NAZWA ? W_OPIS : W_NAZWA);
+              otworz(E_WPIS);
+              return;
+            case A_WPIS_OK: {
+              if (wpis.co == W_MIASTO) {
+                if (wpis.t.size() < 2) return tytul("Wpisz nazwe");
+                internet.szukaj(wpis.t);
+                otworz(E_MIASTA);
+                return;
+              }
+              if (wpis.co == W_SIEC) {
+                if (wpis.t.empty()) return tytul("Wpisz nazwe");
+                std::string s = wpis.t;
+                wpis_otworz(W_HASLO, 0, s);
+                otworz(E_WPIS);
+                return;
+              }
+              if (wpis.co == W_HASLO) {
+                if (!wpis.t.empty() && wpis.t.size() < 8) return tytul("Haslo ma min. 8 znakow");
+                if (!uklad.dodaj_siec(wpis.siec, wpis.t)) return tytul("Nie zapisano");
+                wpis.t.clear();
+                koc.log(K_INFO, "Dodana siec Wi-Fi - restart");
+                tytul("Zapisane, restart...");
+                id(restart_wifi).execute();
+                return;
+              }
+              if (wpis.co == W_NAZWA && !wpis.t.empty()) Uklad::ustaw(uklad.u.nazwa, sizeof(uklad.u.nazwa), wpis.t);
+              if (wpis.co == W_OPIS) Uklad::ustaw(uklad.u.opis, sizeof(uklad.u.opis), wpis.t);
+              if (wpis.co == W_CZUJNIK) {
+                Uklad::ustaw(uklad.u.cz[wpis.nr], sizeof(uklad.u.cz[0]), wpis.t);
+                uklad.nazwy_czujnikow();
+              }
+              uklad.zmien();
+              otworz(poprzedni());
+              return;
+            }
+          }
+          if (a == A_HARM) { id(koc_otworz).execute(E_HARM); return; }
+          if (a >= A_AKW0 || a == A_AKW_WYKRES) {
+            int i = a == A_AKW_WYKRES ? 0 : a - A_AKW0;
+            if (a == A_AKW_WYKRES)  // pierwszy pilnowany czujnik
+              for (int j = 3; j >= 0; j--)
+                if (punkt(j).jest && (kui.co == V_REKUPERACJA || akw.d.c[j].pilnowany || !punkt(i).jest)) i = j;
+            // własne akwarium bez czujnika wody: wykres tego, co jest podłączone, a bez czujników rozpiska podłączeń
+            if (a == A_AKW_WYKRES && !punkt(i).jest && kui.co == V_AKWARIUM && sync_modul.rola == M_AKWARIUM) {
+              const int nr = cz_glowny();
+              kui.skad = 0;
+              if (nr < 0) otworz(E_PODLACZ);
+              else przejdz([nr] { id(otworz_szczegoly).execute(nr); });
+              return;
+            }
+            if (i > 3) return;
+            if (kui.co == V_REKUPERACJA && sync_modul.rola == M_REKUPERACJA && std::isnan(punkt(i).t)) { kui.skad = 0; otworz(E_PODLACZ); return; }
+            if (!punkt(i).jest) {  // kafelek powietrza: szczegóły DHT, gdy to czujnik tego modułu
+              return;
+            }
+            kui.akw_cz = i;
+            id(koc_otworz).execute(E_AKW);
+            return;
+          }
+          if (sync_modul.podglad) {
+            // temperatury pieca: wykres z danych pieca (szczegóły Pogodynki pokazują czujniki tego modułu)
+            if (a == A_WODA || a == A_POWROT || a == A_DHT) { wyk_temp = a != A_DHT; a = A_SPALANIE; }
+            switch (a) {
+              case A_DODAJ: sync_modul.polec(P_ZASYP, id(koc_wpis).state); return;
+              case A_USTAW_STAN: sync_modul.polec(P_USTAW_STAN, id(koc_wpis).state); return;
+              case A_ZASOB_PUSTY: sync_modul.polec(P_PUSTY, 0); return;
+              case A_POPIOL_ZWAZONY: sync_modul.polec(P_POPIOL, id(koc_pop_wpis).state); return;
+              case A_POPIOL_PUSTY: sync_modul.polec(P_POPIOL_PUSTY, 0); return;
+            }
+            if (a >= A_DODAJ && a <= A_ZASOB_PUSTY) a = A_ZABLOKOWANE;
+          }
+          switch (a) {
+            case A_SZUKAJ: sync_modul.szukaj_ponownie(); break;
+            case A_ZABLOKOWANE: lv_label_set_text(id(koc_tytul), "Zmiany tylko przy piecu"); return;
+            case A_ZASYP: id(koc_otworz).execute(E_ZASYP); return;
+            case A_SPALANIE: id(koc_otworz).execute(E_SPALANIE); return;
+            case A_LICZNIKI: id(koc_otworz).execute(E_LICZNIKI); return;
+            case A_MODULY: id(koc_otworz).execute(E_MODULY); return;
+            case A_INFO: przejdz([] { id(otworz_info).execute(); }); return;
+            case A_DZIENNIK: przejdz([] { id(otworz_dziennik).execute(); }); return;
+            case A_OBROC: id(obroc).execute(); return;
+            case A_DHT: przejdz([] { id(otworz_szczegoly).execute(0); }); return;
+            case A_WODA: ds(ds_nr(id(ds_rola_woda))); return;
+            case A_POWROT: ds(ds_nr(id(ds_rola_powrot))); return;
+            case A_DODAJ: koc.zaladuj(id(koc_wpis).state); break;
+            case A_USTAW_STAN: koc.ustaw_stan(id(koc_wpis).state); break;
+            case A_POPIOL_ZWAZONY: id(koc_popiol_zapisz).execute(id(koc_pop_wpis).state); break;
+            case A_POPIOL_PUSTY: koc.popiol_oprozniony(); break;
+            case A_KAL_START: if (koc.kalibracja) koc.kal_stop(); else koc.kal_start(); break;
+            case A_KAL_ZAPISZ: id(koc_kal_zapisz).execute(); break;
+            case A_ZERUJ_STAT: koc.reset_statystyk(); break;
+            case A_ZASOB_PUSTY: id(koc_pusty).execute(); break;
+            case A_ZERUJ_POMPE: pompa.zeruj_razem(); break;
+          }
+          id(koc_odswiez).execute();
+
+  # te same akcje z panelu WWW / Home Assistanta
+  # zasobnik pusty: wylicza wydajność podajnika z zasypanego węgla i zaczyna nowy pomiar
+  - id: koc_pusty
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          float w = koc.zasobnik_pusty();
+          if (std::isnan(w)) return;
+          auto *n = koc.ust.metoda == 1 ? id(koc_gimp) : id(koc_gs);
+          auto c = n->make_call();
+          c.set_value(std::min(n->traits.get_max_value(), std::max(n->traits.get_min_value(), roundf(w * 10) / 10)));
+          c.perform();
+  - id: koc_popiol_zapisz
+    parameters:
+      kg: float
+    then:
+      - lambda: |-
+          float p = kolaj::koc.popiol_zwazony(kg);
+          if (!std::isnan(p)) { auto c = id(koc_popiol_proc).make_call(); c.set_value(roundf(p * 2) / 2); c.perform(); }
+  - id: koc_reset_licznika
+    parameters:
+      nr: int
+    then:
+      - lambda: 'kolaj::koc.reset_licznika(nr);'
+  - id: koc_kal_zapisz
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (koc.kalibracja) koc.kal_stop();
+          float w = koc.kal_wynik();
+          if (std::isnan(w)) {
+            koc.log(K_UWAGA, "Kalibracja: za krotki pomiar");
+            return;
+          }
+          bool imp = koc.ust.metoda == 1;
+          koc.log(K_OK, imp ? str_sprintf("Kalibracja: %.0f g / %u zal. = %.1f g", koc.kal_gram, (unsigned) koc.kal_imp, w)
+                            : str_sprintf("Kalibracja: %.0f g w %.1f s = %.2f g/s", koc.kal_gram, koc.kal_ms_teraz() / 1000.0f, w));
+          auto *n = imp ? id(koc_gimp) : id(koc_gs);
+          auto c = n->make_call();
+          c.set_value(std::min(n->traits.get_max_value(), std::max(n->traits.get_min_value(), roundf(w * 10) / 10)));
+          c.perform();
+          koc.kal_ms = 0;
+          koc.kal_imp = 0;
+
+# ---------------------------------------------------------------------
+# Encje (Home Assistant / panel WWW) - nazwy jak w wersji 3,5"
+# ---------------------------------------------------------------------
+sensor:
+  - platform: template
+    id: t_woda
+    name: "Temperatura wody (zasilanie)"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_woda));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_powrot
+    name: "Temperatura powrotu"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_powrot));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_spaliny
+    name: "Temperatura spalin"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_spaliny));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_piwnica
+    name: "Temperatura piwnicy"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_piwnica));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca dziś"
+    icon: mdi:pump
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.sek_dzis / 3600.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO załączenia dziś"
+    icon: mdi:counter
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.zal_dzis) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca wczoraj"
+    icon: mdi:pump
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    update_interval: 300s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.sek_wczoraj / 3600.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca razem"
+    icon: mdi:pump
+    unit_of_measurement: h
+    state_class: total_increasing
+    accuracy_decimals: 1
+    update_interval: 300s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.sek_razem / 3600.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_dzis
+    name: "Kocioł spalanie dziś"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 2
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dzis_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_noc
+    name: "Kocioł spalanie w nocy (dziś)"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 2
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.ostatnia_noc()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_dzien
+    name: "Kocioł spalanie w dzień (dziś)"
+    icon: mdi:weather-sunny
+    unit_of_measurement: "kg"
+    accuracy_decimals: 2
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dzis_dzien()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_wczoraj
+    name: "Kocioł spalanie wczoraj"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.wczoraj_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_7
+    name: "Kocioł spalanie 7 dni"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.suma_dni(7)) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_mies
+    name: "Kocioł spalanie w tym miesiącu"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.miesiac_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_sr
+    name: "Kocioł średnio na dobę"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.srednia()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_zas
+    name: "Kocioł zasobnik"
+    icon: mdi:silo
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.zasobnik_kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_dni
+    name: "Kocioł węgla wystarczy na"
+    icon: mdi:calendar-clock
+    unit_of_measurement: "d"
+    accuracy_decimals: 1
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dni_do_konca()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_pop
+    name: "Kocioł popiół w popielniku"
+    icon: mdi:delete-variant
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.popiol_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_sek
+    name: "Kocioł praca podajnika dziś"
+    icon: mdi:screw-lag
+    unit_of_measurement: "min"
+    accuracy_decimals: 1
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dzis_sek() / 60.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_imp
+    name: "Kocioł załączenia podajnika dziś"
+    icon: mdi:counter
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) ((float) kolaj::koc.dzis_imp()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_calk
+    name: "Kocioł spalono od początku"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.licz[2].kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_la
+    name: "Kocioł licznik A"
+    icon: mdi:counter
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.licz[0].kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_lb
+    name: "Kocioł licznik B"
+    icon: mdi:counter
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.licz[1].kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł spalanie w podtrzymaniu"
+    icon: mdi:fire-off
+    unit_of_measurement: "kg/h"
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.tryb_kg_h(30, 1)) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł spalanie w pracy ciągłej"
+    icon: mdi:fire
+    unit_of_measurement: "kg/h"
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.tryb_kg_h(30, 0)) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł koszt dziś"
+    icon: mdi:cash
+    unit_of_measurement: "zł"
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.zl(kolaj::koc.dzis_kg())) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł koszt w tym miesiącu"
+    icon: mdi:cash-multiple
+    unit_of_measurement: "zł"
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.zl(kolaj::koc.miesiac_kg())) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Rekuperacja odzysk ciepła"
+    icon: mdi:percent
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::sync_modul.rola == kolaj::M_REKUPERACJA ? kolaj::rek.d.sprawnosc : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Rekuperacja przepływ"
+    icon: mdi:fan
+    unit_of_measurement: "m³/h"
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::sync_modul.rola == kolaj::M_REKUPERACJA ? (float) kolaj::rek.przeplyw() : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+text_sensor:
+  - platform: template
+    name: "Piec - stan"
+    icon: mdi:fire
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return {};
+      static const char *const T[4] = {"nieznany", "pali", "podtrzymuje", "stoi"};
+      return std::string(T[kolaj::koc.tryb()]);
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_t_nast
+    name: "Kocioł następny załadunek"
+    icon: mdi:calendar-arrow-right
+    update_interval: 60s
+    lambda: |-
+      if (!kolaj::ma_piec()) return {};
+      time_t t = kolaj::koc.nastepny_zaladunek();
+      return t ? kolaj::koc_data(t) : std::string("brak danych");
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Połączenie modułów"
+    icon: mdi:lan-connect
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      std::string t = kolaj::sync_modul.opis();
+      for (char &c : t) if (c == '\n') c = ' ';
+      return t;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Ekspander wejść"
+    icon: mdi:expansion-card
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: 'return {kolaj::wejscia.opis()};'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Ekspander stany wejść"
+    icon: mdi:electric-switch
+    entity_category: diagnostic
+    update_interval: 2s
+    lambda: |-
+      static std::string poprzedni;
+      std::string t = kolaj::wejscia.bity();
+      if (t == poprzedni) return {};
+      poprzedni = t;
+      return t;
+    web_server: { sorting_group_id: grp_kociol }
+
+binary_sensor:
+  - platform: template
+    name: "Zasilanie pieca"
+    device_class: power
+    lambda: |-
+      if (kolaj::wejscia.stan(kolaj::R_ZASILANIE) < 0) return {};
+      return (bool) kolaj::wejscia.praca[kolaj::R_ZASILANIE];
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO pracuje"
+    icon: mdi:pump
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::pompa.aktywny);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_b_pod
+    name: "Kocioł podajnik pracuje"
+    icon: mdi:screw-lag
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.aktywny);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł mało węgla"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.malo_wegla());'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł popielnik pełny"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.popiol_kg() >= kolaj::koc.ust.popiel_poj);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Piec chyba zgasł"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.zgasl);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Akwarium poza zakresem"
+    device_class: problem
+    lambda: 'return kolaj::sync_modul.rola == kolaj::M_AKWARIUM && kolaj::akw.alarm();'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Podajnik długo nie rusza"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.nie_rusza);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Ekspander - brak odpowiedzi"
+    device_class: problem
+    lambda: 'return kolaj::wejscia.potrzebny() && !kolaj::wejscia.adres && millis() > 10000;'
+    web_server: { sorting_group_id: grp_kociol }
+
+switch:
+  - platform: template
+    id: zas_odwroc
+    name: "Zasilanie pieca odwrócone wejście"
+    icon: mdi:swap-vertical
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: pompa_odwroc
+    name: "Pompa CO odwrócone wejście"
+    icon: mdi:swap-vertical
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_odwroc
+    name: "Kocioł odwrócone wejście podajnika"
+    icon: mdi:swap-vertical
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+number:
+  - platform: template
+    id: koc_gs
+    name: "Kocioł wydajność podajnika"
+    icon: mdi:scale
+    unit_of_measurement: "g/s"
+    entity_category: config
+    min_value: 0.5
+    max_value: 200
+    step: 0.1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_gimp
+    name: "Kocioł gramy na załączenie"
+    icon: mdi:scale
+    unit_of_measurement: "g"
+    entity_category: config
+    min_value: 1
+    max_value: 2000
+    step: 0.1
+    initial_value: ${koc_gramy}
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_dzien_od
+    name: "Kocioł dzień od godziny"
+    icon: mdi:weather-sunny
+    unit_of_measurement: "h"
+    entity_category: config
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_dzien_do
+    name: "Kocioł dzień do godziny"
+    icon: mdi:weather-night
+    unit_of_measurement: "h"
+    entity_category: config
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 20
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_dni
+    name: "Kocioł prognoza ze średniej dni"
+    icon: mdi:chart-line
+    unit_of_measurement: "d"
+    entity_category: config
+    min_value: 1
+    max_value: 14
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_zas_poj
+    name: "Kocioł pojemność zasobnika"
+    icon: mdi:silo
+    unit_of_measurement: "kg"
+    entity_category: config
+    min_value: 20
+    max_value: 2000
+    step: 10
+    initial_value: ${koc_zasobnik}
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_alarm_dni
+    name: "Kocioł alarm węgla na mniej niż"
+    icon: mdi:alert
+    unit_of_measurement: "d"
+    entity_category: config
+    min_value: 0
+    max_value: 14
+    step: 0.5
+    initial_value: 1
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_podtrz
+    name: "Kocioł podtrzymanie - przerwa dłuższa niż"
+    icon: mdi:timer-sand
+    unit_of_measurement: "min"
+    entity_category: config
+    min_value: 3
+    max_value: 60
+    step: 1
+    initial_value: 9
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_stoi
+    name: "Kocioł ostrzeżenie - podajnik stoi ponad"
+    icon: mdi:timer-alert
+    unit_of_measurement: "min"
+    entity_category: config
+    min_value: 0
+    max_value: 600
+    step: 10
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_zgasl
+    name: "Kocioł piec zgasł - woda poniżej"
+    icon: mdi:thermometer-alert
+    unit_of_measurement: "°C"
+    entity_category: config
+    min_value: 0
+    max_value: 70
+    step: 1
+    initial_value: 40
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_tona_zl
+    name: "Kocioł cena węgla za tonę"
+    icon: mdi:cash
+    unit_of_measurement: "zł"
+    entity_category: config
+    min_value: 0
+    max_value: 5000
+    step: 10
+    initial_value: ${koc_tona}
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_pop_poj
+    name: "Kocioł pojemność popielnika"
+    icon: mdi:delete-variant
+    unit_of_measurement: "kg"
+    entity_category: config
+    min_value: 1
+    max_value: 200
+    step: 1
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_popiol_proc
+    name: "Kocioł popiół z węgla"
+    icon: mdi:percent
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: 0.5
+    max_value: 40
+    step: 0.5
+    initial_value: 8
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_wpis
+    name: "Kocioł ilość do załadunku"
+    icon: mdi:tray-arrow-down
+    unit_of_measurement: "kg"
+    min_value: 0
+    max_value: 1000
+    step: 1
+    initial_value: 25
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_odswiez] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    id: koc_pop_wpis
+    name: "Kocioł zważony popiół"
+    icon: mdi:scale
+    unit_of_measurement: "kg"
+    min_value: 0
+    max_value: 100
+    step: 0.1
+    initial_value: 2
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_odswiez] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+button:
+  - platform: template
+    name: "Kocioł dodaj załadunek (ilość do załadunku)"
+    icon: mdi:tray-arrow-down
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_DODAJ);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł ustaw stan zasobnika (= ilość do załadunku)"
+    icon: mdi:tray-full
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_USTAW_STAN);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zasobnik jest pusty (kalibracja z zasypu)"
+    icon: mdi:tray-remove
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_ZASOB_PUSTY);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zapisz zważony popiół"
+    icon: mdi:scale
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_POPIOL_ZWAZONY);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł popielnik opróżniony"
+    icon: mdi:delete-empty
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_POPIOL_PUSTY);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zeruj licznik A"
+    icon: mdi:counter
+    on_press: { then: [script.execute: { id: koc_reset_licznika, nr: 0 }] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zeruj licznik B"
+    icon: mdi:counter
+    on_press: { then: [script.execute: { id: koc_reset_licznika, nr: 1 }] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+select:
+  # zmiana działa po restarcie - 5 s od ostatniego kliknięcia, żeby można było się rozmyślić
+  - platform: template
+    id: rola_modulu
+    name: "Rola modułu"
+    icon: mdi:lan-connect
+    entity_category: config
+    options: ["Kociol", "Odbior", "Akwarium", "Rekuperacja"]   # nowe role tylko na końcu (zapamiętany jest numer)
+    initial_option: "${rola}"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: rola_zmieniona] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  # bieg w Home Assistancie (działa w module o roli Rekuperacja)
+  - platform: template
+    id: rek_bieg
+    name: "Rekuperacja bieg"
+    icon: mdi:fan
+    options: ["Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF", "Wietrzenie 2", "Wietrzenie 3"]
+    update_interval: 5s
+    lambda: |-
+      using namespace kolaj;
+      if (sync_modul.rola != M_REKUPERACJA) return {};
+      if (rek.d.wietrz) return std::string(rek.d.wietrz == 2 ? "Wietrzenie 2" : "Wietrzenie 3");
+      return std::string(tryb_txt(rek.d.u.tryb));
+    set_action:
+      - lambda: |-
+          using namespace kolaj;
+          if (sync_modul.rola != M_REKUPERACJA) return;
+          static const char *const T[7] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF", "Wietrzenie 2", "Wietrzenie 3"};
+          for (int i = 0; i < 7; i++)
+            if (x == T[i]) {
+              if (i < 5) rek.wykonaj(P_REK_TRYB, i, 0, "Home Assistant");
+              else if (rek.d.wietrz != i - 3) rek.wykonaj(P_REK_WIETRZ, i - 3, 0, "Home Assistant");
+            }
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: ds_rola_woda
+    name: "Czujnik wody (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "${koc_ds_woda}"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_powrot
+    name: "Czujnik powrotu (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "${koc_ds_powrot}"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_spaliny
+    name: "Czujnik spalin (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_piwnica
+    name: "Czujnik piwnicy (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_metoda
+    name: "Kocioł liczenie węgla"
+    icon: mdi:calculator
+    entity_category: config
+    options: ["Czas pracy", "Impulsy"]
+    initial_option: "Impulsy"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  # kolejność opcji jak numery wejść w wejscia.h
+  - platform: template
+    id: koc_wejscie
+    name: "Kocioł wejście podajnika"
+    icon: mdi:import
+    entity_category: config
+    options: &wejscia_lista ["P00", "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "IO16", "IO17", "IO35", "brak"]
+    initial_option: "P01"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: pompa_wejscie
+    name: "Pompa CO wejście"
+    icon: mdi:import
+    entity_category: config
+    options: *wejscia_lista
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+
+  - platform: template
+    id: zas_wejscie
+    name: "Zasilanie pieca wejście"
+    icon: mdi:import
+    entity_category: config
+    options: *wejscia_lista
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+
+# ---------------------------------------------------------------------
+# Ekrany: strona główna kotła i wspólna strona podrzędna (treść w kociol_ui.h)
+# ---------------------------------------------------------------------
+lvgl:
+  buffer_size: 6%   # zamiast 10% - oszczędność RAM
+  pages:
+    # Ekran Ustawienia Pogodynki zajmował ok. 20 kB RAM - zastępuje go lista w kociol_ui.h.
+    # Skrypty Pogodynki piszą do jego elementów, więc zostają ich puste, ukryte odpowiedniki
+    # (na końcu strony strona_koc).
+    - id: !extend strona_ustawienia
+      widgets: !remove
+    # To samo ze stroną Pogody: zastępują ją zegar i własne czujniki (ekrany.h).
+    - id: !extend strona_glowna
+      widgets: !remove
+    - id: strona_kociol
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        # klik w tytuł = Informacje (jak w Pogodynce)
+        - obj:
+            x: 0
+            y: 0
+            width: 128
+            height: 30
+            styles: przezroczysty
+            scrollable: false
+            pressed: { bg_opa: COVER, bg_color: 0x1E2630 }
+            on_click: { then: [lambda: "kolaj::przejdz([] { id(otworz_info).execute(); });"] }
+    - id: strona_koc
+      bg_color: 0x0E1217
+      scrollable: false
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            styles: przezroczysty
+            pad_all: 4
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 4
+            widgets:
+              - obj:
+                  width: 100%
+                  height: 30
+                  styles: przezroczysty
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        width: 72
+                        height: 28
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: " Wroc" }]
+                        on_click: { then: [script.execute: wstecz] }
+                    - label: { id: koc_tytul, flex_grow: 1, text: "", text_font: montserrat_16, text_color: 0xFFFFFF }
+                    - button:
+                        id: btn_odsw
+                        hidden: true
+                        width: 40
+                        height: 28
+                        styles: btn_szary
+                        bg_color: 0x1E88E5
+                        widgets: [label: { align: CENTER, text: "" }]
+                        on_click: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_ODSWIEZ);'] }
+              - obj:
+                  id: koc_lista
+                  width: 100%
+                  flex_grow: 1
+                  styles: przezroczysty
+                  pad_right: 8
+                  scroll_dir: VER
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 5
+                  widgets:
+                    - label: { text: "", height: 0 }
+        - obj:
+            hidden: true
+            width: 10
+            height: 10
+            widgets:
+              - label: { id: lbl_czas, text: "", text_font: montserrat_20 }   # czcionka 20 potrzebna ekranom z kociol_ui.h
+              - label: { id: lbl_data, text: "" }
+              - label: { id: lbl_sd, text: "" }
+              - label: { id: lbl_ha, text: "" }
+              - label: { id: lbl_wifi, text: "" }
+              - label: { id: lbl_n1, text: "" }
+              - label: { id: lbl_t1, text: "" }
+              - label: { id: lbl_tt1, text: "" }
+              - label: { id: lbl_tm1, text: "" }
+              - label: { id: lbl_h1, text: "" }
+              - label: { id: lbl_ht1, text: "" }
+              - label: { id: lbl_hm1, text: "" }
+              - label: { id: lbl_x1, text: "" }
+              - label: { id: lbl_t2, text: "" }
+              - label: { id: lbl_tt2, text: "" }
+              - label: { id: lbl_tm2, text: "" }
+              - label: { id: lbl_h2, text: "" }
+              - label: { id: lbl_ht2, text: "" }
+              - label: { id: lbl_hm2, text: "" }
+              - label: { id: lbl_x2, text: "" }
+              - label: { id: lbl_ds1, text: "" }
+              - label: { id: lbl_ds2, text: "" }
+              - label: { id: lbl_ds3, text: "" }
+              - label: { id: lbl_ds4, text: "" }
+              - label: { id: lbl_dst1, text: "" }
+              - label: { id: lbl_dst2, text: "" }
+              - label: { id: lbl_dst3, text: "" }
+              - label: { id: lbl_dst4, text: "" }
+              - obj: { id: kafel_prawy }
+              - obj: { id: kafle_ds }
+              - label: { id: lbl_u_motyw, text: "" }
+              - label: { id: lbl_u_ldr, text: "" }
+              - label: { id: lbl_u_dotyk, text: "" }
+              - label: { id: lbl_u_dzwiek, text: "" }
+              - label: { id: lbl_u_glosnosc, text: "" }
+              - label: { id: lbl_u_kt1, text: "" }
+              - label: { id: lbl_u_kh1, text: "" }
+              - label: { id: lbl_u_kt2, text: "" }
+              - label: { id: lbl_u_kh2, text: "" }
+              - label: { id: lbl_u_sd, text: "" }
+              - label: { id: lbl_u_www, text: "" }
+              - obj: { id: btn_u_www }
+              - slider: { id: sl_jasnosc, min_value: 0, max_value: 100 }
+              - slider: { id: sl_glosnosc, min_value: 0, max_value: 100 }
+              - switch: { id: sw_auto }
+              - switch: { id: sw_wygas }
+              - switch: { id: sw_dioda }
+              - switch: { id: sw_zapis }

@@ -109,6 +109,12 @@ class Ekran {
     gpio_set_level(CS, 1);
     gpio_set_level(CLK, 0);
     esphome::delay(10);
+    // Reset sterownika (01h) i wyjście z uśpienia (11h): po starym programie zostawały w nim
+    // ustawienia, przez które ST7789 udawał poziomy ILI9342 (zamazany obraz do restartu).
+    komenda_(0x01, nullptr, 0);
+    esphome::delay(130);
+    komenda_(0x11, nullptr, 0);
+    esphome::delay(20);
     czytaj_(0x04);  // pierwszy odczyt po włączeniu bywa przekłamany
     uint64_t d3 = czytaj_(0xD3), id = czytaj_(0x04);
     surowe_ = esphome::str_sprintf("D3=%010llX 04=%010llX", (unsigned long long) d3, (unsigned long long) id);

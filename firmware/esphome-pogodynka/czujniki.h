@@ -50,6 +50,18 @@ class Czujniki {
   // czy dany czujnik (0..5) jest używany - do dziennika, CSV i diody
   bool uzywany(int s) const { return s < DS_PIERWSZY ? pin_[s].tryb != PIN_DS : ds_wykryty(s - DS_PIERWSZY); }
 
+  // pin oddany innemu układowi (np. INA219) - przestajemy na nim szukać czujników
+  void zajmij(int p) {
+    pin_[p].zajety = true;
+    pin_[p].tryb = PIN_SZUKAM;
+    dht_ok[p] = false;
+  }
+  bool zajety(int p) const { return pin_[p].zajety; }
+  // szukanie od nowa na żądanie: przy najbliższym odczycie oba piny są sprawdzane od początku
+  void szukaj() {
+    for (auto &w : pin_)
+      if (w.tryb == PIN_DS) w.brak = CYKLE_BRAK;
+  }
   // Krok 1 (co 10 s): odczyt DHT, wykrywanie, start pomiaru w DS
   void krok1(time_t teraz) {
     if (!pin_[0].dht || !pin_[1].dht) return;
@@ -57,6 +69,7 @@ class Czujniki {
     for (int p = 0; p < 2; p++) {
       Pin &w = pin_[p];
       w.pomiar = false;
+      if (w.zajety) continue;
       if (w.tryb != PIN_DS || w.brak >= CYKLE_BRAK) {
         if (w.po_ds) {  // 1-Wire zostawia pin w innym trybie niż potrzebuje DHT
           w.dht->setup();
@@ -119,7 +132,7 @@ class Czujniki {
     esphome::gpio::GPIOOneWireBus *bus = nullptr;
     TrybPinu tryb = PIN_SZUKAM;
     int brak = 0;
-    bool po_ds = false, pomiar = false;
+    bool po_ds = false, pomiar = false, zajety = false;
   };
   struct Ds {
     uint64_t adres = 0;

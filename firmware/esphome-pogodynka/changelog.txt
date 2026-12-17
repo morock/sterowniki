@@ -3,6 +3,61 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPH
 Wersja widoczna na ekranie (nagłówek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.13.17 - 2026-12-17  (trzy ciemne motywy)
+  - Mieta noc, Morski noc i Srebro noc: te same kolory co w jasnych, na czerni.
+
+v0.13.16 - 2026-12-17  (sześć nowych motywów)
+  - Mietowy, Morski, Srebrny, Szary, Bursztyn i Granat.
+
+v0.13.15 - 2026-12-17  (wykrywanie ekranu, jasność)
+  - Sterownik ekranu jest zerowany przed rozpoznaniem: pierwszy start po starym
+    programie nie powinien już dawać zamazanego obrazu.
+  - Automatyczna jasność nie schodzi poniżej 30 %, w ciemności domyślnie 40 %
+    (było 15 %).
+
+v0.13.14 - 2026-12-17  (dla wspólnego programu)
+  - Duże cyfry 48 i szukanie czujników na żądanie. Sama Pogodynka bez zmian.
+
+v0.13.13 - 2026-12-17  (wyłączanie ekranu)
+  - Ekran świeci normalnie i wyłącza się całkiem po godzinie bez dotykania
+    (było: przyciemnienie po 5 minutach). Przełącznik: "Wylaczaj po godzinie".
+  - Dotknięcie wyłączonego ekranu tylko go zapala, niczego nie klika. Także
+    wtedy, gdy ekran wyłączono z Home Assistanta.
+
+v0.13.12 - 2026-12-17  (inny pin czujnika)
+  - Pierwszy czujnik może być na złączu głośnika (IO26) - ustawia się to przy
+    kompilacji (io_dht1, io_glosnik). Na pozostałych modułach bez zmian.
+
+v0.13.11 - 2026-12-16  (Dziennik i polskie litery)
+  - Długi wpis w Dzienniku nie psuje już następnych wierszy.
+  - Informacje: nazwa modułu i sieci bez kwadracików zamiast polskich liter.
+
+v0.13.10 - 2026-12-16  (mniejszy program)
+  - Duże czcionki 36 i 28 zawierają tylko cyfry i znaki pomiarów - wygląd bez
+    zmian, program mniejszy o ok. 90 kB.
+
+v0.13.9 - 2026-12-16  (mniej pamięci)
+  - Ekran Informacje zajmuje ok. 5 kB zamiast 25 kB, trendy tylko dla
+    podłączonych czujników.
+
+v0.13.8 - 2026-12-16  (fałszywe 85 stopni z DS18B20)
+  - Wartość 85,0, którą czujnik podaje po włączeniu zasilania, nie trafia już
+    do wykresów i min / max; dawne takie wpisy są usuwane z historii.
+
+v0.13.7 - 2026-12-16  (godziny w Dzienniku po restarcie)
+  - Wpisy Dziennika wczytane z karty SD po restarcie miały godzinę za dużo.
+  - Min / max / wykres "Dziś" i "Wczoraj" zaczynają się o północy (było 1:00).
+
+v0.13.6 - 2026-12-16  (moduly przejete ze starych programow)
+  - Moduly, ktore dostaly Pogodynke przez Wi-Fi na miejsce starego programu, maja
+    tylko 20 kB pamieci ustawien (NVS) - historia kilku czujnikow tam sie nie
+    miescila. Teraz trafia do nieuzywanej partycji "spiffs" (pamiec.h).
+    Na pozostalych modulach bez zmian.
+  - Nieudany zapis historii widac w logu ("Historia nie zapisana: ...").
+  - Nowy wariant espminia.yaml: dawny sterownik pieca (ekspander PCF8575 na
+    IO16/IO17, dioda tylko czerwona).
+  - Nowy wariant czarny.yaml (modul Czarny).
+
 v0.13.5 - 2026-12-16  (wiecej wolnego RAM)
   - Info i szczegoly czujnika (wykres, tabela) powstaja dopiero przy otwarciu,
     a po wyjsciu oddaja pamiec; mniejsze bufory karty SD i Wi-Fi. Pamiec jest

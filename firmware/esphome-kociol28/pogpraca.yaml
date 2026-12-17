@@ -1,0 +1,52 @@
+# PogPraca (CYD 2,8") - moduł testowy wspólnego programu. Rola Odbior, ekran główny: Pogoda (własne czujniki).
+# DHT22 na IO27 (Zewnatrz); INA219 z baterią: SDA IO23 (razem z kartą SD), SCL IO22. Dawniej Pogodynka v0.07.
+# Moduł ma własny klucz API: kompilować w EspTool\esphome-pogpraca
+#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pogpraca
+#     esphome run pogpraca.yaml --device 192.168.1.106
+substitutions:
+  device_name: pogpraca
+  friendly_name: PogPraca
+  tytul: "PogPraca"
+  tytul_wersja_x: "90"
+  nazwa1: "Dom"
+  nazwa2: "Zewnatrz"
+  rola: "Odbior"
+  ekran_glowny: "3"
+  ina219: "1"
+
+packages:
+  kociol: !include kociol.yaml
+
+# bateria w Home Assistancie
+sensor:
+  - platform: template
+    name: "Bateria"
+    device_class: battery
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'return kolaj::bateria.proc;'
+  - platform: template
+    name: "Bateria napięcie"
+    device_class: voltage
+    unit_of_measurement: "V"
+    state_class: measurement
+    accuracy_decimals: 2
+    update_interval: 30s
+    lambda: 'return kolaj::bateria.v;'
+  - platform: template
+    name: "Bateria prąd"
+    device_class: current
+    unit_of_measurement: "mA"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'return kolaj::bateria.sr_i;'
+  - platform: template
+    name: "Bateria zużyte"
+    icon: mdi:battery-minus
+    unit_of_measurement: "mAh"
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.u.zuzyte : NAN;'

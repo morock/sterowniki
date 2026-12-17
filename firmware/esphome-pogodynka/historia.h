@@ -20,6 +20,7 @@
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
 #include "motywy.h"
+#include "pamiec.h"
 #include "pogoda.h"
 
 namespace pogoda {
@@ -60,7 +61,7 @@ inline uint32_t godz_polnocy(time_t t) {
   a.tm_min = 0;
   a.tm_sec = 0;
   a.tm_isdst = -1;
-  return (uint32_t) (mktime(&a) / 3600);
+  return (uint32_t) (z_lokalnego(a) / 3600);
 }
 
 inline Zakres zakres(int okres, time_t teraz) {
@@ -96,8 +97,20 @@ class Historia {
   void init() {
     if (gotowe_) return;
     nvs_handle_t h;
-    if (nvs_open("pogoda_hist", NVS_READONLY, &h) == ESP_OK) {
+    if (pamiec.otworz("pogoda_hist", NVS_READONLY, &h) == ESP_OK) {
       for (int s = 0; s < CZUJNIKI; s++) wczytaj_(h, s, s);
+      nvs_close(h);
+    }
+    // stary podział pamięci: historia zapisana wcześniej w małym NVS przechodzi do osobnej partycji
+    if (pamiec.osobna() && nvs_open("pogoda_hist", NVS_READWRITE, &h) == ESP_OK) {
+      for (int s = 0; s < CZUJNIKI; s++)
+        if (!dane_[s] && wczytaj_(h, s, s)) zmiany_ = true;
+      gotowe_ = true;
+      zapisz();
+      if (!zmiany_) {  // zapis się udał - zwalniamy miejsce na ustawienia
+        nvs_erase_all(h);
+        nvs_commit(h);
+      }
       nvs_close(h);
     }
     // historia z dawnego programu Rybki (0 = DHT, 1..4 = DS1..DS4) - przejęcie jednorazowe
@@ -159,14 +172,20 @@ class Historia {
   void zapisz() {
     if (!gotowe_ || !zmiany_) return;
     nvs_handle_t h;
-    if (nvs_open("pogoda_hist", NVS_READWRITE, &h) != ESP_OK) return;
+    if (pamiec.otworz("pogoda_hist", NVS_READWRITE, &h) != ESP_OK) return;
+    esp_err_t blad = ESP_OK;
     for (int s = 0; s < CZUJNIKI; s++) {
       if (!dane_[s]) continue;
       char klucz[4] = {'h', char('0' + s), 0};
-      nvs_set_blob(h, klucz, dane_[s], GODZIN * sizeof(Kubel));
+      esp_err_t e = nvs_set_blob(h, klucz, dane_[s], GODZIN * sizeof(Kubel));
+      if (e != ESP_OK) blad = e;
     }
     nvs_commit(h);
     nvs_close(h);
+    if (blad != ESP_OK) {
+      ESP_LOGW(TAG_H, "Historia nie zapisana: %s", esp_err_to_name(blad));
+      return;
+    }
     zmiany_ = false;
     ESP_LOGI(TAG_H, "Zapisano historie do pamieci flash");
   }
@@ -259,6 +278,15 @@ class Historia {
     if (nvs_get_blob(h, klucz, dane_[s], &rozm) != ESP_OK) {
       memset(dane_[s], 0, GODZIN * sizeof(Kubel));
       return false;
+    }
+    // dawne fałszywe odczyty 85,0 z DS18B20: maksimum godziny zastępuje średnia
+    for (int g = 0; s >= DS_PIERWSZY && g < GODZIN; g++) {
+      Kubel &k = dane_[s][g];
+      if (k.n_t > 1 && k.tmax == 850 && k.tmin < 600) {
+        k.tsum -= 850;
+        k.n_t--;
+        k.tmax = (int16_t) std::max<int32_t>(k.tmin, lroundf((float) k.tsum / k.n_t));
+      }
     }
     ESP_LOGI(TAG_H, "Wczytano historie: %s", NAZWY[s]);
     return true;

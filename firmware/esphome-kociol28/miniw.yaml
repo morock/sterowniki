@@ -1,0 +1,18 @@
+# MiniW (CYD 2,8") - rola Odbior, ekran główny: Pogoda (własne czujniki).
+# Dawny ESP32MiniW. DHT22 na IO22 i IO27.
+# Moduł ma własny klucz API: kompilować w EspTool\esphome-miniw
+#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-miniw
+#     esphome run miniw.yaml --device 192.168.1.85
+substitutions:
+  device_name: miniw
+  friendly_name: MiniW
+  tytul: "MiniW"
+  tytul_wersja_x: "64"
+  nazwa1: "Czujnik 1"
+  nazwa2: "Czujnik 2"
+  rola: "Odbior"
+  ekran_glowny: "4"
+  katalog_sd: miniw
+
+packages:
+  kociol: !include kociol.yaml

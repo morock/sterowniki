@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <ctime>
 #include <string>
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
@@ -19,6 +21,27 @@ extern "C" void lv_free_core(void *ptr);
 
 namespace pogoda {
 
+// Czas lokalny -> time_t. mktime() z biblioteki C nie zna strefy ustawionej w ESPHome
+// (liczy jak UTC), dlatego przesunięcie bierzemy z localtime_r().
+inline time_t jako_utc(const struct tm &a) {
+  int y = a.tm_year + 1900, m = a.tm_mon + 1;
+  y -= m <= 2;
+  const int era = y / 400, yoe = y - era * 400;
+  const int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + a.tm_mday - 1;
+  const int32_t dni = era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+  return (time_t) dni * 86400 + a.tm_hour * 3600 + a.tm_min * 60 + a.tm_sec;
+}
+inline time_t z_lokalnego(const struct tm &a) {
+  const time_t u = jako_utc(a);
+  time_t t = u;
+  for (int i = 0; i < 2; i++) {  // drugi raz na wypadek zmiany czasu w pobliżu
+    struct tm b;
+    localtime_r(&t, &b);
+    t = u - (jako_utc(b) - t);
+  }
+  return t;
+}
+
 inline void napraw_pamiec_lvgl() {
   void *p = lv_malloc_core(16);
   if (p) lv_free_core(p);
@@ -27,6 +50,16 @@ inline void napraw_pamiec_lvgl() {
 // 0, 1 = DHT22 (temperatura + wilgotność), 2..5 = DS18B20 (tylko temperatura)
 static const int CZUJNIKI = 6;
 static const int DS_PIERWSZY = 2;
+// Czcionka ekranu nie ma polskich liter - zamiast kwadracików litery bez ogonków.
+inline std::string bez_ogonkow(std::string s) {
+  static const char *const Z[][2] = {{"ą", "a"}, {"ć", "c"}, {"ę", "e"}, {"ł", "l"}, {"ń", "n"}, {"ó", "o"},
+                                     {"ś", "s"}, {"ź", "z"}, {"ż", "z"}, {"Ą", "A"}, {"Ć", "C"}, {"Ę", "E"},
+                                     {"Ł", "L"}, {"Ń", "N"}, {"Ó", "O"}, {"Ś", "S"}, {"Ź", "Z"}, {"Ż", "Z"}};
+  for (auto &z : Z)
+    for (size_t i; (i = s.find(z[0])) != std::string::npos;) s.replace(i, 2, z[1]);
+  return s;
+}
+
 // nazwy czujników (z substitutions: nazwa1, nazwa2, ds1..ds4) - ustawiane w on_boot
 inline const char *NAZWY[CZUJNIKI] = {"Czujnik 1", "Czujnik 2", "DS1", "DS2", "DS3", "DS4"};
 
@@ -53,20 +86,26 @@ class Trendy {
   static const int N = 61;
   void dodaj(int s, float t, float h) {
     if (s < 0 || s >= CZUJNIKI) return;
-    int i = poz_[s];
-    t_[s][i] = t;
-    h_[s][i] = h;
-    poz_[s] = (i + 1) % N;
-    if (ile_[s] < N) ile_[s]++;
+    Probki *&p = p_[s];
+    if (!p) {  // czujnik bez żadnego odczytu nie zajmuje pamięci
+      if (std::isnan(t) && std::isnan(h)) return;
+      p = (Probki *) calloc(1, sizeof(Probki));
+      if (!p) return;
+    }
+    p->t[p->poz] = t;
+    p->h[p->poz] = h;
+    p->poz = (p->poz + 1) % N;
+    if (p->ile < N) p->ile++;
   }
   // zmiana na godzinę (albo od najstarszej próbki, gdy jest ich co najmniej 30)
   float zmiana(int s, bool wilg) const {
-    if (s < 0 || s >= CZUJNIKI || ile_[s] < 30) return NAN;
-    int ost = (poz_[s] + N - 1) % N;
-    int naj = ile_[s] < N ? 0 : poz_[s];
-    const float *v = wilg ? h_[s] : t_[s];
+    if (s < 0 || s >= CZUJNIKI || !p_[s] || p_[s]->ile < 30) return NAN;
+    const Probki &p = *p_[s];
+    int ost = (p.poz + N - 1) % N;
+    int naj = p.ile < N ? 0 : p.poz;
+    const float *v = wilg ? p.h : p.t;
     if (std::isnan(v[ost]) || std::isnan(v[naj])) return NAN;
-    return (v[ost] - v[naj]) * 60.0f / (float) (ile_[s] - 1);
+    return (v[ost] - v[naj]) * 60.0f / (float) (p.ile - 1);
   }
   // symbol strzałki + kolor (próg: 0,3°C/h albo 2%/h)
   const char *symbol(int s, bool wilg, uint32_t &kolor) const {
@@ -80,8 +119,11 @@ class Trendy {
   }
 
  private:
-  float t_[CZUJNIKI][N] = {}, h_[CZUJNIKI][N] = {};
-  int poz_[CZUJNIKI] = {}, ile_[CZUJNIKI] = {};
+  struct Probki {
+    float t[N], h[N];
+    int poz, ile;
+  };
+  Probki *p_[CZUJNIKI] = {};
 };
 inline Trendy trendy;
 

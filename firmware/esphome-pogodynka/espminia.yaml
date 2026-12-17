@@ -1,0 +1,41 @@
+# EspminiA - dawny sterownik pieca (CYD 2,8"), ten sam program co pogodynka.yaml.
+# DHT22 na IO22, 2 czujniki DS18B20 na IO27 - wykrywane automatycznie.
+#
+# Na tej płytce IO16/IO17 prowadzą do ekspandera PCF8575 (I2C: SDA IO16, SCL IO17),
+# dlatego zielony i niebieski kolor diody są odłączone (zostaje czerwony), a na tych
+# pinach pracuje magistrala I2C - skan adresów widać w logu przy połączeniu.
+# Moduł ma własny klucz API: kompilować w EspTool\esphome-espminia (tam jest secrets.yaml).
+substitutions:
+  device_name: esp32minia
+  friendly_name: ESP32MiniA
+  nazwa1: "Nawiew"
+  nazwa2: "DHT 2"
+
+packages:
+  pogodynka: !include pogodynka.yaml
+
+output:
+  - id: !remove led_g
+  - id: !remove led_b
+  - platform: template
+    id: led_g_pusty
+    type: float
+    write_action:
+      - lambda: 'return;'
+  - platform: template
+    id: led_b_pusty
+    type: float
+    write_action:
+      - lambda: 'return;'
+
+light:
+  - id: !extend dioda
+    green: led_g_pusty
+    blue: led_b_pusty
+
+i2c:
+  id: i2c_exp
+  sda: GPIO16
+  scl: GPIO17
+  scan: true
+  frequency: 50kHz

@@ -300,7 +300,7 @@ class Dziennik {
       Wpis &w = buf_[(start_ + ile_) % MAX];
       if (ile_ == MAX) start_ = (start_ + 1) % MAX;
       else ile_++;
-      w.czas = mktime(&a);
+      w.czas = z_lokalnego(a);
       w.ms = 0;
       w.kat = K_INFO;
       for (int i = 0; i < 5; i++)
@@ -316,8 +316,11 @@ class Dziennik {
   }
 
   // Tekst na ekran: najnowsze na górze, kolorowane (#RRGGBB tekst#).
-  std::string na_ekran(time_t teraz, bool czas_ok, int max_wpisow) const {
+  // Długi wpis dzielony jest tutaj, a kolor zaczyna się w każdym wierszu od nowa: gdy wiersz
+  // łamie sam LVGL, gubi znacznik koloru i psuje wszystkie następne wpisy.
+  std::string na_ekran(time_t teraz, bool czas_ok, int max_wpisow, const lv_font_t *czcionka, int szer) const {
     std::string s;
+    s.reserve(ile_ * 64);
     if (!buf_ || ile_ == 0) return "Brak wpisow";
     time_t start = czas_ok ? teraz - (time_t) (esphome::millis() / 1000) : 0;
     int n = 0;
@@ -333,7 +336,9 @@ class Dziennik {
         snprintf(t, sizeof(t), "+%us", (unsigned) (w.ms / 1000));
       }
       if (!s.empty()) s += "\n";
-      s += esphome::str_sprintf("#%06X %s#  #%06X ", (unsigned) kol(0x8A949E), t, (unsigned) kol(KAT_KOLOR[w.kat])) + w.tekst + "#";
+      const std::string kolor = esphome::str_sprintf("#%06X ", (unsigned) kol(KAT_KOLOR[w.kat]));
+      s += esphome::str_sprintf("#%06X %s#  ", (unsigned) kol(0x8A949E), t) + kolor;
+      polam_(s, bez_ogonkow(w.tekst), kolor, czcionka, szer, szer - szer_(czcionka, std::string(t) + "  "));
     }
     return s;
   }
@@ -342,6 +347,43 @@ class Dziennik {
   int ile() const { return ile_; }
 
  private:
+  static int szer_(const lv_font_t *f, const std::string &t) {
+    int x = 0;
+    for (size_t i = 0; i < t.size(); i++) x += znak_(f, t, i);
+    return x;
+  }
+  // szerokość znaku; dalsze bajty znaku UTF-8 (np. stopnia) liczone jako 0
+  static int znak_(const lv_font_t *f, const std::string &t, size_t i) {
+    const uint8_t c = t[i];
+    if (c >= 0x80 && c < 0xC0) return 0;
+    uint32_t litera = c;
+    if (c >= 0xC0 && i + 1 < t.size()) litera = (c & 0x1F) << 6 | (t[i + 1] & 0x3F);
+    return lv_font_get_glyph_width(f, litera, 0);
+  }
+  // Dopisuje tekst podzielony na wiersze (najchętniej na spacji) i zamyka kolor w każdym z nich.
+  static void polam_(std::string &s, const std::string &t, const std::string &kolor, const lv_font_t *f, int szer, int zostalo) {
+    size_t od = 0;
+    for (;;) {
+      size_t i = od, spacja = 0;
+      int x = 0;
+      for (; i < t.size(); i++) {
+        x += znak_(f, t, i);
+        if (x > zostalo && i > od) break;
+        if (t[i] == ' ' && i > od) spacja = i;
+      }
+      if (i >= t.size()) {
+        s.append(t, od, std::string::npos);
+        s += "#";
+        return;
+      }
+      size_t kon = spacja ? spacja : i;
+      while (!spacja && kon > od + 1 && ((uint8_t) t[kon] & 0xC0) == 0x80) kon--;  // nie w środku znaku UTF-8
+      s.append(t, od, kon - od);
+      s += "#\n" + kolor;
+      od = spacja ? kon + 1 : kon;
+      zostalo = szer;
+    }
+  }
   void init_() { buf_ = (Wpis *) calloc(MAX, sizeof(Wpis)); }
   Wpis *buf_ = nullptr;
   int start_ = 0, ile_ = 0;
@@ -355,6 +397,17 @@ inline void loguj(Kat k, const std::string &t, time_t teraz) { dziennik.dodaj(k,
 inline int bledy_dht[2] = {0, 0};
 // to samo dla DS18B20
 inline int bledy_ds[4] = {0, 0, 0, 0};
+// Odczyt DS18B20 do przyjęcia? Po włączeniu zasilania albo zakłóceniu czujnik podaje
+// 85,0 stopni - to nie jest pomiar, chyba że wcześniej było już blisko tej wartości.
+inline bool ds_dobry(int i, float x) {
+  static float ost[4] = {NAN, NAN, NAN, NAN};
+  if (std::isnan(x) || (x == 85.0f && !(ost[i] > 75.0f))) {
+    bledy_ds[i]++;
+    return false;
+  }
+  ost[i] = x;
+  return true;
+}
 
 // "Home Assistant polaczony" albo "Podglad z komputera 192.168.1.13: start"
 inline std::string opis_klienta(const std::string &info, const std::string &adres, bool polaczony) {

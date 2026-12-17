@@ -5,6 +5,7 @@
 // =====================================================================
 #pragma once
 #include <algorithm>
+#include <initializer_list>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -29,7 +30,42 @@ enum InfoPole {
   I_DHT1, I_DHT2, I_SWIATLO, I_DOTYK, I_DOTYK_TRYB,
   I_LICZBA
 };
-inline lv_obj_t *info_wart[I_LICZBA] = {};
+// Cała karta to dwa wielowierszowe napisy (klucze, wartości) zamiast trzech elementów na
+// każdy wiersz: ok. 5 kB zamiast 25 kB. Kolory wartości przez znaczniki #RRGGBB ...#.
+struct InfoDane {
+  struct Karta {
+    lv_obj_t *wart;
+    uint8_t pola[10], ile;
+  } k[5];
+  int kart = 0;
+  std::string txt[I_LICZBA];
+  uint32_t kol[I_LICZBA];
+  bool czeka = false;  // zamówione odświeżenie napisów
+};
+inline InfoDane *info_d = nullptr;
+inline const char *io1_txt = "IO22";  // pin pierwszego czujnika (substitutions: io_dht1)
+
+inline void info_zloz(void *) {
+  if (!info_d) return;
+  info_d->czeka = false;
+  for (int i = 0; i < info_d->kart; i++) {
+    auto &k = info_d->k[i];
+    std::string t;
+    for (int j = 0; j < k.ile; j++) {
+      int p = k.pola[j];
+      if (j) t += "\n";
+      t += esphome::str_sprintf("#%06X ", (unsigned) kol(info_d->kol[p]));
+      for (char c : info_d->txt[p]) t += c == '#' ? '/' : c;
+      t += "#";
+    }
+    if (strcmp(lv_label_get_text(k.wart), t.c_str()) != 0) lv_label_set_text(k.wart, t.c_str());
+  }
+}
+inline void info_odswiez() {  // raz na koniec obiegu, a nie po każdym polu
+  if (!info_d || info_d->czeka) return;
+  info_d->czeka = true;
+  lv_async_call(info_zloz, nullptr);
+}
 
 inline lv_obj_t *info_karta(lv_obj_t *rodzic, const char *tytul, uint32_t kolor) {
   lv_obj_t *k = lv_obj_create(rodzic);
@@ -49,85 +85,82 @@ inline lv_obj_t *info_karta(lv_obj_t *rodzic, const char *tytul, uint32_t kolor)
   return k;
 }
 
-inline void info_wiersz(lv_obj_t *karta, InfoPole p, const char *klucz) {
+struct InfoPara {
+  InfoPole p;
+  const char *klucz;
+};
+inline void info_pola(lv_obj_t *karta, std::initializer_list<InfoPara> pary) {
   lv_obj_t *r = lv_obj_create(karta);
-  lv_obj_set_width(r, lv_pct(100));
-  lv_obj_set_height(r, LV_SIZE_CONTENT);
+  lv_obj_set_size(r, lv_pct(100), LV_SIZE_CONTENT);
   lv_obj_set_style_bg_opa(r, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(r, 0, 0);
   lv_obj_set_style_pad_all(r, 0, 0);
-  lv_obj_set_style_pad_column(r, 6, 0);
+  lv_obj_set_style_pad_column(r, 4, 0);
   lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
   lv_obj_remove_flag(r, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_t *k = lv_label_create(r);
-  lv_label_set_text(k, klucz);
-  lv_obj_set_width(k, 96);
-  lv_obj_set_style_text_color(k, barwa(0x8A949E), 0);
-  lv_obj_t *v = lv_label_create(r);
-  lv_label_set_text(v, "--");
-  lv_obj_set_flex_grow(v, 1);
-  lv_label_set_long_mode(v, LV_LABEL_LONG_DOT);
-  lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_RIGHT, 0);
-  lv_obj_set_style_text_color(v, barwa(0xFFFFFF), 0);
-  info_wart[p] = v;
+  auto &k = info_d->k[info_d->kart++];
+  std::string t;
+  k.ile = 0;
+  for (const auto &x : pary) {
+    if (k.ile) t += "\n";
+    t += x.klucz;
+    k.pola[k.ile++] = x.p;
+  }
+  lv_obj_t *l = lv_label_create(r);
+  lv_label_set_text(l, t.c_str());
+  lv_obj_set_style_text_color(l, barwa(0x8A949E), 0);
+  lv_obj_set_style_text_line_space(l, 3, 0);
+  k.wart = lv_label_create(r);
+  lv_label_set_recolor(k.wart, true);
+  lv_label_set_text(k.wart, "");
+  lv_label_set_long_mode(k.wart, LV_LABEL_LONG_CLIP);
+  lv_obj_set_flex_grow(k.wart, 1);
+  lv_obj_set_style_text_align(k.wart, LV_TEXT_ALIGN_RIGHT, 0);
+  lv_obj_set_style_text_color(k.wart, barwa(0xFFFFFF), 0);
+  lv_obj_set_style_text_line_space(k.wart, 3, 0);
 }
 
 inline void info_utworz(lv_obj_t *lista) {
-  if (info_wart[I_NAZWA]) return;
+  if (info_d) return;
+  info_d = new InfoDane;
+  for (int i = 0; i < I_LICZBA; i++) {
+    info_d->txt[i] = "--";
+    info_d->kol[i] = 0xFFFFFF;
+  }
   lv_obj_set_scroll_dir(lista, LV_DIR_VER);
-  lv_obj_t *k = info_karta(lista, "CZUJNIKI", 0xFF9F80);
-  info_wiersz(k, I_DHT1, "IO22");
-  info_wiersz(k, I_DHT2, "IO27");
-  info_wiersz(k, I_SWIATLO, "Swiatlo (IO34)");
-  info_wiersz(k, I_DOTYK, "Dotyk");
-  info_wiersz(k, I_DOTYK_TRYB, "Dotyk - tryb");
-  k = info_karta(lista, "URZADZENIE", 0x8AB4F8);
-  info_wiersz(k, I_NAZWA, "Nazwa");
-  info_wiersz(k, I_PROGRAM, "Program");
-  info_wiersz(k, I_KOMPILACJA, "Kompilacja");
-  info_wiersz(k, I_ESPHOME, "ESPHome");
-  info_wiersz(k, I_PLYTKA, "Plytka");
-  info_wiersz(k, I_EKRAN, "Ekran");
-  info_wiersz(k, I_UKLAD, "Uklad");
-  info_wiersz(k, I_FLASH, "Pamiec");
-  info_wiersz(k, I_RAM, "Wolny RAM");
-  info_wiersz(k, I_TEMP, "Temp. ukladu");
-  k = info_karta(lista, "PRACA", 0x9BE38F);
-  info_wiersz(k, I_START, "Ostatni start");
-  info_wiersz(k, I_UPTIME, "Czas pracy");
-  info_wiersz(k, I_PRZYCZYNA, "Przyczyna");
-  info_wiersz(k, I_RESTARTY, "Starty lacznie");
-  info_wiersz(k, I_CZAS, "Zegar");
-  k = info_karta(lista, "SIEC", 0xFFD166);
-  info_wiersz(k, I_SSID, "Wi-Fi");
-  info_wiersz(k, I_POLACZONO, "Polaczono");
-  info_wiersz(k, I_SYGNAL, "Sygnal");
-  info_wiersz(k, I_IP, "Adres IP");
-  info_wiersz(k, I_MAC, "MAC");
-  info_wiersz(k, I_HA, "Home Assistant");
-  info_wiersz(k, I_ROZLACZENIA, "Zaniki Wi-Fi");
-  k = info_karta(lista, "KARTA SD", 0x8FD3FF);
-  info_wiersz(k, I_SD_STAN, "Stan");
-  info_wiersz(k, I_SD_KARTA, "Karta");
-  info_wiersz(k, I_SD_POJ, "Pojemnosc");
-  info_wiersz(k, I_SD_WOLNE, "Wolne");
-  info_wiersz(k, I_SD_ZAPIS, "Zapis");
+  info_pola(info_karta(lista, "CZUJNIKI", 0xFF9F80),
+            {{I_DHT1, io1_txt}, {I_DHT2, "IO27"}, {I_SWIATLO, "Swiatlo"}, {I_DOTYK, "Dotyk"}, {I_DOTYK_TRYB, "Dotyk-tryb"}});
+  info_pola(info_karta(lista, "URZADZENIE", 0x8AB4F8),
+            {{I_NAZWA, "Nazwa"}, {I_PROGRAM, "Program"}, {I_KOMPILACJA, "Kompilacja"}, {I_ESPHOME, "ESPHome"}, {I_PLYTKA, "Plytka"},
+             {I_EKRAN, "Ekran"}, {I_UKLAD, "Uklad"}, {I_FLASH, "Pamiec"}, {I_RAM, "Wolny RAM"}, {I_TEMP, "Temp."}});
+  info_pola(info_karta(lista, "PRACA", 0x9BE38F),
+            {{I_START, "Ost. start"}, {I_UPTIME, "Czas pracy"}, {I_PRZYCZYNA, "Przyczyna"}, {I_RESTARTY, "Starty"}, {I_CZAS, "Zegar"}});
+  info_pola(info_karta(lista, "SIEC", 0xFFD166),
+            {{I_SSID, "Wi-Fi"}, {I_POLACZONO, "Polaczono"}, {I_SYGNAL, "Sygnal"}, {I_IP, "Adres IP"}, {I_MAC, "MAC"},
+             {I_HA, "Home Assist."}, {I_ROZLACZENIA, "Zaniki Wi-Fi"}});
+  info_pola(info_karta(lista, "KARTA SD", 0x8FD3FF),
+            {{I_SD_STAN, "Stan"}, {I_SD_KARTA, "Karta"}, {I_SD_POJ, "Pojemnosc"}, {I_SD_WOLNE, "Wolne"}, {I_SD_ZAPIS, "Zapis"}});
   motyw_obiekt(lista, motyw);  // przejścia tonalne motywu metalicznego
 }
 
-// Ekran Info zajmuje ok. 25 kB, więc istnieje tylko wtedy, gdy jest otwarty.
+// Ekran Info istnieje tylko wtedy, gdy jest otwarty.
 inline void info_usun(lv_obj_t *lista) {
-  if (!info_wart[I_NAZWA]) return;
-  for (auto &w : info_wart) w = nullptr;
+  if (!info_d) return;
+  delete info_d;
+  info_d = nullptr;
   lv_obj_clean(lista);
 }
 
 inline void info_ustaw(InfoPole p, const std::string &s) {
-  if (info_wart[p]) lv_label_set_text(info_wart[p], s.c_str());
+  if (!info_d) return;
+  info_d->txt[p] = s;
+  info_odswiez();
 }
 inline void info_kolor(InfoPole p, uint32_t kolor) {
-  if (info_wart[p]) lv_obj_set_style_text_color(info_wart[p], barwa(kolor), 0);
+  if (!info_d) return;
+  info_d->kol[p] = kolor;
+  info_odswiez();
 }
 
 // --- pomocnicze teksty ---

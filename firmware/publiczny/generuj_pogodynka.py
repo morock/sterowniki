@@ -32,7 +32,7 @@ src = zamien(src, "  device_name: pogodynka\n  friendly_name: Pogodynka\n",
 src = zamien(src, "  friendly_name: ${friendly_name}\n  project:\n    name: esptool.pogodynka\n",
              "  friendly_name: ${friendly_name}\n  name_add_mac_suffix: true\n"
              "  project:\n    name: bociek.pogodynka\n")
-src = zamien(src, "EspTool Pogodynka v${wersja}", "Bociek Pogodynka v${wersja}", 2)
+src = zamien(src, "EspTool ${program} v${wersja}", "Bociek ${program} v${wersja}", 2)
 src = zamien(src, "#  EspTool - POGODYNKA DOMOWA", "#  Bociek - POGODYNKA DOMOWA (wersja publiczna)")
 
 src = zamien(src, """  networks:

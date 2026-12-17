@@ -1,0 +1,285 @@
+EspTool - Kocioł 2,8" (Pogodynka + kocioł na ekogroszek) - historia zmian
+Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
+Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
+==========================================================================
+
+v0.24.5 - 2026-12-17  (ekran Kotła)
+  - "PODTRZYMUJE" nie nachodzi już na prognozę ("pali za ok. 1 h 20").
+
+v0.24.4 - 2026-12-17  (procent baterii)
+  - Podłączenie ładowarki nie przestawia już naładowania od razu na 99 %,
+    a napis "laduje sie" pojawia się natychmiast.
+
+v0.24.3 - 2026-12-17  (wszystkie kanały INA3221)
+  - Ekran Bateria pokazuje napięcie i prąd każdego z trzech kanałów, gwiazdka
+    oznacza baterię. To samo co 10 sekund w logu.
+
+v0.24.2 - 2026-12-17  (trzykanałowy INA3221)
+  - Bateria może być mierzona układem INA3221: moduł sam rozpoznaje układ i kanał,
+    do którego podłączono ogniwo.
+  - Pin SCL ustawia się w pliku modułu (ina_scl). Mobilna1: tylko IO19,
+    pozostałe moduły bez zmian: IO22.
+
+v0.24.1 - 2026-12-17  (bateria na innym pinie, moduł Mobilna1)
+  - SCL układu INA219 może być na IO22 albo na IO19 (razem z kartą SD) - moduł
+    sprawdza sam. Na IO19 pin IO22 zostaje wolny dla czujnika.
+  - Nowy moduł Mobilna1 (mobilna1.yaml).
+
+v0.24 - 2026-12-17  (duże ostrzeżenia, kopia ustawień, dźwięk dotknięcia)
+  - Nowe ostrzeżenie z dowolnego modułu (np. piec zgasł) pokazuje się na całym
+    ekranie, do potwierdzenia. W ciszy nocnej nie zapala ekranu.
+  - Kopia ustawień na karcie SD i wczytanie jej w innym module: "wspólne" albo
+    "wszystko" (zamiana płytki).
+  - Dźwięk dotknięcia ekranu (domyślnie wyłączony).
+  - Wykres w Akwarium bez czujnika wody otwiera wykres podłączonego czujnika,
+    a bez żadnego - Podlaczenia.
+
+v0.23.1 - 2026-12-17  (mniej pamięci)
+  - Dłuższe grupy ustawień podzielone: Ekran / Dotyk, dioda oraz Dzwiek / Alarmy.
+
+v0.23 - 2026-12-17  (pełniejsze ustawienia, test głośnika)
+  - Dzwiek: test głośnika (13 dźwięków), Stop i informacja, co gdzie podłączyć.
+  - Po zmianie głośności (ogólnej, ostrzeżeń, budzika) od razu gra próbka.
+  - Wróciły opcje z dawnej Pogodynki: czujnik światła, jasność w ciemności,
+    sprawdzanie karty SD, hasło strony WWW, czyszczenie historii, restart,
+    podpowiedzi o dotyku i diodzie.
+  - Nowe: po jakim czasie gaśnie ekran (2 minuty - 1 godzina), osobno na
+    baterii; grupy Karta SD i Modul (wersja, czas pracy, pamięć, adres strony).
+  - Dłuższe listy ustawień się przewija.
+
+v0.22.2 - 2026-12-17  (trzy ciemne motywy)
+  - Mieta noc, Morski noc i Srebro noc. Razem 15 motywów.
+
+v0.22.1 - 2026-12-17  (drobiazgi)
+  - Zaznaczony kafelek ma biały napis także w jasnych motywach.
+  - Bateria: po zakończeniu ładowania 100 % i napis "naladowana".
+
+v0.22 - 2026-12-17  (nowe motywy, kalibracja baterii)
+  - Sześć nowych motywów: Mietowy, Morski, Srebrny, Szary, Bursztyn, Granat.
+  - Bateria: ustawienia na osobnym ekranie, napięcie można dopasować do miernika
+    (co 0,01 V).
+  - Procent baterii podczas ładowania liczony z wpuszczonych mAh, nie skacze już
+    po podłączeniu ładowarki; stan pamiętany po restarcie.
+
+v0.21.1 - 2026-12-17  (drobiazg)
+  - Ekran Bateria mieści się bez przewijania.
+
+v0.21 - 2026-12-17  (bateria z INA219)
+  - Moduł z układem INA219 (SDA IO23, SCL IO22) pokazuje baterię na dole zegara:
+    procent, napięcie, prąd, moc, ile jeszcze popracuje. Stuknięcie otwiera
+    szczegóły: wykres 24 h, liczniki mAh / Wh, kierunek prądu, pojemność.
+  - Pin IO23 jest wspólny z kartą SD - oba działają. Włączane w pliku modułu
+    (ina219), na razie PogPraca.
+
+v0.20.1 - 2026-12-17  (moduł poza siecią)
+  - Gdy wybrany moduł zniknie z sieci (np. Samochód odjedzie), zostają jego
+    ostatnie odczyty na szaro i napis, od kiedy go nie ma.
+
+v0.20 - 2026-12-17  (odczyt każdego modułu, podłączenia, WPS)
+  - Do odczytu można wybrać także moduł bez funkcji, np. Webasto: jego czujniki
+    z nazwami, min / max i wykresem. Oba moduły muszą mieć v0.20.
+  - Wybór dotyczy konkretnego modułu, więc mogą być np. dwa akwaria; na paskach
+    mają wtedy swoje nazwy.
+  - Lista modułów pokazuje, co każdy z nich ma teraz na ekranie (znak oka).
+  - Puste ekrany mają od razu kafelki z napisem "podlacz czujnik". Stuknięcie
+    otwiera Podlaczenia: co jest na każdym złączu i co można tam podłączyć.
+  - Akwarium widzi DHT na dowolnym z dwóch złączy (było tylko IO22).
+  - Spalanie: 3 dni co godzinę, 7 dni co 3 godziny, 30 dni - dzień i noc osobno.
+  - Budzik: długość drzemki do ustawienia, domyślnie 10 minut.
+  - Wi-Fi: łączenie przyciskiem WPS w routerze.
+  - Z Pogodynki 0.13.15: pewniejsze wykrywanie ekranu, automatyczna jasność nie
+    schodzi poniżej 30 %.
+
+v0.19.1 - 2026-12-17  (drobiazg)
+  - Zegar w module pieca: napis nie nachodzi na temperaturę.
+
+v0.19 - 2026-12-17  (nowe ekrany główne, zegar, budzik, pogoda, Wi-Fi)
+  - Wszystkie ekrany główne w jednym układzie: duża liczba, linia stanu, kafelki
+    ze szczegółami, na dole wykres albo opis. Ten sam pasek u góry: nazwa, wersja
+    i co widać, zegar, data, ikony.
+  - Kocioł: węgiel i do kiedy wystarczy, czy pali i od kiedy, spalanie dziś
+    (z porównaniem do wczoraj o tej samej godzinie), wczoraj i przedwczoraj,
+    wykres 3 dób co godzinę. Prognoza "koniec za" / "grzanie za" pojawi się, gdy
+    moduł pozna po 3 przełączenia pieca w każdą stronę.
+  - Zegar i pogodynka: data, najbliższe budziki, własne czujniki, pogoda.
+  - Menu od nowa: Ustawienia, Ekran, Dzwiek, Info, Dziennik, Siec Wi-Fi; ekran
+    główny: Zegar, Odczyt innego modułu albo Wlasny; pod spodem ich ustawienia.
+    Każdy moduł zapamiętuje wybór, funkcja działa dalej w tle.
+  - Wybór modułu: kafelki modułów z funkcją, niżej pozostałe z odczytami,
+    przycisk ponownego szukania.
+  - Ustaw funkcje: rola modułu (przytrzymaj), czujniki, magistrala, nazwa i opis.
+  - Własna nazwa i opis modułu oraz nazwy czujników, wpisywane na ekranie.
+  - 5 budzików: dni tygodnia, melodia, głośność, drzemka 5 minut.
+  - Pogoda z internetu (Open-Meteo.com) i wyszukiwarka miast.
+  - Sieci Wi-Fi z ekranu: lista, hasło, usuwanie. Dotychczasowe sieci zostają jako
+    zapas; hasła są tylko w module.
+  - Ustawienia w siatce, grupy mieszczą się na jednym ekranie.
+
+v0.18 - 2026-12-17  (jeden przycisk, Menu, wyłączanie ekranu)
+  - Ekran główny każdego modułu ma jeden przycisk: dużą zębatkę w prawym dolnym
+    rogu. Otwiera Menu: Zasyp, Spalanie, Liczniki, Wykres, Harmonogram, Moduly,
+    Dziennik, Info, Ekran, Ustawienia (zależnie od tego, co pokazuje ekran).
+  - W Menu wybiera się, co pokazuje ekran główny: moduły znalezione w sieci albo
+    własne czujniki. W roli Odbior wybór zostaje na stałe.
+  - Wolne miejsce: spalanie z 24 h (Kocioł), temperatura wody z 24 h (Akwarium),
+    stan innych modułów (Pogoda, Rekuperacja).
+  - Ekran wyłącza się całkiem po godzinie bez dotykania (było: przyciemnienie po
+    5 minutach). Pierwsze dotknięcie tylko go zapala, niczego nie klika.
+  - Moduł widzi do 20 innych modułów (było 8 - przy większej liczbie rekuperacja
+    mogła się nie zmieścić na liście).
+  - Kocioł wysyła dane po kolei do wszystkich podglądów (do 12). Gdy piec pracował,
+    piąty podgląd nie dostawał liczników węgla. Działa po wgraniu na Kocioł.
+  - Drugi kafelek Akwarium i Rekuperacji otwierał Harmonogram zamiast wykresu.
+  - Akcja "dotyk" w Home Assistant: próbne dotknięcie ekranu na odległość.
+
+v0.17 - 2026-12-17  (Webasto, Samochód, MiniW)
+  - Trzy dawne ekrany ESP32MiniW / MiniS działają na wspólnym programie.
+  - Rola Odbior: ekranem głównym może być Pogoda, czyli własne czujniki modułu
+    (Ustawienia -> POLACZENIE MODULOW -> Ekran glowny). Przycisk na dole
+    otwiera wtedy listę modułów, a inne moduły widzą na niej temperatury.
+  - Pierwszy czujnik może być na złączu głośnika (IO26) - tak jest w Samochodzie.
+
+v0.16 - 2026-12-16  (cena za tonę, Dziennik)
+  - Cena węgla wpisywana za tonę (zamiast ceny i wagi worka), na początek
+    1450 zł. Koszt dziś, na dobę i na miesiąc widać od razu.
+  - Długi wpis w Dzienniku nie psuje już następnych wierszy.
+  - Informacje: "Kociol" zamiast nazwy z kwadracikiem.
+
+v0.15 - 2026-12-16  (mniejszy program)
+  - Duże czcionki zawierają tylko cyfry i znaki pomiarów: ok. 90 kB mniej,
+    wygląd bez zmian.
+
+v0.14 - 2026-12-16  (drobiazgi)
+  - Lista Moduly: wiersz "ten modul" widoczny od pierwszego otwarcia.
+  - Strona innego modułu otwarta na odległość zostaje 90 s.
+
+v0.13 - 2026-12-16  (pamięć)
+  - v0.12 potrafiła przestać przyjmować połączenia, gdy ekran Informacje został
+    otwarty na odległość. Ekran ten zajmuje teraz 5 zamiast 25 kB, zamyka się
+    sam po 90 s także po otwarciu zdalnym.
+  - Moduł pilnuje pamięci: gdy jej brakuje, zamyka ekran, a w ostateczności
+    uruchamia się ponownie (liczniki zostają).
+  - Nazwy czujników akwarium i ekran Odbioru tylko w ustawieniach na ekranie.
+
+v0.12 - 2026-12-16  (rola Rekuperacja)
+  - Nowa rola Rekuperacja, przeniesiona z programu na płytkę 3,5": 4 punkty
+    (czerpnia, nawiew, wyciąg, wyrzut), odzysk ciepła, przepływ i moc,
+    przyciski Auto / 1 / 2 / 3 / OFF, wietrzenie 2 albo 3 na godzinę.
+  - Harmonogram (6 pozycji), boost od wilgotności wyciągu, ostrzeżenie
+    o oblodzeniu, wykresy, plik rekuperacja.csv na karcie SD.
+  - Przekaźniki na ekspanderze PCF8575 (stan niski): P00-P02 biegi, P03
+    zasilanie (styk NC). Działają dopiero po potwierdzeniu w ustawieniach;
+    bez niego moduł pracuje na próbę.
+  - Dźwięk ostrzeżeń (głośnik): domyślnie wyłączony, głośność 10 %, cisza
+    nocna 22-6. Nowe ostrzeżenie i przypomnienie co 15 minut.
+  - Przy zmianie roli wyjaśnienie skutków; ostrzeżenie, gdy dwa moduły mają tę
+    samą rolę. Czujniki pieca w Home Assistant wysyła tylko moduł Kociol.
+  - Kocioł rozmawia też z podglądami, które mają jeszcze v0.10.
+  - Rekuperacją można sterować z każdego innego modułu ("Moduly") i z HA
+    (lista "Rekuperacja bieg", akcja "rekuperacja").
+
+v0.11 - 2026-12-16  (role modułów, Akwarium, lista modułów)
+  - Jeden program dla wszystkich płytek 2,8": rola Kociol, Odbior (dawny
+    Podglad) albo Akwarium. Zmiana roli: Ustaw. -> POLACZENIE MODULOW,
+    przytrzymać + lub -; moduł uruchomi się ponownie po 5 s.
+  - Przycisk "Moduly": lista modułów w sieci z krótkim stanem. Dotknięcie
+    kotła albo akwarium otwiera jego ekrany. Strona Pogoda jest na tej liście.
+  - Akwarium: do 4 czujników DS18B20 i powietrze, min / max dziś, wykres
+    24h / 3d / 7d z zaznaczonym zakresem. Czujniki nazywa się z listy; nazwane
+    "Akwarium" są pilnowane (domyślnie 23-28 stopni).
+  - Ostrzeżenie z jednego modułu widać na pasku i w Dzienniku pozostałych.
+  - Po 90 s bez dotyku ekran wraca do głównej pracy modułu.
+  - Fałszywe 85 stopni z DS18B20 po włączeniu zasilania jest pomijane.
+  - Kocioł obsługuje do 8 podglądów naraz (było 3).
+
+v0.10 - 2026-12-16  (zasyp i popiół z podglądu)
+  - Na podglądzie działa cały ekran Zasyp: dodanie zasypu, korekta stanu,
+    "Zasobnik jest pusty", popiół, a w Licznikach usunięcie zasypu. Zapisuje je
+    moduł pieca, w tytule widać "Zapisane w piecu" albo "Brak potwierdzenia".
+  - Polecenia są podpisane wspólnym kluczem (klucz_synchro w secrets.yaml
+    obu modułów); obce urządzenie w sieci nic nie zmieni.
+  - Ustawienia pieca, zerowanie liczników i kalibracja z tacką - tylko przy piecu.
+
+v0.09 - 2026-12-16  (podgląd pieca na drugim module)
+  - Ustawienia -> POLACZENIE MODULOW -> Rola: "Piec" (liczy węgiel, jak dotąd)
+    albo "Podglad" - drugi moduł z tym samym programem pokazuje dane pieca na
+    tych samych ekranach (strona główna, wykresy, tabele, liczniki, zasyp).
+  - Podgląd sam znajduje piec w domowej sieci i sam wraca po zaniku połączenia.
+    Na podglądzie nic nie da się zmienić w module pieca.
+  - Dziennik podglądu: połączenie, mało węgla, piec zgasł, podajnik nie rusza.
+
+v0.08 - 2026-12-16  (godziny w Dzienniku)
+  - Z Pogodynki 0.13.7: właściwe godziny wpisów Dziennika po restarcie,
+    min / max "Dziś" liczone od północy.
+
+v0.07 - 2026-12-16  (pamięć i drobiazgi)
+  - Informacje, Dziennik i szczegóły czujników: strona główna znika przed
+    otwarciem nowego ekranu (zostawało chwilami tylko 5 kB RAM).
+  - Prognoza zasobnika dopiero po 12 godzinach danych.
+  - Poprawione napisy na ekranie Spalanie.
+
+v0.06 - 2026-12-16  (stan pieca, cała noc, podtrzymanie, koszt, ostrzeżenia)
+  - Strona główna: kafelek "Piec" - PALI / Podtrzymuje / STOI i od kiedy.
+  - Noc 20:00-5:00 liczona w całości, bez dzielenia o północy. Doba pieca trwa
+    od 5:00 do 5:00, "dziś" zeruje się o 5:00 (pompa CO też).
+  - Spalanie: średnie kg/h i kg/dobę osobno dla podtrzymania (ponad 9 minut
+    między podaniami) i pracy ciągłej - dziś i z 30 dni.
+  - Wykres temperatur wody i powrotu z pracą pompy (przycisk "°C").
+  - Kalibracja z zasypu: ekran Zasyp, "Zasobnik jest pusty" - moduł sam wylicza
+    gramy na załączenie z zasypanego węgla.
+  - Alarm "mało węgla" liczony w dniach (zamiast kg).
+  - Ostrzeżenia: piec chyba zgasł, podajnik długo nie rusza.
+  - Koszt ogrzewania po wpisaniu ceny worka: dziś, na dobę, na miesiąc.
+  - Karta SD: kociol_dni.csv (raz na dobę, z podziałem na pracę i podtrzymanie).
+  - Wszystkie nowe progi w Ustawieniach, nowe czujniki w Home Assistant.
+
+v0.05 - 2026-12-16  (poprawki układu)
+  - Równe odstępy w kafelkach strony głównej i pod osią wykresu.
+
+v0.04 - 2026-12-16  (wykres spalania z osią czasu, dzień / noc, wilgotność)
+  - Ekran Spalanie: duży wykres z przyciskami 24h / 3d / 7d / 30d, podziałką
+    czasu na dole (godziny, dni, daty) i kg z lewej. Słupki: dzień
+    pomarańczowy, noc niebieska. Dotknięcie słupka pokazuje godziny, kg,
+    liczbę załączeń i pracę pompy.
+  - Pod wykresem tabele: dziś, wczoraj, 7 dni, 30 dni, miesiąc oraz ostatnie
+    14 dni z podziałem na dzień i noc.
+  - Strona główna: spalanie w dzień nad spalaniem w nocy, wilgotność nawiewu
+    obok temperatury.
+  - Nowa pamięć godzinowa z 8 dni (węgiel, załączenia, praca pompy).
+  - Karta SD: plik kociol_godziny.csv, wiersz na każdą godzinę (węgiel, pompa,
+    średnie temperatury wody, powrotu i nawiewu, wilgotność, zasobnik).
+  - Home Assistant: czujnik "spalanie w dzień", akcje "wykres", "przewin",
+    "zrzut" (zrzut ekranu przez Wi-Fi, skrypt narzedzia/zrzut.py).
+
+v0.03 - 2026-12-16  (koniec restartów z braku pamięci)
+  - v0.02 restartowała się przy otwieraniu Informacji. Ustawienia Pogodynki
+    (motyw, jasność, dotyk, głośność, korekty) są teraz na liście Ustawienia
+    kotła, a ich dawny ekran nie zajmuje już pamięci (ok. 20 kB).
+
+v0.02 - 2026-12-16  (pamięć, zasilanie pieca, nazwy)
+  - Znacznie mniej zajętej pamięci RAM: istnieje tylko widoczny ekran kotła
+    (strona główna znika po przejściu dalej), mniejszy bufor rysowania.
+  - Nowe wejście "Zasilanie pieca": czerwony napis, wpis w Dzienniku o zaniku
+    i powrocie z czasem trwania, czujnik w Home Assistant.
+  - Zmiany nieprzypisanych wejść ekspandera trafiają do Dziennika - łatwo
+    znaleźć, na którym wejściu jest pompa i zasilanie.
+  - DHT na IO22 nazywa się "Nawiew" (powietrze z zewnątrz do piwnicy).
+  - Akcja Home Assistanta "ekran" - zmiana ekranu na odległość.
+
+v0.01 - 2026-12-16  (pierwsza wersja)
+  - Nakładka na Pogodynkę 2,8" v0.13.6: wszystko z Pogodynki działa dalej
+    (czujniki, wykresy, karta SD, dziennik, motywy, panel WWW), strona pogody
+    pod przyciskiem "Pogoda".
+  - Strona główna kotła: Podajnik, Spalanie dziś, Zasobnik z prognozą, Woda,
+    Powrót, DHT, Popiół, pasek stanu (ekspander / pompa / spaliny).
+  - Ekrany jak w wersji 3,5": Zasyp i popiół, Spalanie (wykres 24 h, ostatnie
+    dni), Liczniki (załadunki, A/B/od początku, kalibracja), Ustawienia kotła.
+    Powstają przy otwarciu i oddają pamięć po wyjściu (płytka bez PSRAM).
+  - Wejścia podajnika i pompy z ekspandera PCF8575 (IO16/IO17, adres szukany
+    sam), odczyt w osobnym zadaniu co 13 ms. Gdy ekspander milknie: czerwony
+    napis na ekranie, wpis w Dzienniku i alarm w Home Assistant; po powrocie
+    połączenia działa dalej bez restartu.
+  - Bez ekspandera: podajnik można podłączyć wprost do IO16, IO17 albo IO35.
+  - Ze starego programu (v0.45) przejęte: impulsy z wejścia P01, 21 g na impuls,
+    dzień 5-20, licznik od początku 505,9 kg (24092 impulsy).
+  - Kalibracja działa też dla metody "Impulsy" (g na załączenie).
