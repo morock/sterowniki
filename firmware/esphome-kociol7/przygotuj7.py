@@ -28,7 +28,7 @@ KOC = FW / "esphome-kociol28"
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
 
 # wersja warstwy 7" (dopisywana do wersji wspólnego programu, np. 0.25.7-7.01)
-WERSJA_7 = "7.02t3"
+WERSJA_7 = "7.02"
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
@@ -75,15 +75,15 @@ def pogodynka_yaml(t):
                   "\nesp32:\n  board: esp32-s3-devkitc-1\n  variant: esp32s3\n  flash_size: 16MB\n"
                   "  framework:\n    type: esp-idf\n    sdkconfig_options:\n"
                   "      # 7\" (ustawienia z Pogodynki 7\"): bufory Wi-Fi, sieci i TLS mogą być w PSRAM,\n"
-                  "      # stabilny obraz RGB (restart w VSYNC, program z PSRAM, większa pamięć podręczna)\n"
+                  "      # stabilny obraz RGB (program z PSRAM, większa pamięć podręczna)\n"
                   "      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y\n"
                   "      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y\n"
-                  "      # PRÓBA 3 (7.02t3): bez restartu w każdej klatce - restart napełnia z PSRAM dwa bounce\n"
-                  "      # buffery w przerwaniu VSYNC, przy zajętej PSRAM trwa to dłużej niż przerwa między klatkami\n"
-                  "      # (obraz przesunięty w górę); ESP-IDF 5.4 i tak sam restartuje po zgubieniu fragmentu obrazu\n"
+                  "      # 7.02: BEZ restartu obrazu w każdej klatce. Restart napełnia z PSRAM dwa bounce buffery w\n"
+                  "      # przerwaniu VSYNC; przy zajętej PSRAM (duży program) trwa to dłużej niż przerwa między\n"
+                  "      # klatkami - obraz był przesunięty w górę, a po lewej skakały kreski. ESP-IDF i tak sam\n"
+                  "      # restartuje obraz, gdy zgubi jego fragment. Stara Pogodynka 7\" (mały program) działa z y.\n"
                   "      CONFIG_LCD_RGB_RESTART_IN_VSYNC: n\n"
-                  "      # obsługa ekranu działa też w czasie zapisu do flash (historia, ustawienia) -\n"
-                  "      # bez tego obraz przesuwał się w górę i skakały kreski po lewej\n"
+                  "      # obsługa ekranu działa też w czasie zapisu do flash (historia, ustawienia)\n"
                   "      CONFIG_LCD_RGB_ISR_IRAM_SAFE: y\n"
                   "      CONFIG_SPIRAM_XIP_FROM_PSRAM: y\n"
                   "      # większe przydziały pamięci (historia, napisy, odpowiedzi z sieci) do PSRAM, żeby w\n"
@@ -133,8 +133,8 @@ def pogodynka_yaml(t):
                   "    unit_of_measurement: \"V\"\n    update_interval: never\n    lambda: 'return NAN;'\n", 1)
     # LVGL: bufor w PSRAM (przy mniejszym ESPHome bierze wewnętrzny RAM i brakuje go na Wi-Fi),
     # domyślna czcionka 28 (= 14 na 2,8"), bez obrotu
-    # LVGL: mały bufor rysowania w szybkiej pamięci wewnętrznej (4% = 30 kB). Duży bufor w PSRAM
-    # zabierał pamięć ekranowi RGB (obraz przesunięty, kreski); przy 25% ESPHome brał 192 kB
+    # LVGL: mały bufor rysowania w szybkiej pamięci wewnętrznej (4% = 30 kB) - mniej ruchu w PSRAM,
+    # z którego czyta ekran RGB (sprawdzone w 7.02 razem z RESTART_IN_VSYNC: n); przy 25% ESPHome brał 192 kB
     # wewnętrznej i brakowało jej na Wi-Fi. Domyślna czcionka 28 (= 14 na 2,8"), bez obrotu.
     t = z("  buffer_size: 10%\n  rotation: 90\n", "  buffer_size: 4%\n  default_font: montserrat_28\n")
     # ukryte napisy włączają czcionki 7" (LVGL dołącza tylko używane)

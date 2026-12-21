@@ -2,6 +2,17 @@ EspTool 7" - wspólny program modułów 2,8" na płytce ESP32-8048S070C (800x480
 Wersja na ekranie: <wersja wspólnego programu>-7.xx (np. 0.25.7-7.01). Zmiany samego programu: changelog.txt w esphome-kociol28.
 ==========================================================================
 
+7.02 - 2026-12-21  (obraz bez przesunięcia i bez kresek)
+  - Naprawiony obraz: był przesunięty o kilka pikseli w górę (na dole górne kreski napisów z góry ekranu),
+    a po lewej skakały krótkie poziome kreski. Przyczyna: CONFIG_LCD_RGB_RESTART_IN_VSYNC - restart obrazu
+    w każdej klatce napełnia z PSRAM bounce buffery w przerwaniu VSYNC, a przy dużym programie (PSRAM zajęta
+    wykonywaniem kodu i przerysowaniami) trwało to dłużej niż przerwa między klatkami. Teraz wyłączone
+    (ESP-IDF sam restartuje obraz po zgubieniu fragmentu). Stara Pogodynka 7" na tej samej płytce była
+    idealna z włączonym restartem, bo robi mało.
+  - Sprawdzone i NIE pomogło (zostaje dla porządku w historii): bufor LVGL 50% w PSRAM, ISR_IRAM_SAFE,
+    bufor LVGL 4% + SPIRAM_USE_MALLOC, wyłączony odczyt czujników co 10 s (próba 7.02t1), zegar pikseli
+    10 MHz (próba 7.02t2). Ustawienia pamięci z 7.01 (bufor 4%, ISR_IRAM_SAFE, USE_MALLOC) zostają.
+
 7.01 - 2026-12-18  (pierwsza wersja)
   - Cały wspólny program 2,8" (role Kocioł / Odbiór / Akwarium / Rekuperacja, synchronizacja z innymi
     modułami, zegar, budziki, alarmy, pogoda, wykresy, Dziennik, karta SD, wyszukiwanie urządzeń)
