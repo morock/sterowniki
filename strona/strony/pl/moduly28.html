@@ -1,0 +1,126 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Aplikacja · <span class="status test">w testach</span></p>
+    <h1>Moduły 2,8" – jeden program, wiele ról</h1>
+    <p class="lead">Jeden wspólny program na tanie płytki CYD 2,8". Każdy moduł w domu dostaje swoją rolę:
+      kocioł, zegar z pogodą, akwarium albo rekuperacja. Moduły same znajdują się w sieci, pokazują nawzajem
+      swoje odczyty i ostrzeżenia, a ustawienia robi się palcem na ekranie.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="photos two">
+    <figure class="photo"><img src="{{root}}img/moduly28-kociol.webp" alt="Moduł 2,8 cala z odczytem kotła: 9,6 kg węgla, piec pali, woda 52 stopnie, spalanie z trzech dni" width="640" height="480" loading="lazy">
+      <figcaption>Moduł w pokoju pokazuje kocioł z piwnicy: węgiel w zasobniku, kiedy dosypać, czy pali, woda i spalanie z ostatnich dni</figcaption></figure>
+    <figure class="photo"><img src="{{root}}img/moduly28-ostrzezenie.webp" alt="Ostrzeżenie na całym ekranie: Kocioł, mało węgla 9,58 kg, przycisk Rozumiem" width="640" height="480" loading="lazy">
+      <figcaption>Ostrzeżenie z kotła widać na wszystkich modułach. „Rozumiem” na jednym zamyka je na wszystkich</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">Role modułu</h2>
+  <div class="grid2">
+    <div>
+      <h3>Kocioł</h3>
+      <ul class="ticks">
+        <li>Węgiel w zasobniku i prognoza, kiedy dosypać (w dniach i godzinach)</li>
+        <li>Czy piec pali, podtrzymuje czy stoi, i od kiedy; praca pompy CO</li>
+        <li>Spalanie dziś, wczoraj, w dzień i w nocy; wykres z 24 godzin, 3, 7 i 30 dni; koszt ogrzewania</li>
+        <li>Zasyp i popiół, kalibracja z pustego zasobnika</li>
+        <li>Ostrzeżenia: mało węgla, piec chyba zgasł, podajnik długo nie rusza, brak zasilania pieca</li>
+        <li>Podajnik i pompa z ekspandera PCF8575 albo wprost na IO16, IO17 lub IO35</li>
+      </ul>
+      <h3>Odbiór (zegar i pogoda)</h3>
+      <ul class="ticks">
+        <li>Zegar z datą i 5 budzikami (dni tygodnia, melodia, drzemka)</li>
+        <li>Własne czujniki modułu i pogoda z internetu (Open-Meteo, wyszukiwarka miejscowości)</li>
+        <li>Podgląd dowolnego innego modułu z domu, np. kotła albo akwarium</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Akwarium</h3>
+      <ul class="ticks">
+        <li>Do 4 czujników DS18B20 w wodzie i czujnik powietrza</li>
+        <li>Min i max z dziś, wykres temperatury wody</li>
+      </ul>
+      <h3>Rekuperacja</h3>
+      <ul class="ticks">
+        <li>Cztery punkty pomiaru (czerpnia, nawiew, wyciąg, wyrzut): odzysk ciepła, przepływ i moc</li>
+        <li>Biegi Auto / 1 / 2 / 3 / OFF przez przekaźniki na ekspanderze PCF8575, harmonogram (6 pozycji)</li>
+        <li>Wietrzenie, gdy rośnie wilgotność wyciągu; ostrzeżenie przed oblodzeniem</li>
+        <li>Sterowanie z każdego innego modułu i z Home Assistanta</li>
+      </ul>
+      <p class="small">Rolę zmienia się na ekranie (Ustawienia → Ustaw funkcje). Moduł wyjaśnia, co się zmieni, i ostrzega,
+        gdy dwa moduły w domu mają tę samą rolę.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">W każdym module</h2>
+  <ul class="ticks">
+    <li><b>Moduły widzą się nawzajem</b>: do 20 w jednej sieci, bez serwera i bez Home Assistanta. Lista pokazuje stan każdego i to, co ma teraz na ekranie</li>
+    <li><b>Wspólne ostrzeżenia</b> na pasku, w Dzienniku i (jeśli chcesz) na całym ekranie wszystkich modułów</li>
+    <li><b>Szukanie urządzeń</b>: moduł sam sprawdza wolne piny i znajduje czujniki DHT22, DS18B20 i układy I2C (np. miernik baterii). Wynik można zapisać</li>
+    <li><b>Wi-Fi z ekranu</b>: lista sieci, hasło, usuwanie, łączenie przyciskiem WPS w routerze</li>
+    <li><b>15 motywów kolorów</b>, jasność od czujnika światła, wygaszanie ekranu po wybranym czasie</li>
+    <li><b>Dziennik i karta SD</b>: zapisy w plikach CSV, kopia ustawień na kartę i wczytanie jej w innym module</li>
+    <li><b>Głośnik</b> na budziki i ostrzeżenia (domyślnie wyłączony i cichy), dźwięk dotknięcia</li>
+    <li><b>Home Assistant</b>: odczyty, ustawienia i akcje, np. zmiana ekranu na odległość</li>
+  </ul>
+</section>
+
+<section class="wrap section-sm" id="bateria">
+  <h2 class="h3">Zasilanie z akumulatora i miernik baterii</h2>
+  <p>Moduł może pracować z akumulatora Li-ion (np. w samochodzie albo jako przenośny podgląd). Wtedy warto dodać
+    miernik prądu <b>INA219</b> albo trzykanałowy <b>INA3221</b>. Moduł sam rozpozna układ i pokaże baterię na dole zegara
+    i na ekranie Bateria.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Miernik</th><th>Płytka CYD 2,8"</th><th>Uwagi</th></tr></thead>
+      <tbody>
+        <tr><td>VCC</td><td>3,3 V</td><td></td></tr>
+        <tr><td>GND</td><td>GND</td><td></td></tr>
+        <tr><td>SDA</td><td>IO23</td><td>wspólny z kartą SD, oba działają</td></tr>
+        <tr><td>SCL</td><td>IO22 albo IO19</td><td>IO19 jest wspólny z kartą SD; moduł sam sprawdza oba piny</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="ticks">
+    <li>Moduł pożycza piny karty SD na około 1 ms raz na sekundę, więc karta i miernik pracują razem</li>
+    <li>INA3221: moduł mierzy wszystkie trzy kanały. Baterią jest pierwszy kanał z napięciem ogniwa Li-ion
+      (oznaczony gwiazdką), pozostałe możesz wykorzystać np. do pomiaru 5 V za przetwornicą</li>
+    <li>Procent naładowania liczony z napięcia i z prądu (mAh). Pojemność akumulatora ustawiasz na ekranie,
+      napięcie można dopasować do multimetru. Po zakończeniu ładowania: 100 % i „naładowana”</li>
+    <li>Napięcie, prąd i procent baterii widać też w Home Assistancie</li>
+  </ul>
+  <p class="small">Przykład z modułu testowego: akumulator 4,0 V oddaje ok. 0,25 A, a moduł z włączonym ekranem bierze za przetwornicą
+    ok. 0,17 A przy 5 V (ok. 0,85 W). Akumulator z ładowarką (BMS) podłącz przez przetwornicę 5 V (min. 1 A) do 4-pinowego złącza
+    zasilania obok USB, tylko VIN i GND. Uważaj na biegunowość i lepiej nie zasilaj modułu jednocześnie z USB i z przetwornicy.</p>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>Płytka i wersja na ekran 7"</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Co</th><th>Opis</th></tr></thead>
+        <tbody>
+          <tr><td>Płytka</td><td>ESP32-2432S028 „CYD” 2,8", 320×240, dotyk XPT2046; obie wersje: z jednym USB (ILI9341) i z dwoma (ST7789), ekran rozpoznawany sam</td></tr>
+          <tr><td>Czujniki</td><td>złącze CN1 (IO22, IO27); pierwszy czujnik może być też na złączu głośnika (IO26)</td></tr>
+          <tr><td>Ekspander</td><td>PCF8575 na I2C: wejścia kotła albo przekaźniki rekuperacji</td></tr>
+          <tr><td>Ekran 7"</td><td>ten sam program działa też na ESP32-8048S070C (ESP32-S3, 800×480, dotyk GT911). Wersja ma dopisek, np. 0.25.7-7.01</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">Jak zainstalować</h2>
+  <p>Program jest w testach na kilkunastu modułach w domu autora i jeszcze nie ma go w instalatorze na stronie.
+    Kod leży w repozytorium w katalogu <code>firmware/esphome-kociol28</code> (jest tam też <code>changelog.txt</code> z historią zmian).
+    Na razie kompiluje się go własnym ESPHome z plikiem <code>secrets.yaml</code>. Gdy wersja się ustabilizuje,
+    pojawi się w <a href="{{link:instalacja}}">instalatorze</a>.</p>
+  <p class="small">Starsza aplikacja <a href="{{link:kociol}}">Kocioł</a> na płytkę 3,5" działa dalej i jest w instalatorze.</p>
+</section>

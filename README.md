@@ -2,23 +2,42 @@
 
 Strona projektu: https://morock.github.io/sterowniki/
 
-Otwarte sterowniki na ESP32-S3 (płytka JC3248W535, ekran 3,5") z ESPHome:
-monitoring kotła na ekogroszek i sterowanie rekuperatorem.
+Darmowe, otwarte oprogramowanie (ESPHome) na tanie moduły ESP32 i ESP8266 z ekranem
+i bez: pogodynki, monitoring kotła na ekogroszek, rekuperacja, akwarium, radio
+internetowe, miernik Wi-Fi. Większość można wgrać prosto z przeglądarki na stronie projektu.
+
+## Aplikacje
+| Aplikacja | Płytka | Katalog | Instalator na stronie |
+|---|---|---|---|
+| Kocioł i rekuperacja | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-kociol` | tak |
+| Pogodynka 2,8" | ESP32-2432S028 „CYD” | `firmware/esphome-pogodynka` | tak |
+| Pogodynka 3,5" | ESP32-3248S035R | `firmware/esphome-pogodynka35` | tak (w testach) |
+| Pogodynka 7" | ESP32-8048S070C (ESP32-S3) | `firmware/esphome-pogodynka7` | tak (w testach) |
+| Radio internetowe | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-radio` | tak (w testach) |
+| Pogodynka i czujniki (bez ekranu) | ESP32, ESP8266, S2 Mini, C3 OLED, T-Display | `firmware/czujniki` | tak (w testach) |
+| Miernik Wi-Fi | LilyGO T-Display | `firmware/esphome-miernik` | tak (w testach) |
+| **Moduły 2,8"** – wspólny program z rolami Kocioł / Odbiór / Akwarium / Rekuperacja | CYD 2,8" | `firmware/esphome-kociol28` | jeszcze nie (w testach) |
+| Ten sam program na ekranie 7" | ESP32-8048S070C | `firmware/esphome-kociol7` | jeszcze nie (w testach) |
+
+Każdy katalog ma `changelog.txt` z historią zmian. Wersje osobiste (z `secrets.yaml`)
+buduje się lokalnie; `firmware/esphome-kociol28/przygotuj.ps1` i
+`firmware/esphome-kociol7/przygotuj7.py` składają pliki do folderu kompilacji.
 
 ## Struktura
 - `strona/` – strona WWW (PL + EN): `szablon.html` (nagłówek, menu, stopka),
-  `strony/pl/*.html` i `strony/en/*.html` (treść podstron), `style.css`,
+  `strony/pl/*.html` i `strony/en/*.html` (treść podstron), `style.css`, `img/`,
   `katalog.json` (płytki, aplikacje i gotowe wersje do kreatora instalacji),
-  `build.py` (składa strony; menu, tytuły i nazwy plików w słownikach na górze).
+  `build.py` (składa strony; menu, tytuły i nazwy plików w słownikach na górze;
+  strona „Co nowego” powstaje sama z historii gita).
   Podgląd lokalny: `python3 strona/build.py _site` i otwórz `_site/index.html`
-- `img/` – zdjęcia i schematy używane na stronie
-- `firmware/esphome/` – rekuperator (wersja osobista, z `secrets.yaml`)
-- `firmware/esphome-kociol/` – sterownik rekuperacja + kocioł (wersja osobista)
-- `firmware/publiczny/` – skrypty tworzące publiczną wersję firmware (bez haseł,
-  Wi-Fi przez Improv) i manifest dla instalatora na stronie
+- `firmware/publiczny/` – skrypty tworzące publiczne wersje firmware (bez haseł,
+  Wi-Fi przez Improv) i manifesty dla instalatora na stronie
 - `vendor/esp-web-tools/` – instalator z przeglądarki (ESP Web Tools, Apache-2.0)
+- `narzedzia/` – pomocnicze programy (np. panel modułów)
 - `materialy/` – opisy, szkice, schematy
+- `obrazy/` – zrzuty ekranów i zdjęcia robocze
 - `.github/workflows/pages.yml` – kompilacja firmware i publikacja strony na GitHub Pages
+- `.github/ISSUE_TEMPLATE/` – formularze zgłoszeń: błąd, nowa płytka, pomysł
 
 ## Wersje: testowa i stabilna
 - **Testowa:** każdy push do `main` buduje firmware w `beta/firmware/` na stronie.

@@ -1,0 +1,128 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">App · <span class="status test">testing</span></p>
+    <h1>2.8" modules – one program, many roles</h1>
+    <p class="lead">One common program for cheap CYD 2.8" boards. Each module at home gets its own role:
+      boiler, clock with weather, aquarium or ventilation. Modules find each other on the network, show each other's
+      readings and warnings, and everything is set up with a finger on the screen.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="photos two">
+    <figure class="photo"><img src="{{root}}img/moduly28-kociol.webp" alt="2.8 inch module showing the boiler: 9.6 kg of coal, burning, water 52 degrees, consumption for three days" width="640" height="480" loading="lazy">
+      <figcaption>A module in the living room shows the boiler from the basement: coal in the hopper, when to refill, whether it burns, water and recent consumption</figcaption></figure>
+    <figure class="photo"><img src="{{root}}img/moduly28-ostrzezenie.webp" alt="Full-screen warning: boiler, low coal 9.58 kg, button Rozumiem (Got it)" width="640" height="480" loading="lazy">
+      <figcaption>A boiler warning shows on every module. “Got it” on one closes it on all of them</figcaption></figure>
+  </div>
+  <p class="small">The on-screen texts are in Polish for now.</p>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">Module roles</h2>
+  <div class="grid2">
+    <div>
+      <h3>Boiler</h3>
+      <ul class="ticks">
+        <li>Coal in the hopper and a refill forecast (in days and hours)</li>
+        <li>Whether the boiler burns, idles or is out, and since when; central heating pump</li>
+        <li>Consumption today, yesterday, by day and by night; charts for 24 hours, 3, 7 and 30 days; heating cost</li>
+        <li>Refills and ash, calibration from an empty hopper</li>
+        <li>Warnings: low coal, boiler probably out, feeder not moving for a long time, boiler power lost</li>
+        <li>Feeder and pump from a PCF8575 expander or directly on IO16, IO17 or IO35</li>
+      </ul>
+      <h3>Receiver (clock and weather)</h3>
+      <ul class="ticks">
+        <li>Clock with date and 5 alarms (weekdays, melody, snooze)</li>
+        <li>The module's own sensors and internet weather (Open-Meteo, town search)</li>
+        <li>View of any other module at home, e.g. the boiler or the aquarium</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Aquarium</h3>
+      <ul class="ticks">
+        <li>Up to 4 DS18B20 sensors in the water and an air sensor</li>
+        <li>Today's min and max, water temperature chart</li>
+      </ul>
+      <h3>Ventilation</h3>
+      <ul class="ticks">
+        <li>Four measuring points (intake, supply, extract, exhaust): heat recovery, airflow and power</li>
+        <li>Speeds Auto / 1 / 2 / 3 / OFF through relays on a PCF8575 expander, schedule (6 entries)</li>
+        <li>Boost when extract humidity rises; frost warning</li>
+        <li>Control from any other module and from Home Assistant</li>
+      </ul>
+      <p class="small">The role is changed on the screen (Settings → Set functions). The module explains what will change and warns
+        when two modules at home have the same role.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">In every module</h2>
+  <ul class="ticks">
+    <li><b>Modules see each other</b>: up to 20 on one network, no server and no Home Assistant needed. The list shows the state of each one and what it has on screen</li>
+    <li><b>Shared warnings</b> on the status bar, in the Log and (if you want) full screen on every module</li>
+    <li><b>Device search</b>: the module checks free pins and finds DHT22, DS18B20 sensors and I2C chips (e.g. a battery meter). The result can be saved</li>
+    <li><b>Wi-Fi from the screen</b>: network list, password, removal, WPS button on the router</li>
+    <li><b>15 colour themes</b>, brightness from the light sensor, screen off after a chosen time</li>
+    <li><b>Log and SD card</b>: CSV files, settings backup to the card and loading it on another module</li>
+    <li><b>Speaker</b> for alarms and warnings (off and quiet by default), touch sound</li>
+    <li><b>Home Assistant</b>: readings, settings and actions, e.g. switching the screen remotely</li>
+  </ul>
+</section>
+
+<section class="wrap section-sm" id="bateria">
+  <h2 class="h3">Battery power and battery meter</h2>
+  <p>A module can run from a Li-ion battery (e.g. in a car or as a portable viewer). Then it is worth adding an
+    <b>INA219</b> current meter or a three-channel <b>INA3221</b>. The module detects the chip by itself and shows the battery at the
+    bottom of the clock and on the Battery screen.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Meter</th><th>CYD 2.8" board</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>VCC</td><td>3.3 V</td><td></td></tr>
+        <tr><td>GND</td><td>GND</td><td></td></tr>
+        <tr><td>SDA</td><td>IO23</td><td>shared with the SD card, both work</td></tr>
+        <tr><td>SCL</td><td>IO22 or IO19</td><td>IO19 is shared with the SD card; the module checks both pins</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="ticks">
+    <li>The module borrows the SD card pins for about 1 ms once a second, so the card and the meter work together</li>
+    <li>INA3221: all three channels are measured. The battery is the first channel with a Li-ion cell voltage
+      (marked with a star); you can use the others e.g. to measure 5 V after the converter</li>
+    <li>Charge level is calculated from voltage and current (mAh). You set the battery capacity on the screen and can
+      match the voltage to a multimeter. When charging ends: 100 % and “charged”</li>
+    <li>Battery voltage, current and percentage are also in Home Assistant</li>
+  </ul>
+  <p class="small">Example from a test module: a 4.0 V battery supplies about 0.25 A, and the module with the screen on draws about
+    0.17 A at 5 V after the converter (about 0.85 W). Connect the battery with its charger (BMS) through a 5 V converter (at least 1 A)
+    to the 4-pin power connector next to USB, VIN and GND only. Mind the polarity and better not power the module from USB and the
+    converter at the same time.</p>
+</section>
+
+<section class="wrap section-sm">
+  <details class="fold">
+    <summary>Board and the 7" version</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>Board</td><td>ESP32-2432S028 “CYD” 2.8", 320×240, XPT2046 touch; both versions: one USB (ILI9341) and two USB (ST7789), the display is detected automatically</td></tr>
+          <tr><td>Sensors</td><td>connector CN1 (IO22, IO27); the first sensor can also go on the speaker connector (IO26)</td></tr>
+          <tr><td>Expander</td><td>PCF8575 on I2C: boiler inputs or ventilation relays</td></tr>
+          <tr><td>7" screen</td><td>the same program also runs on the ESP32-8048S070C (ESP32-S3, 800×480, GT911 touch). Its version has a suffix, e.g. 0.25.7-7.01</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+<section class="wrap section-sm">
+  <h2 class="h3">How to install</h2>
+  <p>The program is being tested on about a dozen modules in the author's home and is not in the website installer yet.
+    The code is in the repository in <code>firmware/esphome-kociol28</code> (with <code>changelog.txt</code>, in Polish).
+    For now you compile it with your own ESPHome and a <code>secrets.yaml</code> file. Once it is stable it will appear in the
+    <a href="{{link:instalacja}}">installer</a>.</p>
+  <p class="small">The older <a href="{{link:kociol}}">Boiler</a> app for the 3.5" board still works and is in the installer.</p>
+</section>
