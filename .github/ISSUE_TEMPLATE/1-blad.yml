@@ -1,0 +1,47 @@
+name: Błąd / Bug
+description: Coś nie działa tak, jak powinno
+labels: ["błąd"]
+body:
+  - type: markdown
+    attributes:
+      value: Dziękujemy! Im więcej szczegółów, tym szybciej znajdziemy przyczynę.
+  - type: dropdown
+    id: plytka
+    attributes:
+      label: Płytka
+      options:
+        - ESP32-S3 3,5" (JC3248W535C)
+        - ESP32 2,8" CYD (ESP32-2432S028)
+        - Goły ESP32 (DevKit)
+        - ESP8266 (NodeMCU / Wemos)
+        - Inna (napisz niżej)
+    validations:
+      required: true
+  - type: dropdown
+    id: aplikacja
+    attributes:
+      label: Aplikacja
+      options: [Kocioł, Rekuperacja, Pogodynka, Czujniki, Inna]
+    validations:
+      required: true
+  - type: input
+    id: wersja
+    attributes:
+      label: Wersja oprogramowania
+      description: Ekran Informacje, panel WWW albo Home Assistant. Dopisz „testowa”, jeśli to wersja testowa.
+      placeholder: np. 0.16
+    validations:
+      required: true
+  - type: textarea
+    id: opis
+    attributes:
+      label: Co się dzieje?
+      description: Co zrobiłeś, czego się spodziewałeś, a co się stało.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lub dziennik (opcjonalnie)
+      description: Fragment z panelu WWW, dziennika modułu albo z podglądu logów przez USB. Usuń hasła i adresy, jeśli tam są.
+      render: text

@@ -1,0 +1,15 @@
+name: Pomysł / Idea
+description: Nowa funkcja albo nowa aplikacja
+labels: ["pomysł"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Jaki problem to rozwiąże?
+      description: Np. „nie wiem, kiedy kocioł wygasł w nocy”.
+    validations:
+      required: true
+  - type: textarea
+    id: rozwiazanie
+    attributes:
+      label: Jak to widzisz?

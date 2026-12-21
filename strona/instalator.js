@@ -18,6 +18,7 @@
   var elUwaga = document.getElementById('fw-uwaga');
   var przycisk = document.getElementById('instaluj');
   var elPrep = document.getElementById('fw-prep');
+  var elTestowa = document.getElementById('kanal-testowy');
   var katalog, plytka, aplikacja;
 
   function przyciskWyboru(nazwa, opis, aktywny, wybrany, klik, img) {
@@ -58,7 +59,9 @@
     box.classList.toggle('brak', !build);
     elUwaga.textContent = build ? (build['uwaga_' + lang] || katalog.aplikacje[aplikacja]['uwaga_' + lang] || '') : T.brak;
     if (!build) return;
-    var manifest = root + build.manifest + '?v=' + (box.dataset.v || 'dev');
+    // kanał testowy: te same ścieżki pod beta/ (budowane z każdej zmiany w main)
+    var kanal = elTestowa && elTestowa.checked ? 'beta/' : '';
+    var manifest = root + kanal + build.manifest + '?v=' + (box.dataset.v || 'dev');
     przycisk.setAttribute('manifest', manifest);
     elWersja.textContent = '…';
     fetch(manifest).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
@@ -92,6 +95,15 @@
     }
     elPrep.appendChild(t);
   }
+  // licznik instalacji (gdy na stronie jest GoatCounter): ile osób kliknęło „Zainstaluj”
+  przycisk.addEventListener('click', function () {
+    if (window.goatcounter && window.goatcounter.count) {
+      window.goatcounter.count({ path: 'instalacja/' + plytka + '/' + aplikacja +
+        (elTestowa && elTestowa.checked ? '/beta' : ''), title: 'Instalacja', event: true });
+    }
+  }, true);
+
+  if (elTestowa) elTestowa.addEventListener('change', function () { if (katalog) rysuj(); });
 
   fetch(root + 'katalog.json?v=' + (box.dataset.v || 'dev'))
     .then(function (r) { return r.json(); })
