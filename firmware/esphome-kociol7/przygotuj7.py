@@ -28,7 +28,7 @@ KOC = FW / "esphome-kociol28"
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
 
 # wersja warstwy 7" (dopisywana do wersji wspólnego programu, np. 0.25.7-7.01)
-WERSJA_7 = "7.01"
+WERSJA_7 = "7.02t1"
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
@@ -61,6 +61,10 @@ def pogodynka_yaml(t):
           "    then:\n"
           "      - lambda: 'pogoda::cyfry7_ustaw(id(f7_c72).get_lv_font(), id(f7_c96).get_lv_font());'\n"
           "  # przed startem LVGL: obejście alokatora pamięci na ESP32 bez PSRAM (pogoda.h)\n")
+    # PRÓBA 1 (7.02t1): bez odczytu czujników co 10 s - DHT22 / 1-Wire czytane są przy wyłączonych
+    # przerwaniach (InterruptLock), dłużej niż starcza bounce buffer ekranu RGB (10 linii = ok. 0,85 ms)
+    t = z("  - interval: 10s\n    startup_delay: 4s\n    then:\n      - script.execute: czytaj_czujniki\n",
+          "  - interval: 10s\n    startup_delay: 4s\n    then:\n      - lambda: 'return;'  # PRÓBA 1: bez czujników\n")
     # drugi czujnik: IO18 zamiast IO27 (na ESP32-S3 IO27 to linia pamięci flash)
     t = z("pogoda::czujniki.ustaw(1, 27, id(dht2), id(ow2));", "pogoda::czujniki.ustaw(1, 18, id(dht2), id(ow2));")
     t = z("    pin: { number: GPIO27, allow_other_uses: true }\n", "    pin: { number: GPIO18, allow_other_uses: true }\n")
