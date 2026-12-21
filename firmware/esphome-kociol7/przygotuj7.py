@@ -28,7 +28,7 @@ KOC = FW / "esphome-kociol28"
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
 
 # wersja warstwy 7" (dopisywana do wersji wspólnego programu, np. 0.25.7-7.01)
-WERSJA_7 = "7.02t2"
+WERSJA_7 = "7.02t3"
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
@@ -78,7 +78,10 @@ def pogodynka_yaml(t):
                   "      # stabilny obraz RGB (restart w VSYNC, program z PSRAM, większa pamięć podręczna)\n"
                   "      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y\n"
                   "      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y\n"
-                  "      CONFIG_LCD_RGB_RESTART_IN_VSYNC: y\n"
+                  "      # PRÓBA 3 (7.02t3): bez restartu w każdej klatce - restart napełnia z PSRAM dwa bounce\n"
+                  "      # buffery w przerwaniu VSYNC, przy zajętej PSRAM trwa to dłużej niż przerwa między klatkami\n"
+                  "      # (obraz przesunięty w górę); ESP-IDF 5.4 i tak sam restartuje po zgubieniu fragmentu obrazu\n"
+                  "      CONFIG_LCD_RGB_RESTART_IN_VSYNC: n\n"
                   "      # obsługa ekranu działa też w czasie zapisu do flash (historia, ustawienia) -\n"
                   "      # bez tego obraz przesuwał się w górę i skakały kreski po lewej\n"
                   "      CONFIG_LCD_RGB_ISR_IRAM_SAFE: y\n"
@@ -115,8 +118,7 @@ def pogodynka_yaml(t):
         sys.exit("przygotuj7.py: pogodynka.yaml: nie znaleziono bloków display / touchscreen")
     t = t.replace(m.group(0),
                   "\ndisplay:\n  - platform: mipi_rgb\n    model: ESP32-8048S070\n    id: lcd\n"
-                  "    # PRÓBA 2 (7.02t2): zegar pikseli 10 MHz zamiast 12,5 MHz (mniej odczytów z PSRAM)\n"
-                  "    pclk_frequency: 10MHz\n\n"
+                  "\n"
                   "touchscreen:\n  - platform: gt911\n    id: dotyk\n    display: lcd\n    reset_pin: GPIO38\n", 1)
     # tryb dotyku: GT911 na 7" zawsze bez zamian (lista trybów zostaje, ale nie działa)
     t = z("          int m = (int) id(dotyk_tryb).active_index().value_or(1);\n",
