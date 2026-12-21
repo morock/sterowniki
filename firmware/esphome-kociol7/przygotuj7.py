@@ -79,7 +79,15 @@ def pogodynka_yaml(t):
                   "      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y\n"
                   "      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y\n"
                   "      CONFIG_LCD_RGB_RESTART_IN_VSYNC: y\n"
+                  "      # obsługa ekranu działa też w czasie zapisu do flash (historia, ustawienia) -\n"
+                  "      # bez tego obraz przesuwał się w górę i skakały kreski po lewej\n"
+                  "      CONFIG_LCD_RGB_ISR_IRAM_SAFE: y\n"
                   "      CONFIG_SPIRAM_XIP_FROM_PSRAM: y\n"
+                  "      # większe przydziały pamięci (historia, napisy, odpowiedzi z sieci) do PSRAM, żeby w\n"
+                  "      # szybkiej pamięci wewnętrznej zmieścił się bufor rysowania LVGL\n"
+                  "      CONFIG_SPIRAM_USE_MALLOC: y\n"
+                  "      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: \"4096\"\n"
+                  "      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: \"49152\"\n"
                   "      CONFIG_ESP32S3_DATA_CACHE_64KB: y\n"
                   "      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y\n", 1)
     t = z("\nlogger:\n  logs:\n    xpt2046: INFO\n",
@@ -121,7 +129,10 @@ def pogodynka_yaml(t):
                   "    unit_of_measurement: \"V\"\n    update_interval: never\n    lambda: 'return NAN;'\n", 1)
     # LVGL: bufor w PSRAM (przy mniejszym ESPHome bierze wewnętrzny RAM i brakuje go na Wi-Fi),
     # domyślna czcionka 28 (= 14 na 2,8"), bez obrotu
-    t = z("  buffer_size: 10%\n  rotation: 90\n", "  buffer_size: 50%\n  default_font: montserrat_28\n")
+    # LVGL: mały bufor rysowania w szybkiej pamięci wewnętrznej (4% = 30 kB). Duży bufor w PSRAM
+    # zabierał pamięć ekranowi RGB (obraz przesunięty, kreski); przy 25% ESPHome brał 192 kB
+    # wewnętrznej i brakowało jej na Wi-Fi. Domyślna czcionka 28 (= 14 na 2,8"), bez obrotu.
+    t = z("  buffer_size: 10%\n  rotation: 90\n", "  buffer_size: 4%\n  default_font: montserrat_28\n")
     # ukryte napisy włączają czcionki 7" (LVGL dołącza tylko używane)
     t = z("  top_layer:\n    widgets:\n",
           "  top_layer:\n    widgets:\n"
