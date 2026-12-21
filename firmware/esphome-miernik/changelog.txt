@@ -1,5 +1,21 @@
 Bociek Miernik (LilyGO T-Display) - zmiany
 
+0.04 (2026-12-17)
+- ładowarka rozpoznawana po układzie USB płytki, a nie tylko po skoku napięcia
+- pojemność liczona także z ładowania (stały prąd ładowarki, do ustawienia) oraz „Test baterii”: od pełnej do pustej bez usypiania
+- kalibracja napięcia miernikiem w 1-3 punktach (panel WWW i Home Assistant)
+- poprawka: po 10 pomiarach w uśpieniu moduł wchodził na 5 min w tryb awaryjny
+- spokojniejszy pomiar napięcia, ten sam w uśpieniu i na jawie
+
+0.03 (2026-12-17)
+- akumulator mierzony także po wygaszeniu i w uśpieniu: płytka budzi się co 5 min na ok. pół sekundy bez Wi-Fi i ekranu; wykres 6, 24 albo 48 h nie znika po uśpieniu
+- nauka baterii: pojemność, napięcie pełnego ogniwa i prognoza „na ile wystarczy” poprawiają się z użyciem (nowy ekran Nauka)
+- nowe ekrany: Sieci (co słychać w pobliżu: siła i kanał) i Dom (stan modułów 2,8" w domowej sieci)
+- w uśpieniu raz na godzinę krótkie połączenie z Wi-Fi, żeby Home Assistant miał świeże dane
+- mniejsze zużycie: procesor 80 MHz, wyświetlacz usypiany razem z podświetleniem, jasność na baterii 70%, uśpienie po 5 min (było 15)
+- ekran domyślnie obrócony o 180 stopni (przełącznik w ustawieniach)
+- pewniejsze rozpoznawanie ładowarki, ochrona pustego ogniwa, po obudzeniu wraca ostatni ekran
+
 0.02 (2026-12-14)
 - zasilanie z USB wykrywane po skoku napięcia akumulatora (stały próg 4,4 V nie działał przy podłączonym akumulatorze)
 - napięcie mierzone co sekundę, uśrednione z 10 s

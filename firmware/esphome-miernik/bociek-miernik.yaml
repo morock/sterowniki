@@ -8,19 +8,24 @@
 #  Nic nie trzeba dolutowywać: korzysta z ekranu, przycisków
 #  i złącza akumulatora na płytce (Li-Ion/Li-Po 3,7 V, złącze JST 1,25).
 #
-#  Ekrany: Zegar, Wi-Fi (sygnał na żywo i wykres 2 min), Bateria, Informacje.
+#  Ekrany: Zegar, Wi-Fi (sygnał na żywo i wykres 2 min), Sieci w pobliżu,
+#          Bateria (wykres 6/24/48 h), Nauka baterii, Moduły w domu, Informacje.
 #  Prawy przycisk (35):  krótko – następny ekran (albo wybudzenie ekranu),
-#                        przytrzymaj 2 s – zeruj min/max sygnału.
+#                        przytrzymaj 2 s – Wi-Fi: zeruj min/max, Bateria: zakres wykresu.
 #  Lewy przycisk (0):    krótko – podświetlenie wł./wył.,
 #                        przytrzymaj 3 s – uśpienie (budzi prawy przycisk).
+#
+#  W uśpieniu płytka co 5 min budzi się na pół sekundy i mierzy akumulator (bateria.h),
+#  a raz na godzinę łączy się na chwilę z Wi-Fi, żeby Home Assistant dostał świeże dane.
 #
 #  Licencja: GPL-3.0. Projekt: https://morock.github.io/sterowniki/
 # =====================================================================
 substitutions:
   device_name: bociek-miernik
   friendly_name: Bociek Miernik
-  wersja: "0.02"
+  wersja: "0.04"
   build_id: miernik-tdisplay
+  ile_stron: "7"
   strefa_czasowa: Europe/Warsaw
   verify_ssl: "true"
 
@@ -29,24 +34,44 @@ esphome:
   friendly_name: ${friendly_name}
   name_add_mac_suffix: true
   includes:
+    - bateria.h
+    - dom.h
     - miernik.h
   project:
     name: bociek.miernik
     version: ${wersja}
   on_boot:
-    priority: 600
-    then:
-      - lambda: id(ostatnio) = millis();
+    # zapas: normalnie m_bat_start() rusza wcześniej, z initArduino() w bateria.h
+    - priority: 1200
+      then:
+        - lambda: m_bat_start();
+    - priority: -100
+      then:
+        - lambda: |-
+            id(ostatnio) = millis();
+            m_pojemnosc = id(pojemnosc).state;
+            id(strona) = br.strona % ${ile_stron};
+            id(pokaz).execute();
+            if (!m_raport) id(ekran_wlacz).execute();
+            else m_lcd(id(ekran), false);
 
 esp32:
   board: esp32dev
+  cpu_frequency: 80MHz   # wystarcza, a bierze wyraźnie mniej prądu
   framework:
     type: esp-idf
+    advanced:
+      include_builtin_idf_components:
+        - esp_adc   # pomiar napięcia w bateria.h
+    sdkconfig_options:
+      # szybsze wybudzenie na pomiar (program sprawdzany jest przy zwykłym starcie)
+      CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP: "y"
 
 logger:
 
 wifi:
   reboot_timeout: 0s
+  power_save_mode: LIGHT
   ap:
     ssid: Bociek
     # hasło celowo jawne (w instrukcji): chroni przed przypadkowym podłączeniem
@@ -93,16 +118,19 @@ time:
     id: czas
     timezone: ${strefa_czasowa}
 
+# Usypianiem steruje bateria.h; ten wpis mówi Home Assistantowi, że moduł śpi
+# (encje nie znikają wtedy jako „niedostępne”).
 deep_sleep:
   id: uspienie
-  # prawy przycisk budzi płytkę
-  wakeup_pin:
-    number: GPIO35
-    allow_other_uses: true
-    inverted: true
 
 globals:
   - id: ostatnio          # ostatnie wciśnięcie przycisku (ms)
+    type: uint32_t
+    initial_value: "0"
+  - id: strona            # numer ekranu
+    type: int
+    initial_value: "0"
+  - id: raport_ha         # kiedy Home Assistant połączył się w czasie meldunku (ms)
     type: uint32_t
     initial_value: "0"
   - id: rssi_min
@@ -133,14 +161,27 @@ light:
     output: podswietlenie_pwm
     id: podswietlenie
     name: "Podświetlenie"
-    restore_mode: ALWAYS_ON
+    restore_mode: ALWAYS_OFF
     default_transition_length: 0s
+    on_turn_on:
+      - lambda: |-
+          m_ekran_wl = true;
+          id(ostatnio) = millis();
+          m_raport = false;
+          m_lcd(id(ekran), true);
+          id(ekran).update();
+    on_turn_off:
+      - lambda: |-
+          m_ekran_wl = false;
+          m_lcd(id(ekran), false);
+    on_state:
+      - lambda: m_jasnosc = powf(id(podswietlenie).remote_values.get_brightness(), 2.8f);
 
 font:
   - file: "gfonts://Roboto@500"
     id: f_maly
     size: 14
-    glyphs: " !#%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz|ĄĆĘŁŃÓŚŹŻąćęłńóśźż"
+    glyphs: " !#%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_°abcdefghijklmnopqrstuvwxyz|ĄĆĘŁŃÓŚŹŻąćęłńóśźż"
   - file: "gfonts://Roboto@700"
     id: f_sredni
     size: 22
@@ -155,72 +196,146 @@ display:
     model: T-DISPLAY
     id: ekran
     reset_pin: GPIO23
-    rotation: 90
-    update_interval: 1s
+    rotation: 270   # przełącznik „Ekran obrócony o 180°” zmienia na 90
+    data_rate: 40MHz
+    update_interval: never   # rysujemy tylko przy świecącym ekranie (interval niżej)
     pages:
       - id: s_zegar
         lambda: |-
           bool wifi = wifi::global_wifi_component->is_connected();
           int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
           if (id(usnij).is_running()) {
-            it.print(120, 46, id(f_sredni), Color::WHITE, TextAlign::TOP_CENTER, "Uśpienie...");
-            it.print(120, 80, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "Obudzisz prawym przyciskiem");
+            it.print(120, 40, id(f_sredni), Color::WHITE, TextAlign::TOP_CENTER, "Uśpienie...");
+            it.print(120, 74, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, id(obrot).state ? "Obudzisz lewym przyciskiem." : "Obudzisz prawym przyciskiem.");
+            it.print(120, 92, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "Baterię mierzę dalej.");
             return;
           }
-          m_pasek(it, id(f_maly), "Zegar", wifi, rssi, id(bat_v).state, 1, 4);
+          m_pasek(it, id(f_maly), "Zegar", wifi, rssi, 1, ${ile_stron});
           auto t = id(czas).now();
           if (t.is_valid()) {
             static const char *DNI[] = {"niedziela", "poniedziałek", "wtorek", "środa",
                                         "czwartek", "piątek", "sobota"};
-            it.strftime(120, 26, id(f_duzy), Color::WHITE, TextAlign::TOP_CENTER, "%H:%M", t);
-            it.printf(120, 92, id(f_sredni), M_NIEBIESKI, TextAlign::TOP_CENTER, "%s %02d.%02d",
+            it.strftime(120, 22, id(f_duzy), Color::WHITE, TextAlign::TOP_CENTER, "%H:%M", t);
+            it.printf(120, 86, id(f_sredni), M_NIEBIESKI, TextAlign::TOP_CENTER, "%s %02d.%02d",
                       DNI[(t.day_of_week + 6) % 7], t.day_of_month, t.month);
           } else {
-            it.print(120, 26, id(f_duzy), M_SZARY, TextAlign::TOP_CENTER, "--:--");
-            it.print(120, 96, id(f_maly), M_SZARY, TextAlign::TOP_CENTER,
-                     wifi ? "Pobieram czas..." : "Brak Wi-Fi: czas nieznany");
+            it.print(120, 22, id(f_duzy), M_SZARY, TextAlign::TOP_CENTER, "--:--");
+            it.print(120, 90, id(f_maly), M_SZARY, TextAlign::TOP_CENTER,
+                     wifi ? "Pobieram czas..." : "Czas pobiorę po połączeniu z Wi-Fi");
+          }
+          if (br.pusty) {
+            it.print(120, 116, id(f_maly), M_CZERWONY, TextAlign::TOP_CENTER, "Bateria pusta: podłącz ładowarkę");
+          } else if (br.usb) {
+            it.print(120, 116, id(f_maly), M_ZOLTY, TextAlign::TOP_CENTER, br.pelny ? "Naładowany" : "Zasilanie z USB");
+          } else if (br.voc > 0) {
+            it.printf(120, 116, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "Z ekranem wystarczy na ok. %s",
+                      m_czas(m_godz_ekran(m_jasnosc)).c_str());
           }
       - id: s_wifi
         lambda: |-
           bool wifi = wifi::global_wifi_component->is_connected();
           int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
-          m_pasek(it, id(f_maly), "Wi-Fi", wifi, rssi, id(bat_v).state, 2, 4);
+          m_pasek(it, id(f_maly), "Wi-Fi", wifi, rssi, 2, ${ile_stron});
           if (!wifi) {
-            it.print(120, 40, id(f_sredni), M_CZERWONY, TextAlign::TOP_CENTER, "Brak Wi-Fi");
-            it.print(120, 72, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "W tym miejscu moduł");
-            it.print(120, 90, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "nie połączy się z siecią");
+            bool szuka = millis() < 40000;
+            it.print(120, 40, id(f_sredni), szuka ? M_ZOLTY : M_CZERWONY, TextAlign::TOP_CENTER,
+                     szuka ? "Szukam sieci..." : "Brak Wi-Fi");
+            it.print(120, 72, id(f_maly), M_SZARY, TextAlign::TOP_CENTER,
+                     szuka ? "Po obudzeniu trwa to kilka sekund" : "Nie ma tu znanej sieci");
+            if (!szuka)
+              it.print(120, 90, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "Co słychać: następny ekran");
           } else {
             it.printf(4, 24, id(f_sredni), m_rssi_kolor(rssi), "%d dBm", rssi);
             it.print(4, 50, id(f_maly), m_rssi_kolor(rssi), m_rssi_opis(rssi));
-            it.printf(236, 26, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "min %d", id(rssi_min));
-            it.printf(236, 44, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "max %d", id(rssi_max));
-            m_wykres_rssi(it, 0, 70, 240, 65);
+            it.printf(236, 22, id(f_maly), Color::WHITE, TextAlign::TOP_RIGHT, "%.16s", id(wifi_ssid).state.c_str());
+            it.printf(236, 38, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "min %d", id(rssi_min));
+            it.printf(236, 54, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "max %d", id(rssi_max));
+            m_wykres_rssi(it, 0, 72, 240, 63);
+          }
+      - id: s_sieci
+        lambda: |-
+          bool wifi = wifi::global_wifi_component->is_connected();
+          int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
+          m_pasek(it, id(f_maly), "Sieci", wifi, rssi, 3, ${ile_stron});
+          if (!m_sieci_ile) {
+            it.print(120, 60, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "Szukam sieci w pobliżu...");
+            return;
+          }
+          for (int i = 0; i < m_sieci_ile; i++) {
+            const auto &s = m_sieci[i];
+            int y = 23 + i * 18;
+            it.printf(4, y, id(f_maly), s.znana ? M_ZIELONY : Color::WHITE, "%.19s", s.ssid);
+            it.printf(196, y, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "k %d", s.kanal);
+            it.printf(236, y, id(f_maly), m_rssi_kolor(s.rssi), TextAlign::TOP_RIGHT, "%d", s.rssi);
           }
       - id: s_bateria
         lambda: |-
           bool wifi = wifi::global_wifi_component->is_connected();
           int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
-          float v = id(bat_v).state;
-          m_pasek(it, id(f_maly), "Bateria", wifi, rssi, v, 3, 4);
-          if (std::isnan(v)) {
-            it.print(120, 50, id(f_maly), M_SZARY, TextAlign::TOP_CENTER, "Pomiar...");
-          } else if (m_usb) {
-            it.print(4, 26, id(f_sredni), M_ZOLTY, "Zasilanie z USB");
-            it.printf(4, 52, id(f_maly), M_SZARY, "%.2f V: akumulator ładuje się", v);
+          m_pasek(it, id(f_maly), "Bateria", wifi, rssi, 4, ${ile_stron});
+          if (br.usb) {
+            it.print(4, 22, id(f_sredni), M_ZOLTY, br.pelny ? "Naładowany" : "Zasilanie z USB");
+            it.printf(236, 26, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "%.2f V", br.voc);
+            it.print(4, 48, id(f_maly), M_SZARY, br.pelny ? "Możesz odłączyć ładowarkę" : "Akumulator ładuje się");
           } else {
-            it.printf(4, 24, id(f_sredni), Color::WHITE, "%.0f%%", m_bat_procent(v));
-            it.printf(236, 28, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "%.2f V", v);
-            unsigned u = (unsigned) id(uspij_po).state;
-            if (u > 0) it.printf(4, 52, id(f_maly), M_SZARY, "Uśpienie po %u min bez przycisku", u);
-            else it.print(4, 52, id(f_maly), M_SZARY, "Bez samoczynnego uśpienia");
+            it.printf(4, 22, id(f_sredni), Color::WHITE, "%.0f%%", m_bat_procent());
+            it.printf(236, 20, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "%.2f V, od %s", br.voc,
+                      m_czas(m_na_baterii_s() / 3600.0f).c_str());
+            float tempo = m_godz_tempo();
+            if (std::isnan(tempo))
+              it.print(236, 35, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "tempo poznam po 30 min");
+            else
+              it.printf(236, 35, id(f_maly), M_ZIELONY, TextAlign::TOP_RIGHT, "w tym tempie %s", m_czas(tempo).c_str());
+            it.printf(4, 50, id(f_maly), M_SZARY, "z ekranem %s", m_czas(m_godz_ekran(m_jasnosc)).c_str());
+            it.printf(236, 50, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "uśpiony %s", m_czas(m_godz_spoczynek()).c_str());
           }
-          m_wykres_bat(it, 0, 74, 240, 61);
-          it.print(236, 76, id(f_maly), M_CIEMNY, TextAlign::TOP_RIGHT, "2 h");
+          m_wykres_bat(it, id(f_maly), 0, 67, 240, 68);
+      - id: s_nauka
+        lambda: |-
+          bool wifi = wifi::global_wifi_component->is_connected();
+          int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
+          m_pasek(it, id(f_maly), "Nauka", wifi, rssi, 5, ${ile_stron});
+          it.printf(4, 22, id(f_maly), M_ZIELONY, "Poznane: %d%%", m_nauka_procent());
+          const int test = m_test_etap();
+          if (test) {
+            static const char *T[] = {"", "Test: ładuj do pełna", "Test: odłącz USB", "Test trwa %s"};
+            if (test == 3) it.printf(236, 22, id(f_maly), M_ZOLTY, TextAlign::TOP_RIGHT, T[3], m_czas(m_na_baterii_s() / 3600.0f).c_str());
+            else it.print(236, 22, id(f_maly), M_ZOLTY, TextAlign::TOP_RIGHT, T[test]);
+          } else if (m_poj_znana())
+            it.printf(236, 22, id(f_maly), Color::WHITE, TextAlign::TOP_RIGHT, "ok. %.0f mAh", m_poj_pokaz());
+          else
+            it.print(236, 22, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "używaj na baterii");
+          it.printf(4, 39, id(f_maly), M_SZARY, "Pełny %.2f V", br.n.v_pelny);
+          it.printf(236, 39, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "najniżej %.2f V", br.n.v_min);
+          it.printf(4, 56, id(f_maly), M_SZARY, "Ładowań: %d", br.n.ladowan);
+          it.printf(236, 56, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "we śnie %s%.1f mA",
+                    br.n.sen_razy ? "" : "ok. ", m_prad_spoczynku());
+          m_wykres_nauki(it, id(f_maly), 3, 74, 234, 61);
+      - id: s_dom
+        lambda: |-
+          bool wifi = wifi::global_wifi_component->is_connected();
+          int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
+          m_pasek(it, id(f_maly), "Dom", wifi, rssi, 6, ${ile_stron});
+          int n = dom_obecne();
+          if (!n) {
+            it.print(120, 60, id(f_maly), M_SZARY, TextAlign::TOP_CENTER,
+                     wifi ? "Nie słychać modułów w tej sieci" : "Moduły widać po połączeniu z Wi-Fi");
+            return;
+          }
+          // po 3 moduły, strony zmieniają się co 4 s
+          int str = (millis() / 4000) % ((n + 2) / 3), k = 0;
+          for (auto &m : dom_m) {
+            if (!dom_jest(m)) continue;
+            int w = k++ - str * 3;
+            if (w < 0 || w > 2) continue;
+            it.print(4, 22 + w * 38, id(f_maly), m.alarm ? M_CZERWONY : M_ZIELONY, m.nazwa);
+            it.print(4, 38 + w * 38, id(f_maly), Color::WHITE, m.opis);
+          }
       - id: s_info
         lambda: |-
           bool wifi = wifi::global_wifi_component->is_connected();
           int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
-          m_pasek(it, id(f_maly), "Informacje", wifi, rssi, id(bat_v).state, 4, 4);
+          m_pasek(it, id(f_maly), "Info", wifi, rssi, 7, ${ile_stron});
           it.print(4, 24, id(f_maly), M_ZIELONY, "Bociek Miernik ${wersja}");
           if (wifi) {
             it.printf(4, 44, id(f_maly), Color::WHITE, "Sieć: %s", id(wifi_ssid).state.c_str());
@@ -238,12 +353,34 @@ display:
 
 # --- akumulator ---
 switch:
-  # GPIO14 włącza dzielnik napięcia akumulatora
-  - platform: gpio
-    id: pomiar_baterii
-    pin: GPIO14
-    restore_mode: ALWAYS_ON
-    internal: true
+  # test baterii: naładuj do pełna, odłącz i zostaw do rozładowania
+  - platform: template
+    id: test_baterii
+    name: "Test baterii"
+    icon: mdi:battery-arrow-down-outline
+    lambda: return br.test != 0;
+    turn_on_action:
+      - lambda: br.test = 1;
+      - lambda: id(strona) = 4;
+      - script.execute: pokaz
+      - script.execute: ekran_wlacz
+    turn_off_action:
+      - lambda: br.test = 0;
+  - platform: template
+    id: obrot
+    name: "Ekran obrócony o 180°"
+    icon: mdi:screen-rotation
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: |-
+          id(ekran).set_rotation(display::DISPLAY_ROTATION_270_DEGREES);
+          if (m_ekran_wl) id(ekran).update();
+    on_turn_off:
+      - lambda: |-
+          id(ekran).set_rotation(display::DISPLAY_ROTATION_90_DEGREES);
+          if (m_ekran_wl) id(ekran).update();
   - platform: template
     id: auto_aktualizacja
     name: "Aktualizuj automatycznie"
@@ -253,22 +390,38 @@ switch:
     restore_mode: RESTORE_DEFAULT_ON
 
 sensor:
-  # pomiar co sekundę: z nagłego skoku napięcia wykrywamy podłączenie
-  # i odłączenie USB (stały próg nie działa – różnica to ok. 0,1 V)
-  - platform: adc
+  # pomiar co sekundę (bateria.h): ten sam kod co w uśpieniu, po kalibracji
+  - platform: template
     id: bat_surowe
     internal: true
-    pin: GPIO34
-    attenuation: 12db
     update_interval: 1s
+    lambda: return m_bat_sekunda();
+  - platform: template
+    name: "Napięcie przed kalibracją"
+    unit_of_measurement: V
+    device_class: voltage
+    accuracy_decimals: 3
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: return m_v_surowe;
+  - platform: template
+    name: "Rozrzut pomiaru"
+    icon: mdi:sine-wave
+    unit_of_measurement: mV
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: return m_adc_rozrzut;
+  # średnia z 30 s do zapisania punktu kalibracji
+  - platform: template
+    id: bat_do_kalibracji
+    internal: true
+    update_interval: 1s
+    lambda: return m_v_surowe;
     filters:
-      - multiply: 2.0
-      - median:
-          window_size: 5
+      - sliding_window_moving_average:
+          window_size: 30
           send_every: 1
-          send_first_at: 1
-    on_value:
-      - lambda: m_usb_probka(x);
   - platform: copy
     source_id: bat_surowe
     id: bat_v
@@ -282,16 +435,78 @@ sensor:
           send_every: 5
           send_first_at: 3
       - delta: 0.01
+  # średnia z minuty: historia, nauka, prognoza
+  - platform: copy
+    source_id: bat_surowe
+    id: bat_minuta
+    internal: true
+    filters:
+      - sliding_window_moving_average:
+          window_size: 60
+          send_every: 60
+          send_first_at: 60
+    on_value:
+      - lambda: m_bat_minuta(x);
   - platform: template
     name: "Akumulator"
     unit_of_measurement: "%"
     device_class: battery
     accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      if (br.usb) return {};
+      return roundf(m_bat_procent());
+    filters:
+      - delta: 1.0
+  - platform: template
+    name: "Bateria wystarczy w tym tempie"
+    icon: mdi:battery-clock-outline
+    unit_of_measurement: h
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (br.usb) return {};
+      return m_godz_tempo();
+    filters:
+      - throttle: 60s
+  - platform: template
+    name: "Bateria wystarczy w uśpieniu"
+    icon: mdi:battery-clock-outline
+    unit_of_measurement: h
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      if (br.usb) return {};
+      return m_godz_spoczynek();
+    filters:
+      - throttle: 60s
+  - platform: template
+    name: "Pojemność wyuczona"
+    icon: mdi:battery-heart-variant
+    unit_of_measurement: mAh
+    accuracy_decimals: 0
+    entity_category: diagnostic
     update_interval: 60s
     lambda: |-
-      float v = id(bat_v).state;
-      if (std::isnan(v) || m_usb) return {};
-      return m_bat_procent(v);
+      if (!m_poj_znana()) return {};
+      return m_poj_pokaz();
+  - platform: template
+    name: "Nauka baterii"
+    icon: mdi:school-outline
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: return m_nauka_procent();
+  - platform: template
+    name: "Pomiary w uśpieniu"
+    icon: mdi:counter
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: return br.pomiarow;
+    filters:
+      - delta: 1.0
   - platform: wifi_signal
     name: "Sygnał Wi-Fi"
     update_interval: 60s
@@ -305,14 +520,13 @@ binary_sensor:
   - platform: template
     name: "Zasilanie z USB"
     device_class: plug
-    lambda: return m_usb;
+    lambda: return br.usb;
   # przyciski widoczne też w Home Assistancie (np. włącz światło)
   - platform: gpio
     id: prawy
     name: "Przycisk prawy"
     pin:
       number: GPIO35
-      allow_other_uses: true
       inverted: true
     filters:
       - delayed_on: 30ms
@@ -326,20 +540,25 @@ binary_sensor:
               condition:
                 light.is_off: podswietlenie
               then:
-                - light.turn_on: podswietlenie
+                - script.execute: ekran_wlacz
               else:
-                - display.page.show_next: ekran
+                - lambda: id(strona) = (id(strona) + 1) % ${ile_stron};
+                - script.execute: pokaz
+                - component.update: ekran
           - lambda: id(ostatnio) = millis();
-          - component.update: ekran
       - min_length: 2s
         max_length: 10s
         then:
           - lambda: |-
-              id(rssi_min) = 0;
-              id(rssi_max) = -127;
-              m_rssi_zeruj();
+              if (id(strona) == 3) {
+                m_zakres = (m_zakres + 1) % 3;
+              } else if (id(strona) == 1) {
+                id(rssi_min) = 0;
+                id(rssi_max) = -127;
+                m_rssi_zeruj();
+              }
               id(ostatnio) = millis();
-          - component.update: ekran
+              if (m_ekran_wl) id(ekran).update();
   - platform: gpio
     id: lewy
     name: "Przycisk lewy"
@@ -355,7 +574,13 @@ binary_sensor:
       - min_length: 30ms
         max_length: 1s
         then:
-          - light.toggle: podswietlenie
+          - if:
+              condition:
+                light.is_on: podswietlenie
+              then:
+                - light.turn_off: podswietlenie
+              else:
+                - script.execute: ekran_wlacz
           - lambda: id(ostatnio) = millis();
       - min_length: 3s
         max_length: 15s
@@ -365,13 +590,32 @@ binary_sensor:
 script:
   - id: usnij
     then:
-      - light.turn_on: podswietlenie
-      - display.page.show: s_zegar
-      - component.update: ekran
-      - delay: 2s
-      - light.turn_off: podswietlenie
-      - switch.turn_off: pomiar_baterii
-      - deep_sleep.enter: uspienie
+      - if:
+          condition:
+            light.is_on: podswietlenie
+          then:
+            - display.page.show: s_zegar
+            - component.update: ekran
+            - delay: 2s
+            - light.turn_off: podswietlenie
+            - delay: 50ms
+      - lambda: |-
+          br.strona = id(strona);
+          m_bat_przed_snem();
+          m_lcd(id(ekran), false);
+          App.run_safe_shutdown_hooks();
+          m_spij_teraz();
+  - id: ekran_wlacz
+    then:
+      - light.turn_on:
+          id: podswietlenie
+          brightness: !lambda "return br.usb ? 1.0f : id(jasnosc).state / 100.0f;"
+  - id: pokaz
+    then:
+      - lambda: |-
+          display::DisplayPage *const S[] = {id(s_zegar), id(s_wifi), id(s_sieci), id(s_bateria),
+                                             id(s_nauka), id(s_dom), id(s_info)};
+          id(ekran).show_page(S[id(strona)]);
 
 number:
   - platform: template
@@ -394,8 +638,80 @@ number:
     unit_of_measurement: min
     min_value: 0
     max_value: 240
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: jasnosc
+    name: "Jasność na baterii"
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 20
+    max_value: 100
     step: 5
-    initial_value: 15
+    initial_value: 70
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: pomiar_co
+    name: "Pomiar w uśpieniu co"
+    icon: mdi:battery-sync-outline
+    entity_category: config
+    unit_of_measurement: "min"
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: meldunek_co
+    name: "Meldunek przez Wi-Fi co"
+    icon: mdi:home-assistant
+    entity_category: config
+    unit_of_measurement: "min"
+    min_value: 0
+    max_value: 720
+    step: 15
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: prad_ladowania
+    name: "Prąd ładowania"
+    icon: mdi:current-dc
+    entity_category: config
+    unit_of_measurement: mA
+    min_value: 50
+    max_value: 1500
+    step: 10
+    initial_value: 500
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: z_miernika
+    name: "Kalibracja: napięcie z miernika"
+    icon: mdi:multimeter
+    entity_category: config
+    mode: box
+    unit_of_measurement: V
+    min_value: 2.5
+    max_value: 4.5
+    step: 0.001
+    initial_value: 4.0
+    optimistic: true
+  - platform: template
+    id: pojemnosc
+    name: "Pojemność akumulatora (z etykiety)"
+    icon: mdi:battery-outline
+    entity_category: config
+    unit_of_measurement: "mAh"
+    min_value: 100
+    max_value: 10000
+    step: 50
+    initial_value: 1000
     optimistic: true
     restore_value: true
 
@@ -411,6 +727,30 @@ button:
     entity_category: config
     on_press:
       - component.update: aktualizacja
+  - platform: template
+    name: "Kalibracja: zapisz punkt"
+    icon: mdi:content-save-check-outline
+    entity_category: config
+    on_press:
+      - lambda: |-
+          if (m_kal_dodaj(id(bat_do_kalibracji).state, id(z_miernika).state)) m_bat_do_flash();
+          else ESP_LOGW("bateria", "Punkt odrzucony: za daleko od odczytu płytki");
+      - component.update: kal_opis
+  - platform: template
+    name: "Kalibracja: skasuj punkty"
+    icon: mdi:delete-outline
+    entity_category: config
+    on_press:
+      - lambda: |-
+          br.n.kal_ile = 0;
+          m_bat_do_flash();
+      - component.update: kal_opis
+  - platform: template
+    name: "Zacznij naukę baterii od nowa"
+    icon: mdi:battery-sync
+    entity_category: config
+    on_press:
+      - lambda: m_bat_zeruj_nauke();
   - platform: restart
     name: "Uruchom ponownie"
     entity_category: config
@@ -425,6 +765,18 @@ text_sensor:
       internal: true
     bssid:
       id: wifi_bssid
+      internal: true
+  - platform: template
+    id: kal_opis
+    name: "Kalibracja napięcia"
+    icon: mdi:multimeter
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: return m_kal_opis();
+  # sam tekst nie jest potrzebny, ale dzięki niemu ESPHome zachowuje wyniki skanowania
+  - platform: wifi_info
+    scan_results:
+      id: wifi_skan
       internal: true
   - platform: version
     name: "Wersja ESPHome"
@@ -442,16 +794,39 @@ interval:
               if (r > id(rssi_max)) id(rssi_max) = r;
             }
           }
+          br.okres_min = (uint16_t) id(pomiar_co).state;
+          br.meld_min = (uint16_t) id(meldunek_co).state;
+          m_pojemnosc = id(pojemnosc).state;
+          m_prad_lad = id(prad_ladowania).state;
+          if (m_test_krok()) id(ostatnio) = millis() - 600000;  // koniec testu: od razu spać
+          m_bat_zamknij();
+          const bool wifi = wifi::global_wifi_component->is_connected();
+          dom_sluchaj(wifi);
+          if (m_ekran_wl) {
+            if (id(strona) == 2) {
+              m_sieci_skan(wifi);
+              m_sieci_zbierz(wifi::global_wifi_component->get_scan_result());
+            }
+            id(ekran).update();
+          }
+          if (id(usnij).is_running()) return;
+          // meldunek: czekamy na Home Assistanta, potem z powrotem spać
+          if (m_raport) {
+            if (api::global_api_server->is_connected() && !id(raport_ha)) id(raport_ha) = millis() | 1;
+            bool koniec = (id(raport_ha) && millis() - id(raport_ha) > 12000) ||
+                          (!wifi && millis() > 20000) || millis() > 45000;
+            if (koniec) id(usnij).execute();
+            return;
+          }
           // na baterii: wygaszanie ekranu i uśpienie po czasie bez przycisku
-          float v = id(bat_v).state;
-          if (std::isnan(v) || m_usb) return;
+          if (br.usb || br.test || millis() < 10000) return;
           uint32_t bez = millis() - id(ostatnio);
           uint32_t w = (uint32_t) id(wygaszanie).state;
-          if (w > 0 && bez > w * 1000UL && id(podswietlenie).current_values.is_on())
-            id(podswietlenie).turn_off().perform();
+          if (w > 0 && bez > w * 1000UL && m_ekran_wl) id(podswietlenie).turn_off().perform();
           uint32_t u = (uint32_t) id(uspij_po).state;
-          if (u > 0 && bez > u * 60000UL && !id(usnij).is_running())
-            id(usnij).execute();
-  - interval: 60s
+          if (br.pusty && bez > 30000UL) id(usnij).execute();
+          else if (u > 0 && bez > u * 60000UL) id(usnij).execute();
+  # kopia historii i nauki we flash, gdy moduł długo nie śpi
+  - interval: 1h
     then:
-      - lambda: m_bat_dodaj(id(bat_v).state);
+      - lambda: if (millis() > 60000) m_bat_do_flash();
