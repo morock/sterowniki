@@ -45,7 +45,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM };
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -135,6 +135,13 @@ class Synchro {
   std::function<void(SyncNazwa &)> przedstaw;   // YAML: nazwa i opis tego modułu
   std::function<void(SyncObecny &)> opisz;      // YAML: rola, alarm i opis tego modułu
   std::function<void(const Modul &, bool)> alarm;  // zmiana ostrzeżenia w innym module
+  std::function<void(const char *)> rozumiem;      // v0.25: ktoś potwierdził ostrzeżenie modułu o tej nazwie
+  void rozumiem_wyslij(const char *kto) {
+    if (gniazdo_ < 0) return;
+    char k[24] = {};
+    strncpy(k, kto, sizeof(k) - 1);
+    wyslij_(S_ROZUMIEM, k, sizeof(k), wszyscy_());
+  }
 
   bool obecny(const Modul &m) const { return m.ost && esphome::millis() - m.ost < 20000; }
   // które inne moduły ostrzegają (bit 1 = pierwszy na liście)
@@ -720,13 +727,21 @@ class Synchro {
       memcpy(&h, buf_, sizeof(h));
       h.nazwa[sizeof(h.nazwa) - 1] = 0;
       int ile = n - (int) sizeof(h);
-      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_EKRAN) continue;
+      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_ROZUMIEM) continue;
       if (h.typ >= S_OBECNY) {
         if (h.wersja != SYNC_WERSJA) continue;
         if (h.typ == S_OBECNY && ile == (int) sizeof(SyncObecny)) obecny_(h, a, ms);
         else if (h.typ == S_CHCE) pytanie_(ile, a);
         else if (h.typ == S_NAZWA) nazwa_(h, ile);
         else if (h.typ == S_EKRAN) ekran_(h, ile);
+        else if (h.typ == S_ROZUMIEM) {
+          if (ile == 24 && rozumiem) {
+            char k[24];
+            memcpy(k, buf_ + sizeof(h), sizeof(k));
+            k[23] = 0;
+            rozumiem(k);
+          }
+        }
         else if (h.typ == S_CHCE_CZ) {
           SyncCzujniki x{};
           if (moje_czujniki) moje_czujniki(x), wyslij_(S_CZUJNIKI, &x, sizeof(x), a);

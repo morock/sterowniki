@@ -4,7 +4,7 @@
 # Na tej płytce IO16/IO17 prowadzą do ekspandera PCF8575 (I2C: SDA IO16, SCL IO17),
 # dlatego zielony i niebieski kolor diody są odłączone (zostaje czerwony), a na tych
 # pinach pracuje magistrala I2C - skan adresów widać w logu przy połączeniu.
-# Moduł ma własny klucz API: kompilować w EspTool\esphome-espminia (tam jest secrets.yaml).
+# Moduł ma własny klucz API: kompilować w dev\esphome-espminia (tam jest secrets.yaml).
 substitutions:
   device_name: esp32minia
   friendly_name: ESP32MiniA

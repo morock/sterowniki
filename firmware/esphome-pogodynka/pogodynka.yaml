@@ -46,7 +46,7 @@ substitutions:
   device_name: pogodynka
   friendly_name: Pogodynka
   # Podbijana przy każdej aktualizacji - opis zmian w changelog.txt
-  wersja: "0.13.17"
+  wersja: "0.13.18"
   # Nazwa programu w Info i w "Wersja oprogramowania"
   program: "Pogodynka"
   # Nazwy czujników (ekran bez polskich znaków)

@@ -30,7 +30,7 @@ using pogoda::barwa;
 // numery ekranów (zmienna "ekran" w YAML; 0..4 należą do Pogodynki)
 enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_LICZNIKI = 8, E_USTAWIENIA = 9, E_AKW = 10, E_MODULY = 11, E_HARM = 12, E_MENU = 13,
                  E_FUNKCJA = 14, E_WPIS = 15, E_WIFI = 16, E_CZUJNIKI = 17, E_BUDZIKI = 18, E_BUDZIK = 19, E_MAG = 23,
-                 E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32 };
+                 E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33 };
 // co pokazuje strona główna
 enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE };
 
@@ -42,7 +42,7 @@ enum Akcja {
   A_UST_FUNKCJI, A_NAZWA, A_SZUKAJ_CZ, A_ODSWIEZ, A_WPIS_DRUGI, A_WPIS_OK, A_SIEC_NAZWA, A_BUD_MEL, A_BUD_GLOS, A_PRAWA,
   A_PROGNOZA, A_MIASTO, A_PODLACZ, A_DRZEMKA, A_WPS, A_WPS_STOP,
   A_BATERIA, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO,
-  A_KOPIA, A_KOPIA_ZAPISZ,
+  A_KOPIA, A_KOPIA_ZAPISZ, A_URZ, A_URZ_SZUKAJ, A_URZ_ZAPISZ, A_URZ_ZAPOMNIJ,
   A_TEST, A_TEST_STOP, A_SD, A_HASLO, A_HISTORIA, A_RESTART,
   // niżej każda pozycja to początek grupy numerów
   A_GLOWNY0,                       // + co pokazuje ekran główny (Glowny w uklad.h)

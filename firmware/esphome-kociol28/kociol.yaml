@@ -17,7 +17,7 @@
 #    i wybrać to wejście w "Ustawienia kotła".
 #    Dioda RGB świeci tylko na czerwono - zielony i niebieski to piny I2C.
 #
-#  Kompilacja: w EspTool\esphome-kociol28 (tam jest secrets.yaml). Pliki Pogodynki
+#  Kompilacja: w dev\esphome-kociol28 w katalogu użytkownika (tam jest secrets.yaml). Pliki Pogodynki
 #  kopiuje tam skrypt przygotuj.ps1 z tego katalogu.
 #      esphome run kociol.yaml --device 192.168.1.193
 #
@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.24.5"
+  wersja: "0.25.7"
   program: "Modul 2.8"
   tytul: "Pogoda"
   tytul_wersja_x: "70"
@@ -87,6 +87,7 @@ esphome:
     - kociol_ui.h
     - ekrany.h
     - kopia.h
+    - urzadzenia.h
     - zrzut.h
   build_flags:
     - -DLV_USE_BUTTONMATRIX=1   # klawiatura na ekranie (ekrany.h)
@@ -193,6 +194,7 @@ esphome:
               Uklad::ustaw(x.co, sizeof(x.co), co_pokazuje());
               for (int i = 0; i < pogoda::CZUJNIKI; i++) x.czujnikow += cz_jest(i);
             };
+            sync_modul.rozumiem = [](const char *k) { ost_przyjmij(k); };
             sync_modul.alarm = [](const Modul &m, bool jest) {
               koc.log(jest ? K_ALARM : K_OK, nazwa_modulu(m) + (jest ? std::string(": ") + m.opis : std::string(": juz w porzadku")));
             };
@@ -221,7 +223,8 @@ esphome:
             bateria.wl = ${ina219};
             bateria.pin_scl = ${ina_scl};
             bateria.log = koc.log;
-            if (bateria.wl) bateria.init();
+            urzadzenia.wczytaj();  // zapisane szukanie urządzeń ma pierwszeństwo przed plikiem modułu
+            if (!urzadzenia.zastosuj() && bateria.wl) bateria.init();
             sync_modul.start(rola);
             if (podglad) {
               memset(&koc.s, 0, sizeof(koc.s));
@@ -253,7 +256,7 @@ esphome:
               static const UstProste GB = {[] { return (float) (uklad.u.gasnie_bat % 5); }, [](float v) { uklad.u.gasnie_bat = v; uklad.zmien(); }, 0, 4, 1, GASNIE_BAT_TXT};
               kui.dodaj_poz({"Ekran gasnie sam", nullptr, nullptr, id(wygaszanie)});
               kui.dodaj_poz({"Gasnie po", nullptr, nullptr, nullptr, nullptr, &GA});
-              if (${ina219}) kui.dodaj_poz({"Na baterii po", nullptr, nullptr, nullptr, nullptr, &GB});
+              if (bateria.wl) kui.dodaj_poz({"Na baterii po", nullptr, nullptr, nullptr, nullptr, &GB});
             }
             kui.dodaj_poz({"DOTYK, OBROT, DIODA", nullptr, nullptr, nullptr, "Dotyk, dioda"});
             kui.dodaj_poz({"Obrot o 180 stopni", nullptr, nullptr, nullptr, nullptr, nullptr, "Obroc", A_OBROC});
@@ -293,7 +296,10 @@ esphome:
               kui.dodaj_poz({"Cisza do godziny", nullptr, nullptr, nullptr, "%.0f:00", &CD});
               kui.dodaj_poz({"Gra przy nowym ostrzezeniu z tego albo innego modulu (np. piec zgasl) i przypomina co 15 minut. W ciszy nocnej milczy i nie zapala ekranu.", nullptr, nullptr, nullptr, "?"});
             }
-            kui.dodaj_poz({"KOREKTA CZUJNIKOW", nullptr, nullptr, nullptr, "Korekta"});
+            kui.dodaj_poz({"CZUJNIKI", nullptr, nullptr, nullptr, "Czujniki"});
+            kui.dodaj_poz({"Szukaj urzadzen", nullptr, nullptr, nullptr, nullptr, nullptr, "Otworz", A_URZ});
+            kui.dodaj_poz({"Zapisane urzadzenia", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+              return urzadzenia.u.zapisane ? "tak (start bez szukania)" : "nie (szuka sam)"; }});
             kui.dodaj_poz({"Czujnik 1 - temp.", id(korekta_t1), nullptr, nullptr, "%+.1f"});
             kui.dodaj_poz({"Czujnik 1 - wilg.", id(korekta_h1), nullptr, nullptr, "%+.0f %%"});
             kui.dodaj_poz({"Czujnik 2 - temp.", id(korekta_t2), nullptr, nullptr, "%+.1f"});
@@ -438,7 +444,7 @@ light:
 # Zmiana ekranu z Home Assistanta: esphome.<nazwa>_ekran, nr = 0 strona glowna,
 # 1 szczegoly DHT, 2 informacje, 3 ustawienia, 4 dziennik, 5 pogoda, 6 zasyp, 7 spalanie, 8 liczniki, 9 ustawienia,
 # 10 wykres akwarium, 11 wybor modulu, 12 harmonogram, 13 menu, 14 funkcja, 16 Wi-Fi, 17 czujniki, 18 budziki, 23 magistrala,
-# 20 strona kotla, 21 akwarium, 22 rekuperacja, 24 zegar, 25 wlasne czujniki, 26 pogoda, 28 podlaczenia, 30 bateria, 31 ustawienia baterii, 32 kopia ustawien
+# 20 strona kotla, 21 akwarium, 22 rekuperacja, 24 zegar, 25 wlasne czujniki, 26 pogoda, 28 podlaczenia, 30 bateria, 31 ustawienia baterii, 32 kopia ustawien, 33 szukanie urzadzen
 api:
   max_connections: 5
   actions:
@@ -460,7 +466,7 @@ api:
               case 3: id(otworz_ustawienia).execute(); break;
               case 4: kolaj::przejdz([] { id(otworz_dziennik).execute(); }); break;
               case 5: id(pokaz_modul).execute(kolaj::V_ZEGAR); break;
-              default: if ((nr >= 6 && nr <= 18 && nr != 15) || nr == 23 || nr == 26 || nr == 28 || (nr >= 30 && nr <= 32)) id(koc_otworz).execute(nr);
+              default: if ((nr >= 6 && nr <= 18 && nr != 15) || nr == 23 || nr == 26 || nr == 28 || (nr >= 30 && nr <= 33)) id(koc_otworz).execute(nr);
             }
     # okres wykresu spalania: 0 = 24h, 1 = 3 dni, 2 = 7 dni, 3 = 30 dni (+10 = temperatury); slupek -1 = podsumowanie
     - action: wykres
@@ -1054,6 +1060,25 @@ script:
               return;
             }
             case A_KOPIA: otworz(E_KOPIA); return;
+            case A_URZ: otworz(E_URZ); return;
+            case A_URZ_SZUKAJ:
+              tytul("Szukam...");
+              lv_async_call([](void *) {
+                urzadzenia.szukaj();
+                id(koc_otworz).execute(E_URZ);
+              }, nullptr);
+              return;
+            case A_URZ_ZAPISZ: {
+              const bool ok = urzadzenia.zapisz(id(czas).now().is_valid() ? id(czas).now().timestamp : 0);
+              koc.log(ok ? K_OK : K_UWAGA, ok ? "Zapisano podlaczone urzadzenia" : "Urzadzenia: blad zapisu");
+              otworz(E_URZ);
+              return tytul(ok ? "Zapisano" : "Blad zapisu");
+            }
+            case A_URZ_ZAPOMNIJ:
+              urzadzenia.zapomnij();
+              koc.log(K_INFO, "Urzadzenia: zapis usuniety, modul szuka sam");
+              otworz(E_URZ);
+              return tytul("Szuka sam");
             case A_KOPIA_ZAPISZ: {
               const bool ok = kopia_zapisz();
               koc.log(ok ? K_OK : K_UWAGA, ok ? "Ustawienia zapisane na karcie SD" : "Kopia ustawien: blad zapisu");
@@ -1231,6 +1256,38 @@ script:
 # Encje (Home Assistant / panel WWW) - nazwy jak w wersji 3,5"
 # ---------------------------------------------------------------------
 sensor:
+  # bateria (v0.25 we wszystkich modułach; bez miernika: brak wartości)
+  - platform: template
+    name: "Bateria"
+    device_class: battery
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.proc : NAN;'
+  - platform: template
+    name: "Bateria napięcie"
+    device_class: voltage
+    unit_of_measurement: "V"
+    state_class: measurement
+    accuracy_decimals: 2
+    update_interval: 30s
+    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.v : NAN;'
+  - platform: template
+    name: "Bateria prąd"
+    device_class: current
+    unit_of_measurement: "mA"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.sr_i : NAN;'
+  - platform: template
+    name: "Bateria zużyte"
+    icon: mdi:battery-minus
+    unit_of_measurement: "mAh"
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.u.zuzyte : NAN;'
   - platform: template
     id: t_woda
     name: "Temperatura wody (zasilanie)"

@@ -1234,13 +1234,21 @@ inline void bud_pokaz() {
 //  Duże okno ostrzeżeń: z tego i z innych modułów, do potwierdzenia przyciskiem
 // ---------------------------------------------------------------------
 inline lv_obj_t *ost_okno = nullptr, *ost_tekst = nullptr;
-inline std::vector<std::string> ost_potwierdzone;  // ostrzeżenia, które ktoś już tu widział
+// klucz = nazwa sieciowa modułu, który ostrzega ("bateria" = bateria tego modułu, tylko tutaj)
+inline std::vector<std::string> ost_potwierdzone;  // ostrzeżenia, które ktoś już widział (tu albo na innym module)
 inline std::vector<std::string> ost_teraz;
+inline bool ma_(const std::vector<std::string> &v, const std::string &k) { return std::find(v.begin(), v.end(), k) != v.end(); }
+// "Rozumiem" na innym module (v0.25+)
+inline void ost_przyjmij(const char *k) {
+  if (ma_(ost_teraz, k) && !ma_(ost_potwierdzone, k)) ost_potwierdzone.push_back(k);
+}
 inline void ost_zamknij() {
   if (ost_okno) lv_obj_delete_async(ost_okno);
   ost_okno = ost_tekst = nullptr;
 }
 inline void ost_cb(lv_event_t *) {
+  for (const auto &k : ost_teraz)  // pozostałe moduły też zamykają to okno
+    if (k != "bateria" && !ma_(ost_potwierdzone, k)) sync_modul.rozumiem_wyslij(k.c_str());
   ost_potwierdzone = ost_teraz;
   ost_zamknij();
 }
@@ -1248,14 +1256,14 @@ inline void ost_cb(lv_event_t *) {
 inline bool ostrzezenia(bool wlasne, const std::string &opis) {
   std::string t;
   ost_teraz.clear();
-  auto dodaj = [&](const std::string &kto, const std::string &co) {
-    ost_teraz.push_back(kto);
-    if (std::find(ost_potwierdzone.begin(), ost_potwierdzone.end(), kto) == ost_potwierdzone.end()) t += (t.empty() ? "" : "\n") + kto + ": " + co;
+  auto dodaj = [&](const std::string &klucz, const std::string &kto, const std::string &co) {
+    ost_teraz.push_back(klucz);
+    if (!ma_(ost_potwierdzone, klucz)) t += (t.empty() ? "" : "\n") + kto + ": " + co;
   };
-  if (wlasne) dodaj(uklad.u.nazwa, opis);
-  if (bateria.slaba()) dodaj("Bateria", "slaba, " + bateria_proc_txt() + " - podlacz ladowarke");
+  if (wlasne) dodaj(sync_modul.nazwa, uklad.u.nazwa, opis);
+  if (bateria.slaba()) dodaj("bateria", "Bateria", "slaba, " + bateria_proc_txt() + " - podlacz ladowarke");
   for (const auto &m : sync_modul.moduly)
-    if (sync_modul.obecny(m) && m.alarm) dodaj(nazwa_modulu(m), m.opis);
+    if (sync_modul.obecny(m) && m.alarm) dodaj(m.nazwa, nazwa_modulu(m), m.opis);
   // ostrzeżenie, które minęło, przy następnym razie pokaże się znowu
   for (size_t i = 0; i < ost_potwierdzone.size();)
     if (std::find(ost_teraz.begin(), ost_teraz.end(), ost_potwierdzone[i]) == ost_teraz.end()) ost_potwierdzone.erase(ost_potwierdzone.begin() + i);
@@ -1794,6 +1802,7 @@ inline void odswiez_ustawienia() {
 //  Ekrany podrzędne: budowa, odświeżanie, powrót
 // ---------------------------------------------------------------------
 inline void buduj_kopie(lv_obj_t *l);  // kopia.h
+inline void buduj_urzadzenia(lv_obj_t *l);  // urzadzenia.h
 inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
   switch (ekran) {
     case E_ZASYP: buduj_zasyp(lista); return "Zasyp i popiol";
@@ -1816,6 +1825,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_BATERIA: buduj_baterie(lista); return "Bateria";
     case E_BATUST: buduj_batust(lista); return "Bateria - ustawienia";
     case E_KOPIA: buduj_kopie(lista); return "Kopia ustawien";
+    case E_URZ: buduj_urzadzenia(lista); return "Szukaj urzadzen";
     case E_WPS: buduj_wps(lista); return "Laczenie przez WPS";
     default: break;
   }
@@ -1880,6 +1890,7 @@ inline int poprzedni() {
     case E_WPS: return E_WIFI;
     case E_BATUST: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
+    case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;
     case E_MIASTA: return E_POGODA;
     case E_WPIS: return wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;

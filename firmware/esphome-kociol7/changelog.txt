@@ -1,0 +1,12 @@
+EspTool 7" - wspólny program modułów 2,8" na płytce ESP32-8048S070C (800x480) - historia zmian warstwy 7"
+Wersja na ekranie: <wersja wspólnego programu>-7.xx (np. 0.25.7-7.01). Zmiany samego programu: changelog.txt w esphome-kociol28.
+==========================================================================
+
+7.01 - 2026-12-18  (pierwsza wersja)
+  - Cały wspólny program 2,8" (role Kocioł / Odbiór / Akwarium / Rekuperacja, synchronizacja z innymi
+    modułami, zegar, budziki, alarmy, pogoda, wykresy, Dziennik, karta SD, wyszukiwanie urządzeń)
+    składany skryptem przygotuj7.py z plików 2,8" - poprawki 2,8" przechodzą na 7" same.
+  - Ekran powiększony do 800x480: położenia x2,5 / x2, czcionki dwa razy większe (plytka7.h).
+  - Płytka: ESP32-S3 + PSRAM, ekran RGB, dotyk GT911, podświetlenie IO2 1 kHz, karta SD IO10-IO13,
+    czujniki na IO17 / IO18, ekspander PCF8575 na I2C IO19 / IO20 (razem z dotykiem).
+  - Bez diody RGB, głośnika, czujnika światła (jasność bez czujnika) i obrotu ekranu.

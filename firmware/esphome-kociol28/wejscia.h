@@ -65,6 +65,7 @@ class Wejscia {
   bool odbierz(Zdarzenie &z) { return kolejka_ && xQueueReceive(kolejka_, &z, 0) == pdTRUE; }
 
   bool wprost() const { return wprost_; }
+  bool uruchomione() const { return bus_ != nullptr; }
   // czy którakolwiek rola korzysta z ekspandera
   bool potrzebny() const {
     for (auto &w : wejscie)

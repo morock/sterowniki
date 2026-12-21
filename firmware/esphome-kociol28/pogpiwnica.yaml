@@ -1,7 +1,7 @@
 # PogPiwnica (CYD 2,8") - rola Odbior. Własne DHT22: Dom (IO22), Zewnatrz (IO27).
 # Ten sam program co kociol.yaml; tu tylko nazwa, rola przy pierwszym starcie i nazwy czujników.
-# Moduł ma własny klucz API: kompilować w EspTool\esphome-pogpiwnica
-#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pogpiwnica
+# Moduł ma własny klucz API: kompilować w dev\esphome-pogpiwnica
+#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-pogpiwnica
 #     esphome run pogpiwnica.yaml --device 192.168.1.187
 substitutions:
   device_name: pogpiwnica

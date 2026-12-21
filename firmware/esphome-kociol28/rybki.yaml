@@ -1,7 +1,7 @@
 # Rybki (CYD 2,8") - rola Akwarium. DHT22 na IO22 (Dom), DS18B20 na IO27.
 # Ten sam program co kociol.yaml; tu tylko nazwa, rola przy pierwszym starcie i nazwy czujników.
-# Moduł ma własny klucz API: kompilować w EspTool\esphome-rybki
-#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-rybki
+# Moduł ma własny klucz API: kompilować w dev\esphome-rybki
+#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-rybki
 #     esphome run rybki.yaml --device 192.168.1.216
 substitutions:
   device_name: rybki

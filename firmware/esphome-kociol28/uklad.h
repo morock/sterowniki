@@ -79,6 +79,7 @@ class Uklad {
       u.odczyt = odczyt;
       u.czujnik = 255;
       u.bud_glos = 30;
+      u.bez_okna = 1;  // v0.25: duże okno ostrzeżeń w nowym module wyłączone (włącza się w Alarmy)
       for (auto &b : u.bud) b = {0, 7, 0, 0x1F};
       ustaw(u.nazwa, sizeof(u.nazwa), pogoda::bez_ogonkow(nazwa));
       ustaw(u.miasto, sizeof(u.miasto), miasto[0] ? pogoda::bez_ogonkow(miasto) : std::string("Warszawa"));

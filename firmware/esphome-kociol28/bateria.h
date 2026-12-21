@@ -188,6 +188,18 @@ class Bateria {
     return m > 30000 ? -1 : (int) m;
   }
 
+  // v0.25: miejsce zapisane przez szukanie urządzeń - bez szukania
+  void ustal(int d, int c, uint8_t x, bool t3) {
+    pin_scl = d == 23 ? c : d;
+    {
+      MiekkieI2C m(d, c);
+      m.pisz(x, 0, t3 ? 0x7727 : 0x3FFF);
+    }
+    v = i = w = proc = sr_i = vmin = vmax = NAN;
+    trzy = t3;
+    kanal = 0;
+    znaleziono_(d, c, x);
+  }
   void init() {
     nvs_handle_t h;
     size_t rozm = sizeof(u);
@@ -328,8 +340,15 @@ class Bateria {
   static const uint32_t MAGIC = 0x42415431;  // "BAT1"
   bool szukaj_() {
     static const uint8_t A[4] = {0x40, 0x41, 0x44, 0x45};
-    for (int zamiana = 0; zamiana < 2; zamiana++) {
-      const int d = zamiana ? pin_scl : 23, c = zamiana ? 23 : pin_scl;
+    // SCL na zwykłym pinie (z pliku albo zapisu), a potem na drugim możliwym (IO22 <-> IO19):
+    // przełożony przewód znajduje się sam. Drugi pin tylko, gdy nie pracuje na nim czujnik.
+    const int inny = pin_scl == 22 ? 19 : 22;
+    bool wolny = true;
+    for (int p = 0; p < 2; p++)
+      if (pogoda::czujniki.io(p) == inny && pogoda::czujniki.tryb(p) != pogoda::PIN_SZUKAM) wolny = false;
+    for (int proba = 0; proba < (wolny ? 4 : 2); proba++) {
+      const int scl_ = proba < 2 ? pin_scl : inny, zamiana = proba & 1;
+      const int d = zamiana ? scl_ : 23, c = zamiana ? 23 : scl_;
       MiekkieI2C m(d, c);
       // INA3221 przedstawia się numerem producenta i układu
       for (uint8_t x = 0x40; x <= 0x43; x++) {
@@ -362,8 +381,10 @@ class Bateria {
     sda = d;
     scl = c;
     adres = x;
+    pin_scl = d == 23 ? c : d;
     bledy_ = 0;
-    if (pin_scl == 22) pogoda::czujniki.zajmij(0);  // IO22 nie szuka już DHT / DS
+    for (int p = 0; p < 2; p++)  // pin czujnika zajęty przez miernik nie szuka już DHT / DS
+      if (pogoda::czujniki.io(p) == d || pogoda::czujniki.io(p) == c) pogoda::czujniki.zajmij(p);
     if (!wykres) wykres = (int16_t *) calloc(PUNKTOW, sizeof(int16_t));
     if (log) log(K_OK, esphome::str_sprintf("Bateria: %s 0x%02X (SDA IO%d, SCL IO%d)", uklad(), x, d, c));
     ost_ = 0;

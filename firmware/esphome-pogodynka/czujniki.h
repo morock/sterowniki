@@ -57,6 +57,43 @@ class Czujniki {
     dht_ok[p] = false;
   }
   bool zajety(int p) const { return pin_[p].zajety; }
+  // v0.13.18: rodzaj pinu zapisany przez użytkownika (szukanie urządzeń) - bez szukania; nic = pin pomijany
+  void ustal(int p, TrybPinu t, bool nic) {
+    pin_[p].staly = true;
+    pin_[p].nic = nic;
+    pin_[p].tryb = t;
+    if (nic) dht_ok[p] = false;
+  }
+  bool staly(int p) const { return pin_[p].staly; }
+  void odblokuj_pin(int p) { pin_[p].staly = pin_[p].nic = false; }
+  void odblokuj() {
+    for (int p = 0; p < 2; p++) odblokuj_pin(p);
+  }
+  // sprawdza pin od razu: -1 = DHT22, n > 0 = tyle DS18B20, 0 = nic
+  int wykryj(int p) {
+    Pin &w = pin_[p];
+    if (w.zajety || !w.dht) return 0;
+    if (w.po_ds) {
+      w.dht->setup();
+      w.po_ds = false;
+    }
+    dht_ok[p] = false;
+    w.dht->update();
+    if (dht_ok[p]) {
+      if (w.tryb == PIN_DS) zwolnij_(p);
+      w.tryb = PIN_DHT;
+      w.brak = 0;
+      return -1;
+    }
+    const int n = skanuj_(p);
+    if (n > 0) {
+      w.tryb = PIN_DS;
+      w.brak = 0;
+    } else if (w.tryb == PIN_DHT) {
+      w.tryb = PIN_SZUKAM;
+    }
+    return n;
+  }
   // szukanie od nowa na żądanie: przy najbliższym odczycie oba piny są sprawdzane od początku
   void szukaj() {
     for (auto &w : pin_)
@@ -69,8 +106,17 @@ class Czujniki {
     for (int p = 0; p < 2; p++) {
       Pin &w = pin_[p];
       w.pomiar = false;
-      if (w.zajety) continue;
-      if (w.tryb != PIN_DS || w.brak >= CYKLE_BRAK) {
+      if (w.zajety || w.nic) continue;
+      if (w.staly && w.tryb == PIN_DHT) {  // zapisany DHT: tylko odczyt, bez szukania DS
+        if (w.po_ds) {
+          w.dht->setup();
+          w.po_ds = false;
+        }
+        dht_ok[p] = false;
+        w.dht->update();
+        continue;
+      }
+      if (!w.staly && (w.tryb != PIN_DS || w.brak >= CYKLE_BRAK)) {
         if (w.po_ds) {  // 1-Wire zostawia pin w innym trybie niż potrzebuje DHT
           w.dht->setup();
           w.po_ds = false;
@@ -132,7 +178,7 @@ class Czujniki {
     esphome::gpio::GPIOOneWireBus *bus = nullptr;
     TrybPinu tryb = PIN_SZUKAM;
     int brak = 0;
-    bool po_ds = false, pomiar = false, zajety = false;
+    bool po_ds = false, pomiar = false, zajety = false, staly = false, nic = false;
   };
   struct Ds {
     uint64_t adres = 0;

@@ -1,6 +1,6 @@
 # Rybki (sterownik akwarium) - ten sam program co pogodynka.yaml, inna nazwa urządzenia.
 # DHT22 na IO22, 4 czujniki DS18B20 (woda) na IO27 - wykrywane automatycznie.
-# Moduł ma własny klucz API i hasła: kompilować w EspTool\esphome-rybki (tam jest jego secrets.yaml).
+# Moduł ma własny klucz API i hasła: kompilować w dev\esphome-rybki (tam jest jego secrets.yaml).
 # Dawny osobny program (do v0.05) jest w ../esphome-rybki.
 substitutions:
   device_name: rybki

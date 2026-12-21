@@ -1,7 +1,7 @@
 # Turkus (CYD 2,8", turkusowa obudowa) - rola Odbior.
 # Ten sam program co kociol.yaml; tu tylko nazwa, rola przy pierwszym starcie i nazwy czujników.
-# Moduł ma własny klucz API: kompilować w EspTool\esphome-turkus
-#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-turkus
+# Moduł ma własny klucz API: kompilować w dev\esphome-turkus
+#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-turkus
 #     esphome run turkus.yaml --device 192.168.1.111
 substitutions:
   device_name: turkus

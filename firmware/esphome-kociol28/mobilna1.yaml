@@ -1,8 +1,8 @@
 # Mobilna1 (CYD 2,8") - moduł przenośny. Rola Odbior, ekran główny: zegar.
 # Bateria przez INA3221 (albo INA219): SDA IO23, SCL IO19 (oba wspólne z kartą SD). IO22 i IO27 wolne dla czujników.
 # Ten sam program co kociol.yaml; tu tylko nazwa i ustawienia przy pierwszym starcie.
-# Kompilować w EspTool\esphome-mobilna1
-#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-mobilna1
+# Kompilować w dev\esphome-mobilna1
+#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-mobilna1
 #     esphome run mobilna1.yaml
 substitutions:
   device_name: mobilna1
@@ -20,36 +20,4 @@ substitutions:
 packages:
   kociol: !include kociol.yaml
 
-# bateria w Home Assistancie
-sensor:
-  - platform: template
-    name: "Bateria"
-    device_class: battery
-    unit_of_measurement: "%"
-    state_class: measurement
-    accuracy_decimals: 0
-    update_interval: 30s
-    lambda: 'return kolaj::bateria.proc;'
-  - platform: template
-    name: "Bateria napięcie"
-    device_class: voltage
-    unit_of_measurement: "V"
-    state_class: measurement
-    accuracy_decimals: 2
-    update_interval: 30s
-    lambda: 'return kolaj::bateria.v;'
-  - platform: template
-    name: "Bateria prąd"
-    device_class: current
-    unit_of_measurement: "mA"
-    state_class: measurement
-    accuracy_decimals: 0
-    update_interval: 30s
-    lambda: 'return kolaj::bateria.sr_i;'
-  - platform: template
-    name: "Bateria zużyte"
-    icon: mdi:battery-minus
-    unit_of_measurement: "mAh"
-    accuracy_decimals: 0
-    update_interval: 60s
-    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.u.zuzyte : NAN;'
+# czujniki baterii w Home Assistancie są we wspólnym kociol.yaml (v0.25)

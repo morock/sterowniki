@@ -3,6 +3,23 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.25.7 - 2026-12-18  (szukanie: ekspander tylko własny; 0.25.2-0.25.6 były wersjami próbnymi na PogPraca)
+  - Moduł z odczytem Kotła nie pokazuje już ekspandera z kotłowni jako swojego (dostaje jego stany przez sieć).
+
+v0.25.1 - 2026-12-18  (przełożony przewód baterii)
+  - Miernik baterii szuka SCL także na drugim pinie (IO22 albo IO19), jeśli nie pracuje tam czujnik:
+    po przełożeniu przewodu działa sam. Potem warto Szukaj + Zapisz.
+
+v0.25 - 2026-12-18  (szukanie urządzeń, wspólne potwierdzanie ostrzeżeń)
+  - Ustawienia -> Czujniki -> Szukaj urzadzen: moduł sprawdza wolne piny (DHT22, DS18B20,
+    układy I2C: miernik baterii INA219 / INA3221 i inne, nazwane wg adresu) i pokazuje, co znalazł.
+    "Zapisz" zapamiętuje wynik - przy starcie bez szukania; "Zapomnij" wraca do szukania.
+  - Miernik baterii znaleziony szukaniem działa w każdym module (nie tylko z ina219 w pliku).
+  - Czujniki baterii w Home Assistancie we wspólnym programie (bez miernika: brak wartości).
+  - "Rozumiem" w dużym oknie ostrzeżenia zamyka je na wszystkich modułach z v0.25.
+  - Nowy moduł (bez zapisanych ustawień) ma duże okno ostrzeżeń wyłączone;
+    dotychczasowe moduły zostają przy swoim ustawieniu.
+
 v0.24.5 - 2026-12-17  (ekran Kotła)
   - "PODTRZYMUJE" nie nachodzi już na prognozę ("pali za ok. 1 h 20").
 

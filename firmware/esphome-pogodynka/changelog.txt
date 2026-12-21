@@ -3,6 +3,10 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 (2x USB, ST7789, dotyk XPT2046), ESPH
 Wersja widoczna na ekranie (nagłówek, Ustawienia) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.13.18 - 2026-12-18  (zapisane czujniki)
+  - czujniki.h: rodzaj czujnika na pinie może być zapisany (bez szukania przy starcie)
+    i sprawdzony od razu na żądanie (wykorzystuje to program 2,8" v0.25).
+
 v0.13.17 - 2026-12-17  (trzy ciemne motywy)
   - Mieta noc, Morski noc i Srebro noc: te same kolory co w jasnych, na czerni.
 

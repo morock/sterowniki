@@ -1,7 +1,7 @@
 # Czarny (CYD 2,8") - rola Odbior.
 # Ten sam program co kociol.yaml; tu tylko nazwa, rola przy pierwszym starcie i nazwy czujników.
-# Moduł ma własny klucz API: kompilować w EspTool\esphome-czarny
-#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-czarny
+# Moduł ma własny klucz API: kompilować w dev\esphome-czarny
+#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-czarny
 #     esphome run czarny.yaml --device 192.168.1.96
 substitutions:
   device_name: czarny

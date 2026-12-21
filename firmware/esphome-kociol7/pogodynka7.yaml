@@ -1,0 +1,25 @@
+# Pogodynka 7 (Sunton ESP32-8048S070C, 7" 800x480) - wspólny program modułów 2,8" w wersji 7".
+# Rola przy pierwszym starcie: Odbior, ekran główny: zegar (z pogodą i innymi modułami).
+# Złącza: IO17 = DHT22 / DS18B20, IO18 = drugi DHT22 / DS18B20, I2C IO19/IO20 (z dotykiem) = PCF8575 / INA.
+#
+# Składanie i kompilacja (katalog kompilacji ma własny secrets.yaml, także klucz_synchro):
+#     python przygotuj7.py
+#     cd $env:USERPROFILE\dev\esphome-kociol7
+#     esphome run pogodynka7.yaml --device 192.168.1.4
+substitutions:
+  device_name: pogodynka7
+  friendly_name: Pogodynka 7
+  wersja: "@WERSJA@"
+  program: "Modul 7"
+  tytul: "Pogodynka 7"
+  tytul_wersja_x: "110"
+  katalog_sd: pogodynka7
+  nazwa1: "Dom"
+  nazwa2: "DHT 2"
+  io_dht1: "17"
+  rola: "Odbior"
+  ekran_glowny: "3"
+  ina219: "0"
+
+packages:
+  kociol: !include kociol.yaml
