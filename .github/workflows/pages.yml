@@ -111,7 +111,7 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: [esp32, esp8266, s2mini, c3oled, tdisplay]
+        plytka: [esp32, esp8266, s2mini, c3oled, tdisplay, esp32-rekuperacja]
         include:
           - plytka: esp32
             chip: ESP32
@@ -122,6 +122,8 @@ jobs:
           - plytka: c3oled
             chip: ESP32-C3
           - plytka: tdisplay
+            chip: ESP32
+          - plytka: esp32-rekuperacja
             chip: ESP32
     steps:
       - uses: actions/checkout@v4
@@ -158,14 +160,20 @@ jobs:
           export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
           pip install -q "esphome==${ESPHOME_VERSION}"
           cp firmware/czujniki/* build/
+          # płytka dodana po ostatnim tagu: w kanale stabilnym jeszcze jej nie ma
+          if [ ! -f build/bociek-czujniki-${{ matrix.plytka }}.yaml ]; then
+            echo "Brak bociek-czujniki-${{ matrix.plytka }}.yaml w tej wersji"; exit 0
+          fi
           if [ "${{ matrix.kanal }}" = testowy ]; then
             sed -i "s#${ADRES_STABILNY}#${ADRES_TESTOWY}#g" build/*.yaml
             grep -q "${ADRES_TESTOWY}" build/*.yaml
           fi
           esphome compile build/bociek-czujniki-${{ matrix.plytka }}.yaml
+          NAZWA="Bociek Czujniki"
+          [ "${{ matrix.plytka }}" = esp32-rekuperacja ] && NAZWA="Bociek Rekuperator"
           python3 firmware/publiczny/manifest.py build out \
             --yaml bociek-czujniki-${{ matrix.plytka }}.yaml --chip ${{ matrix.chip }} \
-            --nazwa "Bociek Czujniki" --prefiks bociek-czujniki-${{ matrix.plytka }}
+            --nazwa "$NAZWA" --prefiks bociek-czujniki-${{ matrix.plytka }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -400,6 +408,83 @@ jobs:
           name: fw-${{ matrix.kanal }}-pogodynka7-8048s070
           path: out
 
+  moduly:
+    name: Moduły ${{ matrix.ekran }} (${{ matrix.chip }}, ${{ matrix.kanal }})
+    needs: ustal
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kanal: [stabilny, testowy]
+        plytka: ["7", "43"]
+        include:
+          - plytka: "7"
+            ekran: 7"
+            chip: ESP32-S3
+            yaml: bociek-modul7.yaml
+            nazwa: Bociek Modul 7
+            build: modul7-8048s070
+          - plytka: "43"
+            ekran: 4,3"
+            chip: ESP32-P4
+            yaml: bociek-panel43.yaml
+            nazwa: Bociek Panel 4.3
+            build: panel43-jc4880p443
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.kanal == 'stabilny' && needs.ustal.outputs.stabilna || 'main' }}
+
+      - name: Sprawdź, czy ta wersja ma już generator
+        id: jest
+        run: test -f firmware/publiczny/generuj_moduly.py && echo ok=1 >> "$GITHUB_OUTPUT" || echo "Brak generuj_moduly.py w tej wersji"
+
+      - name: Pamięć gotowego firmware
+        if: steps.jest.outputs.ok
+        id: gotowy
+        uses: actions/cache@v4
+        with:
+          path: out
+          key: ${{ matrix.build }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/esphome-pogodynka/**', 'firmware/esphome-kociol28/**', 'firmware/esphome-kociol7/**', 'firmware/esphome-kociol43/**', 'firmware/publiczny/generuj_moduly.py', 'firmware/publiczny/generuj_pogodynka.py', 'firmware/publiczny/manifest.py') }}
+
+      - name: Pamięć narzędzi
+        if: steps.jest.outputs.ok && steps.gotowy.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.esphome-idf
+            ~/.platformio
+            build/.esphome
+          key: narzedzia-${{ matrix.build }}-${{ env.ESPHOME_VERSION }}-${{ github.run_id }}-${{ matrix.kanal }}
+          restore-keys: narzedzia-${{ matrix.build }}-${{ env.ESPHOME_VERSION }}-
+
+      - uses: actions/setup-python@v5
+        if: steps.jest.outputs.ok && steps.gotowy.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Kompilacja
+        if: steps.jest.outputs.ok && steps.gotowy.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.esphome-idf
+          export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
+          pip install -q "esphome==${ESPHOME_VERSION}"
+          python3 firmware/publiczny/generuj_moduly.py ${{ matrix.plytka }} build
+          if [ "${{ matrix.kanal }}" = testowy ]; then
+            sed -i "s#${ADRES_STABILNY}#${ADRES_TESTOWY}#g" build/*.yaml
+            grep -q "${ADRES_TESTOWY}" build/pogodynka.yaml
+          fi
+          esphome compile build/${{ matrix.yaml }}
+          python3 firmware/publiczny/manifest.py build out \
+            --yaml ${{ matrix.yaml }} --chip ${{ matrix.chip }} \
+            --nazwa "${{ matrix.nazwa }}" --prefiks ${{ matrix.build }}
+
+      - uses: actions/upload-artifact@v4
+        if: steps.jest.outputs.ok
+        with:
+          name: fw-${{ matrix.kanal }}-${{ matrix.build }}
+          path: out
+
   miernik:
     name: Miernik Wi-Fi (T-Display, ${{ matrix.kanal }})
     needs: ustal
@@ -459,7 +544,7 @@ jobs:
 
   deploy:
     name: Publikacja
-    needs: [ustal, firmware, czujniki, pogodynka, pogodynka35, radio, pogodynka7, miernik]
+    needs: [ustal, firmware, czujniki, pogodynka, pogodynka35, radio, pogodynka7, moduly, miernik]
     # błąd kompilacji czujników, pogodynek, radia lub kanału testowego nie blokuje strony;
     # stabilny kocioł musi być (sprawdzane niżej), bo z niego aktualizują się moduły
     if: ${{ !cancelled() && needs.ustal.result == 'success' }}
@@ -510,7 +595,7 @@ jobs:
     name: Wydanie na GitHubie
     # tylko przy nowym tagu v*: strona Releases z plikami do pobrania
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
-    needs: [firmware, czujniki, pogodynka, pogodynka35, radio, pogodynka7, miernik]
+    needs: [firmware, czujniki, pogodynka, pogodynka35, radio, pogodynka7, moduly, miernik]
     runs-on: ubuntu-latest
     permissions:
       contents: write

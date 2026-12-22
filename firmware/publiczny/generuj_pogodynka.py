@@ -7,6 +7,9 @@ ustawia Home Assistant, panel WWW bez hasła, dopóki nie wpiszesz go w module,
 aktualizacje tylko ze strony projektu.
 
 Użycie: python3 firmware/publiczny/generuj_pogodynka.py [katalog_wyjściowy]
+Dla wersji 7" i 4,3" wspólnego programu (generuj_moduly.py):
+       generuj_pogodynka.py <katalog> <plik pogodynka.yaml> <adres manifestu>
+       - zmienia tylko ten plik (nazwę urządzenia ustawia plik płytki), bez kopiowania .h.
 """
 import pathlib
 import shutil
@@ -16,6 +19,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "esphome-pogodynka"
 OUT_DIR = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / "build-pogodynka").resolve()
 MANIFEST = "https://morock.github.io/sterowniki/firmware/pogodynka-cyd28/manifest.json"
+MODUL = len(sys.argv) > 3
+if MODUL:
+    MANIFEST = sys.argv[3]
 
 
 def zamien(tekst, stare, nowe, ile=1):
@@ -25,10 +31,11 @@ def zamien(tekst, stare, nowe, ile=1):
     return tekst.replace(stare, nowe)
 
 
-src = (SRC_DIR / "pogodynka.yaml").read_text(encoding="utf-8")
+src = pathlib.Path(sys.argv[2] if MODUL else SRC_DIR / "pogodynka.yaml").read_text(encoding="utf-8")
 
-src = zamien(src, "  device_name: pogodynka\n  friendly_name: Pogodynka\n",
-             "  device_name: bociek-pogodynka\n  friendly_name: Bociek Pogodynka\n")
+if not MODUL:
+    src = zamien(src, "  device_name: pogodynka\n  friendly_name: Pogodynka\n",
+                 "  device_name: bociek-pogodynka\n  friendly_name: Bociek Pogodynka\n")
 src = zamien(src, "  friendly_name: ${friendly_name}\n  project:\n    name: esptool.pogodynka\n",
              "  friendly_name: ${friendly_name}\n  name_add_mac_suffix: true\n"
              "  project:\n    name: bociek.pogodynka\n")
@@ -122,6 +129,12 @@ button:
 
 if "!secret" in src:
     sys.exit("generuj_pogodynka.py: w wersji publicznej zostało odwołanie !secret")
+
+if MODUL:
+    pathlib.Path(sys.argv[2]).write_text(
+        "# WYGENEROWANE przez firmware/publiczny/generuj_pogodynka.py - nie edytuj ręcznie\n" + src, encoding="utf-8")
+    print(f"Zapisano {sys.argv[2]}")
+    sys.exit(0)
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 for h in SRC_DIR.glob("*.h"):

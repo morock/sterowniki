@@ -1,0 +1,716 @@
+# Bociek - rekuperacja na ESP32 DevKit V1 bez ekranu.
+
+# Wszystkie 4 przekaźniki: logiczne "włączony" = stan niski (moduł aktywny
+# stanem niskim). Moduł aktywny stanem wysokim: włącz "Rekuperacja - odwróć
+# sygnały". Jedynym źródłem prawdy jest wybór "Rekuperacja - tryb".
+output:
+  - platform: gpio
+    id: relay2_output
+    pin: GPIO26
+    inverted: true
+  - platform: gpio
+    id: relay3_output
+    pin: GPIO14
+    inverted: true
+  - platform: gpio
+    id: relay4_output
+    pin: GPIO13
+    inverted: true
+  - platform: ledc
+    id: servo1_pwm
+    pin: GPIO19
+    frequency: 50Hz
+  - platform: ledc
+    id: servo2_pwm
+    pin: GPIO5
+    frequency: 50Hz
+
+servo:
+  - id: servo1
+    output: servo1_pwm
+    restore: true
+    # suwak podaje gotowe wypełnienie (2,5-12,5 %), więc poziom = wypełnienie 1:1
+    idle_level: 0%
+    min_level: 0%
+    max_level: 100%
+    # po 2 s bez zmiany sygnał jest zdejmowany: serwo nie drży i nie brzęczy
+    auto_detach_time: 2s
+  - id: servo2
+    output: servo2_pwm
+    restore: true
+    # suwak podaje gotowe wypełnienie (2,5-12,5 %), więc poziom = wypełnienie 1:1
+    idle_level: 0%
+    min_level: 0%
+    max_level: 100%
+    # po 2 s bez zmiany sygnał jest zdejmowany: serwo nie drży i nie brzęczy
+    auto_detach_time: 2s
+
+number:
+  - platform: template
+    id: servo1_ustaw
+    name: "Serwo 1"
+    icon: mdi:tune-variant
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    on_value:
+      - servo.write:
+          id: servo1
+          level: !lambda |-
+            float minimum = id(servo1_min).state / 100.0f;
+            float maximum = id(servo1_max).state / 100.0f;
+            if (minimum > maximum) minimum = maximum;
+            return minimum + (maximum - minimum) * x / 100.0f;
+  - platform: template
+    id: servo1_min
+    name: "Serwo 1 - kalibracja minimum"
+    icon: mdi:tune-variant
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 2.5
+    max_value: 12.5
+    step: 0.1
+    initial_value: 2.5
+    optimistic: true
+    restore_value: true
+    on_value:
+      - servo.write:
+          id: servo1
+          level: !lambda |-
+            float minimum = id(servo1_min).state / 100.0f;
+            float maximum = id(servo1_max).state / 100.0f;
+            if (minimum > maximum) minimum = maximum;
+            return minimum + (maximum - minimum) * id(servo1_ustaw).state / 100.0f;
+  - platform: template
+    id: servo1_max
+    name: "Serwo 1 - kalibracja maksimum"
+    icon: mdi:tune-variant
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 2.5
+    max_value: 12.5
+    step: 0.1
+    initial_value: 12.5
+    optimistic: true
+    restore_value: true
+    on_value:
+      - servo.write:
+          id: servo1
+          level: !lambda |-
+            float minimum = id(servo1_min).state / 100.0f;
+            float maximum = id(servo1_max).state / 100.0f;
+            if (minimum > maximum) minimum = maximum;
+            return minimum + (maximum - minimum) * id(servo1_ustaw).state / 100.0f;
+  - platform: template
+    id: servo2_ustaw
+    name: "Serwo 2"
+    icon: mdi:tune-variant
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    on_value:
+      - servo.write:
+          id: servo2
+          level: !lambda |-
+            float minimum = id(servo2_min).state / 100.0f;
+            float maximum = id(servo2_max).state / 100.0f;
+            if (minimum > maximum) minimum = maximum;
+            return minimum + (maximum - minimum) * x / 100.0f;
+  - platform: template
+    id: servo2_min
+    name: "Serwo 2 - kalibracja minimum"
+    icon: mdi:tune-variant
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 2.5
+    max_value: 12.5
+    step: 0.1
+    initial_value: 2.5
+    optimistic: true
+    restore_value: true
+    on_value:
+      - servo.write:
+          id: servo2
+          level: !lambda |-
+            float minimum = id(servo2_min).state / 100.0f;
+            float maximum = id(servo2_max).state / 100.0f;
+            if (minimum > maximum) minimum = maximum;
+            return minimum + (maximum - minimum) * id(servo2_ustaw).state / 100.0f;
+  - platform: template
+    id: servo2_max
+    name: "Serwo 2 - kalibracja maksimum"
+    icon: mdi:tune-variant
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 2.5
+    max_value: 12.5
+    step: 0.1
+    initial_value: 12.5
+    optimistic: true
+    restore_value: true
+    on_value:
+      - servo.write:
+          id: servo2
+          level: !lambda |-
+            float minimum = id(servo2_min).state / 100.0f;
+            float maximum = id(servo2_max).state / 100.0f;
+            if (minimum > maximum) minimum = maximum;
+            return minimum + (maximum - minimum) * id(servo2_ustaw).state / 100.0f;
+  # przepływy biegów (do pokazania m3/h i mocy na modułach 2,8") i progi
+  - platform: template
+    name: "Rekuperacja - przepływ bieg 1"
+    icon: mdi:fan-speed-1
+    entity_category: config
+    unit_of_measurement: "m³/h"
+    min_value: 30
+    max_value: 400
+    step: 5
+    update_interval: 10s
+    lambda: return rek_siec::rek.d.u.przeplyw[0];
+    set_action:
+      - lambda: rek_siec::rek.ustaw_przeplyw(0, x);
+  - platform: template
+    name: "Rekuperacja - przepływ bieg 2"
+    icon: mdi:fan-speed-2
+    entity_category: config
+    unit_of_measurement: "m³/h"
+    min_value: 30
+    max_value: 400
+    step: 5
+    update_interval: 10s
+    lambda: return rek_siec::rek.d.u.przeplyw[1];
+    set_action:
+      - lambda: rek_siec::rek.ustaw_przeplyw(1, x);
+  - platform: template
+    name: "Rekuperacja - przepływ bieg 3"
+    icon: mdi:fan-speed-3
+    entity_category: config
+    unit_of_measurement: "m³/h"
+    min_value: 30
+    max_value: 400
+    step: 5
+    update_interval: 10s
+    lambda: return rek_siec::rek.d.u.przeplyw[2];
+    set_action:
+      - lambda: rek_siec::rek.ustaw_przeplyw(2, x);
+  - platform: template
+    name: "Rekuperacja - próg boost (wilgotność wyciągu)"
+    icon: mdi:water-percent
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 50
+    max_value: 95
+    step: 1
+    update_interval: 10s
+    lambda: return rek_siec::rek.d.u.prog_boost;
+    set_action:
+      - lambda: rek_siec::rek.ustaw_prog_boost(x);
+  - platform: template
+    name: "Rekuperacja - próg oblodzenia (wyrzut)"
+    icon: mdi:snowflake-alert
+    entity_category: config
+    unit_of_measurement: "°C"
+    min_value: -5
+    max_value: 5
+    step: 0.5
+    update_interval: 10s
+    lambda: return rek_siec::rek.d.u.prog_obl;
+    set_action:
+      - lambda: rek_siec::rek.ustaw_prog_obl(x);
+
+button:
+  - platform: template
+    name: "Serwo 1 - test skrajnych położeń"
+    icon: mdi:motion-sensor
+    entity_category: config
+    on_press:
+      - script.execute: servo1_test
+  - platform: template
+    name: "Serwo 2 - test skrajnych położeń"
+    icon: mdi:motion-sensor
+    entity_category: config
+    on_press:
+      - script.execute: servo2_test
+
+switch:
+  - platform: template
+    id: rek_odwroc
+    name: "Rekuperacja - odwróć sygnały"
+    icon: mdi:swap-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: id(rek_ustaw).execute((int) id(rek_tryb).active_index().value_or(0));
+  - platform: template
+    name: "Rekuperacja - harmonogram"
+    icon: mdi:calendar-clock
+    restore_mode: DISABLED
+    lambda: return rek_siec::rek.d.u.harm_wl;
+    turn_on_action:
+      - lambda: rek_siec::rek.wykonaj(rek_siec::P_REK_HARM_WL, 1, 0, "panel WWW / Home Assistant");
+    turn_off_action:
+      - lambda: rek_siec::rek.wykonaj(rek_siec::P_REK_HARM_WL, 0, 0, "panel WWW / Home Assistant");
+  - platform: template
+    name: "Rekuperacja - boost wilgotności"
+    icon: mdi:water-alert
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: return rek_siec::rek.d.u.boost_wl;
+    turn_on_action:
+      - lambda: rek_siec::rek.ustaw_boost(true);
+    turn_off_action:
+      - lambda: rek_siec::rek.ustaw_boost(false);
+  # Przełączniki biegów i zasilania tylko zmieniają tryb; stan przekaźników
+  # ustawia wyłącznie skrypt rek_zastosuj (wcześniej przełącznik sterował
+  # wyjściem sam, a co 1 s skrypt przywracał tryb - stąd "włącza się na sekundę").
+  - platform: template
+    id: przekaznik2
+    name: "Rekuperacja - bieg 2"
+    restore_mode: DISABLED
+    turn_on_action:
+      - select.set:
+          id: rek_tryb
+          option: "Bieg 2"
+    turn_off_action:
+      - if:
+          condition:
+            lambda: return id(rek_tryb).active_index().value_or(0) == 2;
+          then:
+            - select.set:
+                id: rek_tryb
+                option: "Auto"
+          else:
+            - lambda: id(przekaznik2).publish_state(false);
+  - platform: template
+    id: przekaznik3
+    name: "Rekuperacja - bieg 3"
+    restore_mode: DISABLED
+    turn_on_action:
+      - select.set:
+          id: rek_tryb
+          option: "Bieg 3"
+    turn_off_action:
+      - if:
+          condition:
+            lambda: return id(rek_tryb).active_index().value_or(0) == 3;
+          then:
+            - select.set:
+                id: rek_tryb
+                option: "Auto"
+          else:
+            - lambda: id(przekaznik3).publish_state(false);
+  - platform: template
+    id: przekaznik4
+    name: "Rekuperacja - zasilanie"
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: |-
+          if (id(rek_tryb).active_index().value_or(0) == 4)
+            id(rek_tryb).make_call().set_option("Bieg 1").perform();
+          else
+            id(przekaznik4).publish_state(true);
+    turn_off_action:
+      - select.set:
+          id: rek_tryb
+          option: "OFF"
+
+select:
+  - platform: template
+    id: rek_tryb
+    name: "Rekuperacja - tryb"
+    icon: mdi:fan
+    optimistic: true
+    restore_value: true
+    initial_option: "Auto"
+    options:
+      - "Auto"
+      - "Bieg 1"
+      - "Bieg 2"
+      - "Bieg 3"
+      - "OFF"
+    on_value:
+      - lambda: |-
+          const int nr = (int) i;
+          id(rek_ustaw).execute(nr);
+          // zmiana z panelu WWW / HA / przełączników: do logiki rekuperacji
+          // (echo zmiany z sieci lub harmonogramu nic nie robi - tryb już jest ten sam)
+          rek_siec::rek.z_panelu(nr, "panel WWW / Home Assistant");
+  # Ustawienia rekuperacji (zapisywane w module, widoczne też na modułach 2,8")
+  - platform: template
+    id: rek_wietrzenie
+    name: "Rekuperacja - wietrzenie 1 h"
+    icon: mdi:weather-windy
+    options: ["Nie", "Bieg 2", "Bieg 3"]
+    update_interval: 5s
+    lambda: |-
+
+      const int w = rek_siec::rek.d.wietrz;
+      return std::string(w == 2 ? "Bieg 2" : w == 3 ? "Bieg 3" : "Nie");
+    set_action:
+      - lambda: |-
+          auto &r = rek_siec::rek;
+          if (x == "Nie") {
+            if (r.d.wietrz) r.wykonaj(rek_siec::P_REK_WIETRZ, r.d.wietrz, 0, "panel WWW / Home Assistant");
+          } else {
+            const int n = x == "Bieg 2" ? 2 : 3;
+            if (r.d.wietrz != n) r.wykonaj(rek_siec::P_REK_WIETRZ, n, 0, "panel WWW / Home Assistant");
+          }
+  - platform: template
+    id: rek_zr_czerpnia
+    name: "Rekuperacja - czujnik czerpni"
+    icon: mdi:thermometer
+    entity_category: config
+    options: ["-", "DHT 1", "DHT 2", "DHT 3", "DHT 4", "DS 1", "DS 2", "DS 3", "DS 4", "BMP"]
+    update_interval: 10s
+    lambda: return std::string(rek_siec::ZRODLO_TXT[rek_siec::rek.d.u.zrodlo[0]]);
+    set_action:
+      - lambda: |-
+          for (int k = 0; k < rek_siec::ZRODEL; k++) if (x == rek_siec::ZRODLO_TXT[k]) rek_siec::rek.ustaw_zrodlo(0, k);
+  - platform: template
+    id: rek_zr_nawiew
+    name: "Rekuperacja - czujnik nawiewu"
+    icon: mdi:thermometer
+    entity_category: config
+    options: ["-", "DHT 1", "DHT 2", "DHT 3", "DHT 4", "DS 1", "DS 2", "DS 3", "DS 4", "BMP"]
+    update_interval: 10s
+    lambda: return std::string(rek_siec::ZRODLO_TXT[rek_siec::rek.d.u.zrodlo[1]]);
+    set_action:
+      - lambda: |-
+          for (int k = 0; k < rek_siec::ZRODEL; k++) if (x == rek_siec::ZRODLO_TXT[k]) rek_siec::rek.ustaw_zrodlo(1, k);
+  - platform: template
+    id: rek_zr_wyciag
+    name: "Rekuperacja - czujnik wyciągu"
+    icon: mdi:thermometer
+    entity_category: config
+    options: ["-", "DHT 1", "DHT 2", "DHT 3", "DHT 4", "DS 1", "DS 2", "DS 3", "DS 4", "BMP"]
+    update_interval: 10s
+    lambda: return std::string(rek_siec::ZRODLO_TXT[rek_siec::rek.d.u.zrodlo[2]]);
+    set_action:
+      - lambda: |-
+          for (int k = 0; k < rek_siec::ZRODEL; k++) if (x == rek_siec::ZRODLO_TXT[k]) rek_siec::rek.ustaw_zrodlo(2, k);
+  - platform: template
+    id: rek_zr_wyrzut
+    name: "Rekuperacja - czujnik wyrzutu"
+    icon: mdi:thermometer
+    entity_category: config
+    options: ["-", "DHT 1", "DHT 2", "DHT 3", "DHT 4", "DS 1", "DS 2", "DS 3", "DS 4", "BMP"]
+    update_interval: 10s
+    lambda: return std::string(rek_siec::ZRODLO_TXT[rek_siec::rek.d.u.zrodlo[3]]);
+    set_action:
+      - lambda: |-
+          for (int k = 0; k < rek_siec::ZRODEL; k++) if (x == rek_siec::ZRODLO_TXT[k]) rek_siec::rek.ustaw_zrodlo(3, k);
+
+script:
+  - id: servo1_test
+    mode: restart
+    then:
+      - number.set:
+          id: servo1_ustaw
+          value: 0
+      - delay: 1s
+      - number.set:
+          id: servo1_ustaw
+          value: 100
+      - delay: 1s
+      - number.set:
+          id: servo1_ustaw
+          value: 50
+  - id: servo2_test
+    mode: restart
+    then:
+      - number.set:
+          id: servo2_ustaw
+          value: 0
+      - delay: 1s
+      - number.set:
+          id: servo2_ustaw
+          value: 100
+      - delay: 1s
+      - number.set:
+          id: servo2_ustaw
+          value: 50
+  - id: rek_ustaw
+    mode: restart
+    parameters:
+      tryb: int
+    then:
+      # przy zmianie trybu: najpierw wszystkie biegi wyłączone, 0,5 s przerwy
+      - lambda: |-
+          const bool odwroc = id(rek_odwroc).state;
+          id(przekaznik1_output).set_state(odwroc);
+          id(relay2_output).set_state(odwroc);
+          id(relay3_output).set_state(odwroc);
+      - delay: 500ms
+      - script.execute:
+          id: rek_zastosuj
+          tryb: !lambda return tryb;
+  - id: rek_zastosuj
+    mode: restart
+    parameters:
+      tryb: int
+    then:
+      # wszystkie 4 wyjścia: inverted: true (aktywne stanem niskim);
+      # "odwróć sygnały" = moduł przekaźników aktywny stanem wysokim
+      - lambda: |-
+          const bool odwroc = id(rek_odwroc).state;
+          const bool zasilanie = tryb != 4;
+          id(przekaznik1_output).set_state((tryb == 1) != odwroc);
+          id(relay2_output).set_state((tryb == 2) != odwroc);
+          id(relay3_output).set_state((tryb == 3) != odwroc);
+          id(relay4_output).set_state(zasilanie != odwroc);
+          id(przekaznik1).publish_state(tryb == 1);
+          id(przekaznik2).publish_state(tryb == 2);
+          id(przekaznik3).publish_state(tryb == 3);
+          id(przekaznik4).publish_state(zasilanie);
+          ESP_LOGI("rekuperacja", "Tryb %d, odwroc=%d: bieg1=%d bieg2=%d bieg3=%d zasilanie=%d",
+                   tryb, odwroc, tryb == 1, tryb == 2, tryb == 3, zasilanie);
+
+sensor:
+  # Czujnik ciśnienia BMP280 albo BMP180 - układ i adres wykrywane raz przy
+  # starcie po identyfikatorze (rejestr 0xD0: 0x58 = BMP280, 0x55 = BMP180).
+  # Nieużywany komponent jest wyłączany przed startem. Ciągłe odpytywanie
+  # pustego adresu zawieszało magistralę I2C w ESP-IDF ("I2C hardware timeout").
+  - platform: bmp280_i2c
+    id: bmp280_czujnik
+    i2c_id: bmp_i2c
+    address: 0x77
+    # start po wykryciu układu (on_boot z priorytetem -50)
+    setup_priority: -100
+    update_interval: 60s
+    temperature:
+      id: bmp280_t
+      internal: true
+      on_value:
+        - sensor.template.publish:
+            id: bmp_temperature
+            state: !lambda return x;
+    pressure:
+      id: bmp280_p
+      internal: true
+      on_value:
+        - sensor.template.publish:
+            id: bmp_pressure
+            state: !lambda return x;
+  - platform: bmp085
+    id: bmp180_czujnik
+    i2c_id: bmp_i2c
+    address: 0x77
+    setup_priority: -100
+    update_interval: 60s
+    temperature:
+      id: bmp180_t
+      internal: true
+      on_value:
+        - sensor.template.publish:
+            id: bmp_temperature
+            state: !lambda return x;
+    pressure:
+      id: bmp180_p
+      internal: true
+      on_value:
+        - sensor.template.publish:
+            id: bmp_pressure
+            state: !lambda return x;
+  - platform: template
+    id: bmp_temperature
+    name: "BMP temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: template
+    id: bmp_pressure
+    name: "BMP ciśnienie"
+    unit_of_measurement: "hPa"
+    device_class: pressure
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: dht
+    pin: ${pin_dht3}
+    model: DHT22
+    update_interval: 30s
+    temperature:
+      id: t3
+      name: "Temperatura 3"
+    humidity:
+      id: h3
+      name: "Wilgotność 3"
+  - platform: dht
+    pin: ${pin_dht4}
+    model: DHT22
+    update_interval: 30s
+    temperature:
+      id: t4
+      name: "Temperatura 4"
+    humidity:
+      id: h4
+      name: "Wilgotność 4"
+  - platform: template
+    name: "Punkt rosy 3"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: return bociek_punkt_rosy(id(t3).state, id(h3).state);
+  - platform: template
+    name: "Punkt rosy 4"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: return bociek_punkt_rosy(id(t4).state, id(h4).state);
+  - platform: absolute_humidity
+    name: "Wilgotność bezwzględna 3"
+    temperature: t3
+    humidity: h3
+  - platform: absolute_humidity
+    name: "Wilgotność bezwzględna 4"
+    temperature: t4
+    humidity: h4
+
+  # rekuperacja: wyliczenia (te same co na ekranie modułów 2,8")
+  - platform: template
+    name: "Rekuperacja - odzysk ciepła"
+    icon: mdi:heat-wave
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 60s
+    lambda: return rek_siec::rek.d.sprawnosc;
+  - platform: template
+    name: "Rekuperacja - przepływ"
+    icon: mdi:fan
+    unit_of_measurement: "m³/h"
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 30s
+    lambda: return (float) rek_siec::rek.przeplyw();
+  - platform: template
+    name: "Rekuperacja - podglądy w sieci"
+    icon: mdi:monitor-multiple
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return (float) rek_siec::rek.podgladow();
+
+text_sensor:
+  - platform: template
+    name: "Rekuperacja - stan"
+    icon: mdi:air-filter
+    update_interval: 10s
+    lambda: return rek_siec::rek.skrot();
+  - platform: template
+    name: "Rekuperacja - ostatnie zdarzenie"
+    icon: mdi:history
+    update_interval: 10s
+    lambda: return rek_siec::rek.ostatnie;
+  - platform: template
+    id: bmp_czujnik
+    name: "BMP czujnik"
+    icon: mdi:chip
+    update_interval: 60s
+    lambda: |-
+      if (id(bmp_adres) == 0) return {"brak"};
+      char t[20];
+      snprintf(t, sizeof(t), "%s 0x%02X", id(bmp_typ) == 180 ? "BMP180" : "BMP280", id(bmp_adres));
+      return {t};
+
+text:
+  # klucz synchronizacji modułów 2,8" / 7" / 4,3" (ten sam co w nich, min. 32 znaki):
+  # z nim moduły mogą sterować rekuperatorem; pusty = tylko odczyt.
+  # Gdy klucz jest w pliku (klucz_synchro), to pole nic nie zmienia.
+  - platform: template
+    id: klucz_synchro_txt
+    name: "Klucz synchronizacji"
+    icon: mdi:key-variant
+    entity_category: config
+    mode: password
+    optimistic: true
+    restore_value: true
+    min_length: 0
+    max_length: 128
+    on_value:
+      - lambda: |-
+          if (std::string("${klucz_synchro}").empty()) rek_siec::rek.klucz = x;
+
+globals:
+  - id: bmp_adres
+    type: int
+    initial_value: "0"
+  - id: bmp_typ
+    type: int
+    initial_value: "0"
+
+esphome:
+  on_boot:
+    - priority: -50
+      then:
+        - lambda: |-
+            for (uint8_t adr : {0x77, 0x76}) {
+              uint8_t reg = 0xD0, id_ukladu = 0;
+              for (int proba = 0; proba < 3 && id_ukladu != 0x58 && id_ukladu != 0x55; proba++)
+                id(bmp_i2c)->write_readv(adr, &reg, 1, &id_ukladu, 1);
+              if (id_ukladu == 0x58) {
+                id(bmp_adres) = adr;
+                id(bmp_typ) = 280;
+                id(bmp280_czujnik)->set_i2c_address(adr);
+                id(bmp180_czujnik)->mark_failed(LOG_STR("nieuzywany - podlaczony BMP280"));
+                ESP_LOGI("bmp", "BMP280 wykryty pod adresem 0x%02X", adr);
+                return;
+              }
+              if (id_ukladu == 0x55) {
+                id(bmp_adres) = adr;
+                id(bmp_typ) = 180;
+                id(bmp180_czujnik)->set_i2c_address(adr);
+                id(bmp280_czujnik)->mark_failed(LOG_STR("nieuzywany - podlaczony BMP180"));
+                ESP_LOGI("bmp", "BMP180 wykryty pod adresem 0x%02X", adr);
+                return;
+              }
+            }
+            id(bmp280_czujnik)->mark_failed(LOG_STR("brak czujnika"));
+            id(bmp180_czujnik)->mark_failed(LOG_STR("brak czujnika"));
+            ESP_LOGW("bmp", "Nie znaleziono BMP280 ani BMP180 pod 0x76 / 0x77");
+    # rekuperacja w sieci modułów 2,8" (rek_siec.h): po wykryciu czujników,
+    # przed ustawieniem przekaźników przez on_boot z priorytetem -100
+    - priority: -60
+      then:
+        - lambda: |-
+            auto &r = rek_siec::rek;
+            r.nazwa = App.get_name();
+            r.wysw = "${friendly_name}";
+            // klucz z pliku (wersja domowa) albo wpisany w panelu WWW / Home Assistant
+            r.klucz = std::string("${klucz_synchro}").empty() ? id(klucz_synchro_txt).state : std::string("${klucz_synchro}");
+            r.zastosuj = [](int tryb) {
+              if ((int) id(rek_tryb).active_index().value_or(-1) != tryb)
+                id(rek_tryb).make_call().set_index(tryb).perform();
+            };
+            r.init((int) id(rek_tryb).active_index().value_or(0));
+  includes:
+    - rek_siec.h
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          float t[rek_siec::ZRODEL] = {NAN, id(t1).state, id(t2).state, id(t3).state, id(t4).state,
+                                       id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state, id(bmp_temperature).state};
+          float h[rek_siec::ZRODEL] = {NAN, id(h1).state, id(h2).state, id(h3).state, id(h4).state, NAN, NAN, NAN, NAN, NAN};
+          auto c = id(czas).now();
+          rek_siec::rek.bmp_p = id(bmp_pressure).state;
+          rek_siec::rek.tick(t, h, c.is_valid() ? c.timestamp : 0, c.is_valid());
+  - interval: 200ms
+    then:
+      - lambda: |-
+          float t[rek_siec::ZRODEL] = {NAN, id(t1).state, id(t2).state, id(t3).state, id(t4).state,
+                                       id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state, id(bmp_temperature).state};
+          float h[rek_siec::ZRODEL] = {NAN, id(h1).state, id(h2).state, id(h3).state, id(h4).state, NAN, NAN, NAN, NAN, NAN};
+          rek_siec::rek.petla(t, h);

@@ -78,4 +78,11 @@
   <p><a class="btn" href="{{link:instalacja}}?plytka=jc3248w535&amp;aplikacja=kociol-rekuperacja">Zainstaluj</a></p>
   <p class="small">Uwaga: instalacja kasuje ustawienia i liczniki zapisane w module (dane na karcie SD zostają).
     Działającego modułu nie instaluj ponownie: nowe wersje pobiera sam ze strony, bez utraty danych.</p>
+  <h3 class="h4">Wersja bez ekranu: ESP32 DevKit przy rekuperatorze</h3>
+  <p>Zwykły ESP32 DevKit (30 pinów) steruje rekuperatorem bez ekranu: 4 przekaźniki biegów (GPIO25, 26, 14, 13), 4 czujniki DHT22
+    (GPIO4, 27, 33, 23), DS18B20 (GPIO18), BMP280 / BMP180 (SDA GPIO16, SCL GPIO17) i dwa serwa przepustnic (GPIO19, 5).
+    Sterujesz z panelu WWW, z Home Assistanta albo z <a href="{{link:moduly28}}">modułów 2,8" / 7" / 4,3"</a>, które pokazują go jako Rekuperację.
+    Żeby moduły mogły zmieniać biegi i ustawienia, wpisz w panelu WWW rekuperatora i w modułach ten sam <b>Klucz synchronizacji</b>
+    (co najmniej 32 znaki); bez klucza moduły tylko pokazują odczyty. Sprawdzony na rekuperatorze w domu autora.</p>
+  <p><a class="btn" href="{{link:instalacja}}?plytka=esp32&amp;aplikacja=rekuperator">Zainstaluj na ESP32</a></p>
 </section>

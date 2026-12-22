@@ -119,10 +119,13 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">Jak zainstalować</h2>
-  <p>Program jest w testach na kilkunastu modułach w domu autora i jeszcze nie ma go w instalatorze na stronie.
+  <p>Wersje na ekrany <b>7"</b> (ESP32-8048S070C) i <b>4,3"</b> (JC4880P443C-I-W, z radiem i MP3) są już w
+    <a href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=modul7">instalatorze</a> (w testach). Po instalacji wpisz w panelu WWW
+    każdego modułu ten sam <b>Klucz synchronizacji</b> (co najmniej 32 znaki): z nim moduły mogą wysyłać sobie polecenia; bez klucza tylko się widzą.</p>
+  <p>Wersja na 2,8" jest w testach na kilkunastu modułach w domu autora i jeszcze nie ma jej w instalatorze.
     Kod leży w repozytorium w katalogu <code>firmware/esphome-kociol28</code> (jest tam też <code>changelog.txt</code> z historią zmian).
     Wersje na większe ekrany składają skrypty <code>firmware/esphome-kociol7/przygotuj7.py</code> (7") i <code>firmware/esphome-kociol43/przygotuj43.py</code> (4,3").
-    Na razie kompiluje się go własnym ESPHome z plikiem <code>secrets.yaml</code>. Gdy wersja się ustabilizuje,
+    Na razie kompiluje się go własnym ESPHome z plikiem <code>secrets.yaml</code>. Gdy się ustabilizuje,
     pojawi się w <a href="{{link:instalacja}}">instalatorze</a>.</p>
   <p class="small">Starsza aplikacja <a href="{{link:kociol}}">Kocioł</a> na płytkę 3,5" działa dalej i jest w instalatorze.</p>
 </section>

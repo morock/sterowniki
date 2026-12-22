@@ -25,6 +25,12 @@
       "pin": "cyd35"
     },
     {
+      "id": "jc4880p443",
+      "pl": "ESP32-P4 z ekranem 4,3\"",
+      "en": "ESP32-P4 with 4.3\" display",
+      "model": "JC4880P443C-I-W"
+    },
+    {
       "id": "8048s070",
       "pl": "ESP32-S3 z ekranem 7\"",
       "en": "ESP32-S3 with 7\" display",
@@ -142,6 +148,24 @@
       "en": "Wi-Fi meter",
       "uwaga_pl": "W testach. Nic nie trzeba podłączać: zasięg Wi-Fi na żywo, zegar i stan akumulatora (Li-Ion 3,7 V na złączu płytki). Dwa przyciski działają też w Home Assistancie.",
       "uwaga_en": "Testing. Nothing to connect: live Wi-Fi signal, clock and battery level (3.7 V Li-Ion on the board connector). Both buttons also work in Home Assistant."
+    },
+    "modul7": {
+      "pl": "Moduł domowy 7\" (kocioł, rekuperacja, akwarium, zegar)",
+      "en": "Home module 7\" (boiler, ventilation, aquarium, clock)",
+      "uwaga_pl": "W testach. Wspólny program modułów: zegar z pogodą, budziki, wykresy, kocioł, akwarium, rekuperacja, synchronizacja z innymi modułami. Rolę wybierasz po instalacji w Ustawieniach. Czujniki DHT22 / DS18B20 na IO17 i IO18. Zasilacz USB min. 2 A.",
+      "uwaga_en": "Testing. Common module program: clock with weather, alarm clocks, charts, boiler, aquarium, ventilation, sync with other modules. Choose the role after installing, in Settings. DHT22 / DS18B20 sensors on IO17 and IO18. USB power supply of at least 2 A."
+    },
+    "panel43": {
+      "pl": "Moduł domowy 4,3\" z radiem i MP3",
+      "en": "Home module 4.3\" with radio and MP3",
+      "uwaga_pl": "W testach. Wspólny program modułów (jak 7\") plus głośnik przez kodek płytki: alarmy, budziki, radio internetowe (62 stacje) i MP3 z karty SD (Menu - Radio). Głośnik na złączu SPK, start z głośnością 5 %. Program na ESP32-P4 rewizji v3 (sprawdzony na płytce autora); dla starszej rewizji v1.x trzeba własnej kompilacji z p4_es: \"true\".",
+      "uwaga_en": "Testing. Common module program (like 7\") plus a speaker through the board codec: alarms, alarm clocks, internet radio (62 stations) and MP3 from the SD card (Menu - Radio). Speaker on the SPK connector, starts at 5 % volume. Built for ESP32-P4 revision v3 (checked on the author's board); the older v1.x revision needs your own build with p4_es: \"true\"."
+    },
+    "rekuperator": {
+      "pl": "Rekuperator (bez ekranu)",
+      "en": "Ventilation unit (no screen)",
+      "uwaga_pl": "Sprawdzony na rekuperatorze w domu autora. 4 przekaźniki biegów (GPIO25, 26, 14, 13), 4 DHT22 (GPIO4, 27, 33, 23), DS18B20 na GPIO18, BMP280 / BMP180 (SDA GPIO16, SCL GPIO17), dwa serwa przepustnic (GPIO19, 5). Widoczny na modułach 2,8\" / 7\" / 4,3\" jako Rekuperacja; do sterowania z modułów wpisz w panelu WWW ten sam Klucz synchronizacji co w modułach.",
+      "uwaga_en": "Checked on the ventilation unit in the author's home. 4 speed relays (GPIO25, 26, 14, 13), 4 DHT22 (GPIO4, 27, 33, 23), DS18B20 on GPIO18, BMP280 / BMP180 (SDA GPIO16, SCL GPIO17), two damper servos (GPIO19, 5). Shown on 2.8\" / 7\" / 4.3\" modules as Ventilation; to control it from modules, enter the same Sync key as in the modules in the web panel."
     }
   },
   "buildy": [
@@ -161,11 +185,26 @@
       "manifest": "firmware/pogodynka7-8048s070/manifest.json"
     },
     {
+      "plytka": "jc4880p443",
+      "aplikacja": "panel43",
+      "manifest": "firmware/panel43-jc4880p443/manifest.json"
+    },
+    {
+      "plytka": "8048s070",
+      "aplikacja": "modul7",
+      "manifest": "firmware/modul7-8048s070/manifest.json"
+    },
+    {
       "plytka": "esp32",
       "aplikacja": "czujniki",
       "manifest": "firmware/czujniki-esp32/manifest.json",
       "uwaga_pl": "Działa: sprawdzone na ESP32 DevKit z USB-C (CH340). Bez ekranu: odczyty w panelu WWW (adres IP modułu) i w Home Assistancie. Opis podłączenia: strona Pogodynka.",
       "uwaga_en": "Works: checked on an ESP32 DevKit with USB-C (CH340). No screen: readings in the web panel (module's IP address) and in Home Assistant. Wiring: Weather station page."
+    },
+    {
+      "plytka": "esp32",
+      "aplikacja": "rekuperator",
+      "manifest": "firmware/czujniki-esp32-rekuperacja/manifest.json"
     },
     {
       "plytka": "esp8266",

@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Tworzy publiczne wersje wspólnego programu modułów na większe ekrany:
+  7    - Sunton ESP32-8048S070C (ESP32-S3, 7" 800x480)          -> bociek-modul7.yaml
+  43   - Guition JC4880P443C-I-W (ESP32-P4 + C6, 4,3" 800x480)  -> bociek-panel43.yaml
+
+Kolejno:
+  1. przygotuj7.py / przygotuj43.py składa program z plików 2,8" (jak wersja domowa),
+  2. generuj_pogodynka.py robi z pogodynka.yaml wersję publiczną (bez haseł i sieci,
+     Improv Serial, sieć awaryjna "Bociek", aktualizacje ze strony),
+  3. tu: kociol.yaml i plik płytki bez danych autora:
+     - bez sieci Wi-Fi z secrets.yaml (sieci wpisane na ekranie dalej działają),
+     - klucz synchronizacji modułów (podpis poleceń) wpisuje się w module: pole
+       "Klucz synchronizacji" w panelu WWW / Home Assistant; pusty = tylko odczyt,
+     - liczniki i miasto pierwszego startu domyślne (Warszawa, liczniki od zera),
+     - porównanie wersji z dopiskiem płytki (0.27-43.02 < 0.27-43.03) przy aktualizacji.
+
+Użycie: python3 firmware/publiczny/generuj_moduly.py 7|43 [katalog_wyjściowy]
+"""
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PLYTKI = {
+    # plytka: (skrypt, plik płytki, nowa nazwa pliku, device_name, friendly_name, projekt, build)
+    "7": ("esphome-kociol7/przygotuj7.py", "pogodynka7.yaml", "bociek-modul7.yaml",
+          ("pogodynka7", "Pogodynka 7"), ("bociek-modul7", "Bociek Modul 7"), "bociek.modul7", "modul7-8048s070"),
+    "43": ("esphome-kociol43/przygotuj43.py", "panel43.yaml", "bociek-panel43.yaml",
+           ("panel43", "Panel 4.3"), ("bociek-panel43", "Bociek Panel 4.3"), "bociek.panel43", "panel43-jc4880p443"),
+}
+if len(sys.argv) < 2 or sys.argv[1] not in PLYTKI:
+    sys.exit("Użycie: generuj_moduly.py 7|43 [katalog_wyjściowy]")
+PLYTKA = sys.argv[1]
+SKRYPT, PLIK, NOWY, STARA_NAZWA, NAZWA, PROJEKT, BUILD = PLYTKI[PLYTKA]
+OUT_DIR = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else ROOT.parent / f"build-modul{PLYTKA}").resolve()
+MANIFEST = f"https://morock.github.io/sterowniki/firmware/{BUILD}/manifest.json"
+
+
+def zamien(tekst, stare, nowe, ile=1):
+    n = tekst.count(stare)
+    if n != ile:
+        sys.exit(f"generuj_moduly.py: oczekiwano {ile} wystąpień, jest {n}:\n{stare}")
+    return tekst.replace(stare, nowe)
+
+
+def uruchom(*arg):
+    subprocess.run([sys.executable, *map(str, arg)], check=True)
+
+
+# 1. program złożony jak w domu (bez secrets.yaml: skrypty go nie kopiują)
+uruchom(ROOT / SKRYPT, OUT_DIR)
+# 2. pogodynka.yaml w wersji publicznej
+uruchom(ROOT / "publiczny" / "generuj_pogodynka.py", OUT_DIR, OUT_DIR / "pogodynka.yaml", MANIFEST)
+
+# pogodynka.yaml: klucz synchronizacji wpisywany w module, porównanie wersji z dopiskiem płytki
+p = OUT_DIR / "pogodynka.yaml"
+src = p.read_text(encoding="utf-8")
+src = zamien(src, "\ntext:\n", """
+text:
+  # klucz synchronizacji modułów (podpis poleceń między modułami i do rekuperatora);
+  # ten sam w każdym module, co najmniej 32 znaki; pusty = inne moduły tylko pokazuje
+  - platform: template
+    id: klucz_synchro_txt
+    name: "Klucz synchronizacji"
+    icon: mdi:key-variant
+    entity_category: config
+    mode: password
+    optimistic: true
+    restore_value: true
+    min_length: 0
+    max_length: 128
+    on_value:
+      - lambda: 'kolaj::sync_modul.klucz = x;'
+""")
+src = zamien(src, """              - lambda: 'return pogoda::nowsza_wersja(id(aktualizacja).update_info.latest_version.c_str(), "${wersja}");'
+""", """              # wersja z dopiskiem płytki, np. 0.27-43.02: najpierw program, potem dopisek
+              - lambda: |-
+                  auto liczby = [](const char *s, int *v) {
+                    for (int i = 0; i < 5; i++) v[i] = 0;
+                    sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]);
+                    const char *m = strchr(s, '-');
+                    if (m) sscanf(m + 1, "%d.%d", &v[3], &v[4]);
+                  };
+                  int a[5], b[5];
+                  liczby(id(aktualizacja).update_info.latest_version.c_str(), a);
+                  liczby("${wersja}", b);
+                  for (int i = 0; i < 5; i++)
+                    if (a[i] != b[i]) return a[i] > b[i];
+                  return false;
+""")
+p.write_text(src, encoding="utf-8")
+
+# 3. kociol.yaml bez danych autora
+p = OUT_DIR / "kociol.yaml"
+src = p.read_text(encoding="utf-8")
+src = zamien(src, "  klucz_synchro: !secret klucz_synchro", '  klucz_synchro: ""')
+for i in (1, 2):
+    src = zamien(src, f"  wifi{i}_s: !secret wifi_ssid_{i}\n", f'  wifi{i}_s: ""\n')
+    src = zamien(src, f"  wifi{i}_h: !secret wifi_password_{i}\n", f'  wifi{i}_h: ""\n')
+    src = zamien(src, f'            dodaj("${{wifi{i}_s}}", "${{wifi{i}_h}}", 0);\n', "")
+src = zamien(src, "w->init_sta(2 + n);", "w->init_sta(n);")
+src = zamien(src, '  pogoda_miasto: "Dzialdowo"\n  pogoda_lat: "53.24"\n  pogoda_lon: "20.17"\n',
+             '  pogoda_miasto: ""\n  pogoda_lat: "52.23"\n  pogoda_lon: "21.01"\n')
+src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')
+src = zamien(src, '  koc_razem_imp: "24092"', '  koc_razem_imp: "0"')
+src = zamien(src, "    name: esptool.kociol28\n", f"    name: {PROJEKT}\n")
+src = zamien(src, '            sync_modul.klucz = "${klucz_synchro}";\n',
+             "            sync_modul.klucz = id(klucz_synchro_txt).state;\n")
+p.write_text(src, encoding="utf-8")
+
+# plik płytki: nazwa urządzenia
+p = OUT_DIR / PLIK
+src = p.read_text(encoding="utf-8")
+src = zamien(src, f"  device_name: {STARA_NAZWA[0]}\n  friendly_name: {STARA_NAZWA[1]}\n",
+             f"  device_name: {NAZWA[0]}\n  friendly_name: {NAZWA[1]}\n")
+p.unlink()
+(OUT_DIR / NOWY).write_text(
+    "# WYGENEROWANE przez firmware/publiczny/generuj_moduly.py - nie edytuj ręcznie\n" + src, encoding="utf-8")
+
+for y in OUT_DIR.glob("*.yaml"):
+    if "!secret" in y.read_text(encoding="utf-8"):
+        sys.exit(f"generuj_moduly.py: w {y.name} zostało odwołanie !secret")
+print(f"Zapisano {OUT_DIR / NOWY}")

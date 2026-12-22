@@ -3,6 +3,19 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Rekuperator ESP32 0.1.7 - 2026-12-22  (rekuperator w instalatorze na stronie)
+  - ESP32 DevKit bez ekranu przy rekuperatorze: 4 biegi / przekaźniki, wejście,
+    4 DHT22, 4 DS18B20, BMP280 / BMP180, dwa serwa przepustnic, tryb, harmonogram,
+    wietrzenie, boost, ochrona przed oblodzeniem (od 0.1.0 w testach w domu autora).
+  - Widoczny w sieci modułów 2,8" / 7" / 4,3" jako moduł Rekuperacja: odczyt na każdym
+    module, sterowanie i ustawienia z modułów po wpisaniu wspólnego klucza.
+  - Nowe pole "Klucz synchronizacji" (panel WWW / Home Assistant): ten sam klucz co
+    w modułach, min. 32 znaki; pusty = rekuperator tylko do odczytu. Wersja domowa
+    (rekuperacja-dom.yaml) bierze klucz z secrets.yaml, jak dotąd.
+  - Wersja publiczna bez domowego Wi-Fi i stałego adresu (są w rekuperacja-dom.yaml).
+  - Przekaźnik 1 sterowany przez wyjście (wspólne aplikacja.yaml), żeby rekuperacja
+    mogła ustawiać go razem z pozostałymi.
+
 Wszystkie płytki: ESP32 0.1.3, ESP8266 0.1.2, S2 Mini 0.1.2, T-Display 0.1.1,
 ESP32-C3 OLED 0.1.1 - 2026-12-15
   - Tożsamość w sieci dla panelu modułów: usługa mDNS _bociek._tcp

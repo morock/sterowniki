@@ -78,4 +78,11 @@
   <p><a class="btn" href="{{link:instalacja}}?plytka=jc3248w535&amp;aplikacja=kociol-rekuperacja">Install</a></p>
   <p class="small">Note: installing erases the settings and counters stored in the module (data on the SD card stays).
     Do not reinstall a working module: it downloads new versions from this site by itself, without losing data.</p>
+  <h3 class="h4">Version without a screen: ESP32 DevKit at the ventilation unit</h3>
+  <p>A plain ESP32 DevKit (30 pins) controls the ventilation unit without a screen: 4 speed relays (GPIO25, 26, 14, 13), 4 DHT22 sensors
+    (GPIO4, 27, 33, 23), DS18B20 (GPIO18), BMP280 / BMP180 (SDA GPIO16, SCL GPIO17) and two damper servos (GPIO19, 5).
+    Control it from the web panel, from Home Assistant or from the <a href="{{link:moduly28}}">2.8" / 7" / 4.3" modules</a>, which show it as Ventilation.
+    For the modules to change speeds and settings, enter the same <b>Sync key</b> (at least 32 characters) in the unit's web panel and in the modules;
+    without a key the modules only show readings. Checked on the ventilation unit in the author's home.</p>
+  <p><a class="btn" href="{{link:instalacja}}?plytka=esp32&amp;aplikacja=rekuperator">Install on ESP32</a></p>
 </section>

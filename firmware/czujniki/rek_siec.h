@@ -1,0 +1,727 @@
+// =====================================================================
+//  Bociek - rekuperator ESP32 (bez ekranu) jako moduł "Rekuperacja"
+//  w sieci modułów EspTool 2,8" (esphome-pogpraca/synchro.h).
+//
+//  Moduły z ekranem widzą go na liście "Moduly", pokazują ekran rekuperacji
+//  (temperatury 4 punktów, odzysk, biegi, wietrzenie, harmonogram, wykresy)
+//  i sterują nim tak jak własnym modułem w roli Rekuperacja:
+//    tryb Auto / bieg 1-3 / OFF, Wlacz, wietrzenie 2 / 3 na godzinę,
+//    harmonogram (włączenie i 6 pozycji).
+//  Polecenia są podpisane wspólnym kluczem (klucz_synchro, HMAC-SHA256) i
+//  jednorazowym numerem - bez klucza moduł jest widoczny tylko do odczytu.
+//
+//  Struktury idą wprost z pamięci, więc muszą być bajt w bajt takie jak
+//  w synchro.h / rekuperacja.h / akwarium.h (SYNC_WERSJA 3). Zmiana tam =
+//  zmiana tutaj.
+// =====================================================================
+#pragma once
+#include <cmath>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <string>
+#include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
+#include "esphome/core/log.h"
+#include "esphome/core/preferences.h"
+#include "esp_random.h"
+#include "lwip/inet.h"
+#include "lwip/sockets.h"
+#include "mbedtls/md.h"
+
+namespace rek_siec {
+
+static const char *const TAG = "rek_siec";
+
+// ---- protokół (kopie z synchro.h, rekuperacja.h, akwarium.h, pogoda.h) ----
+static const uint16_t SYNC_PORT = 45028;
+static const uint32_t SYNC_MAGIC = 0x4B4F4332;  // "KOC2"
+static const uint8_t SYNC_WERSJA = 3;
+static const int16_t SYNC_BRAK = INT16_MIN;
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX };
+static const uint8_t M_REKUPERACJA = 3;
+
+struct SyncNaglowek {
+  uint32_t magic;
+  uint8_t wersja, typ;
+  uint16_t dlugosc;
+  char nazwa[24];
+};
+struct SyncPolecenie {
+  uint32_t id, sol[2];
+  uint32_t co;
+  float wartosc;
+  uint32_t ts;
+  uint8_t podpis[32];
+};
+struct SyncObecny {
+  uint8_t rola, alarm;
+  char opis[42];
+};
+struct SyncNazwa {
+  char nazwa[20], opis[32];
+  int16_t prognoza;
+  uint8_t rez[10];
+};
+static const int CZUJNIKI = 6;  // pogoda::CZUJNIKI
+struct SyncCzujnik {
+  char n[12];
+  int16_t t, h, tmin, tmax;
+};
+struct SyncCzujniki {
+  SyncCzujnik c[CZUJNIKI];
+  int8_t glowny;
+  uint8_t rez[3];
+  int32_t ost;
+  int16_t hist[24];
+};
+struct SyncEkran {
+  uint8_t czujnikow, rez[3];
+  char co[20];
+};
+
+static const int HARM_N = 6;
+static const int TRYB_OFF = 4;
+static const int REK_PUNKTOW = 4;
+enum PunktRek { PR_CZERPNIA, PR_NAWIEW, PR_WYCIAG, PR_WYRZUT };
+struct RekUst {
+  uint32_t magic;
+  uint8_t zrodlo[REK_PUNKTOW];
+  int16_t przeplyw[3];
+  uint8_t boost_wl, harm_wl;
+  float prog_boost, prog_obl;
+  int16_t harm_godz[HARM_N];
+  int8_t harm_tryb[HARM_N];
+  uint8_t przekazniki;
+  uint8_t tryb, ost_bieg;
+};
+static const uint32_t REK_MAGIC = 0x52454B31;  // "REK1"
+struct RekPunkt {
+  float t, h, tmin, tmax;
+};
+struct RekDane {
+  RekPunkt p[REK_PUNKTOW];
+  RekUst u;
+  float sprawnosc;
+  uint32_t wietrz_s;
+  uint8_t wietrz, boost, obl, ekspander;
+  uint32_t sol[2], ost_polecenie, ost_wynik;
+};
+static const int AKW_GODZ = 168;
+static const int16_t AKW_BRAK = INT16_MIN;
+struct AkwHist {
+  int32_t ost;
+  int32_t czujnik;
+  int16_t t[AKW_GODZ];
+};
+enum PolecenieRek { P_REK_TRYB = 10, P_REK_WIETRZ, P_REK_ON, P_REK_HARM_WL, P_REK_HARM, P_REK_ZRODLO, P_REK_PRZEPLYW,
+                    P_REK_BOOST_WL, P_REK_PROG_BOOST, P_REK_PROG_OBL, P_REK_HIST, P_REK_KONIEC };  // P_REK_HIST: ts = punkt
+// v0.27: dodatki (S_REKX) - BMP i własne źródła pomiarów (rekuperacja.h: RekDod)
+static const int REK_ZRODEL_MAX = 12;
+struct RekDod {
+  float bmp_t, bmp_p;
+  uint8_t zrodel;
+  uint8_t zr[REK_PUNKTOW];
+  uint8_t rez[3];
+  char nazwy[REK_ZRODEL_MAX][10];
+};
+static_assert(sizeof(RekDod) == 136, "RekDod");
+
+static_assert(sizeof(SyncNaglowek) == 32, "SyncNaglowek");
+static_assert(sizeof(SyncPolecenie) == 56, "SyncPolecenie");
+static_assert(sizeof(RekUst) == 48, "RekUst");
+static_assert(sizeof(RekDane) == 140, "RekDane");
+
+// ---- czujniki tego modułu (numer źródła punktu) ----
+static const int ZRODEL = 10;
+static const char *const ZRODLO_TXT[ZRODEL] = {"-", "DHT 1", "DHT 2", "DHT 3", "DHT 4", "DS 1", "DS 2", "DS 3", "DS 4", "BMP"};
+static const char *const PUNKT_TXT[REK_PUNKTOW] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut"};
+static const char *const TRYB_TXT[5] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF"};
+inline const char *tryb_txt(int t) { return t < 0 ? "-- wyl --" : t <= 4 ? TRYB_TXT[t] : "?"; }
+inline std::string hhmm(int m) { return esphome::str_sprintf("%02d:%02d", (m / 60) % 24, m % 60); }
+
+inline int32_t dni_od_1970(int y, unsigned m, unsigned d) {
+  y -= m <= 2;
+  const int era = (y >= 0 ? y : y - 399) / 400;
+  const unsigned yoe = (unsigned) (y - era * 400);
+  const unsigned doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
+  const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + (int32_t) doe - 719468;
+}
+inline int32_t godzina_lokalna(time_t t) {
+  struct tm a;
+  localtime_r(&t, &a);
+  return dni_od_1970(a.tm_year + 1900, a.tm_mon + 1, a.tm_mday) * 24 + a.tm_hour;
+}
+
+inline int harm_teraz(const RekUst &u, int m, int &od, int &nast, int &nast_tryb) {
+  int best = -1, ost = -1, n = -1, pierw = -1;
+  for (int i = 0; i < HARM_N; i++) {
+    if (u.harm_tryb[i] < 0) continue;
+    int g = u.harm_godz[i];
+    if (g <= m && (best < 0 || g > u.harm_godz[best])) best = i;
+    if (ost < 0 || g > u.harm_godz[ost]) ost = i;
+    if (g > m && (n < 0 || g < u.harm_godz[n])) n = i;
+    if (pierw < 0 || g < u.harm_godz[pierw]) pierw = i;
+  }
+  if (best < 0) best = ost;
+  if (best < 0) return -1;
+  if (n < 0) n = pierw;
+  od = u.harm_godz[best];
+  nast = u.harm_godz[n];
+  nast_tryb = u.harm_tryb[n];
+  return u.harm_tryb[best];
+}
+
+class Rekuperator {
+ public:
+  RekDane d{};
+  std::string nazwa;          // nazwa sieciowa (jak u innych modułów)
+  std::string wysw = "Rekuperator", opis_wysw = "przy rekuperatorze";
+  std::string klucz;          // klucz_synchro; pusty = tylko odczyt
+  std::function<void(int)> zastosuj;  // YAML: ustaw wybór trybu (przekaźniki)
+  std::string ostatnie;       // ostatnie zdarzenie (do panelu / HA)
+
+  // ---------- start ----------
+  void init(int tryb_z_panelu) {
+    pref_ = esphome::global_preferences->make_preference<RekUst>(0x52454B53u);  // "REKS"
+    bool ok = pref_.load(&d.u) && d.u.magic == REK_MAGIC;
+    if (!ok) {
+      memset(&d.u, 0, sizeof(d.u));
+      d.u.magic = REK_MAGIC;
+      const uint8_t Z[REK_PUNKTOW] = {5, 6, 1, 7};  // DS1 czerpnia, DS2 nawiew, DHT1 wyciąg, DS3 wyrzut
+      const int16_t P[3] = {70, 100, 150}, G[HARM_N] = {480, 840, 1080, 1200, 0, 0};
+      const int8_t T[HARM_N] = {1, 2, 1, 4, -1, -1};
+      memcpy(d.u.zrodlo, Z, sizeof(Z));
+      memcpy(d.u.przeplyw, P, sizeof(P));
+      memcpy(d.u.harm_godz, G, sizeof(G));
+      memcpy(d.u.harm_tryb, T, sizeof(T));
+      d.u.boost_wl = 0;  // włącza użytkownik, gdy wyciąg ma czujnik wilgotności
+      d.u.harm_wl = 0;
+      d.u.prog_boost = 70;
+      d.u.prog_obl = 1;
+      d.u.tryb = tryb_z_panelu >= 0 && tryb_z_panelu <= TRYB_OFF ? tryb_z_panelu : 0;
+      d.u.ost_bieg = d.u.tryb && d.u.tryb != TRYB_OFF ? d.u.tryb : 1;
+      zmien();
+    }
+    d.u.przekazniki = 1;  // przekaźniki na GPIO modułu, zawsze podłączone
+    d.ekspander = 1;      // brak ekspandera - nie zgłaszać "ekspander nie odpowiada"
+    if (d.u.tryb > TRYB_OFF) d.u.tryb = 0;
+    for (auto &z : d.u.zrodlo)
+      if (z >= ZRODEL) z = 0;
+    for (auto &p : d.p) p.t = p.h = p.tmin = p.tmax = NAN;
+    d.sprawnosc = NAN;
+    for (auto &r : hist_)
+      for (auto &v : r) v = AKW_BRAK;
+    for (int i = 0; i < ZRODEL; i++) tmin_[i] = tmax_[i] = NAN;
+    nowa_sol_();
+    gotowe_ = true;
+    ESP_LOGI(TAG, "Start: %s, tryb %s, sterowanie z sieci %s", nazwa.c_str(), tryb_txt(d.u.tryb),
+             klucz.size() >= 32 ? "TAK" : "NIE (brak klucza - tylko odczyt)");
+    if (zastosuj) zastosuj(d.u.tryb);
+  }
+
+  // ---------- ustawienia z panelu WWW / Home Assistanta ----------
+  void zmien() { zapis_za_ = 10; }
+  void zapisz() {
+    if (!zapis_za_) return;
+    zapis_za_ = 0;
+    pref_.save(&d.u);
+  }
+  void ustaw_zrodlo(int punkt, int z) {
+    if (punkt < 0 || punkt >= REK_PUNKTOW || z < 0 || z >= ZRODEL) return;
+    d.u.zrodlo[punkt] = z;
+    zmien();
+  }
+  void ustaw_przeplyw(int bieg, float v) {
+    if (bieg < 0 || bieg > 2) return;
+    d.u.przeplyw[bieg] = (int16_t) lroundf(v);
+    zmien();
+  }
+  void ustaw_boost(bool wl) { d.u.boost_wl = wl; zmien(); }
+  void ustaw_prog_boost(float v) { d.u.prog_boost = v; zmien(); }
+  void ustaw_prog_obl(float v) { d.u.prog_obl = v; zmien(); }
+  // zmiana wyboru trybu w panelu / HA (także echo zmiany z tego modułu)
+  void z_panelu(int tryb, const char *kto) {
+    if (!gotowe_ || tryb == d.u.tryb || tryb < 0 || tryb > TRYB_OFF) return;
+    wykonaj(P_REK_TRYB, tryb, 0, kto);
+  }
+
+  int przeplyw() const {
+    if (d.u.tryb == TRYB_OFF) return 0;
+    return d.u.przeplyw[d.u.tryb ? d.u.tryb - 1 : 0];
+  }
+
+  // ---------- co sekundę: pomiary ze źródeł (t, h: ZRODEL wartości, NAN = brak) ----------
+  void tick(const float *t, const float *h, time_t teraz, bool czas_ok) {
+    if (!gotowe_) return;
+    teraz_ = teraz;
+    bmp_t_ = t[ZRODEL - 1];  // źródło "BMP"
+    czas_ok_ = czas_ok;
+    if (czas_ok) historia_(t, teraz);
+    for (int i = 0; i < REK_PUNKTOW; i++) {
+      RekPunkt &p = d.p[i];
+      int z = d.u.zrodlo[i];
+      p.t = z ? t[z] : NAN;
+      p.h = z ? h[z] : NAN;
+      p.tmin = z ? tmin_[z] : NAN;
+      p.tmax = z ? tmax_[z] : NAN;
+    }
+    float tc = d.p[PR_CZERPNIA].t, tn = d.p[PR_NAWIEW].t, tw = d.p[PR_WYCIAG].t;
+    d.sprawnosc = std::isnan(tc) || std::isnan(tn) || std::isnan(tw) || fabsf(tw - tc) < 3.0f ? NAN : (tn - tc) / (tw - tc) * 100.0f;
+
+    float wy = d.p[PR_WYRZUT].t;
+    bool obl = !std::isnan(wy) && wy < d.u.prog_obl + (d.obl ? 0.5f : 0.0f);
+    if (obl != (bool) d.obl) {
+      d.obl = obl;
+      loguj_(obl ? esphome::str_sprintf("Ryzyko oblodzenia: wyrzut %.1f", wy) : std::string("Koniec ryzyka oblodzenia"));
+    }
+    if (d.wietrz) {
+      if (d.wietrz_s > 0) d.wietrz_s--;
+      if (!d.wietrz_s) koniec_wietrzenia_();
+    }
+    if (licznik_ % 30 == 5) {
+      harmonogram_();
+      boost_();
+    }
+    licznik_++;
+    if (zapis_za_ == 1) zapisz();
+    else if (zapis_za_ > 1) zapis_za_--;
+  }
+
+  // ---------- polecenia (sieć, panel, HA) ----------
+  bool wykonaj(int co, float v, uint32_t ts, const std::string &kto) {
+    int n = (int) lroundf(v);
+    switch (co) {
+      case P_REK_TRYB:
+        if (n < 0 || n > TRYB_OFF) return false;
+        d.boost = d.wietrz = 0;
+        d.wietrz_s = 0;
+        loguj_((n == 0 ? std::string("Auto - sterownik rekuperatora") : n == TRYB_OFF ? std::string("Rekuperator OFF")
+                       : esphome::str_sprintf("Bieg %d - %d m3/h", n, d.u.przeplyw[n - 1])) + " (" + kto + ")");
+        ustaw_(n);
+        return true;
+      case P_REK_ON:
+        if (d.u.tryb != TRYB_OFF) return true;
+        loguj_("Rekuperator ON (" + kto + ")");
+        ustaw_(d.u.ost_bieg);
+        return true;
+      case P_REK_WIETRZ:
+        if (n != 2 && n != 3) return false;
+        if (d.wietrz == n) {
+          koniec_wietrzenia_();
+          return true;
+        }
+        if (!d.wietrz) przed_ = d.boost ? przed_boost_ : d.u.tryb;
+        d.boost = 0;
+        d.wietrz = n;
+        d.wietrz_s = 3600;
+        loguj_(esphome::str_sprintf("Wietrzenie: bieg %d na 1 h (", n) + kto + ")");
+        ustaw_(n);
+        return true;
+      case P_REK_HARM_WL:
+        d.u.harm_wl = n ? 1 : 0;
+        harm_ost_ = -2;
+        loguj_(std::string("Harmonogram ") + (n ? "wlaczony (" : "wylaczony (") + kto + ")");
+        zmien();
+        return true;
+      case P_REK_HARM: {
+        int i = ts >> 16, g = ts & 0xFFFF;
+        if (i >= HARM_N || g >= 1440 || n < -1 || n > TRYB_OFF) return false;
+        d.u.harm_godz[i] = g;
+        d.u.harm_tryb[i] = n;
+        harm_ost_ = -2;
+        loguj_(esphome::str_sprintf("Harmonogram %d: ", i + 1) + hhmm(g) + " " + tryb_txt(n) + " (" + kto + ")");
+        zmien();
+        return true;
+      }
+      // v0.27: ustawienia z modułów 2,8"
+      case P_REK_ZRODLO:
+        if (ts >= REK_PUNKTOW || n < 0 || n >= ZRODEL) return false;
+        ustaw_zrodlo(ts, n);
+        loguj_(std::string(PUNKT_TXT[ts]) + ": " + ZRODLO_TXT[n] + " (" + kto + ")");
+        return true;
+      case P_REK_PRZEPLYW:
+        if (ts > 2 || n < 30 || n > 400) return false;
+        ustaw_przeplyw(ts, n);
+        zmiana_ = true;
+        return true;
+      case P_REK_BOOST_WL:
+        ustaw_boost(n != 0);
+        loguj_(std::string("Boost ") + (n ? "wlaczony (" : "wylaczony (") + kto + ")");
+        return true;
+      case P_REK_PROG_BOOST:
+        if (v < 50 || v > 95) return false;
+        ustaw_prog_boost(v);
+        zmiana_ = true;
+        return true;
+      case P_REK_PROG_OBL:
+        if (v < -5 || v > 5) return false;
+        ustaw_prog_obl(v);
+        zmiana_ = true;
+        return true;
+      case P_REK_HIST: {  // wykres od nowa: historia i min / max dziś czujnika tego punktu
+        if (ts >= REK_PUNKTOW) return false;
+        const int z = d.u.zrodlo[ts];
+        if (z <= 0 || z >= ZRODEL) return false;
+        for (auto &x : hist_[z]) x = AKW_BRAK;
+        suma_[z] = 0;
+        ile_[z] = 0;
+        tmin_[z] = tmax_[z] = NAN;
+        loguj_(std::string("Wykres wyczyszczony: ") + PUNKT_TXT[ts] + " (" + kto + ")");
+        return true;
+      }
+    }
+    return false;
+  }
+  float bmp_p = NAN;  // YAML: ciśnienie z BMP (temperatura BMP to źródło nr 9)
+
+  bool alarm() const { return d.obl; }
+  std::string skrot() const {
+    if (d.obl) return esphome::str_sprintf("ryzyko oblodzenia, wyrzut %.1f°", d.p[PR_WYRZUT].t);
+    std::string t = d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : std::string(tryb_txt(d.u.tryb));
+    if (d.boost) t = "boost";
+    if (!std::isnan(d.sprawnosc)) t += esphome::str_sprintf(", odzysk %.0f%%", d.sprawnosc);
+    if (!std::isnan(d.p[PR_NAWIEW].t)) t += esphome::str_sprintf(", nawiew %.0f°", d.p[PR_NAWIEW].t);
+    return t;
+  }
+  int podgladow() const {
+    int n = 0;
+    for (const auto &w : widzowie_) n += w.ost && esphome::millis() - w.ost < 15000;
+    return n;
+  }
+
+  // ---------- sieć: co 200 ms ----------
+  void petla(const float *t, const float *h) {
+    if (!gotowe_) return;
+    uint32_t ms = esphome::millis();
+    if (gniazdo_ < 0 && !otworz_(ms)) return;
+    odbierz_(ms, t, h);
+    if (ms - ost_obecny_ >= 5000) {
+      ost_obecny_ = ms;
+      SyncObecny o{};
+      o.rola = M_REKUPERACJA;
+      o.alarm = alarm();
+      std::string s = skrot();
+      strncpy(o.opis, s.c_str(), sizeof(o.opis) - 1);
+      while (strlen(o.opis) && ((uint8_t) o.opis[strlen(o.opis) - 1]) == 0xC2) o.opis[strlen(o.opis) - 1] = 0;
+      wyslij_(S_OBECNY, &o, sizeof(o), wszyscy_());
+      if (++nr_obecny_ % 2) {
+        SyncNazwa x{};
+        x.prognoza = -1;
+        strncpy(x.nazwa, wysw.c_str(), sizeof(x.nazwa) - 1);
+        strncpy(x.opis, opis_wysw.c_str(), sizeof(x.opis) - 1);
+        wyslij_(S_NAZWA, &x, sizeof(x), wszyscy_());
+        SyncEkran e{};
+        strncpy(e.co, "Rekuperacja", sizeof(e.co) - 1);
+        for (int i = 1; i < ZRODEL && e.czujnikow < CZUJNIKI; i++) e.czujnikow += !std::isnan(t[i]);
+        wyslij_(S_EKRAN, &e, sizeof(e), wszyscy_());
+      }
+    }
+    // podgląd z otwartym ekranem pyta co 2 s; zmiana stanu - od razu do wszystkich
+    if (zmiana_) {
+      zmiana_ = false;
+      for (auto &w : widzowie_)
+        if (w.ost && ms - w.ost < 15000) wyslij_rek_(w.adres);
+    }
+  }
+
+ private:
+  struct Widz {
+    sockaddr_in adres;
+    uint32_t ost;
+  };
+  static const int WIDZOW = 8;
+  static const int BUF = 1200;
+
+  void loguj_(const std::string &t) {
+    ESP_LOGI(TAG, "%s", t.c_str());
+    ostatnie = t;
+    zmiana_ = true;
+  }
+  void ustaw_(int tryb) {
+    d.u.tryb = tryb;
+    if (tryb != TRYB_OFF) d.u.ost_bieg = tryb;
+    zmien();
+    zmiana_ = true;
+    if (zastosuj) zastosuj(tryb);
+  }
+  int minuta_() const {
+    struct tm a;
+    localtime_r(&teraz_, &a);
+    return a.tm_hour * 60 + a.tm_min;
+  }
+  void koniec_wietrzenia_() {
+    if (!d.wietrz) return;
+    d.wietrz = 0;
+    d.wietrz_s = 0;
+    int cel = przed_, od, n, nt;
+    if (d.u.harm_wl && czas_ok_) {
+      int m = harm_teraz(d.u, minuta_(), od, n, nt);
+      if (m >= 0) cel = harm_ost_ = m;
+    }
+    loguj_(std::string("Koniec wietrzenia - ") + tryb_txt(cel));
+    ustaw_(cel);
+  }
+  void harmonogram_() {
+    if (!d.u.harm_wl || !czas_ok_) return;
+    int od = 0, n, nt, m = harm_teraz(d.u, minuta_(), od, n, nt);
+    if (m < 0 || m == harm_ost_) return;
+    harm_ost_ = m;
+    loguj_("Harmonogram " + hhmm(od) + ": " + tryb_txt(m));
+    if (d.wietrz) return;
+    if (d.boost && m != TRYB_OFF) {
+      przed_boost_ = m;
+      return;
+    }
+    d.boost = 0;
+    ustaw_(m);
+  }
+  void boost_() {
+    if (!d.u.boost_wl) {
+      if (d.boost) {
+        d.boost = 0;
+        ustaw_(przed_boost_);
+      }
+      return;
+    }
+    float h = d.p[PR_WYCIAG].h;
+    if (std::isnan(h) || d.u.tryb == TRYB_OFF || d.wietrz) return;
+    if (!d.boost) {
+      if (h < d.u.prog_boost || d.u.tryb == 3) return;
+      przed_boost_ = d.u.tryb;
+      d.boost = 1;
+      boost_n_ = 0;
+      loguj_(esphome::str_sprintf("Boost: wilgotnosc %.0f%% - bieg 3", h));
+      ustaw_(3);
+    } else if (h >= d.u.prog_boost - 5) {
+      boost_n_ = 0;
+    } else if (++boost_n_ >= 10) {
+      d.boost = 0;
+      loguj_(std::string("Koniec boost - ") + tryb_txt(przed_boost_));
+      ustaw_(przed_boost_);
+    }
+  }
+
+  // średnie godzinowe (x100) każdego źródła przez 7 dni i min / max dziś
+  void historia_(const float *t, time_t teraz) {
+    const uint32_t g = teraz / 3600;
+    struct tm a;
+    localtime_r(&teraz, &a);
+    if (a.tm_yday != dzien_) {
+      dzien_ = a.tm_yday;
+      for (int i = 0; i < ZRODEL; i++) tmin_[i] = tmax_[i] = NAN;
+    }
+    if (g != godz_) {
+      if (godz_ && g > godz_)
+        for (uint32_t x = godz_ + 1; x <= g && x <= godz_ + AKW_GODZ; x++)
+          for (auto &r : hist_) r[x % AKW_GODZ] = AKW_BRAK;
+      godz_ = g;
+      for (int i = 0; i < ZRODEL; i++) suma_[i] = 0, ile_[i] = 0;
+    }
+    for (int i = 1; i < ZRODEL; i++) {
+      if (std::isnan(t[i])) continue;
+      if (std::isnan(tmin_[i]) || t[i] < tmin_[i]) tmin_[i] = t[i];
+      if (std::isnan(tmax_[i]) || t[i] > tmax_[i]) tmax_[i] = t[i];
+      if (licznik_ % 10) continue;  // próbka co 10 s
+      suma_[i] += t[i];
+      ile_[i]++;
+      hist_[i][g % AKW_GODZ] = (int16_t) lroundf(suma_[i] / ile_[i] * 100);
+    }
+  }
+  void historia_wykresu_(int punkt, AkwHist &x) const {
+    x.ost = godzina_lokalna(teraz_);
+    x.czujnik = punkt;
+    const int z = d.u.zrodlo[punkt];
+    const uint32_t ge = teraz_ / 3600;
+    for (int i = 0; i < AKW_GODZ; i++) {
+      uint32_t g = ge - (AKW_GODZ - 1 - i);
+      x.t[i] = z && godz_ && g <= godz_ && g + AKW_GODZ > godz_ ? hist_[z][g % AKW_GODZ] : AKW_BRAK;
+    }
+  }
+
+  // ---- sieć ----
+  static sockaddr_in wszyscy_() {
+    sockaddr_in a = {};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(SYNC_PORT);
+    a.sin_addr.s_addr = htonl(INADDR_BROADCAST);
+    return a;
+  }
+  static std::string ip_(const sockaddr_in &a) {
+    char t[16] = "";
+    inet_ntoa_r(a.sin_addr, t, sizeof(t));
+    return t;
+  }
+  bool otworz_(uint32_t ms) {
+    if (ost_proba_ && ms - ost_proba_ < 5000) return false;
+    ost_proba_ = ms ? ms : 1;
+    int s = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (s < 0) return false;
+    int tak = 1;
+    ::setsockopt(s, SOL_SOCKET, SO_BROADCAST, &tak, sizeof(tak));
+    ::fcntl(s, F_SETFL, ::fcntl(s, F_GETFL, 0) | O_NONBLOCK);
+    sockaddr_in a = {};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(SYNC_PORT);
+    a.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (::bind(s, (sockaddr *) &a, sizeof(a)) != 0) {
+      ::close(s);
+      return false;
+    }
+    gniazdo_ = s;
+    ESP_LOGI(TAG, "Modul Rekuperacja w sieci modulow, port UDP %u", SYNC_PORT);
+    return true;
+  }
+  void wyslij_(SyncTyp typ, const void *dane, size_t ile, const sockaddr_in &dokad) {
+    if (sizeof(SyncNaglowek) + ile > (size_t) BUF) return;
+    SyncNaglowek n{};
+    n.magic = SYNC_MAGIC;
+    n.wersja = SYNC_WERSJA;
+    n.typ = typ;
+    n.dlugosc = ile;
+    strncpy(n.nazwa, nazwa.c_str(), sizeof(n.nazwa) - 1);
+    memcpy(buf_, &n, sizeof(n));
+    if (dane != buf_ + sizeof(n)) memcpy(buf_ + sizeof(n), dane, ile);
+    ::sendto(gniazdo_, buf_, sizeof(n) + ile, 0, (const sockaddr *) &dokad, sizeof(dokad));
+  }
+  void wyslij_rek_(const sockaddr_in &a) {
+    RekDane x = d;
+    x.sol[0] = sol_[0];
+    x.sol[1] = sol_[1];
+    x.ost_polecenie = ost_pol_;
+    x.ost_wynik = ost_wynik_;
+    // u modułów z ekranem zrodlo 1..6 = punkt ma czujnik; numer źródła jest tylko tutaj
+    for (int i = 0; i < REK_PUNKTOW; i++) x.u.zrodlo[i] = d.u.zrodlo[i] ? i + 1 : 0;
+    wyslij_(S_REK, &x, sizeof(x), a);
+    // v0.27: dodatki - BMP i prawdziwe numery źródeł z nazwami (do ustawień na modułach 2,8")
+    RekDod y{};
+    y.bmp_t = bmp_t_;
+    y.bmp_p = bmp_p;
+    y.zrodel = ZRODEL;
+    for (int i = 0; i < REK_PUNKTOW; i++) y.zr[i] = d.u.zrodlo[i];
+    for (int i = 0; i < ZRODEL && i < REK_ZRODEL_MAX; i++) strncpy(y.nazwy[i], ZRODLO_TXT[i], sizeof(y.nazwy[i]) - 1);
+    wyslij_(S_REKX, &y, sizeof(y), a);
+  }
+  void widz_(const sockaddr_in &a, uint32_t ms) {
+    Widz *w = nullptr, *wolny = nullptr;
+    for (auto &p : widzowie_) {
+      if (p.ost && p.adres.sin_addr.s_addr == a.sin_addr.s_addr) w = &p;
+      if (!wolny && (!p.ost || ms - p.ost > 15000)) wolny = &p;
+    }
+    if (!w && wolny) {
+      w = wolny;
+      ESP_LOGI(TAG, "Podglad rekuperacji: %s", ip_(a).c_str());
+    }
+    if (!w) return;
+    w->adres = a;
+    w->ost = ms ? ms : 1;
+  }
+  void nowa_sol_() {
+    sol_[0] = esp_random();
+    sol_[1] = esp_random();
+  }
+  bool podpisz_(const SyncPolecenie &p, uint8_t *podpis) const {
+    const mbedtls_md_info_t *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+    return md && klucz.size() >= 32 &&
+           mbedtls_md_hmac(md, (const uint8_t *) klucz.data(), klucz.size(), (const uint8_t *) &p, offsetof(SyncPolecenie, podpis),
+                           podpis) == 0;
+  }
+  void polecenie_(const SyncNaglowek &n, const sockaddr_in &a) {
+    SyncPolecenie p;
+    memcpy(&p, buf_ + sizeof(SyncNaglowek), sizeof(p));
+    uint8_t podpis[32];
+    if (!p.id) return;
+    if (!podpisz_(p, podpis)) {
+      ESP_LOGW(TAG, "Polecenie od %s odrzucone: brak klucza_synchro w tym module", n.nazwa);
+      return;
+    }
+    uint8_t rozne = 0;
+    for (int i = 0; i < 32; i++) rozne |= podpis[i] ^ p.podpis[i];
+    if (rozne) {
+      ESP_LOGW(TAG, "Odrzucone polecenie ze zlym podpisem (%s)", ip_(a).c_str());
+      return;
+    }
+    if (p.id == ost_pol_ || p.sol[0] != sol_[0] || p.sol[1] != sol_[1]) return;
+    ost_pol_ = p.id;
+    nowa_sol_();
+    ost_wynik_ = !std::isnan(p.wartosc) && p.co >= P_REK_TRYB && p.co < P_REK_KONIEC && wykonaj(p.co, p.wartosc, p.ts, n.nazwa) ? 1 : 0;
+    wyslij_rek_(a);
+  }
+  void czujniki_(SyncCzujniki &x, const float *t, const float *h) const {
+    auto k = [](float v) { return std::isnan(v) ? SYNC_BRAK : (int16_t) lroundf(v * 10); };
+    for (auto &c : x.c) c.t = c.h = c.tmin = c.tmax = SYNC_BRAK;
+    for (auto &v : x.hist) v = SYNC_BRAK;
+    x.glowny = -1;
+    int n = 0, zr_glowny = 0;
+    for (int z = 1; z < ZRODEL && n < CZUJNIKI; z++) {
+      if (std::isnan(t[z])) continue;
+      auto &c = x.c[n];
+      strncpy(c.n, ZRODLO_TXT[z], sizeof(c.n) - 1);
+      c.t = k(t[z]);
+      c.h = k(h[z]);
+      c.tmin = k(tmin_[z]);
+      c.tmax = k(tmax_[z]);
+      if (x.glowny < 0) x.glowny = n, zr_glowny = z;
+      n++;
+    }
+    if (x.glowny < 0 || !czas_ok_) return;
+    x.ost = godzina_lokalna(teraz_);
+    const uint32_t ge = teraz_ / 3600;
+    for (int i = 0; i < 24; i++) {
+      uint32_t g = ge - 23 + i;
+      int16_t v = godz_ && g <= godz_ && g + AKW_GODZ > godz_ ? hist_[zr_glowny][g % AKW_GODZ] : AKW_BRAK;
+      x.hist[i] = v == AKW_BRAK ? SYNC_BRAK : (int16_t) (v / 10);
+    }
+  }
+  void odbierz_(uint32_t ms, const float *t, const float *h) {
+    for (int i = 0; i < 6; i++) {
+      sockaddr_in a = {};
+      socklen_t dl = sizeof(a);
+      int n = ::recvfrom(gniazdo_, buf_, BUF, 0, (sockaddr *) &a, &dl);
+      if (n < (int) sizeof(SyncNaglowek)) return;
+      SyncNaglowek hd;
+      memcpy(&hd, buf_, sizeof(hd));
+      hd.nazwa[sizeof(hd.nazwa) - 1] = 0;
+      int ile = n - (int) sizeof(hd);
+      if (hd.magic != SYNC_MAGIC || hd.dlugosc != ile || hd.wersja != SYNC_WERSJA || nazwa == hd.nazwa) continue;
+      if (hd.typ == S_CHCE && ile == 1) {
+        const int cz = (int8_t) buf_[sizeof(SyncNaglowek)];
+        widz_(a, ms);
+        wyslij_rek_(a);
+        if (cz < 0 || cz >= REK_PUNKTOW || !czas_ok_) continue;
+        static_assert(sizeof(SyncNaglowek) % 4 == 0, "wyrownanie");
+        AkwHist &x = *(AkwHist *) (buf_ + sizeof(SyncNaglowek));
+        historia_wykresu_(cz, x);
+        wyslij_(S_HIST, &x, sizeof(x), a);
+      } else if (hd.typ == S_POLECENIE && ile == (int) sizeof(SyncPolecenie)) {
+        polecenie_(hd, a);
+      } else if (hd.typ == S_CHCE_CZ && ile == 1) {
+        SyncCzujniki x{};
+        czujniki_(x, t, h);
+        wyslij_(S_CZUJNIKI, &x, sizeof(x), a);
+      }
+    }
+  }
+
+  esphome::ESPPreferenceObject pref_;
+  bool gotowe_ = false, czas_ok_ = false, zmiana_ = false;
+  float bmp_t_ = NAN;
+  time_t teraz_ = 0;
+  uint32_t licznik_ = 0;
+  int zapis_za_ = 0, harm_ost_ = -2, przed_ = 0, przed_boost_ = 0, boost_n_ = 0;
+  int16_t hist_[ZRODEL][AKW_GODZ];
+  float suma_[ZRODEL] = {}, tmin_[ZRODEL], tmax_[ZRODEL];
+  uint16_t ile_[ZRODEL] = {};
+  uint32_t godz_ = 0;
+  int dzien_ = -1;
+  int gniazdo_ = -1;
+  uint32_t ost_proba_ = 0, ost_obecny_ = 0, nr_obecny_ = 0;
+  uint32_t sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0;
+  Widz widzowie_[WIDZOW] = {};
+  alignas(4) uint8_t buf_[BUF];
+};
+
+inline Rekuperator rek;
+
+}  // namespace rek_siec

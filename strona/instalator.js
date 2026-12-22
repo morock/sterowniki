@@ -7,10 +7,12 @@
   var T = {
     pl: { wkrotce: 'wkrótce', brak: 'Dla tej płytki nie ma jeszcze gotowej aplikacji.', wersja: 'wersja',
           prep: '3. Podłącz czujniki', pin: 'Co gdzie podłączyć na tej płytce →', strona: 'plytki.html',
-          bez: 'Na start nic nie musisz podłączać: wystarczy kabel USB.', schemat: 'Schemat podłączenia płytki ' },
+          bez: 'Na start nic nie musisz podłączać: wystarczy kabel USB.', schemat: 'Schemat podłączenia płytki ',
+          tylkoTest: '(na razie tylko wersja testowa)' },
     en: { wkrotce: 'coming soon', brak: 'No app is available for this board yet.', wersja: 'version',
           prep: '3. Connect the sensors', pin: 'What goes where on this board →', strona: 'boards.html',
-          bez: 'You do not need to connect anything to start: a USB cable is enough.', schemat: 'Wiring diagram of the board ' }
+          bez: 'You do not need to connect anything to start: a USB cable is enough.', schemat: 'Wiring diagram of the board ',
+          tylkoTest: '(testing version only for now)' }
   }[lang];
   var elPlytki = document.getElementById('wybor-plytki');
   var elAplikacje = document.getElementById('wybor-aplikacji');
@@ -19,7 +21,7 @@
   var przycisk = document.getElementById('instaluj');
   var elPrep = document.getElementById('fw-prep');
   var elTestowa = document.getElementById('kanal-testowy');
-  var katalog, plytka, aplikacja;
+  var katalog, plytka, aplikacja, nrRysowania = 0;
 
   function przyciskWyboru(nazwa, opis, aktywny, wybrany, klik, img) {
     var b = document.createElement('button');
@@ -59,14 +61,24 @@
     box.classList.toggle('brak', !build);
     elUwaga.textContent = build ? (build['uwaga_' + lang] || katalog.aplikacje[aplikacja]['uwaga_' + lang] || '') : T.brak;
     if (!build) return;
-    // kanał testowy: te same ścieżki pod beta/ (budowane z każdej zmiany w main)
-    var kanal = elTestowa && elTestowa.checked ? 'beta/' : '';
-    var manifest = root + kanal + build.manifest + '?v=' + (box.dataset.v || 'dev');
-    przycisk.setAttribute('manifest', manifest);
+    // kanał testowy: te same ścieżki pod beta/ (budowane z każdej zmiany w main).
+    // Aplikacja dodana po ostatnim wydaniu stabilnym ma tylko wersję testową: wtedy ją.
+    var wybrana = !!(elTestowa && elTestowa.checked);
+    var nr = ++nrRysowania;
+    function adres(beta) { return root + (beta ? 'beta/' : '') + build.manifest + '?v=' + (box.dataset.v || 'dev'); }
+    function pobierz(beta) {
+      return fetch(adres(beta)).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        .then(function (m) { return { m: m, beta: beta }; });
+    }
+    przycisk.setAttribute('manifest', adres(wybrana));
     elWersja.textContent = '…';
-    fetch(manifest).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-      .then(function (m) { elWersja.textContent = m.version; })
-      .catch(function () { elWersja.textContent = T.wkrotce; });
+    (wybrana ? pobierz(true) : pobierz(false).catch(function () { return pobierz(true); }))
+      .then(function (w) {
+        if (nr !== nrRysowania) return;
+        przycisk.setAttribute('manifest', adres(w.beta));
+        elWersja.textContent = w.m.version + (w.beta && !wybrana ? ' ' + T.tylkoTest : '');
+      })
+      .catch(function () { if (nr === nrRysowania) elWersja.textContent = T.wkrotce; });
   }
 
   // Panel „Podłącz czujniki”: schemat płytki (jeśli jest) i link do rozpiski pinów

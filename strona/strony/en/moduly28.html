@@ -121,7 +121,10 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">How to install</h2>
-  <p>The program is being tested on about a dozen modules in the author's home and is not in the website installer yet.
+  <p>The versions for the <b>7"</b> (ESP32-8048S070C) and <b>4.3"</b> (JC4880P443C-I-W, with radio and MP3) screens are already in the
+    <a href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=modul7">installer</a> (testing). After installing, enter the same <b>Sync key</b>
+    (at least 32 characters) in the web panel of every module: with it the modules can send each other commands; without it they only see each other.</p>
+  <p>The 2.8" version is being tested on about a dozen modules in the author's home and is not in the installer yet.
     The code is in the repository in <code>firmware/esphome-kociol28</code> (with <code>changelog.txt</code>, in Polish).
     The versions for larger screens are put together by <code>firmware/esphome-kociol7/przygotuj7.py</code> (7") and <code>firmware/esphome-kociol43/przygotuj43.py</code> (4.3").
     For now you compile it with your own ESPHome and a <code>secrets.yaml</code> file. Once it is stable it will appear in the

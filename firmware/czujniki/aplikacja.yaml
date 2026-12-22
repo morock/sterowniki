@@ -114,6 +114,12 @@ one_wire:
     id: ow
     pin: ${pin_1wire}
 
+output:
+  - platform: gpio
+    id: przekaznik1_output
+    pin: ${pin_przekaznik1}
+    inverted: ${przekaznik_odwrocony}
+
 binary_sensor:
   - platform: status
     name: "Połączenie"
@@ -130,12 +136,15 @@ binary_sensor:
       - lambda: id(we1_zalaczenia) += 1;
 
 switch:
-  - platform: gpio
+  - platform: template
     id: przekaznik1
     name: "Przekaźnik 1"
-    pin: ${pin_przekaznik1}
-    inverted: ${przekaznik_odwrocony}
+    optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - output.turn_on: przekaznik1_output
+    turn_off_action:
+      - output.turn_off: przekaznik1_output
   - platform: template
     id: auto_aktualizacja
     name: "Aktualizuj automatycznie"
