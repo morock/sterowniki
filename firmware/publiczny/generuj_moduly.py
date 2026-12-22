@@ -63,10 +63,13 @@ else:
         for wzor in wzory:
             for f in zrodlo.glob(wzor):
                 shutil.copy2(f, OUT_DIR / f.name)
+    # wersja także tutaj: manifest.py czyta ją z pliku płytki
+    import re
+    wersja = re.search(r'^  wersja: "([^"]+)"', (OUT_DIR / "kociol.yaml").read_text(encoding="utf-8"), re.M).group(1)
     (OUT_DIR / PLIK).write_text(
         "# Moduł 2,8\" (CYD) - wspólny program; rola przy pierwszym starcie, potem z ustawień\n"
         "substitutions:\n"
-        f"  device_name: {STARA_NAZWA[0]}\n  friendly_name: {STARA_NAZWA[1]}\n"
+        f"  device_name: {STARA_NAZWA[0]}\n  friendly_name: {STARA_NAZWA[1]}\n  wersja: \"{wersja}\"\n"
         "\npackages:\n  kociol: !include kociol.yaml\n", encoding="utf-8")
 # 2. pogodynka.yaml w wersji publicznej
 uruchom(ROOT / "publiczny" / "generuj_pogodynka.py", OUT_DIR, OUT_DIR / "pogodynka.yaml", MANIFEST)
