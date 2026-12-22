@@ -212,6 +212,10 @@ logger:
     touchscreen: INFO
     # brak DHT na pinie to normalny stan (mogą tam być DS18B20)
     dht: ERROR
+  # INFO zamiast DEBUG: bez komunikatów "Sending state" o każdym odczycie, a ich teksty
+  # nie zajmują flasha. Zostają informacje, ostrzeżenia i błędy (start, Wi-Fi, OTA,
+  # synchronizacja modułów, kocioł). Dziennik zdarzeń na ekranie i karcie SD działa jak dotąd.
+  level: INFO
 
 wifi:
   id: wifi_comp
@@ -392,7 +396,7 @@ interval:
 
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
-          ESP_LOGD("ekran", "Sterownik: %s; odpowiedzi: %s", pogoda::wyswietlacz.opis().c_str(), pogoda::wyswietlacz.surowe().c_str());
+          ESP_LOGI("ekran", "Sterownik: %s; odpowiedzi: %s", pogoda::wyswietlacz.opis().c_str(), pogoda::wyswietlacz.surowe().c_str());
           ESP_LOGI("historia", "Godziny w pamieci: DHT %d/%d, DS %d/%d/%d/%d", pogoda::historia.ile_godzin(0),
                    pogoda::historia.ile_godzin(1), pogoda::historia.ile_godzin(2), pogoda::historia.ile_godzin(3),
                    pogoda::historia.ile_godzin(4), pogoda::historia.ile_godzin(5));

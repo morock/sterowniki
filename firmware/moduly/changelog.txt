@@ -3,6 +3,12 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.28 - w budowie (gałąź jeden-program: jeden program dla wszystkich płytek)
+  - Pogodynka i kocioł w jednym katalogu firmware/moduly; 7" i 4,3" w moduly/plytki.
+  - Logi ESPHome na poziomie INFO zamiast DEBUG: bez komunikatów o każdym odczycie
+    czujnika, mniej zajętego flasha. Start i stop podajnika / pompy CO oraz wykryty
+    sterownik ekranu dalej widać w logu. Dziennik zdarzeń (ekran, karta SD) bez zmian.
+
 v0.27 - 2026-12-21  (rekuperator ESP32 w sieci, nowy ekran Rekuperacja)
   - Rekuperator ESP32 bez ekranu (sterownik przy rekuperatorze) jest widoczny jako moduł
     Rekuperacja: odczyt i pełne sterowanie z każdego modułu 2,8".

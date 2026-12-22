@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.27"
+  wersja: "0.28"
   program: "Modul 2.8"
   tytul: "Pogoda"
   tytul_wersja_x: "70"
@@ -663,7 +663,7 @@ interval:
           if (!sync_modul.podglad) {
             Zdarzenie z;
             while (wejscia.odbierz(z)) {
-              ESP_LOGD("wejscia", "%s: %s (%u ms)", z.rola == R_PODAJNIK ? "Podajnik" : z.rola == R_POMPA ? "Pompa CO" : "Zasilanie", z.praca ? "start" : "stop", (unsigned) z.ms);
+              ESP_LOGI("wejscia", "%s: %s (%u ms)", z.rola == R_PODAJNIK ? "Podajnik" : z.rola == R_POMPA ? "Pompa CO" : "Zasilanie", z.praca ? "start" : "stop", (unsigned) z.ms);
               if (z.rola == R_PODAJNIK) koc.zdarzenie(z.praca, z.licz, z.ms);
               if (z.rola == R_POMPA) pompa.zdarzenie(z.praca, z.licz);
             }
