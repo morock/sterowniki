@@ -261,6 +261,7 @@ class Dziennik {
   void zapisz_na_sd(time_t teraz) {
     if (!buf_ || !sd.ok()) return;
     std::string linie;
+    bool nowe[MAX] = {};  // za zapisane uznajemy dopiero po udanym zapisie; nieudany powtarza się sam
     for (int i = 0; i < ile_; i++) {
       Wpis &w = buf_[(start_ + i) % MAX];
       if (w.na_sd || w.czas == 0) continue;
@@ -269,9 +270,11 @@ class Dziennik {
       localtime_r(&w.czas, &a);
       strftime(t, sizeof(t), "%Y-%m-%d %H:%M:%S", &a);
       linie += std::string(t) + ";" + KAT_TXT[w.kat] + ";" + w.tekst + "\n";
-      w.na_sd = true;
+      nowe[i] = true;
     }
-    if (!linie.empty()) sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie);
+    if (linie.empty() || !sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie)) return;
+    for (int i = 0; i < ile_; i++)
+      if (nowe[i]) buf_[(start_ + i) % MAX].na_sd = true;
   }
 
   // Wczytuje ostatnie wpisy z karty (po starcie).

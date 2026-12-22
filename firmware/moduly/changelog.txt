@@ -3,6 +3,18 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.29 - w budowie (ochrona baterii; na Mobilna1 testowana jako 0.28.1)
+  - Moduł z baterią i progiem bat_sen (Mobilna1: 3,2 V) poniżej progu zapisuje dane i zasypia,
+    minutę po ostatnim dotknięciu; poniżej 3,0 V od razu. Budzi go dotknięcie ekranu.
+    Co 10 minut sam sprawdza, czy podłączono ładowarkę, i wtedy wraca do pracy.
+    W czasie snu budzik nie dzwoni. Tylko CYD 2,8"; na 7" i 4,3" wyłączone.
+  - Od 0,2 V powyżej progu ekran gaśnie po minucie.
+  - Karta SD: bateria.csv co minutę (napięcie, prąd, procent, zużyte mAh).
+  - Dziennik po przebudzeniu podaje prąd zmierzony w czasie snu (INA3221).
+  - Procent baterii pod koniec szybciej nadąża za napięciem.
+  - Wpisy Dziennika, których nie udało się zapisać na kartę, są zapisywane ponownie
+    (przy następnym wpisie albo co minutę); wcześniej ginęły po restarcie.
+
 v0.28 - w budowie (gałąź jeden-program: jeden program dla wszystkich płytek)
   - Pogodynka i kocioł w jednym katalogu firmware/moduly; 7" i 4,3" w moduly/plytki.
   - Logi ESPHome na poziomie INFO zamiast DEBUG: bez komunikatów o każdym odczycie

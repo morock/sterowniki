@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.28"
+  wersja: "0.29"
   program: "Modul 2.8"
   tytul: "Pogoda"
   tytul_wersja_x: "70"
@@ -45,6 +45,8 @@ substitutions:
   # bateria mierzona układem INA219 albo INA3221 (bateria.h): 1 = SDA IO23, SCL ina_scl (22 albo 19); pasek baterii na dole zegara
   ina219: "0"
   ina_scl: "22"
+  # ochrona baterii: poniżej tylu V na ogniwo moduł się usypia, budzi go dotknięcie ekranu; 0 = wyłączona (tylko CYD 2,8")
+  bat_sen: "0"
   # miasto do pogody z internetu przy pierwszym starcie (potem wyszukiwarka na ekranie); puste = Warszawa.
   # Lokalizacja jest w secrets.yaml, bo repozytorium jest publiczne (wzór: secrets.przyklad.yaml)
   pogoda_miasto: !secret pogoda_miasto
@@ -98,6 +100,16 @@ esphome:
     - -DLV_USE_BUTTONMATRIX=1   # klawiatura na ekranie (ekrany.h)
     - -DREK_IP=\"${rek_ip}\"
   on_boot:
+    # przebudzenie ze snu przy słabej baterii - przed rozpoznaniem ekranu (priorytet 1100)
+    - priority: 1150
+      then:
+        - lambda: |-
+            if (kolaj::sen_sprawdz()) {
+              // krótka pobudka to nie nieudany start - inaczej po 10 włączyłby się tryb awaryjny
+              id(tryb_awaryjny).on_safe_shutdown();
+              global_preferences->sync();
+              kolaj::sen_start();
+            }
     # sieci Wi-Fi wpisane na ekranie - przed startem Wi-Fi (priorytet 250)
     - priority: 300
       then:
@@ -232,6 +244,9 @@ esphome:
             }
             bateria.wl = ${ina219};
             bateria.pin_scl = ${ina_scl};
+            #ifdef CONFIG_IDF_TARGET_ESP32
+            bateria.prog = (float) ${bat_sen};  // usypianie zna tylko piny CYD 2,8"
+            #endif
             bateria.log = koc.log;
             urzadzenia.wczytaj();  // zapisane szukanie urządzeń ma pierwszeństwo przed plikiem modułu
             if (!urzadzenia.zastosuj() && bateria.wl) bateria.init();
@@ -569,6 +584,9 @@ api:
       then:
         - lambda: 'if (id(ekran) >= 6) lv_obj_scroll_to_y(id(koc_lista), y, LV_ANIM_OFF);'
 
+safe_mode:
+  id: tryb_awaryjny
+
 web_server:
   sorting_groups:
     - id: grp_kociol
@@ -632,10 +650,56 @@ interval:
           if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
           uklad.tick();
           bateria.tick(ts, ok);
+          {  // v0.29: ochrona baterii - zapis na kartę, uśpienie
+            static bool sen_opisany = false;
+            if (!sen_opisany) {
+              sen_opisany = true;
+              if (bat_sen.spi) koc.log(K_INFO, str_sprintf("Bateria: sen %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad));
+            }
+            auto csv = [&](const char *stan) {
+              if (!ok || !bateria.jest()) return;
+              char c[24];
+              struct tm a;
+              localtime_r(&ts, &a);
+              strftime(c, sizeof(c), "%Y-%m-%d %H:%M:%S", &a);
+              std::string l = str_sprintf(";%.3f;%.0f;%.0f;%.0f;", bateria.v, bateria.i, bateria.proc, bateria.u.zuzyte);
+              for (char &z : l) if (z == '.') z = ',';
+              pogoda::sd.dopisz(std::string(pogoda::SD_KATALOG) + "/bateria.csv", std::string(c) + l + stan + "\n",
+                                "czas;napiecie_V;prad_mA;procent;zuzyte_mAh;stan\n");
+            };
+            static uint32_t csv_ms = 0;
+            if (bateria.prog > 2 && millis() - csv_ms >= 60000) {
+              csv_ms = millis();
+              csv(bateria.laduje() ? "ladowanie" : bateria.z_baterii() ? "bateria" : "ladowarka");
+            }
+            static int usypia = 0;
+            const bool pora = bateria.pora_spac(lv_display_get_inactive_time(nullptr)) && !uklad.dzwoni();
+            if (!pora) usypia = 0;
+            else if (++usypia == 1) {
+              koc.log(K_ALARM, str_sprintf("Bateria %.2f V - modul usypia, budzi dotkniecie", bateria.v));
+              id(komunikat).execute(str_sprintf("Bateria %.2f V - usypiam", bateria.v));
+            } else if (usypia > 3) {
+              csv("sen");
+              #ifdef CONFIG_IDF_TARGET_ESP32
+              for (uint8_t k : {0x28, 0x10}) {  // ekran: wyłącz obraz, uśpij sterownik
+                gpio_set_level(GPIO_NUM_2, 0);
+                id(lcd).enable();
+                id(lcd).write_byte(k);
+                id(lcd).disable();
+              }
+              #endif
+              App.run_safe_shutdown_hooks();
+              App.run_powerdown_hooks();
+              pogoda::sd.odmontuj();
+              bateria.przed_snem();
+              sen_start();
+            }
+          }
           {  // ekran gaśnie po wybranym czasie, na baterii może szybciej
             uint32_t po = GASNIE_MIN[uklad.u.gasnie % 5];
             if (bateria.jest() && bateria.sr_i > 15 && uklad.u.gasnie_bat % 5) po = std::min<uint32_t>(po, GASNIE_BAT_MIN[uklad.u.gasnie_bat % 5]);
-            if (id(wygaszanie).state && id(backlight).remote_values.is_on() && !bud_okno && lv_display_get_inactive_time(nullptr) > po * 60000) {
+            if (bateria.oszczedza()) po = 1;
+            if ((id(wygaszanie).state || bateria.oszczedza()) && id(backlight).remote_values.is_on() && !bud_okno && lv_display_get_inactive_time(nullptr) > po * 60000) {
               auto c = id(backlight).turn_off();
               c.set_transition_length(2000);
               c.perform();
