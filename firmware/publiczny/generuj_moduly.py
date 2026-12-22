@@ -28,9 +28,9 @@ PLYTKI = {
     "28": (None, "modul28.yaml", "bociek-modul28.yaml",
            ("modul28", "Modul 2.8"), ("bociek-modul28", "Bociek Modul 2.8"), "bociek.modul28", "modul28-cyd28"),
     # plytka: (skrypt, plik płytki, nowa nazwa pliku, device_name, friendly_name, projekt, build)
-    "7": ("esphome-kociol7/przygotuj7.py", "pogodynka7.yaml", "bociek-modul7.yaml",
+    "7": ("moduly/plytki/7/przygotuj7.py", "pogodynka7.yaml", "bociek-modul7.yaml",
           ("pogodynka7", "Pogodynka 7"), ("bociek-modul7", "Bociek Modul 7"), "bociek.modul7", "modul7-8048s070"),
-    "43": ("esphome-kociol43/przygotuj43.py", "panel43.yaml", "bociek-panel43.yaml",
+    "43": ("moduly/plytki/43/przygotuj43.py", "panel43.yaml", "bociek-panel43.yaml",
            ("panel43", "Panel 4.3"), ("bociek-panel43", "Bociek Panel 4.3"), "bociek.panel43", "panel43-jc4880p443"),
 }
 if len(sys.argv) < 2 or sys.argv[1] not in PLYTKI:
@@ -56,13 +56,11 @@ def uruchom(*arg):
 if SKRYPT:
     uruchom(ROOT / SKRYPT, OUT_DIR)
 else:
-    # 2,8": pogodynka.yaml i pliki .h Pogodynki, na to kociol.yaml i pliki .h kotła
+    # 2,8": pliki wspólnego programu wprost z firmware/moduly
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for zrodlo, wzory in ((ROOT / "esphome-pogodynka", ("pogodynka.yaml", "*.h")),
-                          (ROOT / "esphome-kociol28", ("kociol.yaml", "*.h", "changelog.txt"))):
-        for wzor in wzory:
-            for f in zrodlo.glob(wzor):
-                shutil.copy2(f, OUT_DIR / f.name)
+    for wzor in ("pogodynka.yaml", "kociol.yaml", "*.h", "changelog.txt"):
+        for f in (ROOT / "moduly").glob(wzor):
+            shutil.copy2(f, OUT_DIR / f.name)
     # wersja także tutaj: manifest.py czyta ją z pliku płytki
     import re
     wersja = re.search(r'^  wersja: "([^"]+)"', (OUT_DIR / "kociol.yaml").read_text(encoding="utf-8"), re.M).group(1)

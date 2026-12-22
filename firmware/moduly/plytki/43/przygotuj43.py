@@ -19,7 +19,7 @@ nie da się zrobić):
   - karta SD (gniazdo TF) w trybie SPI: CLK IO43, MOSI IO44, MISO IO39, CS IO42, zasilanie LDO 4,
   - rysowanie powiększone do 800x480 (plytka43.h, plytka43_cyfry.h - jak na 7").
 
-Źródło: domyślnie pliki z repozytorium (firmware/esphome-pogodynka + firmware/esphome-kociol28,
+Źródło: domyślnie pliki z repozytorium (firmware/moduly,
 jak przygotuj7.py). Można też podać katalog z płaskim zestawem plików wspólnego programu
 (pogodynka.yaml, kociol.yaml, *.h), np. ~\\dev\\esphome-mobilna1 z wersją przed wysłaniem do repo.
 
@@ -35,9 +35,9 @@ import sys
 TU = pathlib.Path(__file__).resolve().parent
 DOM = pathlib.Path.home() / "dev"
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else DOM / "esphome-kociol43").resolve()
-# bez argumentu: esphome-pogodynka, a na to esphome-kociol28 (pliki kotła mają pierwszeństwo)
+# bez argumentu: firmware/moduly (wspólny program)
 ZRODLA = ([pathlib.Path(sys.argv[2]).resolve()] if len(sys.argv) > 2
-          else [TU.parent / "esphome-pogodynka", TU.parent / "esphome-kociol28"])
+          else [TU.parents[1]])
 ZRODLO = ZRODLA[-1]
 
 # wersja warstwy 4,3" (dopisywana do wersji wspólnego programu, np. 0.27-43.01)

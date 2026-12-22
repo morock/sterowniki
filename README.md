@@ -10,19 +10,19 @@ internetowe, miernik Wi-Fi. Większość można wgrać prosto z przeglądarki na
 | Aplikacja | Płytka | Katalog | Instalator na stronie |
 |---|---|---|---|
 | Kocioł i rekuperacja | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-kociol` | tak |
-| Pogodynka 2,8" | ESP32-2432S028 „CYD” | `firmware/esphome-pogodynka` | tak |
+| Pogodynka 2,8" (sama baza wspólnego programu, bez kotła) | ESP32-2432S028 „CYD” | `firmware/moduly/pogodynka.yaml` | tak |
 | Pogodynka 3,5" | ESP32-3248S035R | `firmware/esphome-pogodynka35` | tak (w testach) |
 | Pogodynka 7" | ESP32-8048S070C (ESP32-S3) | `firmware/esphome-pogodynka7` | tak (w testach) |
 | Radio internetowe | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-radio` | tak (w testach) |
 | Pogodynka i czujniki (bez ekranu) | ESP32, ESP8266, S2 Mini, C3 OLED, T-Display | `firmware/czujniki` | tak (w testach) |
 | Miernik Wi-Fi | LilyGO T-Display | `firmware/esphome-miernik` | tak (w testach) |
-| **Moduły 2,8"** – wspólny program z rolami Kocioł / Odbiór / Akwarium / Rekuperacja | CYD 2,8" | `firmware/esphome-kociol28` | jeszcze nie (w testach) |
-| Ten sam program na ekranie 7" | ESP32-8048S070C | `firmware/esphome-kociol7` | jeszcze nie (w testach) |
-| Ten sam program na ekranie 4,3" + głośnik, radio internetowe, MP3 z karty | Guition JC4880P443C-I-W (ESP32-P4 + C6) | `firmware/esphome-kociol43` | jeszcze nie (w testach) |
+| **Moduły 2,8"** – wspólny program z rolami Kocioł / Odbiór / Akwarium / Rekuperacja | CYD 2,8" | `firmware/moduly` | jeszcze nie (w testach) |
+| Ten sam program na ekranie 7" | ESP32-8048S070C | `firmware/moduly/plytki/7` | jeszcze nie (w testach) |
+| Ten sam program na ekranie 4,3" + głośnik, radio internetowe, MP3 z karty | Guition JC4880P443C-I-W (ESP32-P4 + C6) | `firmware/moduly/plytki/43` | jeszcze nie (w testach) |
 
 Każdy katalog ma `changelog.txt` z historią zmian. Wersje osobiste (z `secrets.yaml`)
-buduje się lokalnie; `firmware/esphome-kociol28/przygotuj.ps1` i
-`firmware/esphome-kociol7/przygotuj7.py` i `firmware/esphome-kociol43/przygotuj43.py`
+buduje się lokalnie; `firmware/moduly/przygotuj.ps1` (2,8") i
+`firmware/moduly/plytki/7/przygotuj7.py` i `firmware/moduly/plytki/43/przygotuj43.py`
 składają pliki do folderu kompilacji.
 
 ## Struktura

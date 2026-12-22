@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tworzy publiczną wersję Pogodynki (CYD 2,8") z firmware/esphome-pogodynka/pogodynka.yaml.
+"""Tworzy publiczną wersję Pogodynki (CYD 2,8") z firmware/moduly/pogodynka.yaml (sama baza wspólnego programu, bez kotła).
 
 Te same zasady co generuj.py (kocioł): bez haseł i zapisanych sieci Wi-Fi,
 Improv Serial i sieć awaryjna "Bociek", końcówka MAC w nazwie, klucz API
@@ -12,11 +12,12 @@ Dla wersji 7" i 4,3" wspólnego programu (generuj_moduly.py):
        - zmienia tylko ten plik (nazwę urządzenia ustawia plik płytki), bez kopiowania .h.
 """
 import pathlib
+import re
 import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SRC_DIR = ROOT / "esphome-pogodynka"
+SRC_DIR = ROOT / "moduly"
 OUT_DIR = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / "build-pogodynka").resolve()
 MANIFEST = "https://morock.github.io/sterowniki/firmware/pogodynka-cyd28/manifest.json"
 MODUL = len(sys.argv) > 3
@@ -137,8 +138,9 @@ if MODUL:
     sys.exit(0)
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-for h in SRC_DIR.glob("*.h"):
-    shutil.copy2(h, OUT_DIR / h.name)
+# tylko pliki .h, których używa sama Pogodynka (w firmware/moduly leżą też pliki kotła)
+for h in re.findall(r"^    - (\w+\.h)$", src, re.M):
+    shutil.copy2(SRC_DIR / h, OUT_DIR / h)
 (OUT_DIR / "bociek-pogodynka.yaml").write_text(
     "# WYGENEROWANE przez firmware/publiczny/generuj_pogodynka.py - nie edytuj ręcznie\n" + src,
     encoding="utf-8")

@@ -1,8 +1,0 @@
-# Czarny - pogodynka, ten sam program co pogodynka.yaml, inna nazwa urządzenia.
-# Kompilacja / wgrywanie:  esphome run czarny.yaml
-substitutions:
-  device_name: czarny
-  friendly_name: Czarny
-
-packages:
-  pogodynka: !include pogodynka.yaml

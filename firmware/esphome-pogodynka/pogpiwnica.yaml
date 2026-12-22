@@ -1,8 +1,0 @@
-# Pogodynka w piwnicy - ten sam program co pogodynka.yaml, inna nazwa urządzenia.
-# Kompilacja / wgrywanie:  esphome run pogpiwnica.yaml
-substitutions:
-  device_name: pogpiwnica
-  friendly_name: PogPiwnica
-
-packages:
-  pogodynka: !include pogodynka.yaml

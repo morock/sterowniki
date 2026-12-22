@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Składa wspólny program 2,8" (esphome-pogodynka + esphome-kociol28) w wersji
+"""Składa wspólny program (firmware/moduly) w wersji
 na płytkę 7" ESP32-8048S070C (ESP32-S3, 8 MB PSRAM, ekran RGB 800x480, dotyk GT911).
 
 Kod programu zostaje ten sam - każda poprawka w 2,8" trafia na 7" przy następnym
@@ -22,9 +22,8 @@ import shutil
 import sys
 
 TU = pathlib.Path(__file__).resolve().parent
-FW = TU.parent
-POG = FW / "esphome-pogodynka"
-KOC = FW / "esphome-kociol28"
+MOD = TU.parents[1]   # firmware/moduly - wspólny program (pogodynka.yaml + kociol.yaml + *.h)
+POG = KOC = MOD
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
 
 # wersja warstwy 7" (dopisywana do wersji wspólnego programu, np. 0.25.7-7.01)
@@ -213,7 +212,7 @@ ZMIANY = {
 def main():
     CEL.mkdir(parents=True, exist_ok=True)
     pliki = {}
-    for p in [POG / "pogodynka.yaml", *sorted(POG.glob("*.h")), KOC / "kociol.yaml", *sorted(KOC.glob("*.h"))]:
+    for p in [MOD / "pogodynka.yaml", MOD / "kociol.yaml", *sorted(MOD.glob("*.h"))]:
         pliki[p.name] = p.read_text(encoding="utf-8")
     for nazwa, f in ZMIANY.items():
         pliki[nazwa] = f(pliki[nazwa])

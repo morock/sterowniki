@@ -1,8 +1,0 @@
-# Pogodynka w pracy - ten sam program co pogodynka.yaml, inna nazwa urządzenia.
-# Kompilacja / wgrywanie:  esphome run pogpraca.yaml
-substitutions:
-  device_name: pogpraca
-  friendly_name: PogPraca
-
-packages:
-  pogodynka: !include pogodynka.yaml
