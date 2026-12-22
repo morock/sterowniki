@@ -45,10 +45,11 @@ substitutions:
   # bateria mierzona układem INA219 albo INA3221 (bateria.h): 1 = SDA IO23, SCL ina_scl (22 albo 19); pasek baterii na dole zegara
   ina219: "0"
   ina_scl: "22"
-  # miasto do pogody z internetu przy pierwszym starcie (potem wyszukiwarka na ekranie); puste = Warszawa
-  pogoda_miasto: "Dzialdowo"
-  pogoda_lat: "53.24"
-  pogoda_lon: "20.17"
+  # miasto do pogody z internetu przy pierwszym starcie (potem wyszukiwarka na ekranie); puste = Warszawa.
+  # Lokalizacja jest w secrets.yaml, bo repozytorium jest publiczne (wzór: secrets.przyklad.yaml)
+  pogoda_miasto: !secret pogoda_miasto
+  pogoda_lat: !secret pogoda_lat
+  pogoda_lon: !secret pogoda_lon
   # sieci z secrets.yaml jeszcze raz, żeby dołożyć do nich sieci wpisane na ekranie (uklad.h)
   wifi1_s: !secret wifi_ssid_1
   wifi1_h: !secret wifi_password_1

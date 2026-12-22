@@ -119,7 +119,7 @@ for i in (1, 2):
     src = zamien(src, f"  wifi{i}_h: !secret wifi_password_{i}\n", f'  wifi{i}_h: ""\n')
     src = zamien(src, f'            dodaj("${{wifi{i}_s}}", "${{wifi{i}_h}}", 0);\n', "")
 src = zamien(src, "w->init_sta(2 + n);", "w->init_sta(n);")
-src = zamien(src, '  pogoda_miasto: "Dzialdowo"\n  pogoda_lat: "53.24"\n  pogoda_lon: "20.17"\n',
+src = zamien(src, '  pogoda_miasto: !secret pogoda_miasto\n  pogoda_lat: !secret pogoda_lat\n  pogoda_lon: !secret pogoda_lon\n',
              '  pogoda_miasto: ""\n  pogoda_lat: "52.23"\n  pogoda_lon: "21.01"\n')
 src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')
 src = zamien(src, '  koc_razem_imp: "24092"', '  koc_razem_imp: "0"')

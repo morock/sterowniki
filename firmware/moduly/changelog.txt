@@ -8,6 +8,8 @@ v0.28 - w budowie (gałąź jeden-program: jeden program dla wszystkich płytek)
   - Logi ESPHome na poziomie INFO zamiast DEBUG: bez komunikatów o każdym odczycie
     czujnika, mniej zajętego flasha. Start i stop podajnika / pompy CO oraz wykryty
     sterownik ekranu dalej widać w logu. Dziennik zdarzeń (ekran, karta SD) bez zmian.
+  - Miasto i współrzędne do pogody są w secrets.yaml: przed kompilacją dopisz tam
+    pogoda_miasto, pogoda_lat i pogoda_lon (wzór: secrets.przyklad.yaml).
 
 v0.27 - 2026-12-21  (rekuperator ESP32 w sieci, nowy ekran Rekuperacja)
   - Rekuperator ESP32 bez ekranu (sterownik przy rekuperatorze) jest widoczny jako moduł
