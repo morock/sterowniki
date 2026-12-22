@@ -67,6 +67,21 @@ struct RekDane {
   uint8_t wietrz, boost, obl, ekspander;  // wietrz = bieg wietrzenia (0 = nie)
   uint32_t sol[2], ost_polecenie, ost_wynik;  // podpisywanie poleceń (synchro.h)
 };
+// v0.27+: dodatki do RekDane w osobnym pakiecie (S_REKX), żeby starsze moduły dalej rozumiały S_REK.
+// Wysyła rekuperator ESP32 bez ekranu (esphome-czujniki/rek_siec.h): BMP i jego własne źródła pomiarów.
+static const int REK_ZRODEL_MAX = 12;
+struct RekDod {
+  float bmp_t, bmp_p;              // BMP180 / BMP280 przy rekuperatorze (NAN = brak)
+  uint8_t zrodel;                  // ile źródeł ma rekuperator (0 = numery jak ZRODLO_TXT tego programu)
+  uint8_t zr[REK_PUNKTOW];         // numer źródła każdego punktu (gdy zrodel > 0)
+  uint8_t rez[3];
+  char nazwy[REK_ZRODEL_MAX][10];  // nazwy źródeł do listy wyboru
+};
+static_assert(sizeof(RekDod) == 136, "RekDod - taki sam w esphome-czujniki/rek_siec.h");
+inline void rek_dod_puste(RekDod &x) {
+  memset(&x, 0, sizeof(x));
+  x.bmp_t = x.bmp_p = NAN;
+}
 
 // Pozycja harmonogramu obowiązująca o minucie m; -1 = brak pozycji
 inline int harm_teraz(const RekUst &u, int m, int &od, int &nast, int &nast_tryb) {
@@ -90,11 +105,15 @@ inline int harm_teraz(const RekUst &u, int m, int &od, int &nast, int &nast_tryb
 inline int nastepny_tryb(int t) { return t == -1 ? TRYB_OFF : t == TRYB_OFF ? 0 : t == 3 ? -1 : t + 1; }
 
 // polecenia (ekran tego modułu, Home Assistant, inne moduły)
-enum PolecenieRek { P_REK_TRYB = 10, P_REK_WIETRZ, P_REK_ON, P_REK_HARM_WL, P_REK_HARM, P_REK_KONIEC };
+// v0.27+: ustawienia z innego modułu: P_REK_ZRODLO (ts = punkt), P_REK_PRZEPLYW (ts = bieg 0..2),
+// P_REK_BOOST_WL, P_REK_PROG_BOOST, P_REK_PROG_OBL
+enum PolecenieRek { P_REK_TRYB = 10, P_REK_WIETRZ, P_REK_ON, P_REK_HARM_WL, P_REK_HARM, P_REK_ZRODLO, P_REK_PRZEPLYW,
+                    P_REK_BOOST_WL, P_REK_PROG_BOOST, P_REK_PROG_OBL, P_REK_HIST, P_REK_KONIEC };  // P_REK_HIST: ts = punkt
 
 class Rekuperator {
  public:
   RekDane d{};
+  RekDod dod = [] { RekDod x; rek_dod_puste(x); return x; }();  // podgląd: dodatki z rekuperatora w sieci
   std::function<void(Kat, const std::string &)> log;
   bool zmiana = false;
 
@@ -238,6 +257,32 @@ class Rekuperator {
         zmien();
         return true;
       }
+      case P_REK_ZRODLO:
+        if (ts >= REK_PUNKTOW || n < 0 || n >= ZRODEL) return false;
+        d.u.zrodlo[ts] = n;
+        loguj_(K_INFO, std::string(PUNKT_TXT[ts]) + ": " + ZRODLO_TXT[n] + " (" + kto + ")");
+        zmien();
+        return true;
+      case P_REK_PRZEPLYW:
+        if (ts > 2 || n < 30 || n > 400) return false;
+        d.u.przeplyw[ts] = n;
+        zmien();
+        return true;
+      case P_REK_BOOST_WL:
+        d.u.boost_wl = n ? 1 : 0;
+        loguj_(K_INFO, std::string("Boost ") + (n ? "wlaczony (" : "wylaczony (") + kto + ")");
+        zmien();
+        return true;
+      case P_REK_PROG_BOOST:
+        if (v < 50 || v > 95) return false;
+        d.u.prog_boost = v;
+        zmien();
+        return true;
+      case P_REK_PROG_OBL:
+        if (v < -5 || v > 5) return false;
+        d.u.prog_obl = v;
+        zmien();
+        return true;
     }
     return false;
   }

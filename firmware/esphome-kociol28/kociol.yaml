@@ -17,7 +17,7 @@
 #    i wybrać to wejście w "Ustawienia kotła".
 #    Dioda RGB świeci tylko na czerwono - zielony i niebieski to piny I2C.
 #
-#  Kompilacja: w dev\esphome-kociol28 w katalogu użytkownika (tam jest secrets.yaml). Pliki Pogodynki
+#  Kompilacja: w EspTool\esphome-kociol28 (tam jest secrets.yaml). Pliki Pogodynki
 #  kopiuje tam skrypt przygotuj.ps1 z tego katalogu.
 #      esphome run kociol.yaml --device 192.168.1.193
 #
@@ -27,11 +27,12 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.25.7"
+  wersja: "0.27"
   program: "Modul 2.8"
   tytul: "Pogoda"
   tytul_wersja_x: "70"
   katalog_sd: kociol
+  rek_ip: "192.168.1.55"
   nazwa1: "Nawiew"            # DHT22 w nawiewie z zewnątrz do piwnicy (czerpnia 1 m nad ziemią, z filtrem)
   nazwa2: "DHT 2"
   koc_nazwa_dht: "Nawiew"     # podpis kafelka DHT na stronie kotła
@@ -88,9 +89,13 @@ esphome:
     - ekrany.h
     - kopia.h
     - urzadzenia.h
+    - gry.h
+    - webasto.h
+    - rek_http.h
     - zrzut.h
   build_flags:
     - -DLV_USE_BUTTONMATRIX=1   # klawiatura na ekranie (ekrany.h)
+    - -DREK_IP=\"${rek_ip}\"
   on_boot:
     # sieci Wi-Fi wpisane na ekranie - przed startem Wi-Fi (priorytet 250)
     - priority: 300
@@ -134,6 +139,7 @@ esphome:
             sync_modul.nazwa = "${device_name}";
             sync_modul.program = "v${wersja}";
             sync_modul.klucz = "${klucz_synchro}";
+            sync_modul.po_rek = [] { rek_zdalne.po_danych(); };
             // piec: polecenia z podglądu
             sync_modul.wykonaj = [](const char *kto, int co, float v, uint32_t ts) -> bool {
               static const char *const CO[7] = {"?", "zasyp", "stan zasobnika", "zasobnik pusty", "popiol zwazony", "popielnik oprozniony", "usuniecie zasypu"};
@@ -215,6 +221,9 @@ esphome:
               id(glosnik).set_gain(pogoda::glosnosc_pwm(glos));
               id(glosnik).play(melodia);
             };
+            webasto.timer = (int) id(webasto_timer).state;
+            webasto.temp = (int) id(webasto_temp).state;
+            webasto.alarm_temp = (int) id(webasto_alarm).state;
             if (rola == M_REKUPERACJA) rek.init();
             if (rola == M_AKWARIUM) {
               const char *const N[4] = {"${akw_ds1}", "${akw_ds2}", "${akw_ds3}", "${akw_ds4}"};
@@ -365,6 +374,36 @@ esphome:
               kui.dodaj_poz({"Oblodzenie: wyrzut pon.", nullptr, nullptr, nullptr, "%.1f st.", &OP});
               kui.dodaj_poz({"PRZEKAZNIKI", nullptr, nullptr, nullptr, "*Przekazniki"});
               kui.dodaj_poz({"Podlaczone (przytrzymaj)", nullptr, nullptr, nullptr, "!", &PK});
+            }
+            if (rola != M_REKUPERACJA) {
+              // v0.27: ustawienia rekuperatora w sieci (np. ESP32 bez ekranu przy rekuperatorze) - zmiana idzie
+              // podpisanym poleceniem; otwiera je zębatka na ekranie Rekuperacja
+              static const UstProste Z[4] = {
+                  {[] { return (float) rek_zrodlo(0); }, [](float v) { rek_zdalne.ustaw(P_REK_ZRODLO, 0, std::min<float>(v, rek_zrodel() - 1)); }, 0, REK_ZRODEL_MAX - 1, 1, rek_zr_txt},
+                  {[] { return (float) rek_zrodlo(1); }, [](float v) { rek_zdalne.ustaw(P_REK_ZRODLO, 1, std::min<float>(v, rek_zrodel() - 1)); }, 0, REK_ZRODEL_MAX - 1, 1, rek_zr_txt},
+                  {[] { return (float) rek_zrodlo(2); }, [](float v) { rek_zdalne.ustaw(P_REK_ZRODLO, 2, std::min<float>(v, rek_zrodel() - 1)); }, 0, REK_ZRODEL_MAX - 1, 1, rek_zr_txt},
+                  {[] { return (float) rek_zrodlo(3); }, [](float v) { rek_zdalne.ustaw(P_REK_ZRODLO, 3, std::min<float>(v, rek_zrodel() - 1)); }, 0, REK_ZRODEL_MAX - 1, 1, rek_zr_txt}};
+              static const UstProste P[3] = {
+                  {[] { return (float) rek.d.u.przeplyw[0]; }, [](float v) { rek_zdalne.ustaw(P_REK_PRZEPLYW, 0, v); }, 30, 400, 5},
+                  {[] { return (float) rek.d.u.przeplyw[1]; }, [](float v) { rek_zdalne.ustaw(P_REK_PRZEPLYW, 1, v); }, 30, 400, 5},
+                  {[] { return (float) rek.d.u.przeplyw[2]; }, [](float v) { rek_zdalne.ustaw(P_REK_PRZEPLYW, 2, v); }, 30, 400, 5}};
+              static const UstProste BW = {[] { return (float) rek.d.u.boost_wl; }, [](float v) { rek_zdalne.ustaw(P_REK_BOOST_WL, 0, v); }, 0, 1, 1, NIE_TAK};
+              static const UstProste BP = {[] { return rek.d.u.prog_boost; }, [](float v) { rek_zdalne.ustaw(P_REK_PROG_BOOST, 0, v); }, 50, 95, 1};
+              static const UstProste OP = {[] { return rek.d.u.prog_obl; }, [](float v) { rek_zdalne.ustaw(P_REK_PROG_OBL, 0, v); }, -5, 5, 0.5f};
+              kui.dodaj_poz({"REKUPERATOR W SIECI", nullptr, nullptr, nullptr, "Rekuperator"});
+              kui.dodaj_poz({"Modul", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+                const Modul *m = sync_modul.znajdz(M_REKUPERACJA);
+                if (!m) return "brak w sieci";
+                return nazwa_modulu(*m) + (sync_modul.swieze(M_REKUPERACJA) ? "" : " (lacze...)"); }});
+              for (int i = 0; i < REK_PUNKTOW; i++) kui.dodaj_poz({PUNKT_TXT[i], nullptr, nullptr, nullptr, nullptr, &Z[i]});
+              kui.dodaj_poz({"Bieg 1", nullptr, nullptr, nullptr, "%.0f m3/h", &P[0]});
+              kui.dodaj_poz({"Bieg 2", nullptr, nullptr, nullptr, "%.0f m3/h", &P[1]});
+              kui.dodaj_poz({"Bieg 3", nullptr, nullptr, nullptr, "%.0f m3/h", &P[2]});
+              kui.dodaj_poz({"Boost od wilgotnosci", nullptr, nullptr, nullptr, nullptr, &BW});
+              kui.dodaj_poz({"Wilgotnosc wyciagu od", nullptr, nullptr, nullptr, "%.0f %%", &BP});
+              kui.dodaj_poz({"Oblodzenie: wyrzut pon.", nullptr, nullptr, nullptr, "%.1f st.", &OP});
+              kui.dodaj_poz({"Zmiany ida do rekuperatora w sieci (podpisane kluczem modulow) i sa tam zapisywane. "
+                             "Czujniki: wybor z czujnikow rekuperatora.", nullptr, nullptr, nullptr, "?"});
             }
             if (podglad) { id(koc_gotowy) = true; return; }  // reszta ustawień jest w module pieca
             kui.dodaj_poz({"PODAJNIK", nullptr, nullptr, nullptr, "*Podajnik"});
@@ -561,8 +600,10 @@ interval:
   - interval: 200ms
     then:
       - lambda: |-
+          kolaj::gry.tick();
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA && id(koc_gotowy)) kolaj::rek.przekazniki(millis());
           kolaj::sync_modul.petla();
+          kolaj::rek_zdalne.petla();  // ustawienia rekuperatora w sieci (v0.27)
           if (kolaj::kui.probka_ms && millis() - kolaj::kui.probka_ms > 250) {
             kolaj::kui.probka_ms = 0;
             id(glosnik).stop();
@@ -573,6 +614,7 @@ interval:
       - lambda: |-
           using namespace kolaj;
           if (!id(koc_gotowy)) return;
+          rek_http.tick();
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
           bool ok = t.is_valid();
@@ -583,7 +625,9 @@ interval:
             for (int i = 0; i < 6; i++) kui.wt[i] = T[i];
             kui.wh[0] = id(h1).state;
             kui.wh[1] = id(h2).state;
+            for (int i = 0; i < 4; i++) webasto.ds[i] = T[i + 2];
           }
+          if (webasto.tick()) id(webasto_wl).turn_off();
           if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
           uklad.tick();
           bateria.tick(ts, ok);
@@ -719,6 +763,9 @@ interval:
             id(pokaz_modul).execute(widok_glowny());
           sync_modul.chce_kociol = sync_modul.podglad && kui.co == V_KOCIOL;
           sync_modul.chce_rola = kui.co == V_KOCIOL ? (uint8_t) M_ROL : rola_widoku();
+          // otwarte ustawienia rekuperatora w sieci: potrzebne świeże dane (podpis poleceń)
+          if (id(ekran) == E_USTAWIENIA && kui.grupa >= 0 && strcmp(kui.poz[kui.grupa].nazwa, "REKUPERATOR W SIECI") == 0)
+            sync_modul.chce_rola = M_REKUPERACJA;
           sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
 
           // w pamięci zostaje tylko widoczny ekran
@@ -920,6 +967,10 @@ script:
           using namespace kolaj;
           auto ds = [](int nr) { if (nr >= 0) przejdz([nr] { id(otworz_szczegoly).execute(pogoda::DS_PIERWSZY + nr); }); };
           if (a == A_NIC) return;
+          if (a >= A_REK_HTTP0 && a < A_REK_HTTP0 + 5) {
+            rek_http.ustaw(a - A_REK_HTTP0);
+            return;
+          }
           if (a >= A_MODUL0) {  // wybór modułu do odczytu: zostaje na stałe
             const int i = a - A_MODUL0 - 1;
             if (i < 0 || i >= Synchro::MODULOW || !do_wyboru(sync_modul.moduly[i])) return;
@@ -1010,6 +1061,49 @@ script:
           }
           switch (a) {
             case A_MENU: otworz(E_MENU); return;
+            case A_REK_HIST_CZYSC:  // wykres rekuperatora w sieci od nowa
+              rek_polec(P_REK_HIST, 0, kui.akw_cz);
+              for (auto &v : akw.h.t) v = AKW_BRAK;
+              koc.zmiana = true;
+              return;
+            case A_UST_REK:  // zębatka ekranu rekuperacji: od razu jej ustawienia
+              kui.skad = E_MENU;
+              kui.tylko_funkcja = sync_modul.rola == M_REKUPERACJA;
+              kui.grupa = -1;
+              if (!kui.tylko_funkcja)
+                for (int i = 0; i < kui.ile_poz; i++)
+                  if (kui.poz[i].naglowek() && strcmp(kui.poz[i].nazwa, "REKUPERATOR W SIECI") == 0) kui.grupa = i;
+              otworz(E_USTAWIENIA);
+              return;
+            case A_REK_HTTP:
+              otworz(E_REK_HTTP);
+              rek_http.odczytaj();
+              return;
+            case A_GRY: otworz(E_GRY); return;
+            case A_GRA_BOMBA: gry.start(G_BOMBA); otworz(E_GRY); return;
+            case A_GRA_POTWORKI: gry.start(G_POTWORKI); otworz(E_GRY); return;
+            case A_GRA_SAPER: gry.start(G_SAPER); otworz(E_GRY); return;
+            case A_GRA_START: gry.start(gry.gra); otworz(E_GRY); return;
+            case A_WEBASTO: otworz(E_WEBASTO); return;
+            case A_WEBASTO_WL:
+              id(webasto_wl).toggle();
+              odswiez_podrzedna();
+              return;
+            case A_WEBASTO_TIMER_M: case A_WEBASTO_TIMER_P:
+              webasto.timer = std::min(240, std::max(0, webasto.timer + (a == A_WEBASTO_TIMER_P ? 5 : -5)));
+              id(webasto_timer).make_call().set_value(webasto.timer).perform();
+              odswiez_podrzedna();
+              return;
+            case A_WEBASTO_TEMP_M: case A_WEBASTO_TEMP_P:
+              webasto.temp = std::min(30, std::max(0, webasto.temp + (a == A_WEBASTO_TEMP_P ? 1 : -1)));
+              id(webasto_temp).make_call().set_value(webasto.temp).perform();
+              odswiez_podrzedna();
+              return;
+            case A_WEBASTO_ALARM_M: case A_WEBASTO_ALARM_P:
+              webasto.alarm_temp = std::min(120, std::max(0, webasto.alarm_temp + (a == A_WEBASTO_ALARM_P ? 5 : -5)));
+              id(webasto_alarm).make_call().set_value(webasto.alarm_temp).perform();
+              odswiez_podrzedna();
+              return;
             case A_WYSWIETLACZ: case A_DZWIEK:
               kui.skad = E_MENU;
               kui.tylko_funkcja = false;
@@ -1090,7 +1184,9 @@ script:
             case A_HASLO: id(usun_haslo_www).press(); odswiez_podrzedna(); return tytul("Haslo domyslne");
             case A_HISTORIA: id(wyczysc_historie).press(); return tytul("Historia wyczyszczona");
             case A_RESTART: koc.log(K_INFO, "Restart z ekranu ustawien"); tytul("Restart..."); id(restart_wifi).execute(); return;
-            case A_BATERIA: otworz(E_BATERIA); return;
+            case A_BATERIA: otworz(E_BATCYKLE); return;
+            case A_BATDET: otworz(E_BATERIA); return;
+            case A_BATWYKRES: otworz(E_BATWYKRES); return;
             case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul("Liczniki wyzerowane");
             case A_BATUST: otworz(E_BATUST); return;
             case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;
@@ -1693,6 +1789,20 @@ binary_sensor:
 
 switch:
   - platform: template
+    id: webasto_wl
+    name: "Webasto - ogrzewanie"
+    icon: mdi:radiator
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    lambda: 'return kolaj::webasto.wl;'
+    turn_on_action:
+      - lambda: |-
+          kolaj::webasto.wl = true;
+          kolaj::webasto.start((int) id(webasto_timer).state);
+    turn_off_action:
+      - lambda: 'kolaj::webasto.wl = false;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
     id: zas_odwroc
     name: "Zasilanie pieca odwrócone wejście"
     icon: mdi:swap-vertical
@@ -1720,6 +1830,48 @@ switch:
     on_state: { then: [script.execute: koc_ustawienia] }
     web_server: { sorting_group_id: grp_kociol_ust }
 number:
+  - platform: template
+    id: webasto_timer
+    name: "Webasto - timer"
+    icon: mdi:timer-outline
+    unit_of_measurement: "min"
+    entity_category: config
+    min_value: 0
+    max_value: 240
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: 'kolaj::webasto.timer = (int) x;'
+  - platform: template
+    id: webasto_temp
+    name: "Webasto - temperatura startu"
+    icon: mdi:thermometer
+    unit_of_measurement: "°C"
+    entity_category: config
+    min_value: 0
+    max_value: 30
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: 'kolaj::webasto.temp = (int) x;'
+  - platform: template
+    id: webasto_alarm
+    name: "Webasto - alarm temperatury"
+    icon: mdi:alarm-light
+    unit_of_measurement: "°C"
+    entity_category: config
+    min_value: 0
+    max_value: 120
+    step: 5
+    initial_value: 35
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: 'kolaj::webasto.alarm_temp = (int) x;'
   - platform: template
     id: koc_gs
     name: "Kocioł wydajność podajnika"

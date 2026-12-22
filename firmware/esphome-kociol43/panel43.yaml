@@ -1,0 +1,132 @@
+# Panel 4,3 (Guition JC4880P443C-I-W: ESP32-P4 + ESP32-C6, 4,3" IPS 480x800 MIPI-DSI, dotyk GT911)
+# Wspólny program modułów 2,8" w wersji 4,3" (ekran poziomo 800x480).
+# Rola przy pierwszym starcie: Odbior, ekran główny: zegar (z pogodą i innymi modułami).
+# Złącze JP1: IO32 = DHT22 / DS18B20, IO33 = drugi DHT22 / DS18B20 (albo miernik baterii: SDA IO33, SCL IO32),
+#             I2C IO7 / IO8 (razem z dotykiem i kodekiem audio) = ekspander PCF8575.
+#
+# Składanie i kompilacja (katalog kompilacji ma własny secrets.yaml, także klucz_synchro):
+#     python przygotuj43.py
+#     cd $env:USERPROFILE\dev\esphome-kociol43
+#     esphome run panel43.yaml --device COM25
+substitutions:
+  device_name: panel43
+  friendly_name: Panel 4.3
+  wersja: "@WERSJA@"
+  program: "Modul 4.3"
+  tytul: "Panel 4.3"
+  tytul_wersja_x: "110"
+  katalog_sd: panel43
+  nazwa1: "Dom"
+  nazwa2: "DHT 2"
+  io_dht1: "32"
+  io_glosnik: "26"   # 26 = "głośnik jest" (na 4,3" to kodek ES8311, nie pin)
+  rola: "Odbior"
+  ekran_glowny: "3"
+  ina219: "0"
+  ina_scl: "32"
+  # ESP32-P4 rewizji poniżej v3.0 (esptool pokazuje "revision v1.x") = true, v3.x = false
+  p4_es: "false"
+
+packages:
+  kociol: !include kociol.yaml
+
+# =====================================================================
+#  Dźwięk 4,3": kodek ES8311 (I2C 0x18 na IO7 / IO8) + wzmacniacz (włączany IO11),
+#  I2S: MCLK IO13, BCLK IO12, LRCK IO10, DOUT IO9. Głośnik na złączu SPK.
+#  Odtwarzacz "Radio" (radio internetowe, MP3 z karty, Home Assistant) i melodie
+#  RTTTL (alarmy, budziki, klik) grają razem przez mikser.
+#  Głośność: programowa (kodek ma stałe 0 dB; jego "100 %" to +32 dB = przester).
+#  Na start wszystko 5 % - małe głośniki i tak grają głośno.
+# =====================================================================
+esphome:
+  on_boot:
+    - priority: -120
+      then:
+        - lambda: |-
+            id(kodek).set_volume(0.75f);   // rejestr 191 = 0 dB
+            id(kodek).set_mute_off();
+            kolaj::radio43.start(id(odtwarzacz), id(glosnik_i2s));
+            pogoda::glosnosc43 = [](float a) { return kolaj::radio43.wzmocnienie(a); };
+            if (kolaj::radio43.pierwszy_start()) {
+              ESP_LOGI("radio", "Pierwszy start z glosnikiem: glosnosci 5 %%");
+              auto m = id(odtwarzacz).make_call();
+              m.set_volume(0.05f);
+              m.perform();
+              auto g = id(glosnosc).make_call();
+              g.set_value(5);
+              g.perform();
+              kolaj::dzwieki.u.glosnosc = 5;
+              kolaj::dzwieki.zmien();
+              kolaj::uklad.u.bud_glos = 5;
+              kolaj::uklad.zapisz();
+            }
+
+switch:
+  - platform: gpio
+    pin: GPIO11
+    id: wzmacniacz
+    name: "Wzmacniacz glosnika"
+    entity_category: config
+    restore_mode: ALWAYS_ON
+
+i2s_audio:
+  - id: i2s_wyj
+    i2s_mclk_pin: GPIO13
+    i2s_bclk_pin: GPIO12
+    i2s_lrclk_pin: GPIO10
+
+audio_dac:
+  - platform: es8311
+    id: kodek
+    i2c_id: i2c_exp
+    use_mclk: true
+    bits_per_sample: 16bit
+    sample_rate: 48000
+
+speaker:
+  - platform: i2s_audio
+    id: glosnik_i2s
+    i2s_audio_id: i2s_wyj
+    i2s_dout_pin: GPIO9
+    dac_type: external
+    channel: stereo
+    sample_rate: 48000
+    bits_per_sample: 16bit
+    buffer_duration: 100ms
+  - platform: mixer
+    id: mikser
+    output_speaker: glosnik_i2s
+    num_channels: 2
+    source_speakers:
+      - id: mikser_media
+      - id: mikser_melodie
+  - platform: resampler
+    id: glosnik_media
+    output_speaker: mikser_media
+  - platform: resampler
+    id: glosnik_melodie
+    output_speaker: mikser_melodie
+
+media_source:
+  - platform: audio_http
+    id: zrodlo_http
+    buffer_size: 400000
+
+media_player:
+  - platform: speaker_source
+    id: odtwarzacz
+    name: "Radio"
+    volume_initial: 0.05
+    volume_min: 0.0
+    volume_max: 1.0
+    media_pipeline:
+      speaker: glosnik_media
+      sources: [zrodlo_http]
+      format: MP3
+    on_state:
+      - lambda: 'kolaj::radio43.na_stan();'
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: 'kolaj::radio43.tick();'

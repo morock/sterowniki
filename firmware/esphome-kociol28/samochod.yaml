@@ -1,7 +1,7 @@
 # Samochód (CYD 2,8") - rola Odbior, ekran główny: Pogoda (własne czujniki).
 # Dawny ESP32MiniS. DHT22 na IO26 (złącze głośnika!) i IO27.
-# Moduł ma własny klucz API: kompilować w dev\esphome-samochod
-#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-samochod
+# Moduł ma własny klucz API: kompilować w EspTool\esphome-samochod
+#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-samochod
 #     esphome run samochod.yaml --device 192.168.1.83
 substitutions:
   device_name: samochod

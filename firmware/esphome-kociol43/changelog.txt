@@ -1,0 +1,25 @@
+EspTool 4,3" - wspólny program modułów 2,8" na płytce Guition JC4880P443C-I-W (ESP32-P4 + ESP32-C6, 480x800) - historia zmian warstwy 4,3"
+Wersja na ekranie: <wersja wspólnego programu>-43.xx (np. 0.27-43.01). Zmiany samego programu: changelog.txt wspólnego programu.
+==========================================================================
+
+43.02 - 2026-12-21  (głośnik, radio internetowe, MP3 z karty)
+  - Głośnik działa: kodek ES8311 + wzmacniacz na płytce (I2S IO9/10/12/13, wzmacniacz IO11).
+    Alarmy, budziki, dźwięk dotknięcia i Test głośnika grają przez kodek, razem z radiem (mikser).
+  - Menu -> Radio: 62 stacje z radia 3,5" w 9 kategoriach, tytuł utworu (ICY / rmfon.pl /
+    rds.eurozet.pl), poprzednia / następna w obrębie kategorii, głośność, usypianie 15-90 min.
+  - Karta SD: lista plików MP3 (także w katalogach, do 300), po kolei albo losowo, po końcu utworu
+    następny. Pliki dostępne w sieci: http://<IP panelu>:8081/ . Nazwy z polskimi literami (UTF-8).
+  - Home Assistant: odtwarzacz "Radio" (dowolny adres, TTS), przełącznik "Wzmacniacz glosnika".
+  - Głośność programowa (kodek ustawiony na 0 dB - jego 100 % to +32 dB i przester). Przy pierwszym
+    starcie wszystkie głośności (radio, ostrzeżenia, budzik) przyciszone do 5 % - mały głośnik.
+
+43.01 - 2026-12-21  (pierwsza wersja, na bazie 0.27)
+  - Cały wspólny program 2,8" (role Kocioł / Odbiór / Akwarium / Rekuperacja, rekuperator w sieci,
+    synchronizacja, zegar, budziki, alarmy, pogoda, wykresy, Dziennik, karta SD, bateria, Webasto, gry)
+    składany skryptem przygotuj43.py z plików 2,8" - poprawki 2,8" przechodzą na 4,3" same.
+  - Ekran 480x800 pracuje poziomo (800x480, obrót 90/270 jak na 2,8"), położenia x2,5 / x2,
+    czcionki dwa razy większe (plytka43.h, jak na 7").
+  - Płytka: ESP32-P4 + PSRAM, Wi-Fi przez ESP32-C6 (esp_hosted SDIO), ekran MIPI-DSI ST7701,
+    dotyk GT911 i ekspander PCF8575 na I2C IO7 / IO8, podświetlenie IO23, BOOT IO35,
+    czujniki i miernik baterii na IO32 / IO33, karta SD (TF) w trybie SPI na IO39/42/43/44.
+  - Bez diody RGB, głośnika (kodek ES8311 jeszcze nieobsłużony) i czujnika światła.

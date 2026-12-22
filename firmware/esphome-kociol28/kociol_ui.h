@@ -30,7 +30,8 @@ using pogoda::barwa;
 // numery ekranów (zmienna "ekran" w YAML; 0..4 należą do Pogodynki)
 enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_LICZNIKI = 8, E_USTAWIENIA = 9, E_AKW = 10, E_MODULY = 11, E_HARM = 12, E_MENU = 13,
                  E_FUNKCJA = 14, E_WPIS = 15, E_WIFI = 16, E_CZUJNIKI = 17, E_BUDZIKI = 18, E_BUDZIK = 19, E_MAG = 23,
-                 E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33 };
+                 E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33,
+                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38 };
 // co pokazuje strona główna
 enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE };
 
@@ -41,11 +42,17 @@ enum Akcja {
   A_MODULY, A_AKW_WYKRES, A_INFO, A_HARM, A_MENU, A_WYSWIETLACZ, A_NIC, A_DZWIEK, A_WIFI, A_BUDZIKI, A_FUNKCJA, A_CZUJNIKI, A_MAG,
   A_UST_FUNKCJI, A_NAZWA, A_SZUKAJ_CZ, A_ODSWIEZ, A_WPIS_DRUGI, A_WPIS_OK, A_SIEC_NAZWA, A_BUD_MEL, A_BUD_GLOS, A_PRAWA,
   A_PROGNOZA, A_MIASTO, A_PODLACZ, A_DRZEMKA, A_WPS, A_WPS_STOP,
-  A_BATERIA, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO,
+  A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO,
   A_KOPIA, A_KOPIA_ZAPISZ, A_URZ, A_URZ_SZUKAJ, A_URZ_ZAPISZ, A_URZ_ZAPOMNIJ,
   A_TEST, A_TEST_STOP, A_SD, A_HASLO, A_HISTORIA, A_RESTART,
+  A_GRY, A_GRA_BOMBA, A_GRA_POTWORKI, A_GRA_SAPER, A_GRA_START,
+  A_GRA0,
+  A_WEBASTO = A_GRA0 + 64,
+  A_WEBASTO_WL, A_WEBASTO_TIMER_M, A_WEBASTO_TIMER_P,
+  A_WEBASTO_TEMP_M, A_WEBASTO_TEMP_P, A_WEBASTO_ALARM_M, A_WEBASTO_ALARM_P,
+  A_UST_REK, A_REK_HIST_CZYSC, A_REK_HTTP, A_REK_HTTP0,
   // niżej każda pozycja to początek grupy numerów
-  A_GLOWNY0,                       // + co pokazuje ekran główny (Glowny w uklad.h)
+  A_GLOWNY0 = A_REK_HTTP0 + 5, // + co pokazuje ekran główny (Glowny w uklad.h)
   A_ROLA0 = A_GLOWNY0 + 3,         // + funkcja modułu
   A_SZCZ0 = A_ROLA0 + 4,           // + własny czujnik: wykres i szczegóły
   A_NAZWA_CZ0 = A_SZCZ0 + 6, A_GLOWNY_CZ0 = A_NAZWA_CZ0 + 6,
@@ -128,7 +135,8 @@ struct KocUI {
   int jest = V_BRAK;   // widok, który teraz istnieje na stronie
   lv_obj_t *at[4] = {}, *an[4] = {};  // rekuperacja: temperatury
   int akw_cz = 0;      // czujnik na wykresie
-  lv_obj_t *rb[8] = {};  // rekuperacja: przyciski
+  lv_obj_t *rb[10] = {};  // rekuperacja: przyciski (2 rzędy po 5)
+  lv_obj_t *rk_n[6] = {}, *rk_w[6] = {}, *rk_o[6] = {};  // rekuperacja: 6 kafli (nazwa, wartość, opis)
   std::string komunikat;   // wynik polecenia na pasku stanu
   uint32_t komunikat_do = 0;
   const char *wersja = "";
@@ -147,6 +155,7 @@ struct KocUI {
   int otwarty = 0;
   lv_obj_t *a[8] = {};
   lv_obj_t *bar = nullptr, *wykres = nullptr;
+  int bat_okres = 0;
   lv_obj_t *okres[5] = {};
   lv_obj_t *tab[3][5] = {};
   lv_obj_t *zal[KOC_ZAL] = {};
@@ -302,6 +311,7 @@ inline void usun_glowna() {
   if (!kui.jest) return;
   kui.jest = V_BRAK;
   for (int i = 0; i < 4; i++) kui.at[i] = kui.an[i] = nullptr;
+  for (int i = 0; i < 6; i++) kui.rk_n[i] = kui.rk_w[i] = kui.rk_o[i] = nullptr;
   for (auto &o : kui.rb) o = nullptr;
   for (auto &k : kui.kl) k = {};
   for (auto &k : kui.kp) k = {};
@@ -344,11 +354,85 @@ inline void rek_polec(int co, float v, uint32_t ts = 0) {
   else sync_modul.polec(co, v, ts);
   koc.zmiana = true;
 }
-inline void rek_cb(lv_event_t *e) {  // 0..4 tryb, 5 / 6 wietrzenie 2 / 3
+inline void rek_cb(lv_event_t *e) {  // 0..4 tryb, 5 / 6 wietrzenie 2 / 3, 7 boost
   int n = (int) (intptr_t) lv_event_get_user_data(e);
-  if (n == TRYB_OFF && rek.d.u.tryb == TRYB_OFF) rek_polec(P_REK_ON, 0);
+  if (n == 7) rek_polec(P_REK_BOOST_WL, !rek.d.u.boost_wl);
+  else if (n == TRYB_OFF && rek.d.u.tryb == TRYB_OFF) rek_polec(P_REK_ON, 0);
   else if (n <= TRYB_OFF) rek_polec(P_REK_TRYB, n);
   else rek_polec(P_REK_WIETRZ, n - 3);
+}
+
+// Ustawienia rekuperatora z innego modułu (v0.27): zmiana od razu na ekranie, wysyłka 0,8 s po
+// ostatnim naciśnięciu (przytrzymany "+" = jedno polecenie), po kolei, gdy nic innego nie czeka.
+// Dopóki polecenie nie zostanie potwierdzone, nadchodzące dane nie cofają wartości na ekranie.
+struct RekZdalne {
+  struct Zmiana {
+    int co;
+    uint32_t ts;
+    float v;
+    uint32_t ms;  // 0 = brak
+    bool wyslana;
+  };
+  static const int ILE = 10;
+  Zmiana z[ILE] = {};
+  void ustaw(int co, uint32_t ts, float v) {
+    if (sync_modul.rola == M_REKUPERACJA) {
+      rek.wykonaj(co, v, ts, "ekran");
+      return;
+    }
+    Zmiana *w = nullptr;
+    for (auto &x : z)
+      if (x.ms && x.co == co && x.ts == ts) w = &x;
+    for (auto &x : z)
+      if (!w && !x.ms) w = &x;
+    if (!w) return;
+    *w = {co, ts, v, esphome::millis() | 1, false};
+    nanies(*w);
+  }
+  // wartość widoczna od razu (zanim przyjdzie potwierdzenie z rekuperatora)
+  static void nanies(const Zmiana &x) {
+    RekUst &u = rek.d.u;
+    switch (x.co) {
+      case P_REK_ZRODLO:
+        if (rek.dod.zrodel) rek.dod.zr[x.ts] = (uint8_t) x.v;
+        else u.zrodlo[x.ts] = (uint8_t) x.v;
+        break;
+      case P_REK_PRZEPLYW: u.przeplyw[x.ts] = (int16_t) x.v; break;
+      case P_REK_BOOST_WL: u.boost_wl = x.v != 0; break;
+      case P_REK_PROG_BOOST: u.prog_boost = x.v; break;
+      case P_REK_PROG_OBL: u.prog_obl = x.v; break;
+    }
+  }
+  void po_danych() {  // nowe dane z sieci: zmiany jeszcze niepotwierdzone zostają na ekranie
+    for (auto &x : z)
+      if (x.ms) nanies(x);
+  }
+  // co 200 ms
+  void petla() {
+    const uint32_t ms = esphome::millis();
+    for (auto &x : z) {
+      if (!x.ms) continue;
+      if (x.wyslana) {
+        if (!sync_modul.wysyla()) x.ms = 0;  // potwierdzone albo odrzucone - dalej pokazują dane z sieci
+        continue;
+      }
+      if (ms - x.ms < 800 || sync_modul.wysyla()) continue;
+      x.wyslana = true;
+      sync_modul.polec(x.co, x.v, x.ts);
+      if (!sync_modul.wysyla()) x.ms = 0;  // brak połączenia - komunikat pokazał polec()
+      return;  // jedno na raz
+    }
+  }
+};
+inline RekZdalne rek_zdalne;
+
+// numer źródła punktu i nazwy źródeł: rekuperatora w sieci (ESP32 bez ekranu) albo tego programu
+inline const char *rek_zr_txt[REK_ZRODEL_MAX] = {"-", "?", "?", "?", "?", "?", "?", "?", "?", "?", "?", "?"};  // lista wyboru w ustawieniach (odświeżana w rek_zrodlo)
+inline int rek_zrodel() { return rek.dod.zrodel ? rek.dod.zrodel : ZRODEL; }
+inline int rek_zrodlo(int p) {
+  for (int i = 0; i < REK_ZRODEL_MAX; i++)
+    rek_zr_txt[i] = rek.dod.zrodel ? (i < rek.dod.zrodel ? rek.dod.nazwy[i] : "?") : (i < ZRODEL ? ZRODLO_TXT[i] : "?");
+  return rek.dod.zrodel ? rek.dod.zr[p] : rek.d.u.zrodlo[p];
 }
 
 
@@ -954,6 +1038,9 @@ inline void buduj_akw(lv_obj_t *l) {
   lv_obj_remove_event_cb(b, akcja_cb);
   lv_obj_add_event_cb(b, akw_czujnik_cb, LV_EVENT_CLICKED, nullptr);
   kui.a[4] = lv_obj_get_child(b, 0);
+  // v0.27: rekuperator w sieci - wykres od nowa (kasuje historię tego punktu w rekuperatorze)
+  if (kui.co == V_REKUPERACJA && sync_modul.rola != M_REKUPERACJA)
+    u_przycisk_szer(l, LV_SYMBOL_TRASH " Wyczysc wykres (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_REK_HIST_CZYSC, 0xB23A3A);
 }
 
 // harmonogram: 6 pozycji "godzina + tryb"

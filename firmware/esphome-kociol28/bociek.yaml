@@ -1,7 +1,7 @@
 # Bociek (CYD 2,8", dawniej publiczna "Bociek Pogodynka") - rola Odbior.
 # Ten sam program co kociol.yaml; tu tylko nazwa, rola przy pierwszym starcie i nazwy czujników.
-# Moduł ma własny klucz API: kompilować w dev\esphome-bociek
-#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-bociek
+# Moduł ma własny klucz API: kompilować w EspTool\esphome-bociek
+#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-bociek
 #     esphome run bociek.yaml --device 192.168.1.169
 substitutions:
   device_name: bociek

@@ -18,6 +18,9 @@
 #include "internet.h"
 #include "wps.h"
 #include "bateria.h"
+#include "gry.h"
+#include "webasto.h"
+#include "rek_http.h"
 
 namespace kolaj {
 
@@ -775,68 +778,97 @@ inline void utworz_uklad(lv_obj_t *s, const Strona &d) {
 // ---------------------------------------------------------------------
 //  Rekuperacja
 // ---------------------------------------------------------------------
+// v0.27: 6 dużych kafli (4 punkty, odzysk, ciśnienie z BMP) i 2 rzędy po 5 przycisków na dole
+//   Auto  1  2  3  OFF
+//   Wietrz 2  Wietrz 3  Harmon.  Boost  Ustawienia
 inline void utworz_rekuperacje(lv_obj_t *s) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
   kui.nl = kui.np = 0;
-  kui.dol = D_TEKST;
+  kui.dol = D_LINIA;  // bez dolnego pola tekstu
   naglowek(s, true);
-  utworz_duze(s);
-  for (int i = 0; i < REK_PUNKTOW; i++) {
-    lv_obj_t *k = u_kafel(s, 166 + (i % 2) * 77, 34 + (i / 2) * 36, 73, 33, A_AKW0 + i);
-    kui.an[i] = u_napis_xy(k, 0, -5, PUNKT_TXT[i], F12, i == PR_WYCIAG || i == PR_WYRZUT ? 0xFF9F80 : 0x8FD3FF);
-    kui.at[i] = u_napis_xy(k, 0, 8, "--", &lv_font_montserrat_16, 0xFFFFFF);
+  // kolumny: czerpnia / wyciąg, nawiew / wyrzut, odzysk / ciśnienie
+  static const char *const N[6] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut", "Odzysk", "Cisnienie"};
+  static const uint32_t K[6] = {0x8FD3FF, 0x8FD3FF, 0xFF9F80, 0xFF9F80, 0x9BE38F, 0xC8A2FF};
+  static const int KOL[6] = {0, 1, 0, 1, 2, 2}, RZAD[6] = {0, 0, 1, 1, 0, 1};
+  for (int i = 0; i < 6; i++) {
+    const int akcja = i < REK_PUNKTOW ? A_AKW0 + i : i == 4 ? A_AKW_WYKRES : A_NIC;
+    lv_obj_t *k = u_kafel(s, 4 + KOL[i] * 105, 31 + RZAD[i] * 67, 101, 63, akcja);
+    kui.rk_n[i] = u_napis_xy(k, 0, -7, N[i], F12, K[i]);
+    kui.rk_w[i] = u_napis_xy(k, 0, 6, "--", &pogoda::cyfry_28, 0xFFFFFF);
+    kui.rk_o[i] = u_napis_xy(k, 0, 36, "", F12, 0xC8D0D8);
+    for (lv_obj_t *o : {kui.rk_n[i], kui.rk_w[i], kui.rk_o[i]}) {
+      lv_obj_set_width(o, 91);
+      lv_label_set_long_mode(o, LV_LABEL_LONG_CLIP);
+    }
   }
-  static const char *const T[8] = {"Auto", "1", "2", "3", "OFF", "Wietrz 2", "Wietrz 3", "Harmon."};
-  for (int i = 0; i < 8; i++) {
-    lv_obj_t *b = kui.rb[i] = i < 7 ? u_przycisk(s, T[i], rek_cb, LV_EVENT_CLICKED, i, 0, i < 4 ? &lv_font_montserrat_14 : F12)
-                                    : u_przycisk(s, T[i], akcja_cb, LV_EVENT_CLICKED, A_HARM, 0, F12);
-    lv_obj_set_pos(b, 4 + (i % 4) * 79, 107 + (i / 4) * 37);
-    lv_obj_set_size(b, 75, 34);
+  static const char *const T[10] = {"Auto", "1", "2", "3", "OFF", "Wietrz 2", "Wietrz 3", "Harmon.", "Boost", LV_SYMBOL_SETTINGS};
+  for (int i = 0; i < 10; i++) {
+    lv_obj_t *b;
+    if (i == 7) b = u_przycisk(s, T[i], akcja_cb, LV_EVENT_CLICKED, A_HARM, 0, F12);
+    else if (i == 9) b = u_przycisk(s, T[i], akcja_cb, LV_EVENT_CLICKED, A_MENU, 0x1E88E5, &lv_font_montserrat_20);
+    else b = u_przycisk(s, T[i], rek_cb, LV_EVENT_CLICKED, i < 8 ? i : 7, 0, i < 5 ? &lv_font_montserrat_14 : F12);
+    kui.rb[i] = b;
+    lv_obj_set_pos(b, 4 + (i % 5) * 63, 166 + (i / 5) * 37);
+    lv_obj_set_size(b, 60, 34);
+    lv_obj_set_style_pad_hor(b, 2, 0);
     lv_obj_set_style_text_align(lv_obj_get_child(b, 0), LV_TEXT_ALIGN_CENTER, 0);
   }
-  lv_obj_t *k = u_kafel(s, 4, 182, 254, 54, A_MODULY);
-  kui.tekst = u_napis_xy(k, 0, -2, "", F12, 0xC8D0D8);
-  lv_obj_set_width(kui.tekst, 244);
-  lv_label_set_long_mode(kui.tekst, LV_LABEL_LONG_CLIP);
-  u_zebatka(s);
 }
 inline void odswiez_rekuperacje() {
   const RekDane &d = rek.d;
   const bool ok = sync_modul.swieze(M_REKUPERACJA);
   Strona s;
   podpisz(s, M_REKUPERACJA, "Rekuperacja");
+  // nagłówek: co robi teraz i co dalej
+  std::string h = harm_opis();
+  s.tryb = !ok ? std::string("brak danych") : d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : d.boost ? std::string("boost") : std::string(tryb_txt(d.u.tryb));
+  if (ok && !h.empty()) s.tryb += ", " + h;
   podpisz_naglowek(s);
-  s.ad = A_AKW_WYKRES;
-  s.duze = !ok || std::isnan(d.sprawnosc) ? std::string("--%") : esphome::str_sprintf("%.0f%%", d.sprawnosc);
-  if ((int32_t) (kui.komunikat_do - esphome::millis()) > 0) {
-    s.stan = kui.komunikat;
-    s.ks = 0xFFD166;
-  } else if (!ok) {
-    s.stan = sync_modul.znajdz(M_REKUPERACJA) ? "lacze z modulem..." : "szukam modulu w sieci...";
-    s.ks = 0xFFD166;
-  } else if (d.u.przekazniki && !d.ekspander) {
-    s.stan = "EKSPANDER NIE ODPOWIADA";
-    s.ks = 0xFF5050;
-  } else if (d.obl) {
-    s.stan = "RYZYKO OBLODZENIA";
-    s.ks = s.kd = 0xFF5050;
-  } else if (sync_modul.rola == M_REKUPERACJA && std::isnan(d.p[0].t) && std::isnan(d.p[1].t) && std::isnan(d.p[2].t) && std::isnan(d.p[3].t)) {
-    s.stan = "podlacz czujniki";
-    s.ks = 0xFFD166;
-    s.ad = A_PODLACZ;
-  } else if (!obcy_alarm(s)) {
-    s.stan = esphome::str_sprintf("odzysk, %d m3/h, %.0f W", rek.przeplyw(), rek.moc());
-    s.ks = 0x9BE38F;
-  }
-  odswiez_duze(s);
+
+  // 4 punkty: temperatura duża, pod nią wilgotność albo min / max dziś
   for (int i = 0; i < REK_PUNKTOW; i++) {
-    u_txt(kui.at[i], ok ? stopnie(d.p[i].t) : std::string("--"));
-    u_kolor(kui.at[i], i == PR_WYRZUT && d.obl ? 0xFF5050 : 0xFFFFFF);
+    const RekPunkt &p = d.p[i];
+    u_txt(kui.rk_w[i], ok ? stopnie(p.t) : std::string("--"));
+    u_kolor(kui.rk_w[i], i == PR_WYRZUT && d.obl ? 0xFF5050 : 0xFFFFFF);
+    std::string o;
+    if (ok && !std::isnan(p.h)) o = esphome::str_sprintf("wilg. %.0f%%", p.h);
+    else if (ok && !std::isnan(p.tmin)) o = esphome::str_sprintf("%.0f° .. %.0f°", p.tmin, p.tmax);
+    u_txt(kui.rk_o[i], o);
+    u_kolor(kui.rk_o[i], i == PR_WYCIAG && ok && d.u.boost_wl && !std::isnan(p.h) && p.h >= d.u.prog_boost ? 0xFFD166 : 0xC8D0D8);
   }
-  for (int i = 0; i < 4; i++) {
-    u_przycisk_kolor(kui.rb[i], d.u.tryb == i ? 0x1E88E5 : 0x37474F);
-    if (i) u_txt(lv_obj_get_child(kui.rb[i], 0), esphome::str_sprintf("%d   %d", i, d.u.przeplyw[i - 1]));
+  // odzysk: procent i stan (komunikat, brak połączenia, oblodzenie, alarm innego modułu, przepływ)
+  u_txt(kui.rk_w[4], !ok || std::isnan(d.sprawnosc) ? std::string("--%") : esphome::str_sprintf("%.0f%%", d.sprawnosc));
+  u_kolor(kui.rk_w[4], d.obl ? 0xFF5050 : 0xFFFFFF);
+  std::string st;
+  uint32_t ks = 0xC8D0D8;
+  if ((int32_t) (kui.komunikat_do - esphome::millis()) > 0) {
+    st = kui.komunikat;
+    ks = 0xFFD166;
+  } else if (!ok) {
+    st = sync_modul.znajdz(M_REKUPERACJA) ? "lacze..." : "szukam w sieci...";
+    ks = 0xFFD166;
+  } else if (d.u.przekazniki && !d.ekspander) {
+    st = "EKSPANDER!";
+    ks = 0xFF5050;
+  } else if (d.obl) {
+    st = "OBLODZENIE!";
+    ks = 0xFF5050;
+  } else if (obcy_alarm(s)) {
+    st = s.stan;
+    ks = s.ks;
+  } else {
+    st = esphome::str_sprintf("%d m3/h, %.0f W", rek.przeplyw(), rek.moc());
   }
+  u_txt(kui.rk_o[4], st);
+  u_kolor(kui.rk_o[4], ks);
+  // ciśnienie i temperatura z BMP przy rekuperatorze
+  const RekDod &x = rek.dod;
+  u_txt(kui.rk_w[5], ok && !std::isnan(x.bmp_p) ? esphome::str_sprintf("%.0f", x.bmp_p) : std::string("--"));
+  u_txt(kui.rk_o[5], ok && !std::isnan(x.bmp_p) ? "hPa" + (std::isnan(x.bmp_t) ? std::string("") : esphome::str_sprintf(",  %.1f°", x.bmp_t))
+                                                 : std::string("brak BMP"));
+
+  // przyciski
+  for (int i = 0; i < 4; i++) u_przycisk_kolor(kui.rb[i], d.u.tryb == i ? 0x1E88E5 : 0x37474F);
   u_przycisk_kolor(kui.rb[4], d.u.tryb == TRYB_OFF ? 0xB23A3A : 0x37474F);
   u_txt(lv_obj_get_child(kui.rb[4], 0), d.u.tryb == TRYB_OFF ? "Wlacz" : "OFF");
   for (int i = 2; i <= 3; i++) {
@@ -845,16 +877,7 @@ inline void odswiez_rekuperacje() {
                                                               : esphome::str_sprintf("Wietrz %d", i));
   }
   u_przycisk_kolor(kui.rb[7], d.u.harm_wl ? 0x1E88E5 : 0x37474F);
-  // co robi teraz i co będzie dalej, wilgotność, inny moduł
-  std::string h = harm_opis(), t = d.wietrz ? "Wietrzenie na godzine" : d.boost ? "Boost - duza wilgotnosc" : tryb_txt(d.u.tryb);
-  if (!h.empty()) t += ", " + h;
-  if (!d.u.przekazniki) t += "  (proba bez przekaznikow)";
-  t += std::isnan(d.p[PR_WYCIAG].h) ? std::string("\nWilgotnosc wyciagu --") : esphome::str_sprintf("\nWilgotnosc wyciagu %.0f%%", d.p[PR_WYCIAG].h);
-  t += d.u.boost_wl ? esphome::str_sprintf(", boost od %.0f%%", d.u.prog_boost) : std::string(", boost wylaczony");
-  uint32_t kol = !ok ? 0x8A949E : 0xC8D0D8;
-  std::string inne = inne_tekst(1, M_REKUPERACJA, kol);
-  u_txt(kui.tekst, t + (inne.empty() ? "" : "\n" + inne));
-  u_kolor(kui.tekst, kol);
+  u_przycisk_kolor(kui.rb[8], d.boost ? 0xE09000 : d.u.boost_wl ? 0x1E88E5 : 0x37474F);
 }
 
 inline void dane_widoku(Strona &s) {
@@ -933,9 +956,11 @@ inline lv_obj_t *u_kafel_opis(lv_obj_t *r, int w, int h, const std::string &n, c
   return k;
 }
 inline void buduj_menu(lv_obj_t *l) {
-  static const Przycisk P[6] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Ekran", A_WYSWIETLACZ, 0}, {"Dzwiek", A_DZWIEK, 0},
-                                {"Info", A_INFO, 0}, {"Dziennik", A_DZIENNIK, 0}, {"Siec Wi-Fi", A_WIFI, 0}};
-  u_menu(l, P, 6);
+  static const Przycisk P[11] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Ekran", A_WYSWIETLACZ, 0}, {"Dzwiek", A_DZWIEK, 0},
+                                {"Info", A_INFO, 0}, {"Dziennik", A_DZIENNIK, 0}, {"Siec Wi-Fi", A_WIFI, 0},
+                                {"Webasto", A_WEBASTO, 0}, {"Gry", A_GRY, 0}, {"Rekuperacja", A_REK_HTTP, 0},
+                                {"Rekuperator", A_UST_REK, 0}, {"Restart", A_RESTART, 0xB23A3A}};
+  u_menu(l, P, 11);
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
   const Modul *m = uklad.u.zrodlo[0] ? sync_modul.wybrany_modul() : sync_modul.znajdz(uklad.u.odczyt);
@@ -1588,6 +1613,12 @@ inline void odswiez_podlaczenia() {
 // ---------------------------------------------------------------------
 //  Bateria: wszystkie pomiary, napięcie z 24 h, liczniki i ustawienia
 // ---------------------------------------------------------------------
+inline void bat_okres_cb(lv_event_t *e) {
+  kui.bat_okres = dane(e);
+  for (int i = 0; i < 3; i++)
+    if (kui.okres[i]) lv_obj_set_style_bg_color(kui.okres[i], barwa(i == kui.bat_okres ? 0x1E88E5 : 0x37474F), 0);
+  if (kui.wykres) lv_obj_invalidate(kui.wykres);
+}
 inline void bat_rysuj(lv_event_t *e) {
   lv_layer_t *l = lv_event_get_layer(e);
   lv_area_t a;
@@ -1595,27 +1626,30 @@ inline void bat_rysuj(lv_event_t *e) {
   const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + 6, y1 = a.y2 - 6;
   wyk_prost(l, x0, y1, x1, y1, 0x56606B);
   if (!bateria.wykres) return;
+  const int ile = kui.otwarty == E_BATERIA ? Bateria::PUNKTOW_24 :
+                  kui.bat_okres == 1 ? Bateria::PUNKTOW_3D : kui.bat_okres == 2 ? Bateria::PUNKTOW : Bateria::PUNKTOW_24;
+  const int od = Bateria::PUNKTOW - ile;
   int lo = 99999, hi = 0;
-  for (int i = 0; i < Bateria::PUNKTOW; i++)
+  for (int i = od; i < Bateria::PUNKTOW; i++)
     if (int v = bateria.wykres[i]) lo = std::min(lo, v), hi = std::max(hi, v);
   if (!hi) return;
   lo -= 20;
   hi += 20;
   wyk_napis(l, a.x1 + 2, y0 - 4, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf("%.2f", hi / 1000.0f).c_str(), 0x8A949E);
   wyk_napis(l, a.x1 + 2, y1 - 11, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf("%.2f", lo / 1000.0f).c_str(), 0x8A949E);
-  const float sx = (float) (x1 - x0) / (Bateria::PUNKTOW - 1), sy = (float) (y1 - y0) / (hi - lo);
+  const float sx = (float) (x1 - x0) / (ile - 1), sy = (float) (y1 - y0) / (hi - lo);
   lv_draw_line_dsc_t d;
   lv_draw_line_dsc_init(&d);
   d.width = 2;
   d.color = barwa(0x60C060);
   bool byl = false;
-  for (int i = 0; i < Bateria::PUNKTOW; i++) {
+  for (int i = od; i < Bateria::PUNKTOW; i++) {
     const int v = bateria.wykres[i];
     if (!v) {
       byl = false;
       continue;
     }
-    d.p2.x = x0 + (int) (i * sx);
+    d.p2.x = x0 + (int) ((i - od) * sx);
     d.p2.y = y1 - (int) ((v - lo) * sy);
     if (byl) lv_draw_line(l, &d);
     else wyk_prost(l, d.p2.x - 1, d.p2.y - 1, d.p2.x + 1, d.p2.y + 1, 0x60C060);
@@ -1637,7 +1671,7 @@ inline void buduj_baterie(lv_obj_t *l) {
   }
   lv_obj_t *w = kui.wykres = u_pole(l, &st_karta);
   lv_obj_set_size(w, lv_pct(100), 44);
-  lv_obj_remove_flag(w, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(w, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) A_BATWYKRES);
   lv_obj_add_event_cb(w, bat_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
   r = u_pole(l, &st_karta);
   lv_obj_set_size(r, lv_pct(100), 66);
@@ -1647,6 +1681,53 @@ inline void buduj_baterie(lv_obj_t *l) {
   r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, "Zeruj liczniki (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12), 160, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SETTINGS " Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0x1E88E5, F12), 138, 28);
+}
+inline void buduj_batcykle(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  u_przycisk_szer(l, "Szczegoly baterii", LV_EVENT_CLICKED, A_BATDET, 0x1E88E5, F12);
+  for (int i = 0; i < Bateria::CYKLOW; i++) {
+    lv_obj_t *k = u_karta(l, "", 0x8AB4F8);
+    kui.wart[10 + i] = lv_obj_get_child(k, 0);
+    kui.wart[i] = u_opis(k, "");
+  }
+}
+inline void odswiez_batcykle() {
+  for (int i = 0; i < Bateria::CYKLOW; i++) {
+    if (i >= bateria.ile_cykli()) {
+      u_txt(kui.wart[10 + i], i ? std::string("") : std::string("Brak zapisanych cykli"));
+      u_txt(kui.wart[i], i ? std::string("") : std::string("Cykl ladowania albo pracy pojawi sie po zmianie kierunku pradu."));
+      continue;
+    }
+    const Bateria::Cykl &c = bateria.cykl(i);
+    u_txt(kui.wart[10 + i], c.tryb == 1 ? "Ladowanie" : "Praca z baterii");
+    u_kolor(kui.wart[10 + i], c.tryb == 1 ? 0x8FD3FF : 0x60C060);
+    u_txt(kui.wart[i], koc_data(c.start) + "\n" + koc_czas_pracy(c.sek) + "  " +
+                        esphome::str_sprintf("%.3f Ah", c.mah / 1000.0f) +
+                        esphome::str_sprintf("\nPrad: sr %.0f / min %.0f / max %.0f mA", c.sr_i, c.min_i, c.max_i) +
+                        esphome::str_sprintf("\nNapiecie: sr %.2f / min %.2f / max %.2f V", c.sr_v, c.min_v, c.max_v) +
+                        esphome::str_sprintf("\nMoc: sr %.3f / min %.3f / max %.3f W", c.sr_w, c.min_w, c.max_w));
+  }
+}
+inline void buduj_batwykres(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  lv_obj_t *r = u_rzad(l, 28);
+  static const char *const T[3] = {"24h", "3d", "7d"};
+  for (int i = 0; i < 3; i++) {
+    kui.okres[i] = u_przycisk(r, T[i], bat_okres_cb, LV_EVENT_CLICKED, i, 0, F12);
+    lv_obj_set_width(kui.okres[i], 92);
+  }
+  lv_obj_t *w = kui.wykres = u_pole(l, &st_karta);
+  lv_obj_set_size(w, lv_pct(100), 176);
+  lv_obj_add_event_cb(w, bat_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
+  for (int i = 0; i < 3; i++)
+    lv_obj_set_style_bg_color(kui.okres[i], barwa(i == kui.bat_okres ? 0x1E88E5 : 0x37474F), 0);
+}
+inline void odswiez_batwykres() {
+  static int16_t ost = 0;
+  if (kui.wykres && bateria.wykres && bateria.wykres[Bateria::PUNKTOW - 1] != ost) {
+    ost = bateria.wykres[Bateria::PUNKTOW - 1];
+    lv_obj_invalidate(kui.wykres);
+  }
 }
 // wiersz "nazwa  -  wartość  +"
 inline lv_obj_t *u_wiersz_pm(lv_obj_t *l, const char *nazwa, int mniej, int wiecej) {
@@ -1668,7 +1749,7 @@ inline lv_obj_t *u_wiersz_pm(lv_obj_t *l, const char *nazwa, int mniej, int wiec
 inline void buduj_batust(lv_obj_t *l) {
   kui.a[0] = u_wiersz_pm(l, "Napiecie wg miernika", A_BAT_VM, A_BAT_VP);
   kui.a[1] = u_wiersz_pm(l, "Pojemnosc baterii", A_BAT_MNIEJ, A_BAT_WIECEJ);
-  static const Przycisk P[3] = {{"Odwroc prad", A_BAT_KIER, 0}, {"Bez poprawki", A_BAT_VZERO, 0}, {"Gotowe", A_BATERIA, 0x1E88E5}};
+  static const Przycisk P[3] = {{"Odwroc prad", A_BAT_KIER, 0}, {"Bez poprawki", A_BAT_VZERO, 0}, {"Gotowe", A_BATDET, 0x1E88E5}};
   u_menu(l, P, 3, 30, &lv_font_montserrat_12);
   kui.a[2] = u_opis(l, "", 0xC8D0D8);
   u_opis(l, "Zmierz napiecie na zaciskach baterii, kilka minut po odlaczeniu ladowarki, i ustaw tu taka sama wartosc.");
@@ -1812,6 +1893,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_HARM: buduj_harm(lista); return "Harmonogram";
     case E_MODULY: buduj_moduly(lista); return "Wybierz modul";
     case E_MENU: buduj_menu(lista); return "Menu";
+    case E_GRY: gry.buduj(lista); return "Gry";
+    case E_WEBASTO: webasto.buduj(lista); return "Webasto";
+    case E_REK_HTTP: rek_http.buduj(lista); return "Rekuperacja";
     case E_FUNKCJA: buduj_funkcje(lista); return "Funkcja modulu";
     case E_CZUJNIKI: buduj_czujniki(lista); return "Czujniki";
     case E_MAG: buduj_magistrale(lista); return "Magistrala";
@@ -1824,6 +1908,8 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_PODLACZ: buduj_podlaczenia(lista); return "Podlaczenia";
     case E_BATERIA: buduj_baterie(lista); return "Bateria";
     case E_BATUST: buduj_batust(lista); return "Bateria - ustawienia";
+    case E_BATCYKLE: buduj_batcykle(lista); return "Bateria - cykle";
+    case E_BATWYKRES: buduj_batwykres(lista); return "Bateria - wykres";
     case E_KOPIA: buduj_kopie(lista); return "Kopia ustawien";
     case E_URZ: buduj_urzadzenia(lista); return "Szukaj urzadzen";
     case E_WPS: buduj_wps(lista); return "Laczenie przez WPS";
@@ -1852,6 +1938,9 @@ inline void odswiez_podrzedna() {
     case E_LICZNIKI: odswiez_liczniki(); break;
     case E_AKW: odswiez_akw(); break;
     case E_MODULY: odswiez_moduly(); break;
+    case E_GRY: gry.odswiez(); break;
+    case E_WEBASTO: webasto.odswiez(); break;
+    case E_REK_HTTP: rek_http.odswiez(); break;
     case E_HARM: odswiez_harm(); break;
     case E_USTAWIENIA: odswiez_ustawienia(); break;
     case E_CZUJNIKI: odswiez_czujniki(); break;
@@ -1864,13 +1953,16 @@ inline void odswiez_podrzedna() {
     case E_PODLACZ: odswiez_podlaczenia(); break;
     case E_BATERIA: odswiez_baterie(); break;
     case E_BATUST: odswiez_batust(); break;
+    case E_BATCYKLE: odswiez_batcykle(); break;
+    case E_BATWYKRES: odswiez_batwykres(); break;
     case E_WPS: odswiez_wps(); break;
     default: break;
   }
 }
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
-  if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA) return;
+  if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
+      kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO) return;
   const int32_t y = lv_obj_get_scroll_y(kui.lista);
   utworz_podrzedna(kui.lista, kui.otwarty);
   odswiez_podrzedna();
@@ -1884,11 +1976,13 @@ inline int poprzedni() {
       if (kui.grupa >= 0 && kui.skad == E_USTAWIENIA) return E_USTAWIENIA;
       if (kui.grupa >= 0 && kui.skad == E_MAG) return E_MAG;
       return kui.tylko_funkcja ? E_FUNKCJA : E_MENU;
-    case E_FUNKCJA: case E_MODULY: case E_WIFI: case E_BUDZIKI: return E_MENU;
+    case E_FUNKCJA: case E_MODULY: case E_WIFI: case E_BUDZIKI: case E_GRY: case E_WEBASTO: case E_REK_HTTP: return E_MENU;
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: return E_WIFI;
+    case E_BATERIA: return E_BATCYKLE;
     case E_BATUST: return E_BATERIA;
+    case E_BATWYKRES: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;

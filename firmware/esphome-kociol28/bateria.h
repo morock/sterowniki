@@ -157,7 +157,13 @@ struct BatUst {
 
 class Bateria {
  public:
-  static const int PUNKTOW = 144;  // wykres: co 10 minut, 24 h
+  static const int PUNKTOW_24 = 144, PUNKTOW_3D = 432, PUNKTOW = 1008;  // wykres: co 10 minut
+  static const int CYKLOW = 10;
+  struct Cykl {
+    uint32_t start, sek;
+    float mah, sr_i, min_i, max_i, sr_v, min_v, max_v, sr_w, min_w, max_w;
+    uint8_t tryb;  // 1 = ładowanie, 2 = praca z baterii
+  };
   bool wl = false;                 // włączona w pliku modułu
   BatUst u{};
   float v = NAN, i = NAN, w = NAN;  // V; mA (dodatni = bateria oddaje prąd); W
@@ -187,6 +193,11 @@ class Bateria {
     const float m = mah / fabsf(sr_i) * 60;
     return m > 30000 ? -1 : (int) m;
   }
+  int ile_cykli() const { return cykle_ile_; }
+  const Cykl &cykl(int i) const {
+    const int j = (cykle_nastepny_ - 1 - i + CYKLOW) % CYKLOW;
+    return cykle_[j];
+  }
 
   // v0.25: miejsce zapisane przez szukanie urządzeń - bez szukania
   void ustal(int d, int c, uint8_t x, bool t3) {
@@ -213,6 +224,7 @@ class Bateria {
       u.magic = MAGIC;
       u.pojemnosc = 2000;
     }
+    wczytaj_cykle_();
   }
   void zapisz() {
     if (!wl) return;
@@ -223,6 +235,7 @@ class Bateria {
     nvs_set_blob(h, "ust", &u, sizeof(u));
     nvs_commit(h);
     nvs_close(h);
+    zapisz_cykle_();
   }
   void zmien() { zmiana_ = 5; }
   void zeruj(time_t teraz) {
@@ -308,6 +321,7 @@ class Bateria {
     // i udaje koniec ładowania
     if (sr_i * i < 0 && fabsf(i - sr_i) > 100) sr_i = i;
     sr_i = std::isnan(sr_i) ? i : sr_i + (i - sr_i) / 60;
+    cykl_tick_(teraz, czas_ok, ms, i, v, w, sr_i);
     if (!(v >= vmin)) vmin = v;
     if (!(v <= vmax)) vmax = v;
     if (ost_) {  // zliczanie ładunku
@@ -337,6 +351,21 @@ class Bateria {
   }
 
  private:
+  static const uint32_t MAGIC_CYKLE = 0x42415443;  // "BATC"
+  struct CyklNvs {
+    uint32_t magic;
+    uint8_t ile, nastepny;
+    Cykl cykle[CYKLOW];
+  };
+  struct AktywnyCykl {
+    uint8_t tryb = 0;
+    uint32_t start = 0, ost_ms = 0, sek = 0, prob = 0;
+    float mah = 0, suma_i = 0, suma_v = 0, suma_w = 0;
+    float min_i = 0, max_i = 0, min_v = 0, max_v = 0, min_w = 0, max_w = 0;
+  };
+  Cykl cykle_[CYKLOW] = {};
+  int cykle_ile_ = 0, cykle_nastepny_ = 0;
+  AktywnyCykl akt_;
   static const uint32_t MAGIC = 0x42415431;  // "BAT1"
   bool szukaj_() {
     static const uint8_t A[4] = {0x40, 0x41, 0x44, 0x45};
@@ -376,6 +405,97 @@ class Bateria {
     if (!zglosil_brak_) ESP_LOGW("bateria", "INA219 / INA3221 nie odpowiada na IO23 / IO%d", pin_scl);
     zglosil_brak_ = true;
     return false;
+  }
+  void cykl_tick_(time_t teraz, bool czas_ok, uint32_t ms, float prad, float napiecie, float moc, float sredni) {
+    const uint8_t nowy = sredni < -15 ? 1 : sredni > 15 ? 2 : 0;
+    if (nowy != akt_.tryb) {
+      zakoncz_cykl_();
+      akt_.tryb = nowy;
+      if (nowy && czas_ok) rozpocznij_cykl_(teraz, ms);
+    } else if (nowy && !akt_.start && czas_ok) {
+      rozpocznij_cykl_(teraz, ms);
+    }
+    if (!akt_.tryb || !akt_.start || std::isnan(prad) || std::isnan(napiecie) || std::isnan(moc)) return;
+    const uint32_t dt = ms - akt_.ost_ms;
+    if (!dt || dt > 10000) {
+      akt_.ost_ms = ms;
+      return;
+    }
+    akt_.ost_ms = ms;
+    akt_.sek += dt / 1000;
+    akt_.prob += dt;
+    const float ai = fabsf(prad), aw = fabsf(moc);
+    akt_.mah += ai * dt / 3600000.0f;
+    akt_.suma_i += ai * dt;
+    akt_.suma_v += napiecie * dt;
+    akt_.suma_w += aw * dt;
+    if (akt_.prob == dt) {
+      akt_.min_i = akt_.max_i = ai;
+      akt_.min_v = akt_.max_v = napiecie;
+      akt_.min_w = akt_.max_w = aw;
+    } else {
+      akt_.min_i = std::min(akt_.min_i, ai);
+      akt_.max_i = std::max(akt_.max_i, ai);
+      akt_.min_v = std::min(akt_.min_v, napiecie);
+      akt_.max_v = std::max(akt_.max_v, napiecie);
+      akt_.min_w = std::min(akt_.min_w, aw);
+      akt_.max_w = std::max(akt_.max_w, aw);
+    }
+  }
+  void rozpocznij_cykl_(time_t teraz, uint32_t ms) {
+    akt_.start = (uint32_t) teraz;
+    akt_.ost_ms = ms;
+    akt_.sek = akt_.prob = 0;
+    akt_.mah = akt_.suma_i = akt_.suma_v = akt_.suma_w = 0;
+    akt_.min_i = akt_.max_i = akt_.min_v = akt_.max_v = akt_.min_w = akt_.max_w = 0;
+  }
+  void zakoncz_cykl_() {
+    if (akt_.start && akt_.sek >= 5 && akt_.prob) {
+      Cykl c{};
+      c.start = akt_.start;
+      c.sek = akt_.sek;
+      c.tryb = akt_.tryb;
+      c.mah = akt_.mah;
+      c.sr_i = akt_.suma_i / akt_.prob;
+      c.min_i = akt_.min_i;
+      c.max_i = akt_.max_i;
+      c.sr_v = akt_.suma_v / akt_.prob;
+      c.min_v = akt_.min_v;
+      c.max_v = akt_.max_v;
+      c.sr_w = akt_.suma_w / akt_.prob;
+      c.min_w = akt_.min_w;
+      c.max_w = akt_.max_w;
+      cykle_[cykle_nastepny_] = c;
+      cykle_nastepny_ = (cykle_nastepny_ + 1) % CYKLOW;
+      cykle_ile_ = std::min(CYKLOW, cykle_ile_ + 1);
+      zapisz_cykle_();
+    }
+    akt_ = AktywnyCykl{};
+  }
+  void wczytaj_cykle_() {
+    CyklNvs x{};
+    size_t rozm = sizeof(x);
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_bat", NVS_READONLY, &h) != ESP_OK) return;
+    const bool ok = nvs_get_blob(h, "cykle", &x, &rozm) == ESP_OK && rozm == sizeof(x) &&
+                    x.magic == MAGIC_CYKLE && x.ile <= CYKLOW && x.nastepny < CYKLOW;
+    nvs_close(h);
+    if (!ok) return;
+    cykle_ile_ = x.ile;
+    cykle_nastepny_ = x.nastepny;
+    memcpy(cykle_, x.cykle, sizeof(cykle_));
+  }
+  void zapisz_cykle_() {
+    CyklNvs x{};
+    x.magic = MAGIC_CYKLE;
+    x.ile = cykle_ile_;
+    x.nastepny = cykle_nastepny_;
+    memcpy(x.cykle, cykle_, sizeof(cykle_));
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_bat", NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_blob(h, "cykle", &x, sizeof(x));
+    nvs_commit(h);
+    nvs_close(h);
   }
   void znaleziono_(int d, int c, uint8_t x) {
     sda = d;

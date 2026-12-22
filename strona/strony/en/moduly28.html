@@ -103,7 +103,7 @@
 
 <section class="wrap section-sm">
   <details class="fold">
-    <summary>Board and the 7" version</summary>
+    <summary>Board and the 4.3" and 7" versions</summary>
     <div class="table-wrap">
       <table>
         <thead><tr><th>What</th><th>Description</th></tr></thead>
@@ -111,7 +111,8 @@
           <tr><td>Board</td><td>ESP32-2432S028 “CYD” 2.8", 320×240, XPT2046 touch; both versions: one USB (ILI9341) and two USB (ST7789), the display is detected automatically</td></tr>
           <tr><td>Sensors</td><td>connector CN1 (IO22, IO27); the first sensor can also go on the speaker connector (IO26)</td></tr>
           <tr><td>Expander</td><td>PCF8575 on I2C: boiler inputs or ventilation relays</td></tr>
-          <tr><td>7" screen</td><td>the same program also runs on the ESP32-8048S070C (ESP32-S3, 800×480, GT911 touch). Its version has a suffix, e.g. 0.25.7-7.01</td></tr>
+          <tr><td>7" screen</td><td>the same program also runs on the ESP32-8048S070C (ESP32-S3, 800×480, GT911 touch). Its version has a suffix, e.g. 0.27-7.01</td></tr>
+          <tr><td>4.3" screen</td><td>Guition JC4880P443C-I-W (ESP32-P4 + ESP32-C6, 800×480 MIPI-DSI, GT911 touch). Version suffix, e.g. 0.27-43.02. Extras: speaker through the ES8311 codec (alarms, alarm clocks), internet radio (62 stations) and MP3 from the SD card: Menu → Radio, plus a “Radio” media player in Home Assistant</td></tr>
         </tbody>
       </table>
     </div>
@@ -122,6 +123,7 @@
   <h2 class="h3">How to install</h2>
   <p>The program is being tested on about a dozen modules in the author's home and is not in the website installer yet.
     The code is in the repository in <code>firmware/esphome-kociol28</code> (with <code>changelog.txt</code>, in Polish).
+    The versions for larger screens are put together by <code>firmware/esphome-kociol7/przygotuj7.py</code> (7") and <code>firmware/esphome-kociol43/przygotuj43.py</code> (4.3").
     For now you compile it with your own ESPHome and a <code>secrets.yaml</code> file. Once it is stable it will appear in the
     <a href="{{link:instalacja}}">installer</a>.</p>
   <p class="small">The older <a href="{{link:kociol}}">Boiler</a> app for the 3.5" board still works and is in the installer.</p>

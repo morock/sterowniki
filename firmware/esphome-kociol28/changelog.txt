@@ -3,6 +3,29 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.27 - 2026-12-21  (rekuperator ESP32 w sieci, nowy ekran Rekuperacja)
+  - Rekuperator ESP32 bez ekranu (sterownik przy rekuperatorze) jest widoczny jako moduł
+    Rekuperacja: odczyt i pełne sterowanie z każdego modułu 2,8".
+  - Ekran Rekuperacja: 6 dużych kafli (czerpnia, nawiew, wyciąg, wyrzut z wilgotnością,
+    odzysk ze stanem, ciśnienie i temperatura z BMP) i dwa rzędy przycisków na dole:
+    Auto, 1, 2, 3, OFF / Wietrz 2, Wietrz 3, Harmon., Boost, Ustawienia.
+  - Ustawienia -> Rekuperator: czujniki punktów, przepływy biegów, boost i próg oblodzenia
+    rekuperatora w sieci (podpisane polecenia, zapis w rekuperatorze).
+  - Protokół: nowe polecenia ustawień rekuperacji i pakiet dodatków (BMP, źródła pomiarów);
+    starsze moduły dalej widzą rekuperację jak dotąd.
+
+v0.26G - 2026-12-20  (Webasto i gry)
+  - Menu ma nowe funkcje Webasto oraz Gry.
+  - Webasto: włączenie/wyłączenie, timer, temperatura startu, alarm temperatury
+    oraz podgląd czterech czujników DS18B20.
+  - Gry: Bomba (3 zadania), Potworki (klikanie potworków) i Saper (7x7).
+
+v0.25.8 - 2026-12-20  (historia cykli baterii i wykres 7 dni)
+  - Kliknięcie procentu baterii na zegarze otwiera historię ostatnich 10 cykli
+    ładowania i pracy z baterii: data, czas, ilość Ah oraz średni/min/max prąd,
+    napięcie i moc.
+  - Kliknięcie wykresu baterii otwiera większy wykres z wyborem 24h, 3d i 7d.
+
 v0.25.7 - 2026-12-18  (szukanie: ekspander tylko własny; 0.25.2-0.25.6 były wersjami próbnymi na PogPraca)
   - Moduł z odczytem Kotła nie pokazuje już ekspandera z kotłowni jako swojego (dostaje jego stany przez sieć).
 

@@ -1,8 +1,8 @@
 # Mobilna1 (CYD 2,8") - moduł przenośny. Rola Odbior, ekran główny: zegar.
 # Bateria przez INA3221 (albo INA219): SDA IO23, SCL IO19 (oba wspólne z kartą SD). IO22 i IO27 wolne dla czujników.
 # Ten sam program co kociol.yaml; tu tylko nazwa i ustawienia przy pierwszym starcie.
-# Kompilować w dev\esphome-mobilna1
-#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-mobilna1
+# Kompilować w EspTool\esphome-mobilna1
+#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-mobilna1
 #     esphome run mobilna1.yaml
 substitutions:
   device_name: mobilna1

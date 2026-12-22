@@ -1,8 +1,8 @@
 # Pog-ST7789 (CYD 2,8") - rola Rekuperacja.
 # IO22: DHT22 wyciągu (wilgotność do boostu), IO27: DS18B20 - czerpnia, nawiew, wyrzut.
 # Ekspander PCF8575 z przekaźnikami: SDA IO16, SCL IO17, P00-P02 biegi, P03 zasilanie (styk NC).
-# Moduł ma własny klucz API: kompilować w dev\esphome-pog-st7789
-#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-pog-st7789
+# Moduł ma własny klucz API: kompilować w EspTool\esphome-pog-st7789
+#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pog-st7789
 #     esphome run pog-st7789.yaml --device 192.168.1.195
 substitutions:
   device_name: pog-st7789

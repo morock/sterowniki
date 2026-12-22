@@ -1,7 +1,7 @@
 # PogPraca (CYD 2,8") - moduł testowy wspólnego programu. Rola Odbior, ekran główny: Pogoda (własne czujniki).
 # DHT22 na IO27 (Zewnatrz); INA219 z baterią: SDA IO23 (razem z kartą SD), SCL IO22. Dawniej Pogodynka v0.07.
-# Moduł ma własny klucz API: kompilować w dev\esphome-pogpraca
-#     .\przygotuj.ps1 -Cel $env:USERPROFILE\dev\esphome-pogpraca
+# Moduł ma własny klucz API: kompilować w EspTool\esphome-pogpraca
+#     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pogpraca
 #     esphome run pogpraca.yaml --device 192.168.1.106
 substitutions:
   device_name: pogpraca

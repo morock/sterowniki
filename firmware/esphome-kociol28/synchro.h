@@ -45,7 +45,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX };
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -165,7 +165,11 @@ class Synchro {
       if (wybrany[0] && obecny(m) && strcmp(m.nazwa, wybrany) == 0) return &m;
     return nullptr;
   }
-  void zapomnij_dane() { ost_dane_ = ost_obce = 0; }  // po zmianie wybranego modułu
+  void zapomnij_dane() {  // po zmianie wybranego modułu
+    ost_dane_ = ost_obce = 0;
+    rek_dod_puste(rek.dod);
+  }
+  std::function<void()> po_rek;  // podgląd: po odebraniu danych rekuperacji (np. ustawienia w trakcie wysyłania)
   // obecny moduł o danej roli: najpierw wybrany, potem pierwszy z listy
   const Modul *znajdz(uint8_t r) const {
     if (const Modul *m = wybrany_modul())
@@ -429,6 +433,9 @@ class Synchro {
     rek.d.ost_polecenie = ost_pol_;
     rek.d.ost_wynik = ost_wynik_;
     wyslij_(S_REK, &rek.d, sizeof(rek.d), a);
+    RekDod x;  // ten moduł: bez BMP, źródła jak w ZRODLO_TXT (zrodel = 0)
+    rek_dod_puste(x);
+    wyslij_(S_REKX, &x, sizeof(x), a);
   }
   void pytanie_(int ile, const sockaddr_in &a) {
     if (ile != 1 || (rola != M_AKWARIUM && rola != M_REKUPERACJA)) return;
@@ -450,6 +457,18 @@ class Synchro {
       rek.d.u.tryb = std::min<uint8_t>(rek.d.u.tryb, TRYB_OFF);
       for (auto &x : rek.d.u.harm_tryb) x = std::max<int>(-1, std::min<int>(x, TRYB_OFF));
       potwierdzenie_(true, rek.d.ost_polecenie, rek.d.ost_wynik);
+      if (!ost_dane_ || dane_rola_ != M_REKUPERACJA) ESP_LOGI(TAG_S, "Rekuperator: dane z %s, tryb %u", h.nazwa, rek.d.u.tryb);
+      if (po_rek) po_rek();
+    } else if (h.typ == S_REKX && chce_rola == M_REKUPERACJA) {
+      if (!wez_(rek.dod, ile)) return;
+      if (std::isnan(bmp_log_) != std::isnan(rek.dod.bmp_p)) ESP_LOGI(TAG_S, "Rekuperator: BMP %.1f hPa, zrodel %u", rek.dod.bmp_p, rek.dod.zrodel);
+      bmp_log_ = rek.dod.bmp_p;
+      rek.dod.zrodel = std::min<uint8_t>(rek.dod.zrodel, REK_ZRODEL_MAX);
+      for (auto &n : rek.dod.nazwy) n[sizeof(n) - 1] = 0;
+      for (auto &z : rek.dod.zr) z = std::min<uint8_t>(z, REK_ZRODEL_MAX - 1);
+      if (po_rek) po_rek();
+      koc.zmiana = true;
+      return;
     } else {
       if (h.typ == S_HIST && chce_rola != M_ROL) wez_(akw.h, ile);
       koc.zmiana = true;
@@ -727,7 +746,7 @@ class Synchro {
       memcpy(&h, buf_, sizeof(h));
       h.nazwa[sizeof(h.nazwa) - 1] = 0;
       int ile = n - (int) sizeof(h);
-      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_ROZUMIEM) continue;
+      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_REKX) continue;
       if (h.typ >= S_OBECNY) {
         if (h.wersja != SYNC_WERSJA) continue;
         if (h.typ == S_OBECNY && ile == (int) sizeof(SyncObecny)) obecny_(h, a, ms);
@@ -789,6 +808,7 @@ class Synchro {
   uint32_t ost_obecny_ = 0, ost_chce_ = 0, ost_dane_ = 0;
   uint32_t sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0;  // przyjmowanie poleceń przez ten moduł
   uint8_t dane_rola_ = M_ROL;
+  float bmp_log_ = NAN;  // diagnostyka: ostatnio odebrane ciśnienie z rekuperatora
   int ost_czujnik_ = -1;
   alignas(4) uint8_t buf_[BUF];
   static_assert(sizeof(KocStan) + sizeof(SyncNaglowek) <= BUF, "KocStan nie miesci sie w pakiecie");

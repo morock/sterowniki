@@ -167,6 +167,8 @@ def wersje_firmware():
              ("Radio internetowe (3,5\" S3)", "Internet radio (3.5\" S3)", "firmware/esphome-radio/radio.yaml"),
              ("Pogodynka 7\" (S3)", "Weather station 7\" (S3)", "firmware/esphome-pogodynka7/pogodynka7.yaml"),
              ("Moduły 2,8\" – wspólny program (w testach)", "2.8\" modules – common program (testing)", "firmware/esphome-kociol28/kociol.yaml"),
+             ("Moduły 7\" – wspólny program (w testach)", "7\" modules – common program (testing)", "firmware/esphome-kociol7/przygotuj7.py"),
+             ("Moduły 4,3\" – wspólny program, radio i MP3 (w testach)", "4.3\" modules – common program, radio and MP3 (testing)", "firmware/esphome-kociol43/przygotuj43.py"),
              ("Pogodynka 3,5\" (CYD 3,5\")", "Weather station 3.5\" (CYD 3.5\")", "firmware/esphome-pogodynka35/pogodynka35.yaml"),
              ("Miernik Wi-Fi (T-Display)", "Wi-Fi meter (T-Display)", "firmware/esphome-miernik/bociek-miernik.yaml"),
              ("Pogodynka i czujniki (ESP32, NodeMCU)", "Weather and sensors (ESP32, NodeMCU)",
@@ -178,6 +180,13 @@ def wersje_firmware():
             m = re.search(r'^\s*wersja:\s*"([^"]+)"', sciezka.read_text(encoding="utf-8"), re.M)
             if m:
                 wynik.append((pl, en, m.group(1)))
+                continue
+            # 7" i 4,3": wersja wspólnego programu 2,8" + warstwa płytki (WERSJA_7 / WERSJA_43)
+            w = re.search(r'^WERSJA_\d+ = "([^"]+)"', sciezka.read_text(encoding="utf-8"), re.M)
+            baza = re.search(r'^\s*wersja:\s*"([^"]+)"',
+                             (REPO / "firmware/esphome-kociol28/kociol.yaml").read_text(encoding="utf-8"), re.M)
+            if w and baza:
+                wynik.append((pl, en, f"{baza.group(1)}-{w.group(1)}"))
     return wynik
 
 

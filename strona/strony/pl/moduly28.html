@@ -101,7 +101,7 @@
 
 <section class="wrap section-sm">
   <details class="fold">
-    <summary>Płytka i wersja na ekran 7"</summary>
+    <summary>Płytka i wersje na ekrany 4,3" i 7"</summary>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Co</th><th>Opis</th></tr></thead>
@@ -109,7 +109,8 @@
           <tr><td>Płytka</td><td>ESP32-2432S028 „CYD” 2,8", 320×240, dotyk XPT2046; obie wersje: z jednym USB (ILI9341) i z dwoma (ST7789), ekran rozpoznawany sam</td></tr>
           <tr><td>Czujniki</td><td>złącze CN1 (IO22, IO27); pierwszy czujnik może być też na złączu głośnika (IO26)</td></tr>
           <tr><td>Ekspander</td><td>PCF8575 na I2C: wejścia kotła albo przekaźniki rekuperacji</td></tr>
-          <tr><td>Ekran 7"</td><td>ten sam program działa też na ESP32-8048S070C (ESP32-S3, 800×480, dotyk GT911). Wersja ma dopisek, np. 0.25.7-7.01</td></tr>
+          <tr><td>Ekran 7"</td><td>ten sam program działa też na ESP32-8048S070C (ESP32-S3, 800×480, dotyk GT911). Wersja ma dopisek, np. 0.27-7.01</td></tr>
+          <tr><td>Ekran 4,3"</td><td>Guition JC4880P443C-I-W (ESP32-P4 + ESP32-C6, 800×480 MIPI-DSI, dotyk GT911). Wersja z dopiskiem, np. 0.27-43.02. Dodatkowo głośnik przez kodek ES8311 (alarmy, budziki), radio internetowe (62 stacje) i MP3 z karty SD: Menu → Radio, w Home Assistant odtwarzacz „Radio”</td></tr>
         </tbody>
       </table>
     </div>
@@ -120,6 +121,7 @@
   <h2 class="h3">Jak zainstalować</h2>
   <p>Program jest w testach na kilkunastu modułach w domu autora i jeszcze nie ma go w instalatorze na stronie.
     Kod leży w repozytorium w katalogu <code>firmware/esphome-kociol28</code> (jest tam też <code>changelog.txt</code> z historią zmian).
+    Wersje na większe ekrany składają skrypty <code>firmware/esphome-kociol7/przygotuj7.py</code> (7") i <code>firmware/esphome-kociol43/przygotuj43.py</code> (4,3").
     Na razie kompiluje się go własnym ESPHome z plikiem <code>secrets.yaml</code>. Gdy wersja się ustabilizuje,
     pojawi się w <a href="{{link:instalacja}}">instalatorze</a>.</p>
   <p class="small">Starsza aplikacja <a href="{{link:kociol}}">Kocioł</a> na płytkę 3,5" działa dalej i jest w instalatorze.</p>

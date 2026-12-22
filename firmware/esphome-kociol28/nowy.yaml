@@ -1,0 +1,11 @@
+# Nowy (CYD 2,8") - moduł Odbior, nazwany Nowy.
+# Ten sam program co kociol.yaml; tu tylko nazwa i rola przy pierwszym starcie.
+substitutions:
+  device_name: nowy
+  friendly_name: Nowy
+  nazwa1: "Dom"
+  nazwa2: "Zewnatrz"
+  rola: "Odbior"
+
+packages:
+  kociol: !include kociol.yaml
