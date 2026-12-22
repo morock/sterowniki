@@ -15,6 +15,7 @@ substitutions:
   ekran_glowny: "3"
   ina219: "1"
   ina_scl: "19"
+  bat_sen: "3.2"   # poniżej 3,2 V moduł się usypia
   katalog_sd: mobilna1
 
 packages:

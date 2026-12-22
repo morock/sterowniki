@@ -25,6 +25,8 @@
 #include <functional>
 #include <string>
 #include "driver/gpio.h"
+#include "esp_attr.h"
+#include "esp_sleep.h"
 #include "nvs.h"
 #include "soc/gpio_periph.h"
 #include "soc/gpio_struct.h"
@@ -155,6 +157,59 @@ struct BatUst {
   float proc;               // ostatni znany stan w %, 0 = nie wiadomo
 };
 
+// v0.28: ochrona przed rozładowaniem. Ten zapis przetrwa głęboki sen (nie przetrwa odłączenia zasilania).
+struct BatSen {
+  uint8_t spi;                // 1 = moduł śpi albo właśnie się z tego snu obudził
+  uint8_t sda, scl, adres, trzy, kanal, odwrotnie;
+  float mnoznik;
+  float prad, nap;            // zmierzone pod koniec snu: mA, V
+};
+static RTC_DATA_ATTR BatSen bat_sen;
+static const gpio_num_t SEN_DOTYK = GPIO_NUM_36, SEN_PODSWIETLENIE = GPIO_NUM_21;
+
+// Głęboki sen: budzi dotknięcie ekranu, a co 10 minut zegar (tylko sprawdzenie, czy ładuje).
+inline void sen_start() {
+  gpio_hold_dis(SEN_PODSWIETLENIE);
+  gpio_reset_pin(SEN_PODSWIETLENIE);
+  gpio_set_direction(SEN_PODSWIETLENIE, GPIO_MODE_OUTPUT);
+  gpio_set_level(SEN_PODSWIETLENIE, 0);
+  gpio_hold_en(SEN_PODSWIETLENIE);
+  gpio_deep_sleep_hold_en();
+  // trzymany palec: czekamy na puszczenie, inaczej moduł obudziłby się od razu
+  gpio_set_direction(SEN_DOTYK, GPIO_MODE_INPUT);
+  for (int k = 0; k < 100 && !gpio_get_level(SEN_DOTYK); k++) esphome::delay(20);
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  esp_sleep_enable_ext0_wakeup(SEN_DOTYK, 0);
+  esp_sleep_enable_timer_wakeup(600ULL * 1000000ULL);
+  esp_deep_sleep_start();
+}
+
+// Zaraz po starcie, przed ekranem i Wi-Fi: true = spać dalej, nie ma po co uruchamiać reszty.
+inline bool sen_sprawdz() {
+  gpio_deep_sleep_hold_dis();
+  gpio_hold_dis(SEN_PODSWIETLENIE);
+  const auto powod = esp_sleep_get_wakeup_cause();
+  if (powod != ESP_SLEEP_WAKEUP_EXT0 && powod != ESP_SLEEP_WAKEUP_TIMER) {
+    bat_sen = {};
+    return false;
+  }
+  if (!bat_sen.spi || !bat_sen.adres) return false;
+  uint16_t a = 0, b = 0;
+  bool ok;
+  {
+    // INA3221 uśrednia ok. 7 s, więc rejestry trzymają jeszcze pomiar ze snu
+    MiekkieI2C m(bat_sen.sda, bat_sen.scl);
+    ok = m.czytaj(bat_sen.adres, bat_sen.trzy ? 2 + 2 * bat_sen.kanal : 2, a) &&
+         m.czytaj(bat_sen.adres, bat_sen.trzy ? 1 + 2 * bat_sen.kanal : 1, b);
+  }
+  if (!ok) return false;  // bez pomiaru normalny start
+  bat_sen.nap = (bat_sen.trzy ? (int16_t) a * 0.001f : (a >> 3) * 0.004f) * bat_sen.mnoznik;
+  bat_sen.prad = (int16_t) b * (bat_sen.trzy ? 0.05f : 0.1f) * (bat_sen.odwrotnie ? -1 : 1);
+  if (bat_sen.prad < -15) return false;                                   // ładuje się
+  if (powod == ESP_SLEEP_WAKEUP_EXT0 && bat_sen.nap >= 3.1f) return false;   // dotyk i jest jeszcze z czego
+  return true;
+}
+
 class Bateria {
  public:
   static const int PUNKTOW_24 = 144, PUNKTOW_3D = 432, PUNKTOW = 1008;  // wykres: co 10 minut
@@ -181,6 +236,33 @@ class Bateria {
 
   bool jest() const { return adres && !std::isnan(v); }
   bool laduje() const { return sr_i < -15; }
+  // v0.28: próg uśpienia w V na ogniwo, 0 = bez ochrony (bat_sen w pliku modułu)
+  float prog = 0;
+  float na_ogniwo() const { return ogniw() ? v / ogniw() : NAN; }
+  bool z_baterii() const { return jest() && i > 15; }
+  // blisko progu: ekran gaśnie po minucie
+  bool oszczedza() const { return prog > 2 && z_baterii() && na_ogniwo() < prog + 0.2f; }
+  // raz na sekundę po tick(); bezczynny = ms od ostatniego dotknięcia
+  bool pora_spac(uint32_t bezczynny) {
+    if (prog < 2 || !jest() || !ogniw()) return nisko_ = krytycznie_ = 0, false;
+    if (i < -15) {
+      if (++laduje_s_ >= 10) bat_sen.spi = 0;
+    } else {
+      laduje_s_ = 0;
+    }
+    if (!z_baterii()) return nisko_ = krytycznie_ = 0, false;
+    // po przebudzeniu napięcie odbija, dlatego do ładowania próg jest wyższy
+    nisko_ = na_ogniwo() < prog + (bat_sen.spi ? 0.2f : 0) ? nisko_ + 1 : 0;
+    krytycznie_ = na_ogniwo() < 3.0f ? krytycznie_ + 1 : 0;
+    return (nisko_ >= 10 && bezczynny >= 60000) || (krytycznie_ >= 3 && esphome::millis() > 20000);
+  }
+  // przed snem: miejsce miernika do pamięci RTC, INA3221 na długą średnią
+  void przed_snem() {
+    bat_sen = {1, (uint8_t) sda, (uint8_t) scl, adres, trzy, (uint8_t) kanal, u.odwrotnie, mnoznik(), 0, 0};
+    if (!trzy) return;
+    MiekkieI2C m(sda, scl);
+    m.pisz(adres, 0, 0x7F27);
+  }
   bool slaba() const { return jest() && proc < 15 && !laduje(); }
   const char *uklad() const { return trzy ? "INA3221" : "INA219"; }
   // ogniw w szeregu wg napięcia; 0 = to nie wygląda na baterię (np. 5 V za przetwornicą)
@@ -537,13 +619,14 @@ class Bateria {
       // a skoro ta już nie ładuje i napięcie jest wysokie - bateria jest pełna
       if (v / n > 4.05f && fabsf(i) < 30) proc = 100;
     } else if (!ladowane_ || ms - ladowane_ > 600000) {
-      proc += (p - proc) / 1200;
+      proc += (p - proc) / (x < 3.4f && p < proc ? 60 : 1200);  // v0.28: pod koniec napięcie spada szybko
     }
     proc = std::min(100.0f, std::max(0.0f, proc));
   }
   uint32_t ladowane_ = 0;
   uint32_t szukano_ = 0, ost_ = 0, punkt_ = 0, zapisano_ = 0, opisano_ = 0;
   int bledy_ = 0, zmiana_ = 0;
+  int nisko_ = 0, krytycznie_ = 0, laduje_s_ = 0;
   bool zglosil_brak_ = false, byla_slaba_ = false;
 };
 inline Bateria bateria;
