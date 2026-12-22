@@ -149,6 +149,12 @@
       "uwaga_pl": "W testach. Nic nie trzeba podłączać: zasięg Wi-Fi na żywo, zegar i stan akumulatora (Li-Ion 3,7 V na złączu płytki). Dwa przyciski działają też w Home Assistancie.",
       "uwaga_en": "Testing. Nothing to connect: live Wi-Fi signal, clock and battery level (3.7 V Li-Ion on the board connector). Both buttons also work in Home Assistant."
     },
+    "modul28": {
+      "pl": "Moduł domowy 2,8\" (kocioł, rekuperacja, akwarium, zegar)",
+      "en": "Home module 2.8\" (boiler, ventilation, aquarium, clock)",
+      "uwaga_pl": "W testach, sprawdzony na kilku modułach autora. Wspólny program modułów: Pogodynka plus kocioł na ekogroszek (licznik podajnika, spalanie, prognoza zasypu), akwarium, rekuperacja, zegar z pogodą, synchronizacja z innymi modułami. Rolę wybierasz po instalacji w Ustawieniach. DHT22 na IO22, DS18B20 na IO27, ekspander PCF8575 na IO16 (SDA) / IO17 (SCL). Płytka CYD w wersji z dwoma gniazdami USB (ST7789).",
+      "uwaga_en": "Testing, checked on several of the author's modules. Common module program: the Weather station plus a coal boiler monitor (feeder counter, consumption, refill forecast), aquarium, ventilation, clock with weather, sync with other modules. Choose the role after installing, in Settings. DHT22 on IO22, DS18B20 on IO27, PCF8575 expander on IO16 (SDA) / IO17 (SCL). CYD board, the version with two USB ports (ST7789)."
+    },
     "modul7": {
       "pl": "Moduł domowy 7\" (kocioł, rekuperacja, akwarium, zegar)",
       "en": "Home module 7\" (boiler, ventilation, aquarium, clock)",
@@ -215,6 +221,11 @@
       "plytka": "cyd28",
       "aplikacja": "pogodynka",
       "manifest": "firmware/pogodynka-cyd28/manifest.json"
+    },
+    {
+      "plytka": "cyd28",
+      "aplikacja": "modul28",
+      "manifest": "firmware/modul28-cyd28/manifest.json"
     },
     {
       "plytka": "cyd35",

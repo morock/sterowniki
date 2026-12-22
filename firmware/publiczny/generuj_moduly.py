@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Tworzy publiczne wersje wspólnego programu modułów na większe ekrany:
+"""Tworzy publiczne wersje wspólnego programu modułów (kocioł / odbiór / akwarium / rekuperacja):
+  28   - ESP32-2432S028 "CYD" (ESP32, 2,8" 320x240)              -> bociek-modul28.yaml
   7    - Sunton ESP32-8048S070C (ESP32-S3, 7" 800x480)          -> bociek-modul7.yaml
   43   - Guition JC4880P443C-I-W (ESP32-P4 + C6, 4,3" 800x480)  -> bociek-panel43.yaml
 
 Kolejno:
-  1. przygotuj7.py / przygotuj43.py składa program z plików 2,8" (jak wersja domowa),
+  1. przygotuj7.py / przygotuj43.py składa program z plików 2,8" (jak wersja domowa);
+     dla 2,8" pliki Pogodynki i kotła kopiuje się wprost (jak przygotuj.ps1),
   2. generuj_pogodynka.py robi z pogodynka.yaml wersję publiczną (bez haseł i sieci,
      Improv Serial, sieć awaryjna "Bociek", aktualizacje ze strony),
   3. tu: kociol.yaml i plik płytki bez danych autora:
@@ -14,14 +16,17 @@ Kolejno:
      - liczniki i miasto pierwszego startu domyślne (Warszawa, liczniki od zera),
      - porównanie wersji z dopiskiem płytki (0.27-43.02 < 0.27-43.03) przy aktualizacji.
 
-Użycie: python3 firmware/publiczny/generuj_moduly.py 7|43 [katalog_wyjściowy]
+Użycie: python3 firmware/publiczny/generuj_moduly.py 28|7|43 [katalog_wyjściowy]
 """
 import pathlib
+import shutil
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PLYTKI = {
+    "28": (None, "modul28.yaml", "bociek-modul28.yaml",
+           ("modul28", "Modul 2.8"), ("bociek-modul28", "Bociek Modul 2.8"), "bociek.modul28", "modul28-cyd28"),
     # plytka: (skrypt, plik płytki, nowa nazwa pliku, device_name, friendly_name, projekt, build)
     "7": ("esphome-kociol7/przygotuj7.py", "pogodynka7.yaml", "bociek-modul7.yaml",
           ("pogodynka7", "Pogodynka 7"), ("bociek-modul7", "Bociek Modul 7"), "bociek.modul7", "modul7-8048s070"),
@@ -29,7 +34,7 @@ PLYTKI = {
            ("panel43", "Panel 4.3"), ("bociek-panel43", "Bociek Panel 4.3"), "bociek.panel43", "panel43-jc4880p443"),
 }
 if len(sys.argv) < 2 or sys.argv[1] not in PLYTKI:
-    sys.exit("Użycie: generuj_moduly.py 7|43 [katalog_wyjściowy]")
+    sys.exit("Użycie: generuj_moduly.py 28|7|43 [katalog_wyjściowy]")
 PLYTKA = sys.argv[1]
 SKRYPT, PLIK, NOWY, STARA_NAZWA, NAZWA, PROJEKT, BUILD = PLYTKI[PLYTKA]
 OUT_DIR = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else ROOT.parent / f"build-modul{PLYTKA}").resolve()
@@ -48,7 +53,21 @@ def uruchom(*arg):
 
 
 # 1. program złożony jak w domu (bez secrets.yaml: skrypty go nie kopiują)
-uruchom(ROOT / SKRYPT, OUT_DIR)
+if SKRYPT:
+    uruchom(ROOT / SKRYPT, OUT_DIR)
+else:
+    # 2,8": pogodynka.yaml i pliki .h Pogodynki, na to kociol.yaml i pliki .h kotła
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for zrodlo, wzory in ((ROOT / "esphome-pogodynka", ("pogodynka.yaml", "*.h")),
+                          (ROOT / "esphome-kociol28", ("kociol.yaml", "*.h", "changelog.txt"))):
+        for wzor in wzory:
+            for f in zrodlo.glob(wzor):
+                shutil.copy2(f, OUT_DIR / f.name)
+    (OUT_DIR / PLIK).write_text(
+        "# Moduł 2,8\" (CYD) - wspólny program; rola przy pierwszym starcie, potem z ustawień\n"
+        "substitutions:\n"
+        f"  device_name: {STARA_NAZWA[0]}\n  friendly_name: {STARA_NAZWA[1]}\n"
+        "\npackages:\n  kociol: !include kociol.yaml\n", encoding="utf-8")
 # 2. pogodynka.yaml w wersji publicznej
 uruchom(ROOT / "publiczny" / "generuj_pogodynka.py", OUT_DIR, OUT_DIR / "pogodynka.yaml", MANIFEST)
 

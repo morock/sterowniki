@@ -416,8 +416,14 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: ["7", "43"]
+        plytka: ["28", "7", "43"]
         include:
+          - plytka: "28"
+            ekran: 2,8"
+            chip: ESP32
+            yaml: bociek-modul28.yaml
+            nazwa: Bociek Modul 2.8
+            build: modul28-cyd28
           - plytka: "7"
             ekran: 7"
             chip: ESP32-S3
