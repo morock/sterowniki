@@ -51,7 +51,7 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
       harmonogram, wietrzenie, boost, stan węgla i zakres akwarium.
       Dwa przyciski naraz odpadają: płytka widzi tylko ten o niższym napięciu.
 - [ ] To samo menu serwisowe we wszystkich modułach (na ekranach dotykowych: przytrzymanie).
-- [ ] (napisane w v0.32, czeka na test na module) Panele domowników za PIN-em: wybór użytkownika, osoba, klawiatura, 4 cyfry, własny panel z przyciskami
+- [x] (v0.32; przyciski z HA sprawdzone na PogPraca 23.12.2026) Panele domowników za PIN-em: wybór użytkownika, osoba, klawiatura, 4 cyfry, własny panel z przyciskami
       z Home Assistanta (np. wyłączanie urządzeń, zmiany w harmonogramie). Imiona i PIN-y tylko w ustawieniach
       modułu, nigdy w repo. PIN w module chroni przed domownikami i gośćmi, nie zastępuje zabezpieczeń Home Assistanta.
 

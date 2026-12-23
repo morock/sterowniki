@@ -124,7 +124,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
 - v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
-  światłem przez HA sprawdzone na PogPraca (23.12); sceny jeszcze nie.
+  przełącznikiem w HA (`switch`) sprawdzone na PogPraca (23.12); sceny jeszcze nie.
 - Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.4.0.
 - Kreator doboru obudowy: gałąź `kreator-obudow`, czeka na pliki STL i zdjęcia.
 - Zigbee odrzucone. Reszta: `pomysly.md`.
