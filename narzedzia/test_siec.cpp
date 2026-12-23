@@ -82,6 +82,12 @@ int main() {
   SPR(!t.alarm() && t.wyszlo.size() == 2);
   t.tick(T, H, G, 40000);
   SPR(t.moduly.empty());
+  // pełna lista: spokojny moduł się nie mieści, ostrzegający tak
+  for (int i = 0; i < 30; i++) daj(t, obecny(("m" + std::to_string(i)).c_str(), 0, "ok"), 50000);
+  SPR(t.moduly.size() == Logika::MODULOW);
+  daj(t, obecny("kociol", 1, "Malo wegla"), 50000);
+  t.tick(T, H, G, 50000);
+  SPR(t.moduly.size() == Logika::MODULOW && t.ostrz.tekst == "kociol: Malo wegla");
   // łamanie tekstu
   auto l = zawin("Kocioł: mało węgla 12 kg", 13);
   SPR(l.size() == 2 && l[0] == "Kocioł: mało" && l[1] == "węgla 12 kg");

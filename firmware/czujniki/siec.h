@@ -140,7 +140,11 @@ struct Modul {
 // ---------------------------------------------------------------------
 class Logika {
  public:
-  static const size_t MODULOW = 12;
+#ifdef USE_ESP8266
+  static const size_t MODULOW = 16;  // mało pamięci; ostrzeżenie i tak zawsze znajdzie miejsce
+#else
+  static const size_t MODULOW = 24;
+#endif
   std::string nazwa, wysw, opis_wysw;
   std::vector<Modul> moduly;
   kolaj::Ostrzezenia ostrz;
@@ -228,9 +232,16 @@ class Logika {
       if (o.rola >= M_ROL) return false;
       Modul *m = znajdz_(hd.nazwa);
       if (!m) {
-        if (moduly.size() >= MODULOW) return false;
-        moduly.emplace_back();
-        m = &moduly.back();
+        if (moduly.size() < MODULOW) {
+          moduly.emplace_back();
+          m = &moduly.back();
+        } else {  // lista pełna: ostrzegający moduł zajmuje miejsce spokojnego
+          if (!o.alarm) return false;
+          for (auto &x : moduly)
+            if (!x.alarm) m = &x;
+          if (!m) return false;
+          *m = Modul{};
+        }
         m->nazwa = hd.nazwa;
       }
       m->rola = o.rola;

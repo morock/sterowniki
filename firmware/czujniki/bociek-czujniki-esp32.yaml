@@ -14,7 +14,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.2.0"
+  wersja: "0.2.1"
   build_id: czujniki-esp32
   plytka: esp32
   # publiczny: program ze strony; w plikach *-dom.yaml: dom

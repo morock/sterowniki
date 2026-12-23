@@ -31,7 +31,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.2.0"
+  wersja: "0.2.1"
   build_id: czujniki-c3oled
   plytka: c3oled
   # publiczny: program ze strony; w plikach *-dom.yaml: dom

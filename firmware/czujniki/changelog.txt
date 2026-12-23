@@ -3,6 +3,10 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Czujniki: wszystkie płytki 0.2.1 - 2026-12-23
+  - Poprawka: przy ponad 12 modułach w sieci ostrzeżenia części z nich nie docierały. Lista ma
+    24 miejsca (ESP8266: 16), a ostrzegający moduł zawsze się na niej zmieści.
+
 Czujniki: ESP8266, ESP32, S2 Mini, C3 OLED, T-Display 0.2.0 - 2026-12-23  (sieć modułów)
   - Płytka jest na liście "Moduly" modułów 2,8" / 4,3" / 7", a jej czujniki (z min / max dziś
     i wykresem 24 h) można pokazać na ich ekranach. Bez klucza: płytka niczym nie steruje.
