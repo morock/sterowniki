@@ -62,6 +62,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   ochrona baterii na 3,5" pojemnościowym (35.03), KC868-A16 0.5.0 (radio 433 MHz, wersja na ekranie głównym).
 - **19:30–20:00.** v0.32 z raportem dnia na PogPraca i Mobilna1, 35.03 na 3,5" pojemnościowym: działają bez restartu, ustawienia bez zmian.
   KC868-A16 nr 2 (.117): wgrana 0.5.0. Obudowa do 3,5" rezystancyjnego: pierwszy projekt z przymiarką, wymiary ze zdjęcia, jeszcze niedrukowana.
+- **20:15–20:45.** KC868-A16 0.6.0: skanowanie i zapamiętywanie pilotów 433 MHz na LCD, nazwy, czynności, dziennik (21 prób na komputerze, skompilowane).
+  Obudowa 3,5": zawieszki i ich osłony w kształcie krzyżyka.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
