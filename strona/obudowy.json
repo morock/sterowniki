@@ -1,0 +1,4 @@
+{
+  "_opis": "Obudowy do druku. Wpis: id, pl, en, plytki (id z katalog.json), miesci (bateria, glosnik, i2c, przekaznik), montaz (sciana, biurko, szyna), img, pliki (ścieżki STL), licencja, autor, sprawdzona (true = wydrukowana i złożona).",
+  "obudowy": []
+}
