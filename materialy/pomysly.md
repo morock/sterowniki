@@ -37,6 +37,10 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).
 
+## Do sprawdzenia
+- [ ] Rekuperator (4 czujniki DHT): co jakiś czas kreski zamiast odczytu, pewnie błędy odczytu
+      z wyciągu i chyba z wyrzutu (23.12.2026).
+
 ## Strona i GitHub (planowane na czwartek 24.12.2026)
 - [ ] Kreator doboru obudowy: płytka, ekran, bateria, głośnik, montaż; pliki STL do pobrania.
 - [ ] Jedna nazwa projektu, krótsza lista aplikacji po scaleniu, opis i tagi repozytorium.
