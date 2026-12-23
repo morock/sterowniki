@@ -3,6 +3,7 @@
 // strony, przewijanie i opcje. Bez zależności od ESPHome - da się sprawdzić na komputerze.
 //
 //   lewo / prawo = strona, góra / dół = przewijanie, środek = wejdź / zmień / zatwierdź
+//   środek przytrzymany 5 s = menu serwisowe
 //   kalibracja: przytrzymaj 3 s przycisk DOWNLOAD na płytce albo "Kalibracja przycisków LCD" w panelu
 #include <algorithm>
 #include <cmath>
@@ -15,7 +16,7 @@
 
 namespace lcd {
 
-enum Klawisz : int { LEWO, PRAWO, GORA, DOL, SRODEK, NIC };
+enum Klawisz : int { LEWO, PRAWO, GORA, DOL, SRODEK, NIC, SERWIS };  // SERWIS = środek przez 5 s
 static const int KLAWISZY = 5;
 static const char *const KLAWISZ_TXT[KLAWISZY] = {"LEWO", "PRAWO", "GORA", "DOL", "SRODEK"};
 static const int SZER = 20, WIERSZY = 4;
@@ -76,15 +77,26 @@ class Klawiatura {
     if (!pewny || (!gotowa_ && k != NIC)) return NIC;  // po starcie najpierw puszczona klawiatura
     gotowa_ = true;
     if (k != wybrany_) {
+      const bool krotko = wybrany_ == SRODEK && k == NIC && !serwis_ && ms - od_ < 2000;
       wybrany_ = k;
       od_ = ms;
-      return k;
+      serwis_ = false;
+      return krotko ? SRODEK : k == SRODEK ? NIC : k;  // środek działa po puszczeniu, bo może być długi
+    }
+    if (k == SRODEK && !serwis_ && ms - od_ >= 5000) {
+      serwis_ = true;
+      return SERWIS;
     }
     if ((k == GORA || k == DOL) && ms - od_ > 700) {
       od_ = ms - 500;  // dalej co 200 ms
       return k;
     }
     return NIC;
+  }
+
+  // sekundy do menu serwisowego, 0 = środek nie jest przytrzymany
+  int do_serwisu(uint32_t ms) const {
+    return wybrany_ == SRODEK && !serwis_ && ms - od_ >= 1500 && ms - od_ < 5000 ? 5 - (int) ((ms - od_) / 1000) : 0;
   }
 
   void zacznij(uint32_t ms) {
@@ -96,6 +108,7 @@ class Klawiatura {
     if (log) log("Kalibracja: start, nic nie naciskac");
   }
   void przerwij() {
+    wybrany_ = NIC;
     krok_ = -1;
     gotowa_ = false;
   }
@@ -176,7 +189,7 @@ class Klawiatura {
   std::string uwaga_;
   int krok_ = -1, n_ = 0;
   float suma_ = 0;
-  bool puszczony_ = false, gotowa_ = false;
+  bool puszczony_ = false, gotowa_ = false, serwis_ = false;
   uint32_t zmiana_ = 0, od_ = 0;
   Klawisz poprz_ = NIC, wybrany_ = NIC;
 };
@@ -197,6 +210,7 @@ class Menu {
  public:
   std::vector<Strona> strony;                        // strona 0 = główna
   std::vector<Opcja> opcje;                          // ostatnia strona
+  std::vector<Opcja> serwis;                         // to samo po przytrzymaniu środka przez 5 s
   // środek na stronie głównej: wybór (np. biegu), zatwierdzany środkiem
   std::function<int()> wybor_teraz;
   std::function<std::string(int)> wybor_txt;
@@ -209,6 +223,14 @@ class Menu {
   void klawisz(Klawisz k, uint32_t ms) {
     if (k == NIC) return;
     ost_ = ms;
+    if (k == SERWIS) {
+      if (stan_ == ZMIANA) koniec_zmiany_(false);
+      w_serwisie_ = true;
+      nr_ = (int) strony.size();
+      poz_ = przewin_ = 0;
+      stan_ = OPCJE;
+      return;
+    }
     const int ruch = k == GORA ? 1 : k == DOL ? -1 : 0;
     if (stan_ == WYBOR) {
       if (ruch) wybor_ = (wybor_ + ruch + wyborow) % wyborow;
@@ -217,15 +239,15 @@ class Menu {
       return;
     }
     if (stan_ == ZMIANA) {
-      if (ruch) opcje[poz_].zmien(ruch);
+      if (ruch) lista()[poz_].zmien(ruch);
       else koniec_zmiany_(k == SRODEK);
       return;
     }
     if (stan_ == OPCJE) {
-      if (ruch) poz_ = (poz_ - ruch + (int) opcje.size()) % (int) opcje.size();
-      else if (k == SRODEK && opcje[poz_].wykonaj) opcje[poz_].wykonaj();
+      if (ruch) poz_ = (poz_ - ruch + (int) lista().size()) % (int) lista().size();
+      else if (k == SRODEK && lista()[poz_].wykonaj) lista()[poz_].wykonaj();
       else if (k == SRODEK) stan_ = ZMIANA;
-      else stan_ = STRONY;
+      else wyjdz_();
       return;
     }
     if (k == LEWO) idz_(-1);
@@ -241,7 +263,7 @@ class Menu {
   void tick(uint32_t ms) {
     if (stan_ == STRONY || ms - ost_ <= 60000) return;
     if (stan_ == ZMIANA) koniec_zmiany_(false);
-    stan_ = STRONY;
+    wyjdz_();
   }
 
   void ekran(std::string *w) {
@@ -270,13 +292,21 @@ class Menu {
   enum { STRONY, OPCJE, ZMIANA, WYBOR } stan_ = STRONY;
   void koniec_zmiany_(bool ok) {
     stan_ = OPCJE;
-    if (opcje[poz_].koniec) opcje[poz_].koniec(ok);
+    if (lista()[poz_].koniec) lista()[poz_].koniec(ok);
+  }
+  std::vector<Opcja> &lista() { return w_serwisie_ ? serwis : opcje; }
+  void wyjdz_() {
+    stan_ = STRONY;
+    if (w_serwisie_) w_serwisie_ = false, nr_ = 0;
+    poz_ = 0;
   }
   bool na_opcjach_() const { return nr_ == (int) strony.size(); }
   void idz_(int o) {
     nr_ = (nr_ + o + stron()) % stron();
     przewin_ = 0;
     stan_ = STRONY;
+    w_serwisie_ = false;
+    poz_ = 0;
   }
   void naglowek_(std::string *w, const std::string &t) { w[0] = dwa(t, tekst("%d/%d", nr_ + 1, stron()), SZER); }
   static void lista_(std::string *w, const std::vector<std::string> &t, int od) {
@@ -291,16 +321,19 @@ class Menu {
     }
   }
   void ekran_opcji_(std::string *w) {
-    naglowek_(w, stan_ == STRONY ? "Opcje: srodek" : stan_ == ZMIANA ? "Zmien: gora/dol" : "Opcje");
+    if (w_serwisie_) w[0] = stan_ == ZMIANA ? "SERWIS: gora/dol" : "SERWIS";
+    else naglowek_(w, stan_ == STRONY ? "Opcje: srodek" : stan_ == ZMIANA ? "Zmien: gora/dol" : "Opcje");
     std::vector<std::string> t;
-    for (int i = 0; i < (int) opcje.size(); i++) {
+    const auto &o = lista();
+    for (int i = 0; i < (int) o.size(); i++) {
       const char *znak = stan_ == STRONY || i != poz_ ? " " : stan_ == ZMIANA ? "*" : ">";
-      t.push_back(dwa(znak + opcje[i].nazwa, opcje[i].wartosc ? opcje[i].wartosc() : ""));
+      t.push_back(dwa(znak + o[i].nazwa, o[i].wartosc ? o[i].wartosc() : ""));
     }
     lista_(w, t, stan_ == STRONY ? 0 : std::min(std::max(poz_ - 1, 0), std::max(0, (int) t.size() - 3)));
   }
 
   int nr_ = 0, przewin_ = 0, poz_ = 0, wybor_ = 0;
+  bool w_serwisie_ = false;
   uint32_t ost_ = 0;
 };
 

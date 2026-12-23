@@ -247,15 +247,15 @@ class Role {
     const int i = ((w < 16 ? w + 1 : 0) + d + 17) % 17;
     return i ? i - 1 : kolaj::WEJ_BRAK;
   }
-  void opcje(std::vector<lcd::Opcja> &o) {
+  void opcje(std::vector<lcd::Opcja> &codzienne, std::vector<lcd::Opcja> &o) {  // o = menu serwisowe
     if (tryb == KOCIOL) {
       static const char *const N[kolaj::ROL] = {"Podajnik", "Pompa CO", "Zasilanie"};
       for (int r = 0; r < kolaj::ROL; r++)
         o.push_back({N[r], [this, r] { return we_txt(u.we[r]); }, [this, r](int d) { u.we[r] = we_nast(u.we[r], d); zapisz(); }, {}, {}});
       o.push_back({"Gramy / impuls", [this] { return tekst("%.1f", u.g_imp); }, [this](int d) { u.g_imp = zakres_(u.g_imp + d * 0.5f, 0.5f, 500); zapisz(); }, {}, {}});
       o.push_back({"Zasobnik", [this] { return kg(u.zasobnik); }, [this](int d) { u.zasobnik = zakres_(u.zasobnik + d * 10, 10, 2000); zapisz(); }, {}, {}});
-      o.push_back({"Stan wegla", [] { return kg(kolaj::koc.s.zasobnik_kg); }, [](int d) { kolaj::koc.ustaw_stan(zakres_(kolaj::koc.s.zasobnik_kg + d * 5, 0, 2000)); }, {}, {}});
-      o.push_back({"Cena tony", [this] { return u.tona_zl > 0 ? tekst("%.0f zl", u.tona_zl) : std::string("brak"); }, [this](int d) { u.tona_zl = zakres_((u.tona_zl > 0 ? u.tona_zl : 1000) + d * 50, 0, 5000); zapisz(); }, {}, {}});
+      codzienne.push_back({"Stan wegla", [] { return kg(kolaj::koc.s.zasobnik_kg); }, [](int d) { kolaj::koc.ustaw_stan(zakres_(kolaj::koc.s.zasobnik_kg + d * 5, 0, 2000)); }, {}, {}});
+      codzienne.push_back({"Cena tony", [this] { return u.tona_zl > 0 ? tekst("%.0f zl", u.tona_zl) : std::string("brak"); }, [this](int d) { u.tona_zl = zakres_((u.tona_zl > 0 ? u.tona_zl : 1000) + d * 50, 0, 5000); zapisz(); }, {}, {}});
       o.push_back({"Woda z", [this] { return ds_txt_(u.ds_woda); }, [this](int d) { u.ds_woda = (u.ds_woda + d + 5) % 5; zapisz(); }, {}, {}});
       o.push_back({"Powrot z", [this] { return ds_txt_(u.ds_powrot); }, [this](int d) { u.ds_powrot = (u.ds_powrot + d + 5) % 5; zapisz(); }, {}, {}});
     }
@@ -264,8 +264,8 @@ class Role {
       for (int i = 0; i < 4; i++)
         o.push_back({"DS" + std::to_string(i + 1), [i] { return std::string(kolaj::AKW_NAZWY[akw.u.nazwa[i]]); },
                      [i](int d) { akw.u.nazwa[i] = (akw.u.nazwa[i] + d + kolaj::AKW_NAZW) % kolaj::AKW_NAZW; akw.zmien(); }, {}, {}});
-      o.push_back({"Minimum", [] { return st(akw.u.min) + " C"; }, [](int d) { akw.u.min = zakres_(akw.u.min + d * 0.5f, 5, akw.u.max - 0.5f); akw.zmien(); }, {}, {}});
-      o.push_back({"Maksimum", [] { return st(akw.u.max) + " C"; }, [](int d) { akw.u.max = zakres_(akw.u.max + d * 0.5f, akw.u.min + 0.5f, 40); akw.zmien(); }, {}, {}});
+      codzienne.push_back({"Minimum", [] { return st(akw.u.min) + " C"; }, [](int d) { akw.u.min = zakres_(akw.u.min + d * 0.5f, 5, akw.u.max - 0.5f); akw.zmien(); }, {}, {}});
+      codzienne.push_back({"Maksimum", [] { return st(akw.u.max) + " C"; }, [](int d) { akw.u.max = zakres_(akw.u.max + d * 0.5f, akw.u.min + 0.5f, 40); akw.zmien(); }, {}, {}});
     }
   }
 

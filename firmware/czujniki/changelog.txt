@@ -13,6 +13,11 @@ Rekuperator (ESP32 DevKit, KinCony KC868-A6): 0.2.0 - 2026-12-23  (praca awaryjn
     brak godziny, przekaźniki KC868 bez odpowiedzi. Czujnik nigdy niepodłączony nie jest awarią.
   - Stan przekaźników jest przypominany co 10 s; odłączony BMP po 5 minutach nie pokazuje starego pomiaru.
 
+KinCony KC868-A16: 0.4.0 - 2026-12-23  (menu serwisowe)
+  - Środek przytrzymany 5 s otwiera menu serwisowe: tryb pracy, wejścia, gramy na impuls, odwrócenie sygnałów,
+    widoczność w sieci, kalibracja przycisków, restart. W zwykłych opcjach zostają rzeczy na co dzień.
+  - Środek działa po puszczeniu przycisku.
+
 KinCony KC868-A16: 0.3.0 - 2026-12-23  (tryby pracy: rekuperator, kocioł, akwarium, czujniki)
   - "Tryb" w opcjach na LCD albo "Tryb pracy" w panelu WWW i Home Assistancie; po zmianie płytka się restartuje.
   - Kocioł: podajnik (domyślnie wejście 2), pompa i zasilanie z dowolnych wejść, zasobnik, zużycie, prognoza,

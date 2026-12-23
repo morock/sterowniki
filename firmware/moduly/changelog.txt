@@ -7,6 +7,14 @@ v0.32 - w budowie (strażnik modułów)
   - Kocioł, akwarium albo rekuperator, który zamilknie na 20 minut, daje ostrzeżenie "nie odpowiada od 14:32"
     (z "Rozumiem" i wpisem w dzienniku). Pozostałe moduły, np. przenośne, są tylko oznaczone na liście.
     Przy awarii własnego Wi-Fi nic nie zgłasza. Po dobie moduł znika z listy.
+  - Domownicy (Menu -> Domownicy): do 6 osób, każda z własnym 4-cyfrowym PIN-em i panelem 3x3. Przycisk przełącza
+    urządzenie, automatyzację, skrypt albo scenę w Home Assistancie, a zielony kolor pokazuje, że jest włączone.
+    Dłuższe przytrzymanie zmienia jego nazwę. Bez encji wysyła tylko zdarzenie esphome.domownik.
+    PIN ustawia sobie osoba przy pierwszym wejściu; po 5 pomyłkach minuta przerwy.
+  - Menu serwisowe dla osoby z uprawnieniem "serwis": rzadkie ustawienia, imiona, kasowanie PIN-ów i opcja
+    "Ustawienia tylko z PIN-em". Dopóki nikt nie ma PIN-u serwisu, wszystko działa jak dotąd.
+  - Nowe akcje Home Assistanta: domownik, domownik_kasuj_pin, panel_przycisk. Przyciski działają po włączeniu
+    w integracji ESPHome opcji "Zezwól urządzeniu na wykonywanie akcji Home Assistanta".
 
 v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
   - Wiadomości z Home Assistanta na ekranach: akcja esphome.<nazwa>_wiadomosc (tekst, pytanie, minuty)

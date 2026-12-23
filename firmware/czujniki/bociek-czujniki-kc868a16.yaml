@@ -1,6 +1,6 @@
 # Bociek - rekuperator na KinCony KC868-A16 (REV 1.6): ESP32-WROOM-32E, 16 wyjść tranzystorowych 12 V,
 # 16 izolowanych wejść, LCD 20x4 (0x27) i 5 przycisków, 16 serw przez PCA9685.
-# Cztery tryby pracy (opcje na LCD albo lista "Tryb pracy" w panelu, zmiana po restarcie):
+# Cztery tryby pracy (menu serwisowe na LCD albo lista "Tryb pracy" w panelu, zmiana po restarcie):
 #   Rekuperator - ten sam program co bociek-czujniki-kc868a6.yaml,
 #   Kociol, Akwarium, Czujniki - te same obliczenia co w modułach z ekranem (role.h i ../moduly).
 #
@@ -11,7 +11,8 @@
 #                 (PCF8574 0x24 i 0x25)
 #   wejścia 1-16 (PCF8574 0x22 i 0x21)
 #   GPIO32 - DS18B20 (do 4), GPIO33 - DHT22 1, GPIO14 - DHT22 2
-#   GPIO39 - klawiatura analogowa: lewo / prawo = strona, góra / dół = przewijanie, środek = wejdź / zatwierdź
+#   GPIO39 - klawiatura analogowa: lewo / prawo = strona, góra / dół = przewijanie, środek = wejdź / zatwierdź,
+#            środek przez 5 s = menu serwisowe
 #   GPIO0  - przycisk DOWNLOAD: krótko = następna strona, 3 s = kalibracja przycisków LCD
 #   GPIO36, 34, 35 - wejścia analogowe
 #   GPIO4 / GPIO5 - I2C: SDA / SCL (złącze P19: LCD, PCA9685, BMP280)
@@ -21,7 +22,7 @@
 substitutions:
   device_name: rekuperator-kc868a16
   friendly_name: Rekuperator KC868-A16
-  wersja: "0.3.0"
+  wersja: "0.4.0"
   build_id: czujniki-kc868a16
   plytka: kc868a16
   kanal: publiczny
@@ -333,8 +334,11 @@ sensor:
           const lcd::Klawisz k = lcd::klawiatura.probka(x, millis());
           lcd::menu.klawisz(k, millis());
           const bool teraz = lcd::klawiatura.kalibruje();
-          if (k != lcd::NIC || teraz != kal) id(ekran).update();  // od razu, bez czekania na sekundę
+          static int odlicz = 0;
+          const int s = lcd::klawiatura.do_serwisu(millis());
+          if (k != lcd::NIC || teraz != kal || s != odlicz) id(ekran).update();  // od razu, bez czekania na sekundę
           kal = teraz;
+          odlicz = s;
   - platform: template
     name: "Przyciski LCD (napięcie)"
     icon: mdi:gesture-tap-button
@@ -374,6 +378,7 @@ display:
       lcd::menu.tick(millis());
       if (lcd::klawiatura.kalibruje()) lcd::klawiatura.ekran(w);
       else lcd::menu.ekran(w);
+      if (const int s = lcd::klawiatura.do_serwisu(millis())) w[0] = lcd::tekst("Serwis za %d s...", s);
       for (int i = 0; i < lcd::WIERSZY; i++) it.print(0, i, w[i].c_str());
 
 esphome:
@@ -519,13 +524,13 @@ esphome:
 
             static auto tak = [](bool b) { return std::string(b ? "tak" : "nie"); };
             static int nowy_tryb = role::role.tryb;
-            menu.opcje.push_back({"Tryb", [] { return std::string(role::TRYB_TXT[nowy_tryb]); },
+            menu.serwis.push_back({"Tryb", [] { return std::string(role::TRYB_TXT[nowy_tryb]); },
                                   [](int d) { nowy_tryb = (nowy_tryb + d + role::TRYBOW) % role::TRYBOW; }, {},
                                   [](bool ok) {
                                     if (ok) id(tryb_ustaw).execute(nowy_tryb);
                                     else nowy_tryb = role::role.tryb;
                                   }});
-            role::role.opcje(menu.opcje);
+            role::role.opcje(menu.opcje, menu.serwis);
             if (rekup) {
             menu.opcje.push_back({"Harmonogram", [] { return tak(rek_siec::rek.d.u.harm_wl); },
                                   [](int) { rek_siec::rek.wykonaj(rek_siec::P_REK_HARM_WL, !rek_siec::rek.d.u.harm_wl, 0, "LCD"); }, {}, {}});
@@ -539,8 +544,9 @@ esphome:
                                   [](int) { rek_siec::rek.ustaw_boost(!rek_siec::rek.d.u.boost_wl); }, {}, {}});
             menu.opcje.push_back({"Boost od", [] { return tekst("%.0f%%", rek_siec::rek.d.u.prog_boost); },
                                   [](int d) { rek_siec::rek.ustaw_prog_boost(std::min(95.0f, std::max(50.0f, rek_siec::rek.d.u.prog_boost + d))); }, {}, {}});
-            menu.opcje.push_back({"Odwroc sygnaly", [] { return tak(id(rek_odwroc).state); }, [](int) { id(rek_odwroc).toggle(); }, {}, {}});
+            menu.serwis.push_back({"Odwroc sygnaly", [] { return tak(id(rek_odwroc).state); }, [](int) { id(rek_odwroc).toggle(); }, {}, {}});
             }
-            menu.opcje.push_back({"Widoczny w sieci", [] { return tak(id(rek_widoczny).state); }, [](int) { id(rek_widoczny).toggle(); }, {}, {}});
-            menu.opcje.push_back({"Kalibr. przyciskow", {}, {}, [] { klawiatura.zacznij(millis()); }, {}});
-            menu.opcje.push_back({"Uruchom ponownie", {}, {}, [] { App.safe_reboot(); }, {}});
+            if (menu.opcje.empty()) menu.opcje.push_back({"Serwis: srodek 5 s", {}, {}, [] {}, {}});
+            menu.serwis.push_back({"Widoczny w sieci", [] { return tak(id(rek_widoczny).state); }, [](int) { id(rek_widoczny).toggle(); }, {}, {}});
+            menu.serwis.push_back({"Kalibr. przyciskow", {}, {}, [] { klawiatura.zacznij(millis()); }, {}});
+            menu.serwis.push_back({"Uruchom ponownie", {}, {}, [] { App.safe_reboot(); }, {}});
