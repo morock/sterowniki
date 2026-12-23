@@ -38,6 +38,16 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Wspólna tablica: wiadomości domowe z telefonu na ekrany.
 - [x] Demo na stronie: ekran modułu do poklikania w przeglądarce (demo.html, 23.12.2026).
 
+## Do zrobienia później (życzenia z 23.12.2026)
+- [ ] Menu serwisowe na KC868-A16: przytrzymanie ŚRODKA przez 5 s. Trafiają tam tryb pracy, przypisanie wejść,
+      gramy na impuls, odwrócenie sygnałów, widoczność w sieci, kalibracja i restart. W zwykłych opcjach zostają
+      harmonogram, wietrzenie, boost, stan węgla i zakres akwarium.
+      Dwa przyciski naraz odpadają: płytka widzi tylko ten o niższym napięciu.
+- [ ] To samo menu serwisowe we wszystkich modułach (na ekranach dotykowych: przytrzymanie).
+- [ ] Panele domowników za PIN-em: wybór użytkownika, osoba, klawiatura, 4 cyfry, własny panel z przyciskami
+      z Home Assistanta (np. wyłączanie urządzeń, zmiany w harmonogramie). Imiona i PIN-y tylko w ustawieniach
+      modułu, nigdy w repo. PIN w module chroni przed domownikami i gośćmi, nie zastępuje zabezpieczeń Home Assistanta.
+
 ## Do przemyślenia (23.12.2026)
 - [ ] Alarm czadu i zalania na wszystkich ekranach: czujka ze stykiem alarmowym na wejściu dowolnej płytki.
       Atestowana czujka czadu zostaje, moduły tylko powtarzają jej alarm.
