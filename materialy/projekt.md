@@ -120,6 +120,10 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   (kociol.yaml, `on_boot` -105): nowy taki napis dopisz do tej listy. Bufory Wi-Fi najwyżej 12 + 12; na S3 i P4 skrypty `przygotuj` usuwają ten limit.
 - **Lista ustawień (`dodaj_poz`)** ma limit 128 pozycji i pisze błąd w logu, gdy go przekroczy. Do v0.38 było 88 i na kotle znikały ostatnie grupy.
 - **Ekrany 7" obraca** `id(lcd).set_rotation` (nie LVGL), bo LVGL potrzebowałby drugiego bufora w pamięci wewnętrznej.
+- **Płytka 3,5" rezystancyjna** ma z tyłu napis `ESP32-035` (zdjęcia właściciela z 15.12.2026): moduł ESP32-WROOM-32, złącza CN1 = 3.3V, IO21, IO22, GND
+  i P3 = IO21, IO22, IO35, GND, więc to rodzina Sunton 3248S035, a nie LCDWiki E32R35T (tam I2C na IO25/IO32 i bateria na IO34). Napięcia baterii
+  nie mierzy. Przy gnieździe BAT jest układ SO-8 z cewką 2,2 uH i przyciskiem SW1, najpewniej typu IP5306 (napis nieczytelny). Najprostszy pomiar:
+  dzielnik 2 x 100 k z BAT+ na wolny IO35 (tryb `ina219: "2"`), do zrobienia i sprawdzenia.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
 - **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).
