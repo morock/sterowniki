@@ -39,7 +39,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **12:45–13:45.** Bateria na 3,5" (35.02) wgrana. Biały CYD żyje: ekran sprawny, dodane ustawienie szybkości `ekran_spi`.
   ESP8266 z I2C nie mieścił się w IRAM; po poprawce 0.3.0 działa i sam wykrywa BMP180. Napisana warstwa na 3,5" rezystancyjny.
 - **13:45–14:00.** Znaleziona przyczyna białego ekranu CYD: wybór sterownika działał dopiero po starcie ekranu; poprawione,
-  czeka na sprawdzenie na płytce. 3,5" rezystancyjny działa na wspólnym programie. Napisany rekuTEST: rekuperator
+  obraz i dotyk potwierdzone na płytce. 3,5" rezystancyjny działa na wspólnym programie. Napisany rekuTEST: rekuperator
   z 16 serwami na PCA9685. Strona: obie płytki 3,5" dodane do instalatora i opisów.
 
 **Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, bateria na 3,5", 3,5" rezystancyjny na płytce (warstwa 35r gotowa), błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
