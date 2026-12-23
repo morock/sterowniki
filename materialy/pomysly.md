@@ -4,12 +4,12 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 
 ## Moduły z ekranem
 
-### Wiadomości na ekranach modułów (23.12.2026, bez mikrofonów)
-- [ ] Wiadomości na ekranie, np. „Kompilacja gotowa”, „Kliknij reset limitów”, „Kończy się węgiel”;
+### Wiadomości na ekranach modułów (23.12.2026, bez mikrofonów; zrobione w v0.31, do sprawdzenia)
+- [x] Wiadomości na ekranie, np. „Kompilacja gotowa”, „Kliknij reset limitów”, „Kończy się węgiel”;
       na 4,3" także z dźwiękiem.
-- [ ] Odpowiedzi dotykiem: „OK”, „Później”, „Tak / Nie”. Sterowania kotłem i rekuperatorem tą drogą
+- [x] Odpowiedzi dotykiem: „OK”, „Później”, „Tak / Nie”. Sterowania kotłem i rekuperatorem tą drogą
       nie zatwierdzać.
-- [ ] Kliknięcie na jednym module ucisza i zamyka wiadomość na wszystkich pozostałych.
+- [x] Kliknięcie na jednym module ucisza i zamyka wiadomość na wszystkich pozostałych.
 - [ ] Komunikacja z Claude (pytania i odpowiedzi) tylko na modułach przenośnych z baterią.
       Uśpiony moduł nie odbiera wiadomości: pokazać je po przebudzeniu.
 

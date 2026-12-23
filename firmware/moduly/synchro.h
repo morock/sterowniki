@@ -35,6 +35,7 @@
 #include "mbedtls/md.h"
 #include "dzwieki.h"
 #include "ostrzezenia.h"
+#include "wiadomosci.h"
 #include "wejscia.h"
 
 namespace kolaj {
@@ -46,7 +47,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC };
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -146,6 +147,11 @@ class Synchro {
     wyslij_(S_ROZUMIEM, k, sizeof(k), wszyscy_());
   }
 
+  // v0.31: wiadomości na ekranach (wiadomosci.h); starsze wersje pomijają ten pakiet
+  std::function<void(const SyncWiadomosc &, const char *)> wiadomosc;
+  void wiadomosc_wyslij(const SyncWiadomosc &w) {
+    if (gniazdo_ >= 0) wyslij_(S_WIADOMOSC, &w, sizeof(w), wszyscy_());
+  }
   bool obecny(const Modul &m) const { return m.ost && esphome::millis() - m.ost < 20000; }
   // inny moduł w tej samej roli (poza Odbiorem to pomyłka)
   const Modul *sobowtor() const { return rola == M_ODBIOR ? nullptr : znajdz(rola); }
@@ -742,7 +748,7 @@ class Synchro {
       memcpy(&h, buf_, sizeof(h));
       h.nazwa[sizeof(h.nazwa) - 1] = 0;
       int ile = n - (int) sizeof(h);
-      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_REKX) continue;
+      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_WIADOMOSC) continue;
       if (h.typ >= S_OBECNY) {
         if (h.wersja != SYNC_WERSJA) continue;
         if (h.typ == S_OBECNY && ile == (int) sizeof(SyncObecny)) obecny_(h, a, ms);
@@ -756,6 +762,13 @@ class Synchro {
             const uint8_t rodzaj = (uint8_t) k[23];
             k[23] = 0;
             rozumiem(k, rodzaj);
+          }
+        }
+        else if (h.typ == S_WIADOMOSC) {
+          SyncWiadomosc w;
+          if (ile == (int) sizeof(w) && wiadomosc && nazwa != h.nazwa) {
+            memcpy(&w, buf_ + sizeof(h), sizeof(w));
+            wiadomosc(w, h.nazwa);
           }
         }
         else if (h.typ == S_CHCE_CZ) {

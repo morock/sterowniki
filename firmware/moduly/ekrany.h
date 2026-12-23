@@ -1336,6 +1336,55 @@ inline bool ostrzezenia(bool wlasne, const std::string &opis) {
 }
 
 // ---------------------------------------------------------------------
+//  Wiadomości z Home Assistanta (wiadomosci.h): okno z przyciskami, jedna naraz
+// ---------------------------------------------------------------------
+inline lv_obj_t *wiad_okno = nullptr;
+inline uint32_t wiad_id = 0;
+inline void wiad_zamknij() {
+  if (wiad_okno) lv_obj_delete_async(wiad_okno);
+  wiad_okno = nullptr;
+  wiad_id = 0;
+}
+inline void wiad_cb(lv_event_t *e) {
+  if (wiadomosci.widoczne.empty() || wiadomosci.widoczne[0].id != wiad_id) return;  // okno już nieaktualne
+  wiadomosci.kliknieto(dane(e), sync_modul.nazwa, esphome::millis());
+  wiad_zamknij();
+}
+// co sekundę; true = pojawiła się nowa wiadomość (dźwięk, ekran)
+inline bool wiadomosci_okno() {
+  wiadomosci.tick(esphome::millis());
+  if (wiadomosci.widoczne.empty() || uklad.u.bez_okna) return wiad_zamknij(), false;
+  const auto &w = wiadomosci.widoczne[0];
+  if (wiad_okno && wiad_id == w.id) return false;
+  wiad_zamknij();
+  if (ost_okno || bud_okno) return false;  // najpierw ostrzeżenie i budzik
+  style_przygotuj();
+  wiad_id = w.id;
+  lv_obj_t *o = wiad_okno = u_pole(lv_layer_top(), &st_karta);
+  lv_obj_set_pos(o, 0, 0);
+  lv_obj_set_size(o, 320, 240);
+  lv_obj_set_style_radius(o, 0, 0);
+  lv_obj_set_style_border_width(o, 4, 0);
+  lv_obj_set_style_border_color(o, barwa(0x1E88E5), 0);
+  lv_obj_align(u_napis(o, w.rodzaj == WIAD_PYTANIE ? "PYTANIE" : "WIADOMOSC", &lv_font_montserrat_20, 0x8FD3FF), LV_ALIGN_TOP_MID, 0, 10);
+  lv_obj_t *n = u_napis_xy(o, 8, 44, w.tekst.c_str(), &lv_font_montserrat_16, 0xFFFFFF);
+  lv_obj_set_size(n, 286, 116);
+  lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);
+  struct P { const char *t; int odp; uint32_t k; };
+  static const P PYT[3] = {{"Tak", ODP_TAK, 0x2E7D32}, {"Nie", ODP_NIE, 0xB23A3A}, {"Pozniej", ODP_POZNIEJ, 0}};
+  static const P INF[2] = {{"OK", ODP_OK, 0x1E88E5}, {"Pozniej", ODP_POZNIEJ, 0}};
+  const bool pyt = w.rodzaj == WIAD_PYTANIE;
+  const int ile = pyt ? 3 : 2, szer = pyt ? 94 : 144;
+  for (int i = 0; i < ile; i++) {
+    const P &p = pyt ? PYT[i] : INF[i];
+    lv_obj_t *b = u_przycisk(o, p.t, wiad_cb, LV_EVENT_CLICKED, p.odp, p.k, &lv_font_montserrat_16);
+    lv_obj_set_size(b, szer, 50);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_LEFT, 4 + i * (szer + 6), -6);
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------
 //  Wpisywanie: nazwa modułu, opis, nazwa czujnika, sieć i hasło Wi-Fi
 // ---------------------------------------------------------------------
 enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO };

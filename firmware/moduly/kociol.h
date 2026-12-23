@@ -357,8 +357,15 @@ class Kociol {
     return czas_ok && s.ost_start && (uint32_t) teraz > s.ost_start ? (uint32_t) teraz - s.ost_start : 0;
   }
   float zl(float kg) const { return ust.worek_zl > 0 && ust.worek_kg > 0 ? kg * ust.worek_zl / ust.worek_kg : NAN; }
+  // v0.31: świeżo wgrany moduł bez zasypu i bez ruchu podajnika - to jeszcze nie jest sterownik kotła
+  bool nieuzywany() const {
+    if (s.zasobnik_kg > 0 || s.licz[2].kg > 0 || s.licz[2].imp > 0) return false;
+    for (const auto &z : s.zal)
+      if (z.kg > 0) return false;
+    return true;
+  }
   bool malo_wegla() const {
-    if (ust.alarm_dni <= 0) return false;
+    if (ust.alarm_dni <= 0 || nieuzywany()) return false;
     float x = dni_do_konca();
     // zgłoszony alarm kończy się dopiero 0,2 dnia powyżej progu, żeby nie migał
     return std::isnan(x) ? s.zasobnik_kg < 5 : x < ust.alarm_dni + (s.alarm_zas ? 0.2f : 0);

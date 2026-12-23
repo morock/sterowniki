@@ -3,7 +3,14 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
-v0.31 - w budowie (ekrany baterii)
+v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
+  - Wiadomości z Home Assistanta na ekranach: akcja esphome.<nazwa>_wiadomosc (tekst, pytanie, minuty)
+    na jednym module pokazuje okno na wszystkich z v0.31. Przyciski OK / Później albo Tak / Nie / Później;
+    dotknięcie na jednym zamyka okno wszędzie, "Później" wraca za 15 minut. Odpowiedź przychodzi do HA
+    jako zdarzenie esphome.wiadomosc (tekst, odpowiedz, modul). Restart nadawcy kasuje wiadomość.
+  - Świeżo wgrany moduł bez danych kotła startuje jako Odbiór, a nie Kocioł. Moduły z zasypem albo
+    zliczonym węglem zostają kotłem. Rolę zmienia się jak dotąd w ustawieniach.
+  - "Malo wegla" nie pojawia się, dopóki nie wpisano zasypu i podajnik nie zliczył ani jednego impulsu.
   - Ekran główny modułu z baterią: dotknięcie procentu otwiera wykres na całym ekranie,
     dotknięcie tekstu - dane, podsumowanie cykli i przyciski Historia cykli / Ustawienia.
   - Wykres pokazuje procent (przycisk Volty: napięcie) z 24 h, 3 albo 7 dni, z godzinami i dniami
