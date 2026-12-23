@@ -112,6 +112,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
 - **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
   Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
+- **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa tylko na CYD 2,8". Na 3,5" JC3248W535 układ ładowania ma na schemacie
+  wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.
 - **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
