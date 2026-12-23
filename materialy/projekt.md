@@ -110,6 +110,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **A16 ze starym programem EspPiec:** wgranie przez sieć wymaga hasła OTA z pliku, z którego płytka była kompilowana.
 - **Port szeregowy:** `dtr` i `rts` ustawić na False przed otwarciem, inaczej można trzymać ESP32 w resecie.
 - **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
+- **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
+  Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
 - **KC868:** PCF8574 najwyżej 100 kHz.
 - **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
@@ -119,8 +121,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 ## 8. Stan i co dalej
 
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
-- v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele i PIN sprawdzone na PogPraca,
-  przycisk sterujący urządzeniem w HA jeszcze nie.
+- v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
+  światłem przez HA sprawdzone na PogPraca (23.12); sceny jeszcze nie.
 - Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.4.0.
 - Kreator doboru obudowy: gałąź `kreator-obudow`, czeka na pliki STL i zdjęcia.
 - Zigbee odrzucone. Reszta: `pomysly.md`.
