@@ -351,7 +351,7 @@ class Siec : public Logika {
  public:
   // co 200 ms, tylko przy połączonym Wi-Fi
   void petla() {
-    const uint32_t ms = esphome::millis();
+    const uint32_t ms = (esphome::millis)();  // nawias: na ESP8266 millis() to makro ESPHome
     if (nazwa.empty() || !otworz_(ms)) return;
     odbierz_(ms);
     if (ms - ost_ >= 5000) {
