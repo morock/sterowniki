@@ -64,6 +64,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   KC868-A16 nr 2 (.117): wgrana 0.5.0. Obudowa do 3,5" rezystancyjnego: pierwszy projekt z przymiarką, wymiary ze zdjęcia, jeszcze niedrukowana.
 - **20:15–20:45.** KC868-A16 0.6.0: skanowanie i zapamiętywanie pilotów 433 MHz na LCD, nazwy, czynności, dziennik (21 prób na komputerze, skompilowane).
   Obudowa 3,5": zawieszki i ich osłony w kształcie krzyżyka.
+- **20:45–21:35.** 4,3" (43.03): wspólny program 0.32 i katalogi radia Święta (21 stacji) i Morock (24). KC868-A16 nr 2: 0.6.0 wgrana.
+  Program 0.33: gry Bomba (4 poziomy), Potworki (błędy, ustawienia) i Saper (widoczne bomby). Próba na komputerze z biblioteką ekranu:
+  plansza Sapera 4,7 kB zamiast 45 kB, 16 testów zasad. Kompilują się 2,8", 3,5" i 4,3".
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
