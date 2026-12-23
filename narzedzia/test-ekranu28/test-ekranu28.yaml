@@ -1,0 +1,32 @@
+# Test ekranu CYD 2,8" (ESP32-2432S028), gdy obraz jest biały. Bez Wi-Fi, log po USB.
+#   esphome run test-ekranu28.yaml --device COMxx
+# Najpierw zrób kopię pamięci płytki; po teście wgraj zwykły program.
+# Ekran mruga 1 raz = ST7789, 2 = ILI9341, 3 = ILI9342, potem czerwony, zielony, niebieski.
+#   są kolory (także zamienione)  -> ekran sprawny, wina szybkości albo ustawień programu
+#   cały czas biały, ale mruga    -> uszkodzona szybka albo taśma ekranu
+esphome:
+  name: test-ekranu28
+  includes:
+    - ../../firmware/moduly/ekran.h
+    - test_ekranu.h
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            test::przygotuj();
+            static pogoda::Ekran e;
+            e.rozpoznaj();
+            test::przygotuj();
+            ESP_LOGI("test", "rozpoznanie: %s, %s", pogoda::EK_TXT[e.wykryty()], e.surowe().c_str());
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+interval:
+  - interval: 3s
+    then:
+      - lambda: test::krok();
