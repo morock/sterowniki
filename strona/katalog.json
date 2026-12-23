@@ -56,6 +56,15 @@
       "pin": "kc868a6"
     },
     {
+      "id": "kc868a16",
+      "pl": "KinCony KC868-A16",
+      "en": "KinCony KC868-A16",
+      "model": "ESP32, 16 wyjść 12 V",
+      "model_en": "ESP32, 16 outputs, 12 V",
+      "img": "img/kc868a16.webp",
+      "pin": "kc868a16"
+    },
+    {
       "id": "esp8266",
       "pl": "ESP8266",
       "en": "ESP8266",
@@ -199,6 +208,12 @@
       "en": "Ventilation unit (no screen)",
       "uwaga_pl": "Sprawdzony na rekuperatorze w domu autora. 4 przekaźniki biegów (GPIO25, 26, 14, 13), 4 DHT22 (GPIO4, 27, 33, 23), DS18B20 na GPIO18, BMP280 / BMP180 (SDA GPIO16, SCL GPIO17), dwa serwa przepustnic (GPIO19, 5). Widoczny na modułach 2,8\" / 7\" / 4,3\" jako Rekuperacja; do sterowania z modułów wpisz w panelu WWW ten sam Klucz synchronizacji co w modułach.",
       "uwaga_en": "Checked on the ventilation unit in the author's home. 4 speed relays (GPIO25, 26, 14, 13), 4 DHT22 (GPIO4, 27, 33, 23), DS18B20 on GPIO18, BMP280 / BMP180 (SDA GPIO16, SCL GPIO17), two damper servos (GPIO19, 5). Shown on 2.8\" / 7\" / 4.3\" modules as Ventilation; to control it from modules, enter the same Sync key as in the modules in the web panel."
+    },
+    "rekuperator-serwa": {
+      "pl": "Rekuperator z 16 serwami",
+      "en": "Ventilation unit with 16 servos",
+      "uwaga_pl": "W testach. To samo co Rekuperator, plus 16 serw przepustnic przez PCA9685 (SDA GPIO16, SCL GPIO17, VCC do 3V3, serwa z osobnego zasilacza 5 V). Pracy serw jeszcze nie sprawdziliśmy.",
+      "uwaga_en": "Testing. The same as Ventilation unit, plus 16 damper servos through a PCA9685 (SDA GPIO16, SCL GPIO17, VCC to 3V3, servos from a separate 5 V supply). Moving servos have not been checked yet."
     }
   },
   "buildy": [
@@ -252,11 +267,23 @@
       "manifest": "firmware/czujniki-esp32-rekuperacja/manifest.json"
     },
     {
+      "plytka": "esp32",
+      "aplikacja": "rekuperator-serwa",
+      "manifest": "firmware/czujniki-esp32-rekuperacja-serwa/manifest.json"
+    },
+    {
       "plytka": "kc868a6",
       "aplikacja": "rekuperator",
       "manifest": "firmware/czujniki-kc868a6/manifest.json",
       "uwaga_pl": "W testach, jeszcze bez prawdziwego rekuperatora. Biegi na przekaźnikach 1-3, zasilanie rekuperatora na przekaźniku 6 przez COM i NC. 16 serw przez PCA9685 na złączu I²C. Przekaźniki wymagają zasilania 12 V. Rozpiska podłączeń: strona Płytki.",
       "uwaga_en": "Testing, not yet checked with a real ventilation unit. Speeds on relays 1-3, unit power on relay 6 through COM and NC. 16 servos through a PCA9685 on the I²C connector. The relays need a 12 V supply. Wiring: Boards page."
+    },
+    {
+      "plytka": "kc868a16",
+      "aplikacja": "rekuperator",
+      "manifest": "firmware/czujniki-kc868a16/manifest.json",
+      "uwaga_pl": "Nowość: program się kompiluje, ale nie był jeszcze sprawdzony na płytce. Wyjścia dają 12 V i nie są stykami: biegi 1-3 i zasilanie (wyjście 6) podłączaj tylko przez osobne przekaźniki z cewką 12 V. Do wgrania przytrzymaj S2 (DOWNLOAD) i naciśnij S1 (RESET). Rozpiska podłączeń: strona Płytki.",
+      "uwaga_en": "New: the program compiles but has not been checked on the board yet. The outputs supply 12 V and are not dry contacts: connect speeds 1-3 and unit power (output 6) only through separate relays with 12 V coils. To install, hold S2 (DOWNLOAD) and press S1 (RESET). Wiring: Boards page."
     },
     {
       "plytka": "esp8266",

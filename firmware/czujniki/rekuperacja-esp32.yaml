@@ -228,12 +228,14 @@ number:
 
 button:
   - platform: template
+    id: servo1_test_przycisk
     name: "Serwo 1 - test skrajnych położeń"
     icon: mdi:motion-sensor
     entity_category: config
     on_press:
       - script.execute: servo1_test
   - platform: template
+    id: servo2_test_przycisk
     name: "Serwo 2 - test skrajnych położeń"
     icon: mdi:motion-sensor
     entity_category: config
@@ -364,6 +366,22 @@ select:
             const int n = x == "Bieg 2" ? 2 : 3;
             if (r.d.wietrz != n) r.wykonaj(rek_siec::P_REK_WIETRZ, n, 0, "panel WWW / Home Assistant");
           }
+  # gdy po starcie przez 15 minut nie ma godziny (brak sieci), a harmonogram jest włączony
+  - platform: template
+    id: rek_awaryjny
+    name: "Rekuperacja - bieg awaryjny"
+    icon: mdi:shield-alert
+    entity_category: config
+    options: ["Auto", "Bieg 1", "Bieg 2", "Bieg 3", "Bez zmian"]
+    update_interval: 10s
+    lambda: |-
+      const int b = rek_siec::rek.aw.bieg;
+      return std::string(b == rek_siec::AWAR_BEZ_ZMIAN ? "Bez zmian" : rek_siec::tryb_txt(b));
+    set_action:
+      - lambda: |-
+          int b = rek_siec::AWAR_BEZ_ZMIAN;
+          for (int k = 0; k < 4; k++) if (x == rek_siec::TRYB_TXT[k]) b = k;
+          rek_siec::rek.ustaw_awaryjny(b);
   - platform: template
     id: rek_zr_czerpnia
     name: "Rekuperacja - czujnik czerpni"
@@ -524,6 +542,9 @@ sensor:
             state: !lambda return x;
   - platform: template
     id: bmp_temperature
+    # odłączony BMP nic nie wysyła: bez tego zostawałby ostatni pomiar
+    filters:
+      - timeout: 5min
     name: "BMP temperatura"
     unit_of_measurement: "°C"
     device_class: temperature
@@ -531,12 +552,15 @@ sensor:
     accuracy_decimals: 1
   - platform: template
     id: bmp_pressure
+    filters:
+      - timeout: 5min
     name: "BMP ciśnienie"
     unit_of_measurement: "hPa"
     device_class: pressure
     state_class: measurement
     accuracy_decimals: 1
   - platform: dht
+    id: dht_3
     pin: ${pin_dht3}
     model: DHT22
     update_interval: 30s
@@ -547,6 +571,7 @@ sensor:
       id: h3
       name: "Wilgotność 3"
   - platform: dht
+    id: dht_4
     pin: ${pin_dht4}
     model: DHT22
     update_interval: 30s
@@ -610,6 +635,13 @@ text_sensor:
     icon: mdi:air-filter
     update_interval: 10s
     lambda: return rek_siec::rek.skrot();
+  - platform: template
+    name: "Rekuperacja - ostrzeżenie"
+    icon: mdi:alert
+    update_interval: 10s
+    lambda: |-
+      const std::string o = rek_siec::rek.ostrzezenie();
+      return o.empty() ? std::string("brak") : o;
   - platform: template
     name: "Rekuperacja - ostatnie zdarzenie"
     icon: mdi:history
@@ -701,6 +733,17 @@ esphome:
     - rek_siec.h
 
 interval:
+  # przekaźniki przypominane co 10 s: jedno zgubione polecenie (zakłócenie I2C) nie zostawi złego biegu
+  - interval: 10s
+    then:
+      - lambda: |-
+          if (id(rek_ustaw).is_running()) return;  // trwa zmiana biegu
+          const int tryb = (int) id(rek_tryb).active_index().value_or(0);
+          const bool odwroc = id(rek_odwroc).state, nc = ${zasilanie_nc};
+          id(przekaznik1_output).set_state((tryb == 1) != odwroc);
+          id(relay2_output).set_state((tryb == 2) != odwroc);
+          id(relay3_output).set_state((tryb == 3) != odwroc);
+          id(relay4_output).set_state(((tryb != 4) != nc) != odwroc);
   - interval: 1s
     then:
       - lambda: |-
