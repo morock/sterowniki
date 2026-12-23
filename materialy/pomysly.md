@@ -19,6 +19,15 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
       w obu położeniach: liczy go procesor, więc mogą wrócić kreski naprawione w 7.02.
 - [ ] 7": wolny wewnętrzny RAM spadł w 5 minut pracy najniżej do 7 kB (v0.30). Znaleźć, co go chwilowo zabiera.
 
+### Piloty 433 MHz na KC868-A16 (23.12.2026, do realizacji po próbie 0.5.0)
+Odbiór, pięć ostatnich kodów na LCD i nadawanie z Home Assistanta są w 0.5.0 (`rf433.h`).
+- [ ] Próba na różnych pilotach: które kody odbiera, z jakiej odległości, czy szum nie daje fałszywych kodów.
+- [ ] Skanowanie na LCD: „Naciśnij pilota”, podgląd kodu, protokołu i liczby bitów.
+- [ ] Dopisywanie: zapamiętane piloty i przyciski z nazwą, kasowanie, lista na LCD i w Home Assistancie.
+- [ ] Przypisanie przycisku do czynności: wyjście A16, tryb, akcja w Home Assistancie. Kody stałe da się podsłuchać,
+      więc nie do bram, zamków ani ogrzewania.
+- [ ] Dziennik: kiedy, który pilot, znany czy obcy.
+
 ### Ochrona baterii na 3,5" JC3248W535 (23.12.2026, do realizacji)
 - [x] (napisane 23.12, czeka na próbę na płytce) Jak na CYD 2,8" (`bat_sen`): od ok. 3,4 V ekran gaśnie po minucie, przy ok. 3,2 V zapis danych i głęboki sen.
       Ta płytka mierzy samo napięcie (IO5, tryb adc), więc `sen_start` / `sen_sprawdz` w bateria.h potrzebują wersji
