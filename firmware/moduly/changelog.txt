@@ -22,7 +22,6 @@ v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
     log podaje, który krok się nie udał i ile trwał.
   - Bateria mierzona samym napięciem (ina219: "2", płytka 3,5"): procent, ładowanie i wykres bez mAh.
   - Krótszy napis pustej karty czujników (był ucięty).
-  - Dłuższe przerwy przy uruchamianiu ekranu: na części płytek ekran zostawał biały.
 
 v0.30 - w budowie ("Rozumiem" ucisza wszystkie moduły)
   - "Rozumiem" na jednym module zamyka okno i wyłącza powtarzany dźwięk na wszystkich
