@@ -581,7 +581,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.druga.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -620,7 +620,17 @@ jobs:
           # nazwa z numerem próby: inaczej ponowienie biegu znajduje dwie paczki i publikacja pada
           name: github-pages-${{ github.run_attempt }}
           path: _site
+      # świeża paczka bywa przez chwilę niewidoczna w spisie GitHuba: chwila przerwy i druga próba
+      - run: sleep 15
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: ${{ steps.deployment.outcome == 'failure' }}
+        run: sleep 60
+      - id: druga
+        if: ${{ steps.deployment.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
