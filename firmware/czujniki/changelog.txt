@@ -18,12 +18,9 @@ KinCony KC868-A16: 0.1.0 - 2026-12-23  (nowa płytka: rekuperator, jeszcze niesp
     tylko przez osobne przekaźniki z cewką 12 V (wyjścia 1-3 i 6).
   - 16 wejść, 12 wolnych wyjść, LCD 20x4 z czterema ekranami, 5 przycisków, 2 x DHT22, DS18B20, PCA9685.
 
-<<<<<<< HEAD
-=======
 Rekuperator z 16 serwami (ESP32 DevKit): 0.3.0 - 2026-12-23  (nowy wariant)
   - Program rekuperatora 0.2.0 plus 16 serw przepustnic na PCA9685 (SDA GPIO16, SCL GPIO17).
 
->>>>>>> v0.31
 KinCony KC868-A6: 0.1.2 - 2026-12-23  (nowa płytka: rekuperator)
   - Ten sam program co na ESP32 DevKit: biegi na przekaźnikach 1-3, zasilanie na przekaźniku 6
     przez styk NC (restart sterownika nie wyłącza wentylacji), 6 wejść, OLED, zegar z baterią.
