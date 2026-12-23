@@ -67,6 +67,8 @@ substitutions:
   # Sterownik ekranu wykrywa się sam (ekran.h). Tu tylko wartość zapasowa, gdy ekran
   # nie odpowie na pytanie o numer: 1 = ST7789, 2 = ILI9341, 3 = ILI9342
   sterownik_domyslny: "1"
+  # szybkość danych ekranu; 20MHz, gdy ekran jest sprawny (narzedzia/test-ekranu28), a w programie biały
+  ekran_spi: 40MHz
 
 esphome:
   name: ${device_name}
@@ -569,6 +571,7 @@ display:
     model: ESP32-2432S028-7789   # wymiary i piny; sekwencję startową podmienia ekran.h
     id: lcd
     spi_id: spi_lcd
+    data_rate: ${ekran_spi}
     auto_clear_enabled: false
     update_interval: never
 
