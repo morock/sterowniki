@@ -8,6 +8,8 @@
 #
 # Moduły z ekranem pokazują czujniki 3 i 4 w polach DS 1 i DS 2.
 substitutions:
+  # wersja także tutaj: manifest.py czyta ją z pliku płytki
+  wersja: "0.3.0"
   build_id: czujniki-esp8266-i2c-4dht
   pin_dht3: GPIO13
   pin_dht4: GPIO0
