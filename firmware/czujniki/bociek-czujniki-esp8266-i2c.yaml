@@ -1,0 +1,74 @@
+# =====================================================================
+#  Bociek – Pogodynka i czujniki na ESP8266, wariant z czujnikami I2C
+#  (NodeMCU v2/v3, Wemos D1 mini). Bez I2C, za to z wejściem czasu pracy:
+#  bociek-czujniki-esp8266.yaml. Uwaga: przekaźnik jest tu na innym pinie!
+#
+#  Podłączenie (napis na płytce / GPIO):
+#    D5 (GPIO14)  DHT22 nr 1
+#    D6 (GPIO12)  DHT22 nr 2
+#    D7 (GPIO13)  1-Wire: DS18B20 (do 4), rezystor 4,7 kΩ między DATA a 3,3 V
+#    D2 (GPIO4)   SDA \ czujniki I2C, wykrywane same: BMP180, BMP280, BME280,
+#    D1 (GPIO5)   SCL / SHT3x, SHT4x, AHT20, HTU21, BH1750 (i2c_czujniki.yaml)
+#    D8 (GPIO15)  przekaźnik; tylko moduł załączany stanem wysokim - podciągnięcie
+#                 do zasilania na tym pinie nie pozwala płytce wystartować
+#    A0           wejście analogowe 0-3,3 V (np. wilgotność gleby, fotorezystor)
+#    3V3, G       zasilanie czujników
+#
+#  Na samej płytce (nic nie trzeba podłączać):
+#    przycisk FLASH (GPIO0):
+#      krótko             – dioda niebieska wł./wył.
+#                           (gdy miga ostrzeżenie innego modułu: „Rozumiem”)
+#      dwa razy           – przełącz przekaźnik 1
+#      przytrzymaj 2 s    – miganie diody (szukanie modułu), znowu – zgaś
+#      każde naciśnięcie trafia też do Home Assistanta jako zdarzenie
+#      „Przycisk FLASH” (krotko / podwojnie / dlugo) do automatyzacji
+#    dioda niebieska na module ESP-12 (GPIO2): światło „Dioda” z efektami
+#      Pulsowanie i Miganie (np. powiadomienie z Home Assistanta)
+#    dioda czerwona przy USB (GPIO16, NodeMCU v2 i część v3):
+#      miga, gdy brak Wi-Fi albo jest błąd; w normalnej pracy zgaszona
+#  Na ESP8266 nie ma weryfikacji certyfikatu przy aktualizacji (za mało pamięci).
+# =====================================================================
+substitutions:
+  device_name: bociek
+  friendly_name: Bociek
+  wersja: "0.3.0"
+  build_id: czujniki-esp8266-i2c
+  plytka: esp8266
+  # publiczny: program ze strony; w plikach *-dom.yaml: dom
+  kanal: publiczny
+  strefa_czasowa: Europe/Warsaw
+  verify_ssl: "false"
+  przekaznik_odwrocony: "false"
+  pin_dht1: GPIO14
+  pin_dht2: GPIO12
+  pin_1wire: GPIO13
+  pin_sda: GPIO4
+  pin_scl: GPIO5
+  pin_przekaznik1: GPIO15
+
+packages:
+  aplikacja: !include aplikacja.yaml
+  plytka: !include esp8266_plytka.yaml
+  siec: !include siec.yaml
+  siec_dioda: !include siec_dioda.yaml
+  i2c_czujniki: !include i2c_czujniki.yaml
+
+# --- czujniki I2C (i2c_czujniki.yaml) ---
+i2c:
+  id: i2c_zew
+  sda: ${pin_sda}
+  scl: ${pin_scl}
+  frequency: 100kHz
+  scan: false
+
+sensor:
+  - platform: adc
+    pin: A0
+    name: "Wejście analogowe"
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    update_interval: 30s
+    filters:
+      - multiply: 3.3   # dzielnik na płytkach NodeMCU i D1 mini

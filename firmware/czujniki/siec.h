@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <string>
 #include <vector>
 #include "ostrzezenia.h"
@@ -26,8 +27,9 @@ static const uint16_t PORT = 45028;
 static const uint32_t MAGIC = 0x4B4F4332;  // "KOC2"
 static const uint8_t WERSJA = 3;
 static const int16_t BRAK = INT16_MIN;
-static const int CZUJNIKI = 6;
-enum Typ : uint8_t { S_OBECNY = 21, S_NAZWA = 26, S_CHCE_CZ = 27, S_CZUJNIKI = 28, S_EKRAN = 29, S_ROZUMIEM = 30 };
+static const int CZUJNIKI = 6;   // tyle mieści pakiet
+static const int ZRODEL = 8;     // tyle może mieć płytka; wysyłane są pierwsze podłączone
+enum Typ : uint8_t { S_OBECNY = 21, S_NAZWA = 26, S_CHCE_CZ = 27, S_CZUJNIKI = 28, S_EKRAN = 29, S_ROZUMIEM = 30, S_WIADOMOSC = 32 };
 static const uint8_t M_ODBIOR = 1, M_ROL = 4;
 
 struct Naglowek {
@@ -63,7 +65,7 @@ struct Ekran {
 static_assert(sizeof(Naglowek) == 32 && sizeof(Obecny) == 44 && sizeof(Nazwa) == 64, "protokol");
 static_assert(sizeof(Czujniki) == 176 && sizeof(Ekran) == 24, "protokol");
 
-static const char *const CZ_TXT[CZUJNIKI] = {"DHT 1", "DHT 2", "DS 1", "DS 2", "DS 3", "DS 4"};
+static const char *const CZ_TXT[ZRODEL] = {"DHT 1", "DHT 2", "DS 1", "DS 2", "DS 3", "DS 4", "BMP/BME", "SHT/AHT"};
 
 inline bool srodek_znaku(char c) { return ((uint8_t) c & 0xC0) == 0x80; }
 // kopia do pola w pakiecie, bez ucinania w środku znaku UTF-8
@@ -148,6 +150,9 @@ class Logika {
   std::string nazwa, wysw, opis_wysw;
   std::vector<Modul> moduly;
   kolaj::Ostrzezenia ostrz;
+  float i2c_t[2] = {NAN, NAN}, i2c_h[2] = {NAN, NAN};  // i2c_czujniki.yaml: BMP/BME, SHT/AHT
+  std::function<void(const uint8_t *, int, const char *)> wiadomosc;  // S_WIADOMOSC (wiadomosci.h), gdy płytka ma ekran
+  void wiadomosc_wyslij(const void *w, size_t ile) { wszystkim_(S_WIADOMOSC, w, ile); }
 
   bool alarm() const { return !ostrz.tekst.empty(); }
   void rozumiem() {
@@ -156,20 +161,20 @@ class Logika {
   }
   bool obecny(const Modul &m, uint32_t ms) const { return ms - m.ost < 20000; }
 
-  // co sekundę: pomiary (NAN = brak) i numer godziny czasu lokalnego (0 = zegar nieustawiony)
+  // co sekundę: 6 pomiarów DHT i DS (NAN = brak) i numer godziny czasu lokalnego (0 = zegar nieustawiony)
   void tick(const float *t, const float *h, int32_t godzina, uint32_t ms) {
     if (godzina && godzina / 24 != dzien_) {
       dzien_ = godzina / 24;
-      for (int i = 0; i < CZUJNIKI; i++) tmin_[i] = tmax_[i] = NAN;
+      for (int i = 0; i < ZRODEL; i++) tmin_[i] = tmax_[i] = NAN;
     }
     int gl = -1;
-    for (int i = 0; i < CZUJNIKI; i++) {
-      t_[i] = t[i];
-      h_[i] = h[i];
-      if (std::isnan(t[i])) continue;
+    for (int i = 0; i < ZRODEL; i++) {
+      const float v = t_[i] = i < 6 ? t[i] : i2c_t[i - 6];
+      h_[i] = i < 6 ? h[i] : i2c_h[i - 6];
+      if (std::isnan(v)) continue;
       if (gl < 0) gl = i;
-      if (std::isnan(tmin_[i]) || t[i] < tmin_[i]) tmin_[i] = t[i];
-      if (std::isnan(tmax_[i]) || t[i] > tmax_[i]) tmax_[i] = t[i];
+      if (std::isnan(tmin_[i]) || v < tmin_[i]) tmin_[i] = v;
+      if (std::isnan(tmax_[i]) || v > tmax_[i]) tmax_[i] = v;
     }
     if (godzina) historia_(gl, godzina);
     for (size_t i = 0; i < moduly.size();)
@@ -199,7 +204,7 @@ class Logika {
     for (auto &v : x.hist) v = BRAK;
     x.glowny = -1;
     int n = 0;
-    for (int i = 0; i < CZUJNIKI; i++) {
+    for (int i = 0; i < ZRODEL && n < CZUJNIKI; i++) {
       if (std::isnan(t_[i])) continue;
       Czujnik &c = x.c[n];
       wstaw(c.n, sizeof(c.n), CZ_TXT[i]);
@@ -259,6 +264,8 @@ class Logika {
       const uint8_t rodzaj = (uint8_t) k[23];
       k[23] = 0;
       ostrz.przyjmij(k, rodzaj);
+    } else if (hd.typ == S_WIADOMOSC && wiadomosc) {
+      wiadomosc(b, ile, hd.nazwa);
     }
     return false;
   }
@@ -278,7 +285,7 @@ class Logika {
     wszystkim_(S_NAZWA, &x, sizeof(x));
     Ekran e{};
     wstaw(e.co, sizeof(e.co), "Czujniki");
-    for (float v : t_) e.czujnikow += !std::isnan(v);
+    for (float v : t_) e.czujnikow += !std::isnan(v) && e.czujnikow < CZUJNIKI;
     wszystkim_(S_EKRAN, &e, sizeof(e));
   }
 
@@ -315,8 +322,8 @@ class Logika {
     ile_++;
     hist_[g % 24] = (int16_t) lroundf(suma_ / ile_ * 10);
   }
-  float t_[CZUJNIKI] = {NAN, NAN, NAN, NAN, NAN, NAN}, h_[CZUJNIKI] = {NAN, NAN, NAN, NAN, NAN, NAN};
-  float tmin_[CZUJNIKI] = {NAN, NAN, NAN, NAN, NAN, NAN}, tmax_[CZUJNIKI] = {NAN, NAN, NAN, NAN, NAN, NAN};
+  float t_[ZRODEL] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN}, h_[ZRODEL] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
+  float tmin_[ZRODEL] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN}, tmax_[ZRODEL] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
   int16_t hist_[24];
   float suma_ = 0;
   uint32_t ile_ = 0, nr_ = 0;

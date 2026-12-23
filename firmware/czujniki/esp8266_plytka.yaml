@@ -1,0 +1,103 @@
+# Bociek – płytka ESP8266 (NodeMCU, Wemos D1 mini): procesor, przycisk FLASH i diody.
+# Wspólne dla bociek-czujniki-esp8266.yaml i bociek-czujniki-esp8266-i2c.yaml.
+esp8266:
+  board: nodemcuv2
+  restore_from_flash: true
+
+# --- przycisk FLASH i diody na płytce ---
+status_led:
+  pin:
+    number: GPIO16
+    inverted: true
+
+output:
+  - platform: esp8266_pwm
+    id: dioda_pwm
+    pin: GPIO2
+    inverted: true
+    frequency: 1000 Hz
+
+light:
+  - platform: monochromatic
+    id: dioda
+    name: "Dioda"
+    icon: mdi:led-on
+    output: dioda_pwm
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0.3s
+    effects:
+      - pulse:
+          name: "Pulsowanie"
+          transition_length: 1s
+          update_interval: 1s
+      - strobe:
+          name: "Miganie"
+          colors:
+            - state: true
+              brightness: 100%
+              duration: 150ms
+            - state: false
+              duration: 350ms
+
+event:
+  - platform: template
+    id: przycisk_zdarzenie
+    name: "Przycisk FLASH"
+    icon: mdi:gesture-tap-button
+    event_types:
+      - krotko
+      - podwojnie
+      - dlugo
+
+binary_sensor:
+  - platform: gpio
+    id: przycisk_flash
+    name: "Przycisk FLASH"
+    icon: mdi:gesture-tap-button
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+    on_multi_click:
+      # przytrzymanie 2 s: miganie (szukanie modułu), ponownie – zgaś
+      - timing:
+          - ON for at least 2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: dlugo
+          - if:
+              condition:
+                light.is_on: dioda
+              then:
+                - light.turn_off: dioda
+              else:
+                - light.turn_on:
+                    id: dioda
+                    effect: "Miganie"
+      # dwa krótkie: przekaźnik 1
+      - timing:
+          - ON for at most 0.6s
+          - OFF for at most 0.4s
+          - ON for at most 0.6s
+          - OFF for at least 0.2s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: podwojnie
+          - switch.toggle: przekaznik1
+      # jeden krótki: dioda
+      - timing:
+          - ON for at most 0.8s
+          - OFF for at least 0.4s
+        then:
+          - event.trigger:
+              id: przycisk_zdarzenie
+              event_type: krotko
+          - if:
+              condition:
+                lambda: return siec::moduly.alarm() && id(siec_pokazuj).state;
+              then:
+                - lambda: siec::moduly.rozumiem();
+              else:
+                - light.toggle: dioda

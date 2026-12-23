@@ -208,6 +208,8 @@
           <tr><td>D33</td><td>33</td><td>Wejście 2</td></tr>
           <tr><td>D25</td><td>25</td><td>Przekaźnik 1</td></tr>
           <tr><td>D26</td><td>26</td><td>Przekaźnik 2</td></tr>
+          <tr><td>D21</td><td>21</td><td>I²C SDA (czujniki ciśnienia, wilgotności, światła)</td></tr>
+          <tr><td>D22</td><td>22</td><td>I²C SCL</td></tr>
           <tr><td>3V3, GND</td><td>–</td><td>Zasilanie czujników</td></tr>
         </tbody>
       </table>
@@ -253,7 +255,7 @@
   </details>
   <details class="fold" id="pin-s2mini">
     <summary>Wemos S2 Mini (ESP32-S2)</summary>
-    <figure class="photo pinout"><a href="{{root}}img/pinout-s2mini.svg"><img src="{{root}}img/pinout-s2mini.svg" alt="Schemat płytki Wemos S2 Mini (ESP32-S2) z zaznaczonymi pinami: czujniki DHT22, DS18B20, wejścia i przekaźniki" width="568" height="414" loading="lazy"></a></figure>
+    <figure class="photo pinout"><a href="{{root}}img/pinout-s2mini.svg"><img src="{{root}}img/pinout-s2mini.svg" alt="Schemat płytki Wemos S2 Mini (ESP32-S2) z zaznaczonymi pinami: czujniki DHT22, DS18B20, wejścia i przekaźniki" width="568" height="444" loading="lazy"></a></figure>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Na płytce</th><th>GPIO</th><th>Podłącz</th></tr></thead>
@@ -265,6 +267,8 @@
           <tr><td>37</td><td>37</td><td>Wejście 2</td></tr>
           <tr><td>39</td><td>39</td><td>Przekaźnik 1</td></tr>
           <tr><td>40</td><td>40</td><td>Przekaźnik 2</td></tr>
+          <tr><td>8</td><td>8</td><td>I²C SDA (czujniki ciśnienia, wilgotności, światła)</td></tr>
+          <tr><td>9</td><td>9</td><td>I²C SCL</td></tr>
           <tr><td>3V3, GND</td><td>–</td><td>Zasilanie czujników</td></tr>
         </tbody>
       </table>
@@ -285,6 +289,8 @@
           <tr><td>1</td><td>1</td><td>Wejście 2</td></tr>
           <tr><td>7</td><td>7</td><td>Przekaźnik 1</td></tr>
           <tr><td>0</td><td>0</td><td>Przekaźnik 2</td></tr>
+          <tr><td>5</td><td>5</td><td>I²C SDA (czujniki ciśnienia, wilgotności, światła)</td></tr>
+          <tr><td>6</td><td>6</td><td>I²C SCL</td></tr>
           <tr><td>V3, GD</td><td>–</td><td>Zasilanie czujników</td></tr>
         </tbody>
       </table>
@@ -305,6 +311,8 @@
           <tr><td>32</td><td>32</td><td>Wejście 2</td></tr>
           <tr><td>21</td><td>21</td><td>Przekaźnik 1</td></tr>
           <tr><td>22</td><td>22</td><td>Przekaźnik 2</td></tr>
+          <tr><td>17</td><td>17</td><td>I²C SDA (czujniki ciśnienia, wilgotności, światła)</td></tr>
+          <tr><td>13</td><td>13</td><td>I²C SCL</td></tr>
           <tr><td>3V, G</td><td>–</td><td>Zasilanie czujników</td></tr>
         </tbody>
       </table>
@@ -342,6 +350,40 @@
       </table>
     </div>
     <p class="small">Złącza P2 i P3 nie mają zasilania: 3,3&nbsp;V i GND weź z P4 albo P5. Czwarty pin P2 ma nadruk IO19, ten sam co dotyk na P3, więc nie podłączaj do niego niczego, dopóki tego nie sprawdzimy. Jeśli kiedyś użyjemy głośnika P6, sprawdzimy też, czy wzmacniacz nie korzysta z IO17 lub IO18.</p>
+  </details>
+  <details class="fold" id="i2c">
+    <summary>Czujniki I²C: ciśnienie, wilgotność, światło</summary>
+    <p class="small">Cztery przewody i nic nie ustawiasz: program przy starcie sam sprawdza, co jest podłączone. Po podłączeniu czujnika uruchom płytkę ponownie. Kilka różnych czujników może wisieć na tych samych przewodach. Naraz działa jeden układ BMP/BME i jeden SHT/AHT/HTU.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Płytka</th><th>VCC</th><th>GND</th><th>SDA</th><th>SCL</th></tr></thead>
+        <tbody>
+          <tr><td>ESP32 DevKit</td><td>3,3&nbsp;V</td><td>GND</td><td>D21</td><td>D22</td></tr>
+          <tr><td>ESP8266 (NodeMCU, D1 mini)</td><td>3,3&nbsp;V</td><td>GND</td><td>D2</td><td>D1</td></tr>
+          <tr><td>Wemos D1 R1</td><td>3,3&nbsp;V</td><td>GND</td><td>D4</td><td>D3</td></tr>
+          <tr><td>Wemos S2 Mini</td><td>3,3&nbsp;V</td><td>GND</td><td>8</td><td>9</td></tr>
+          <tr><td>ESP32-C3 0,42"</td><td>3,3&nbsp;V</td><td>GND</td><td>5</td><td>6</td></tr>
+          <tr><td>LilyGO T-Display</td><td>3,3&nbsp;V</td><td>GND</td><td>17</td><td>13</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small"><b>ESP8266</b> ma za mało wolnych pinów na wszystko, dlatego są dwa programy. W kreatorze wybierz „Pogodynka i czujniki z I²C”: nie ma wejścia 1, przekaźnik przechodzi na D8 (na D1 R1: D10), a na A0 działa wejście analogowe 0–3,3 V, np. czujnik wilgotności gleby. Do D8 podłączaj tylko moduł przekaźnika załączany stanem wysokim, inaczej płytka może nie wystartować.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Czujnik</th><th>Adres</th><th>Co mierzy</th></tr></thead>
+        <tbody>
+          <tr><td>BMP180</td><td>0x77</td><td>temperatura, ciśnienie</td></tr>
+          <tr><td>BMP280</td><td>0x76 / 0x77</td><td>temperatura, ciśnienie</td></tr>
+          <tr><td>BME280</td><td>0x76 / 0x77</td><td>temperatura, wilgotność, ciśnienie</td></tr>
+          <tr><td>SHT30, SHT31, SHT35</td><td>0x44 / 0x45</td><td>temperatura, wilgotność</td></tr>
+          <tr><td>SHT40, SHT41, SHT45</td><td>0x44</td><td>temperatura, wilgotność</td></tr>
+          <tr><td>AHT20, AHT21</td><td>0x38</td><td>temperatura, wilgotność</td></tr>
+          <tr><td>HTU21D, SHT21, Si7021</td><td>0x40</td><td>temperatura, wilgotność</td></tr>
+          <tr><td>BH1750</td><td>0x23 / 0x5C</td><td>jasność w luksach</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Wykryte czujniki widać w panelu WWW, w polu „Czujniki I2C”. Napis „brak” oznacza, że płytka niczego nie słyszy: zwykle zamienione są SDA i SCL. Moduły zasilaj z 3,3&nbsp;V, nie z 5&nbsp;V. Obsługa jest w testach.</p>
   </details>
   <ul class="ticks">
     <li>DS18B20: jeden rezystor 4,7 kΩ między przewodem danych a 3,3 V na cały przewód.</li>

@@ -11,6 +11,7 @@
 #    1    wejście 2
 #    7    przekaźnik 1
 #    0    przekaźnik 2
+#    5    SDA i 6 SCL: czujniki I2C, razem z ekranem (lista w i2c_czujniki.yaml)
 #    V3, GD zasilanie czujników
 #  Zajęte na płytce: 5/6 (ekran, I2C), 8 (dioda), 9 (przycisk BOO),
 #  RX/TX (20/21) wolne, ale to piny konsoli.
@@ -31,7 +32,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.2.1"
+  wersja: "0.3.0"
   build_id: czujniki-c3oled
   plytka: c3oled
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -56,15 +57,19 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
+  wejscie1: !include wejscie1.yaml
+  i2c_czujniki: !include i2c_czujniki.yaml
   siec: !include siec.yaml
   siec_dioda: !include siec_dioda.yaml
   wejscie2: !include wejscie2.yaml
 
 # --- ekran OLED 0,42" ---
 i2c:
+  id: i2c_zew
   sda: GPIO5
   scl: GPIO6
   frequency: 400kHz
+  scan: false
 
 font:
   - file: "gfonts://Roboto Condensed@700"

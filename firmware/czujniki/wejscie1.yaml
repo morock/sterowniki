@@ -1,0 +1,58 @@
+# Bociek – wejście 1: czas pracy dziś i łącznie, liczba załączeń dziś (pin_we1)
+globals:
+  - id: we1_zalaczenia
+    type: int
+    restore_value: true
+    initial_value: "0"
+
+binary_sensor:
+  - platform: gpio
+    id: we1
+    name: "Wejście 1"
+    pin:
+      number: ${pin_we1}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 200ms
+    on_press:
+      - lambda: id(we1_zalaczenia) += 1;
+
+sensor:
+  # --- czas pracy wejść ---
+  - platform: duty_time
+    id: we1_dzis
+    name: "Wejście 1 – czas pracy dziś"
+    sensor: we1
+    restore: true
+    unit_of_measurement: min
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.0166667
+  - platform: duty_time
+    name: "Wejście 1 – czas pracy łącznie"
+    sensor: we1
+    restore: true
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.000277778
+  - platform: template
+    name: "Wejście 1 – załączenia dziś"
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(we1_zalaczenia);
+
+# zerowanie liczników „dziś” o północy
+interval:
+  - interval: 30s
+    then:
+      - lambda: |-
+          static int dzien = -1;
+          auto t = id(czas).now();
+          if (!t.is_valid()) return;
+          if (dzien != -1 && t.day_of_year != dzien) {
+            id(we1_dzis).reset();
+            id(we1_zalaczenia) = 0;
+          }
+          dzien = t.day_of_year;

@@ -55,8 +55,8 @@ interval:
   - interval: 1s
     then:
       - lambda: |-
-          const float t[siec::CZUJNIKI] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
-          const float h[siec::CZUJNIKI] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
+          const float t[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
+          const float h[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
           auto c = id(czas).now();
           siec::moduly.tick(t, h, c.is_valid() ? siec::dni_od_1970(c.year, c.month, c.day_of_month) * 24 + c.hour : 0, millis());
           const std::string o = siec::moduly.alarm() ? siec::moduly.ostrz.tekst : std::string("brak");

@@ -51,6 +51,7 @@ i2c:
 
 packages:
   aplikacja: !include aplikacja.yaml
+  wejscie1: !include wejscie1.yaml
   rekuperacja: !include rekuperacja-esp32.yaml
 
 switch:

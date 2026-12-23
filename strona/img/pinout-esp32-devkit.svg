@@ -72,14 +72,18 @@
 <text x="482" y="328" font-size="15" font-weight="700" fill="#7a3db8" transform="rotate(45 482 328)">DS18B20</text>
 <circle cx="524" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
 <text x="524" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D19</text>
-<circle cx="570" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
-<text x="570" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D21</text>
+<circle cx="570" cy="276" r="9" fill="#0e7f86" stroke="#fff" stroke-width="3"/>
+<text x="570" y="257" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">D21</text>
+<line x1="570" y1="286" x2="570" y2="322" stroke="#0e7f86" stroke-width="2.5"/>
+<text x="574" y="328" font-size="15" font-weight="700" fill="#0e7f86" transform="rotate(45 574 328)">I²C SDA</text>
 <circle cx="616" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
 <text x="616" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">RX0</text>
 <circle cx="662" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
 <text x="662" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">TX0</text>
-<circle cx="708" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
-<text x="708" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D22</text>
+<circle cx="708" cy="276" r="9" fill="#0e7f86" stroke="#fff" stroke-width="3"/>
+<text x="708" y="257" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">D22</text>
+<line x1="708" y1="286" x2="708" y2="322" stroke="#0e7f86" stroke-width="2.5"/>
+<text x="712" y="328" font-size="15" font-weight="700" fill="#0e7f86" transform="rotate(45 712 328)">I²C SCL</text>
 <circle cx="754" cy="276" r="9" fill="#b9bdc0" stroke="#6b7075" stroke-width="2"/>
 <text x="754" y="257" font-size="13" text-anchor="middle" fill="#c7cbc5" font-weight="400">D23</text>
 </svg>

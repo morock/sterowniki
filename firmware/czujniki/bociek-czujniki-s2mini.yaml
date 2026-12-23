@@ -9,6 +9,7 @@
 #    37   wejście 2
 #    39   przekaźnik 1
 #    40   przekaźnik 2
+#    8    SDA i 9 SCL: czujniki I2C (lista w i2c_czujniki.yaml)
 #    3V3, GND zasilanie czujników
 #  Nie używać: 0, 45, 46 (piny startowe), 15 (dioda na płytce), 19/20 (USB).
 #
@@ -28,7 +29,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.2.1"
+  wersja: "0.3.0"
   build_id: czujniki-s2mini
   plytka: s2mini
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -52,6 +53,8 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
+  wejscie1: !include wejscie1.yaml
+  i2c_czujniki: !include i2c_czujniki.yaml
   siec: !include siec.yaml
   siec_dioda: !include siec_dioda.yaml
   wejscie2: !include wejscie2.yaml
@@ -162,3 +165,11 @@ binary_sensor:
                 - lambda: siec::moduly.rozumiem();
               else:
                 - light.toggle: dioda
+
+# --- czujniki I2C (i2c_czujniki.yaml) ---
+i2c:
+  id: i2c_zew
+  sda: GPIO8
+  scl: GPIO9
+  frequency: 100kHz
+  scan: false

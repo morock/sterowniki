@@ -111,11 +111,13 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: [esp32, esp8266, s2mini, c3oled, tdisplay, esp32-rekuperacja]
+        plytka: [esp32, esp8266, esp8266-i2c, s2mini, c3oled, tdisplay, esp32-rekuperacja]
         include:
           - plytka: esp32
             chip: ESP32
           - plytka: esp8266
+            chip: ESP8266
+          - plytka: esp8266-i2c
             chip: ESP8266
           - plytka: s2mini
             chip: ESP32-S2

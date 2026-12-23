@@ -3,6 +3,18 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Czujniki: wszystkie płytki 0.3.0 - 2026-12-23  (czujniki I2C, nowy T-Display)
+  - Czujniki I2C wykrywane same przy starcie: BMP180, BMP280, BME280, SHT3x, SHT4x, AHT20,
+    HTU21, BH1750. Piny SDA / SCL: ESP32 21/22, S2 Mini 8/9, C3 5/6, T-Display 17/13.
+    Ich odczyty idą też do modułów z ekranem (razem do 6 czujników z płytki).
+  - ESP8266: osobny program "czujniki z I2C" (SDA D2, SCL D1, przekaźnik D8, wejście A0),
+    bo wolnych pinów nie starcza na wszystko. Dotychczasowy program ma piny bez zmian.
+  - T-Display: 8 stron - zegar, czujniki, DS i I2C, wykres 24 h, Wi-Fi z wykresem, sieci
+    w pobliżu, moduły w domu, informacje; stan akumulatora na pasku. Wiadomości i pytania
+    z Home Assistanta: prawy przycisk OK / Tak, lewy Później / Nie. Nowe ostrzeżenie zapala
+    ekran (poza nocą).
+  - Dioda nie miga ostrzeżeniem w nocy 22:00-7:00.
+
 Czujniki: wszystkie płytki 0.2.1 - 2026-12-23
   - Poprawka: przy ponad 12 modułach w sieci ostrzeżenia części z nich nie docierały. Lista ma
     24 miejsca (ESP8266: 16), a ostrzegający moduł zawsze się na niej zmieści.

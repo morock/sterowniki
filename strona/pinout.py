@@ -14,18 +14,18 @@ IMG = pathlib.Path(__file__).resolve().parent / "img"
 # kolory funkcji (rysunek ma własne jasne tło, działa przy każdym motywie strony)
 KOLORY = {
     "dht": "#1d6fb8", "1w": "#7a3db8", "we": "#c96a12",
-    "prz": "#c0392b", "v": "#23884a", "gnd": "#2b2b2b",
+    "prz": "#c0392b", "i2c": "#0e7f86", "v": "#23884a", "gnd": "#2b2b2b",
 }
 OPISY = {
     "pl": {"dht1": "DHT22 nr 1", "dht2": "DHT22 nr 2", "1w": "DS18B20",
            "we1": "wejście 1", "we2": "wejście 2", "prz1": "przekaźnik 1",
-           "prz2": "przekaźnik 2", "v": "+3,3 V", "gnd": "GND (masa)"},
+           "prz2": "przekaźnik 2", "sda": "I²C SDA", "scl": "I²C SCL", "v": "+3,3 V", "gnd": "GND (masa)"},
     "en": {"dht1": "DHT22 no. 1", "dht2": "DHT22 no. 2", "1w": "DS18B20",
            "we1": "input 1", "we2": "input 2", "prz1": "relay 1",
-           "prz2": "relay 2", "v": "+3.3 V", "gnd": "GND"},
+           "prz2": "relay 2", "sda": "I²C SDA", "scl": "I²C SCL", "v": "+3.3 V", "gnd": "GND"},
 }
 KAT = {"dht1": "dht", "dht2": "dht", "1w": "1w", "we1": "we", "we2": "we",
-       "prz1": "prz", "prz2": "prz", "v": "v", "gnd": "gnd"}
+       "prz1": "prz", "prz2": "prz", "sda": "i2c", "scl": "i2c", "v": "v", "gnd": "gnd"}
 
 # None = przerwa w listwie, "" = pin bez opisu
 PLYTKI = {
@@ -35,6 +35,7 @@ PLYTKI = {
         "dol": "3V3 GND D15 D2 D4 RX2 TX2 D5 D18 D19 D21 RX0 TX0 D22 D23".split(),
         "uzyte": {("dol", "D4"): "dht1", ("gora", "D27"): "dht2", ("dol", "D18"): "1w",
                   ("gora", "D32"): "we1", ("gora", "D33"): "we2",
+                  ("dol", "D21"): "sda", ("dol", "D22"): "scl",
                   ("gora", "D25"): "prz1", ("gora", "D26"): "prz2",
                   ("dol", "3V3"): "v", ("dol", "GND"): "gnd"},
         "ksztalt": "okragle",
@@ -66,6 +67,7 @@ PLYTKI = {
         "dol": "5V G 27 26 25 33 32 39 38 37 36 3V".split(),
         "uzyte": {("dol", "27"): "dht1", ("dol", "26"): "dht2", ("dol", "25"): "1w",
                   ("dol", "33"): "we1", ("dol", "32"): "we2",
+                  ("gora", "17"): "sda", ("gora", "13"): "scl",
                   ("gora", "21"): "prz1", ("gora", "22"): "prz2",
                   ("gora", "3V"): "v", ("gora", "G"): "gnd"},
         "ksztalt": "okragle",
@@ -76,6 +78,7 @@ PLYTKI = {
         "dol": "V5 GD V3 RX TX 2 1 0".split(),
         "uzyte": {("gora", "3"): "dht1", ("gora", "4"): "dht2", ("gora", "10"): "1w",
                   ("dol", "2"): "we1", ("dol", "1"): "we2",
+                  ("gora", "5"): "sda", ("gora", "6"): "scl",
                   ("gora", "7"): "prz1", ("dol", "0"): "prz2",
                   ("dol", "V3"): "v", ("dol", "GD"): "gnd"},
         "ksztalt": "okragle",
@@ -88,6 +91,7 @@ PLYTKI = {
         "dol": "VBUS GND 17 21 34 36 38 40".split(),
         "uzyte": {("dol_w", "16"): "dht1", ("dol_w", "18"): "dht2", ("dol_w", "33"): "1w",
                   ("dol_w", "35"): "we1", ("dol_w", "37"): "we2",
+                  ("gora_w", "8"): "sda", ("gora", "9"): "scl",
                   ("dol_w", "39"): "prz1", ("dol", "40"): "prz2",
                   ("gora", "3V3"): "v", ("dol_w", "GND"): "gnd"},
         "ksztalt": "okragle",
@@ -105,7 +109,7 @@ def rysuj(klucz, p, jezyk):
     gora_uz = not leg and any(r == "gora" for r, _ in p["uzyte"])
     dol_uz = not leg and any(r == "dol" for r, _ in p["uzyte"])
     x0, y0, h = 40, (128 if gora_uz else 24), p.get("h", 170)          # płytka
-    W, H = szer_plytki + 80, y0 + h + (128 if dol_uz else 24) + (96 if leg else 0)
+    W, H = szer_plytki + 80, y0 + h + (128 if dol_uz else 24) + (126 if leg else 0)
     yg, yd = y0 + 22, y0 + h - 22     # rzędy pinów
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
          f'font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">',

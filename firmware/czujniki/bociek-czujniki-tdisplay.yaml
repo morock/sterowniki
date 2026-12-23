@@ -9,16 +9,21 @@
 #    32   wejście 2
 #    21   przekaźnik 1
 #    22   przekaźnik 2
-#    3V, G zasilanie czujników
+#    17   SDA i 13 SCL: czujniki I2C (lista w i2c_czujniki.yaml)
+#    3V, G zasilanie czujników; akumulator Li-Ion do gniazda na płytce
 #  Na płytce: ekran (18, 19, 5, 16, 23, podświetlenie 4), przyciski 0 i 35.
 #
-#  Przyciski: prawy (35) – następny ekran (przy ostrzeżeniu:
-#  „Rozumiem”), lewy (0) – podświetlenie wł./wył.
+#  Strony: Zegar, Czujniki, DS i I2C, Wykres 24 h, Wi-Fi (wykres 2 min), Sieci w pobliżu,
+#  Moduły w domu, Informacje. Ostrzeżenie innego modułu i wiadomość z Home Assistanta
+#  zasłaniają strony, aż naciśniesz przycisk.
+#  Prawy przycisk (35): następna strona; przy ostrzeżeniu „Rozumiem”, przy wiadomości „OK” / „Tak”.
+#  Lewy przycisk (0):   podświetlenie wł./wył.; przy wiadomości „Później”, przy pytaniu „Nie”.
+#  Uśpienie i dokładny pomiar akumulatora ma osobny program: Miernik Wi-Fi.
 # =====================================================================
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.2.1"
+  wersja: "0.3.0"
   build_id: czujniki-tdisplay
   plytka: tdisplay
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -41,6 +46,8 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
+  wejscie1: !include wejscie1.yaml
+  i2c_czujniki: !include i2c_czujniki.yaml
   siec: !include siec.yaml
   wejscie2: !include wejscie2.yaml
 
@@ -61,25 +68,48 @@ light:
     restore_mode: RESTORE_DEFAULT_ON
     default_transition_length: 0s
 
+i2c:
+  id: i2c_zew
+  sda: GPIO17
+  scl: GPIO13
+  frequency: 100kHz
+  scan: false
+
+esphome:
+  includes:
+    - wiadomosci.h
+    - tekran.h
+  on_boot:
+    - priority: -60
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            wiadomosci.wyslij = [](const SyncWiadomosc &w) { siec::moduly.wiadomosc_wyslij(&w, sizeof(w)); };
+            siec::moduly.wiadomosc = [](const uint8_t *b, int ile, const char *kto) {
+              SyncWiadomosc w;
+              if (ile != (int) sizeof(w)) return;
+              memcpy(&w, b, sizeof(w));
+              wiadomosci.przyjmij(w, kto, millis());
+            };
+
 font:
   - file: "gfonts://Roboto@500"
     id: f_maly
     size: 14
-    glyphs: " !%()+,-./0123456789:°_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż"
+    glyphs: " !\"#%&'()*+,-./0123456789:;=?@°_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż"
   - file: "gfonts://Roboto@700"
     id: f_duzy
     size: 34
     glyphs: " %-.0123456789°C"
+  - file: "gfonts://Roboto@700"
+    id: f_zegar
+    size: 60
+    glyphs: "0123456789:-"
 
-color:
-  - id: k_szary
-    hex: "8FA0B3"
-  - id: k_zielony
-    hex: "63D391"
-  - id: k_cieply
-    hex: "FFB86B"
-  - id: k_zimny
-    hex: "6BC8FF"
+globals:
+  - id: strona
+    type: int
+    initial_value: "0"
 
 display:
   - platform: mipi_spi
@@ -87,78 +117,168 @@ display:
     id: ekran
     reset_pin: GPIO23
     rotation: 90
-    update_interval: 2s
-    pages:
-      - id: s_dht
-        lambda: |-
-          auto pokaz = [&](int x, const char *nazwa, float t, float h, Color kol) {
-            it.print(x, 4, id(f_maly), id(k_szary), nazwa);
-            if (std::isnan(t)) it.print(x, 26, id(f_duzy), kol, "--");
-            else it.printf(x, 26, id(f_duzy), kol, "%.1f°", t);
-            if (std::isnan(h)) it.print(x, 70, id(f_maly), "-- %");
-            else it.printf(x, 70, id(f_maly), "%.0f %%", h);
-          };
-          pokaz(6, "Czujnik 1", id(t1).state, id(h1).state, id(k_cieply));
-          pokaz(124, "Czujnik 2", id(t2).state, id(h2).state, id(k_zimny));
-          auto t = id(czas).now();
-          if (t.is_valid()) it.strftime(6, 112, id(f_maly), id(k_szary), "%H:%M  %d.%m", t);
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "1/4");
-      - id: s_ds
-        lambda: |-
-          it.print(6, 4, id(f_maly), id(k_szary), "DS18B20");
+    update_interval: 1s
+    lambda: |-
+      using namespace tek;
+      auto *f = id(f_maly);
+      auto cz = id(czas).now();
+      const float bat = id(bateria_v).state;
+      auto &w = kolaj::wiadomosci.widoczne;
+      if (siec::moduly.alarm() && id(siec_pokazuj).state) {
+        it.fill(Color(120, 20, 20));
+        it.print(6, 4, f, POMARANCZ, "UWAGA");
+        tekst(it, f, Color::WHITE, siec::moduly.ostrz.tekst, 26, 30, 4);
+        it.print(234, 114, f, ZIELONY, TextAlign::TOP_RIGHT, "prawy: Rozumiem");
+        return;
+      }
+      if (!w.empty()) {
+        const bool pyt = w[0].rodzaj == kolaj::WIAD_PYTANIE;
+        it.fill(Color(16, 44, 84));
+        it.print(6, 4, f, ZOLTY, pyt ? "PYTANIE" : "WIADOMOŚĆ");
+        tekst(it, f, Color::WHITE, w[0].tekst, 26, 30, 4);
+        it.print(6, 114, f, POMARANCZ, pyt ? "lewy: Nie" : "lewy: Później");
+        it.print(234, 114, f, ZIELONY, TextAlign::TOP_RIGHT, pyt ? "prawy: Tak" : "prawy: OK");
+        return;
+      }
+      auto pomiar = [&](int x, int y, const char *n, float v, float h, Color k) {
+        it.print(x, y, f, SZARY, n);
+        if (std::isnan(v)) it.print(x, y + 18, id(f_duzy), k, "--");
+        else it.printf(x, y + 18, id(f_duzy), k, "%.1f°", v);
+        if (!std::isnan(h)) it.printf(x, y + 58, f, "wilgotność %.0f%%", h);
+      };
+      switch (id(strona)) {
+        case 0: {
+          pasek(it, f, "Zegar", 1, bat);
+          if (cz.is_valid()) {
+            static const char *const DNI[] = {"niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"};
+            it.strftime(120, 18, id(f_zegar), TextAlign::TOP_CENTER, "%H:%M", cz);
+            it.printf(120, 88, f, NIEBIESKI, TextAlign::TOP_CENTER, "%s %02d.%02d.%d", DNI[(cz.day_of_week + 6) % 7], cz.day_of_month, cz.month, cz.year);
+          } else {
+            it.print(120, 18, id(f_zegar), SZARY, TextAlign::TOP_CENTER, "--:--");
+          }
+          it.print(120, 112, f, POMARANCZ, TextAlign::TOP_CENTER, siec::moduly.opis().c_str());
+          break;
+        }
+        case 1:
+          pasek(it, f, "Czujniki", 2, bat);
+          pomiar(6, 26, "DHT 1", id(t1).state, id(h1).state, id(k_cieply));
+          pomiar(126, 26, "DHT 2", id(t2).state, id(h2).state, id(k_zimny));
+          it.printf(6, 114, f, SZARY, "Wejścia: %s / %s   Przekaźniki: %s / %s", id(we1).state ? "1" : "0", id(we2).state ? "1" : "0",
+                    id(przekaznik1).state ? "1" : "0", id(przekaznik2).state ? "1" : "0");
+          break;
+        case 2: {
+          pasek(it, f, "DS i I2C", 3, bat);
           sensor::Sensor *ds[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
           for (int i = 0; i < 4; i++) {
-            int x = 6 + (i % 2) * 118, y = 26 + (i / 2) * 44;
-            float v = ds[i]->state;
-            if (std::isnan(v)) it.printf(x, y, id(f_maly), id(k_szary), "%d: --", i + 1);
-            else it.printf(x, y, id(f_maly), Color::WHITE, "%d: %.1f°C", i + 1, v);
+            if (std::isnan(ds[i]->state)) it.printf(6 + i % 2 * 118, 24 + i / 2 * 18, f, SZARY, "DS %d: --", i + 1);
+            else it.printf(6 + i % 2 * 118, 24 + i / 2 * 18, f, "DS %d: %.1f°", i + 1, ds[i]->state);
           }
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "2/4");
-      - id: s_info
-        lambda: |-
-          it.print(6, 4, id(f_maly), id(k_zielony), "Bociek ${wersja}");
-          bool wifi = wifi::global_wifi_component->is_connected();
-          it.print(6, 30, id(f_maly), wifi ? Color::WHITE : id(k_cieply), wifi ? "Wi-Fi: połączone" : "Wi-Fi: brak");
-          if (wifi) {
-            it.printf(6, 52, id(f_maly), Color::WHITE, "IP: %s", id(ip_tekst).state.c_str());
-          } else {
-            it.print(6, 52, id(f_maly), id(k_szary), "Sieć: Bociek");
+          int y = 64;
+          if (!std::isnan(id(bmp_t).state)) {
+            if (std::isnan(id(bmp_h).state)) it.printf(6, y, f, NIEBIESKI, "BMP: %.1f°  %.0f hPa", id(bmp_t).state, id(bmp_p).state);
+            else it.printf(6, y, f, NIEBIESKI, "BME: %.1f°  %.0f%%  %.0f hPa", id(bmp_t).state, id(bmp_h).state, id(bmp_p).state);
+            y += 18;
           }
-          it.printf(6, 74, id(f_maly), id(k_szary), "Wejście 1: %s", id(we1).state ? "praca" : "stoi");
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "3/4");
-      - id: s_moduly
-        lambda: |-
+          if (!std::isnan(id(sht_t).state)) it.printf(6, y, f, NIEBIESKI, "SHT/AHT: %.1f°  %.0f%%", id(sht_t).state, id(sht_h).state), y += 18;
+          if (!std::isnan(id(jasnosc).state)) it.printf(6, y, f, NIEBIESKI, "Światło: %.0f lx", id(jasnosc).state), y += 18;
+          if (y == 64) it.print(6, y, f, SZARY, "Czujniki I2C: SDA 17, SCL 13");
+          break;
+        }
+        case 3:
+          pasek(it, f, "Wykres", 4, bat);
+          wykres_24h(it, f, 0, 40, 240, 78);
+          break;
+        case 4: {
+          pasek(it, f, "Wi-Fi", 5, bat);
+          if (!polaczony()) {
+            it.print(120, 50, f, POMARANCZ, TextAlign::TOP_CENTER, "Brak połączenia");
+            it.print(120, 72, f, SZARY, TextAlign::TOP_CENTER, "Ustawisz ją przez sieć Bociek");
+            break;
+          }
+          const int r = sygnal();
+          it.printf(4, 22, f, sygnal_kolor(r), "%d dBm, %s", r, sygnal_opis(r));
+          it.printf(4, 40, f, SZARY, "najsłabszy %d, najlepszy %d", rssi_min, rssi_max);
+          wykres_rssi(it, 0, 60, 240, 75);
+          break;
+        }
+        case 5:
+          pasek(it, f, "Sieci", 6, bat);
+          if (!sieci_n) it.print(120, 60, f, SZARY, TextAlign::TOP_CENTER, "Szukam sieci w pobliżu...");
+          for (int i = 0; i < sieci_n; i++) {
+            it.printf(4, 23 + i * 18, f, "%.19s", sieci[i].ssid);
+            it.printf(196, 23 + i * 18, f, SZARY, TextAlign::TOP_RIGHT, "k %d", sieci[i].kanal);
+            it.printf(236, 23 + i * 18, f, sygnal_kolor(sieci[i].rssi), TextAlign::TOP_RIGHT, "%d", sieci[i].rssi);
+          }
+          break;
+        case 6: {
           const auto &m = siec::moduly.moduly;
-          it.printf(6, 4, id(f_maly), id(k_szary), "Moduły w sieci: %u", (unsigned) m.size());
-          const size_t kart = (m.size() + 1) / 2, k = kart ? millis() / 6000 % kart : 0;  // po dwa, zmiana co 6 s
-          for (size_t i = 0; i < 2 && k * 2 + i < m.size(); i++) {
-            const auto &x = m[k * 2 + i];
+          pasek(it, f, "Moduły", 7, bat);
+          if (m.empty()) it.print(120, 60, f, SZARY, TextAlign::TOP_CENTER, "Nie słychać innych modułów");
+          const size_t kart = (m.size() + 2) / 3, k = kart ? millis() / 5000 % kart : 0;  // po trzy, zmiana co 5 s
+          for (size_t i = 0; i < 3 && k * 3 + i < m.size(); i++) {
+            const auto &x = m[k * 3 + i];
             const auto l = siec::zawin(x.opis, 32);
-            it.print(6, 24 + i * 42, id(f_maly), x.alarm ? id(k_cieply) : id(k_zielony), x.tytul().c_str());
-            if (!l.empty()) it.print(6, 42 + i * 42, id(f_maly), Color::WHITE, l[0].c_str());
+            it.print(6, 21 + i * 38, f, x.alarm ? POMARANCZ : ZIELONY, x.tytul().c_str());
+            if (!l.empty()) it.print(6, 38 + i * 38, f, l[0].c_str());
           }
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "4/4");
-      # ostrzeżenie innego modułu; przyciskiem się tu nie dochodzi
-      - id: s_uwaga
-        lambda: |-
-          it.fill(Color(120, 20, 20));
-          it.print(6, 4, id(f_maly), id(k_cieply), "UWAGA");
-          const auto l = siec::zawin(siec::moduly.ostrz.tekst, 30);
-          const size_t kart = (l.size() + 3) / 4, k = kart ? millis() / 4000 % kart : 0;
-          for (size_t i = 0; i < 4 && k * 4 + i < l.size(); i++) it.print(6, 26 + i * 20, id(f_maly), Color::WHITE, l[k * 4 + i].c_str());
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "prawy: Rozumiem");
+          break;
+        }
+        default: {
+          pasek(it, f, "Bociek ${wersja}", 8, bat);
+          it.printf(6, 26, f, "Adres: %s", polaczony() ? id(ip_tekst).state.c_str() : "brak Wi-Fi");
+          it.printf(6, 46, f, "Modułów w sieci: %u", (unsigned) siec::moduly.moduly.size());
+          if (usb(bat)) it.print(6, 66, f, "Zasilanie z USB");
+          else if (bat > 2.5f) it.printf(6, 66, f, "Akumulator: %.2f V, ok. %d%%", bat, bateria_procent(bat));
+          else it.print(6, 66, f, SZARY, "Akumulator: brak pomiaru");
+          const uint32_t s = millis() / 1000;
+          it.printf(6, 86, f, SZARY, "Działa: %u d %u h %u min", (unsigned) (s / 86400), (unsigned) (s / 3600 % 24), (unsigned) (s / 60 % 60));
+          it.printf(6, 106, f, SZARY, "Wolna pamięć: %u kB", (unsigned) (esp_get_free_heap_size() / 1024));
+        }
+      }
+
+color:
+  - id: k_cieply
+    hex: "FFB86B"
+  - id: k_zimny
+    hex: "6BC8FF"
 
 interval:
   - interval: 1s
     then:
       - lambda: |-
-          static bool pokazane = false;
-          const bool ma = siec::moduly.alarm() && id(siec_pokazuj).state;
-          if (ma == pokazane) return;
-          pokazane = ma;
-          id(ekran).show_page(ma ? id(s_uwaga) : id(s_dht));
-          if (ma) id(podswietlenie).turn_on().perform();
-          id(ekran).update();
+          tek::rssi_dodaj();
+          kolaj::wiadomosci.tick(millis());
+          if (id(strona) == 5) tek::sieci_szukaj();
+          // nowe ostrzeżenie albo wiadomość zapala ekran, poza nocą 22:00-7:00
+          static bool bylo = false;
+          const bool ma = (siec::moduly.alarm() && id(siec_pokazuj).state) || !kolaj::wiadomosci.widoczne.empty();
+          const auto c = id(czas).now();
+          if (ma && !bylo && !(c.is_valid() && (c.hour >= 22 || c.hour < 7))) id(podswietlenie).turn_on().perform();
+          bylo = ma;
+
+# pomiar akumulatora: dzielnik 1:2 na GPIO34, włączany przez GPIO14
+switch:
+  - platform: gpio
+    id: pomiar_wl
+    pin: GPIO14
+    internal: true
+    restore_mode: ALWAYS_ON
+
+sensor:
+  - platform: adc
+    id: bateria_v
+    pin: GPIO34
+    name: "Akumulator"
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    entity_category: diagnostic
+    attenuation: 12db
+    samples: 16
+    update_interval: 10s
+    accuracy_decimals: 2
+    filters:
+      - multiply: 2.0
 
 binary_sensor:
   - platform: gpio
@@ -170,14 +290,11 @@ binary_sensor:
       - delayed_on: 30ms
     on_press:
       - lambda: |-
-          if (siec::moduly.alarm() && id(siec_pokazuj).state) {
-            siec::moduly.rozumiem();
-            return;
-          }
-          display::DisplayPage *const s[] = {id(s_dht), id(s_ds), id(s_info), id(s_moduly)};
-          int i = 0;
-          while (i < 3 && id(ekran).get_active_page() != s[i]) i++;
-          id(ekran).show_page(s[(i + 1) % 4]);
+          auto &w = kolaj::wiadomosci;
+          if (siec::moduly.alarm() && id(siec_pokazuj).state) siec::moduly.rozumiem();
+          else if (!w.widoczne.empty()) w.kliknieto(w.widoczne[0].rodzaj == kolaj::WIAD_PYTANIE ? kolaj::ODP_TAK : kolaj::ODP_OK, App.get_name(), millis());
+          else if (!id(podswietlenie).remote_values.is_on()) id(podswietlenie).turn_on().perform();
+          else id(strona) = (id(strona) + 1) % tek::STRON;
           id(ekran).update();
   - platform: gpio
     id: przycisk_lewy
@@ -188,4 +305,9 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - light.toggle: podswietlenie
+      - lambda: |-
+          auto &w = kolaj::wiadomosci;
+          const bool alarm = siec::moduly.alarm() && id(siec_pokazuj).state;
+          if (!alarm && !w.widoczne.empty()) w.kliknieto(w.widoczne[0].rodzaj == kolaj::WIAD_PYTANIE ? kolaj::ODP_NIE : kolaj::ODP_POZNIEJ, App.get_name(), millis());
+          else id(podswietlenie).toggle().perform();
+          id(ekran).update();
