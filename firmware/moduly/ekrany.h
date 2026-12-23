@@ -1256,43 +1256,36 @@ inline void bud_pokaz() {
 }
 
 // ---------------------------------------------------------------------
-//  Duże okno ostrzeżeń: z tego i z innych modułów, do potwierdzenia przyciskiem
+//  Duże okno ostrzeżeń: z tego i z innych modułów, do potwierdzenia przyciskiem (ostrzezenia.h)
 // ---------------------------------------------------------------------
 inline lv_obj_t *ost_okno = nullptr, *ost_tekst = nullptr;
-// klucz = nazwa sieciowa modułu, który ostrzega ("bateria" = bateria tego modułu, tylko tutaj)
-inline std::vector<std::string> ost_potwierdzone;  // ostrzeżenia, które ktoś już widział (tu albo na innym module)
-inline std::vector<std::string> ost_teraz;
-inline bool ma_(const std::vector<std::string> &v, const std::string &k) { return std::find(v.begin(), v.end(), k) != v.end(); }
-// "Rozumiem" na innym module (v0.25+)
-inline void ost_przyjmij(const char *k) {
-  if (ma_(ost_teraz, k) && !ma_(ost_potwierdzone, k)) ost_potwierdzone.push_back(k);
-}
 inline void ost_zamknij() {
   if (ost_okno) lv_obj_delete_async(ost_okno);
   ost_okno = ost_tekst = nullptr;
 }
+inline void ost_wyslij() {
+  ostrz.do_wyslania([](const std::string &k, uint8_t rodzaj) {
+    if (k != "bateria") sync_modul.rozumiem_wyslij(k.c_str(), rodzaj);
+  });
+}
 inline void ost_cb(lv_event_t *) {
-  for (const auto &k : ost_teraz)  // pozostałe moduły też zamykają to okno
-    if (k != "bateria" && !ma_(ost_potwierdzone, k)) sync_modul.rozumiem_wyslij(k.c_str());
-  ost_potwierdzone = ost_teraz;
+  ostrz.kliknieto();
+  ost_wyslij();
   ost_zamknij();
 }
 // co sekundę; true = okno właśnie się pojawiło (trzeba zapalić ekran)
 inline bool ostrzezenia(bool wlasne, const std::string &opis) {
-  std::string t;
-  ost_teraz.clear();
-  auto dodaj = [&](const std::string &klucz, const std::string &kto, const std::string &co) {
-    ost_teraz.push_back(klucz);
-    if (!ma_(ost_potwierdzone, klucz)) t += (t.empty() ? "" : "\n") + kto + ": " + co;
-  };
-  if (wlasne) dodaj(sync_modul.nazwa, uklad.u.nazwa, opis);
-  if (bateria.slaba()) dodaj("bateria", "Bateria", "slaba, " + bateria_proc_txt() + " - podlacz ladowarke");
-  for (const auto &m : sync_modul.moduly)
-    if (sync_modul.obecny(m) && m.alarm) dodaj(m.nazwa, nazwa_modulu(m), m.opis);
-  // ostrzeżenie, które minęło, przy następnym razie pokaże się znowu
-  for (size_t i = 0; i < ost_potwierdzone.size();)
-    if (std::find(ost_teraz.begin(), ost_teraz.end(), ost_potwierdzone[i]) == ost_teraz.end()) ost_potwierdzone.erase(ost_potwierdzone.begin() + i);
-    else i++;
+  ostrz.poczatek(esphome::millis());
+  if (wlasne) ostrz.dodaj(sync_modul.nazwa, uklad.u.nazwa, opis, 1);
+  // "bateria" = bateria tego modułu, tylko tutaj
+  if (bateria.slaba()) ostrz.dodaj("bateria", "Bateria", "slaba, " + bateria_proc_txt() + " - podlacz ladowarke", 1);
+  for (int i = 0; i < Synchro::MODULOW; i++) {
+    const auto &m = sync_modul.moduly[i];
+    if (sync_modul.obecny(m) && m.alarm) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.opis, 2u << i, m.alarm);
+  }
+  ostrz.koniec();
+  ost_wyslij();
+  const std::string &t = ostrz.tekst;
   if (t.empty() || uklad.u.bez_okna || bud_okno) {
     ost_zamknij();
     return false;

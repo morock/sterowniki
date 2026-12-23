@@ -3,6 +3,14 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.30 - w budowie ("Rozumiem" ucisza wszystkie moduły)
+  - "Rozumiem" na jednym module zamyka okno i wyłącza powtarzany dźwięk na wszystkich
+    (wcześniej dźwięk wracał co 15 minut mimo potwierdzenia).
+  - Potwierdzenie jest powtarzane, a moduł, który ostrzega, sam je pamięta i rozgłasza,
+    więc uciszają się też moduły włączone później. Moduły starsze niż v0.30 działają jak dotąd.
+  - Potwierdza się konkretne ostrzeżenie: po "Malo wegla" okno "PIEC CHYBA ZGASL" i tak się pokaże.
+  - "Malo wegla" nie miga na progu: kończy się dopiero 0,2 dnia powyżej ustawionej granicy.
+
 v0.29 - w budowie (ochrona baterii; na Mobilna1 testowana jako 0.28.1)
   - Moduł z baterią i progiem bat_sen (Mobilna1: 3,2 V) poniżej progu zapisuje dane i zasypia,
     minutę po ostatnim dotknięciu; poniżej 3,0 V od razu. Budzi go dotknięcie ekranu.

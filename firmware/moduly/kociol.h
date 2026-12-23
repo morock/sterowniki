@@ -360,7 +360,8 @@ class Kociol {
   bool malo_wegla() const {
     if (ust.alarm_dni <= 0) return false;
     float x = dni_do_konca();
-    return std::isnan(x) ? s.zasobnik_kg < 5 : x < ust.alarm_dni;
+    // zgłoszony alarm kończy się dopiero 0,2 dnia powyżej progu, żeby nie migał
+    return std::isnan(x) ? s.zasobnik_kg < 5 : x < ust.alarm_dni + (s.alarm_zas ? 0.2f : 0);
   }
   float wczoraj_kg() const { return kg_dnia(s.dzien - 1); }
   float suma_dni(int n) const {  // ostatnie n dni łącznie z dzisiejszym

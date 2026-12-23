@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.29"
+  wersja: "0.30"
   program: "Modul 2.8"
   tytul: "Pogoda"
   tytul_wersja_x: "70"
@@ -78,6 +78,7 @@ esphome:
     name: esptool.kociol28
     version: ${wersja}
   includes:
+    - ostrzezenia.h
     - wejscia.h
     - kociol.h
     - akwarium.h
@@ -201,7 +202,7 @@ esphome:
               std::string t = opis_wlasny(al);
               strncpy(o.opis, t.c_str(), sizeof(o.opis) - 1);
               while (strlen(o.opis) && ((uint8_t) o.opis[strlen(o.opis) - 1]) == 0xC2) o.opis[strlen(o.opis) - 1] = 0;  // ucięty znak stopnia
-              o.alarm = al;
+              o.alarm = !al ? 0 : ostrz.widziane(sync_modul.nazwa, t) ? 1 | OST_WIDZIANE : 1;
             };
             sync_modul.przedstaw = [](SyncNazwa &x) {
               memcpy(x.nazwa, uklad.u.nazwa, sizeof(x.nazwa));
@@ -213,7 +214,7 @@ esphome:
               Uklad::ustaw(x.co, sizeof(x.co), co_pokazuje());
               for (int i = 0; i < pogoda::CZUJNIKI; i++) x.czujnikow += cz_jest(i);
             };
-            sync_modul.rozumiem = [](const char *k) { ost_przyjmij(k); };
+            sync_modul.rozumiem = [](const char *k, uint8_t rodzaj) { ostrz.przyjmij(k, rodzaj); };
             sync_modul.alarm = [](const Modul &m, bool jest) {
               koc.log(jest ? K_ALARM : K_OK, nazwa_modulu(m) + (jest ? std::string(": ") + m.opis : std::string(": juz w porzadku")));
             };
@@ -812,9 +813,10 @@ interval:
           }
           bool wlasny = false;
           const std::string opis_teraz = opis_wlasny(wlasny);
-          dzwieki.tick(sync_modul.maska_alarmow() | (wlasny || bateria.slaba() ? 1 : 0), ts, ok);
+          const bool okno = ostrzezenia(wlasny, opis_teraz);
+          dzwieki.tick(ostrz.maska, ts, ok);  // gra tylko to, czego nikt nie potwierdził
           // duże okno; w ciszy nocnej pojawia się, ale nie zapala ekranu
-          if (ostrzezenia(wlasny, opis_teraz) && !(ok && dzwieki.u.cisza && dzwieki.cisza(ts))) {
+          if (okno && !(ok && dzwieki.u.cisza && dzwieki.cisza(ts))) {
             auto c = id(backlight).turn_on();
             c.set_transition_length(0);
             c.perform();

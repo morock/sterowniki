@@ -34,6 +34,7 @@
 #include "esp_random.h"
 #include "mbedtls/md.h"
 #include "dzwieki.h"
+#include "ostrzezenia.h"
 #include "wejscia.h"
 
 namespace kolaj {
@@ -135,22 +136,17 @@ class Synchro {
   std::function<void(SyncNazwa &)> przedstaw;   // YAML: nazwa i opis tego modułu
   std::function<void(SyncObecny &)> opisz;      // YAML: rola, alarm i opis tego modułu
   std::function<void(const Modul &, bool)> alarm;  // zmiana ostrzeżenia w innym module
-  std::function<void(const char *)> rozumiem;      // v0.25: ktoś potwierdził ostrzeżenie modułu o tej nazwie
-  void rozumiem_wyslij(const char *kto) {
+  // v0.25: ktoś potwierdził ostrzeżenie modułu o tej nazwie; v0.30: w ostatnim bajcie jego rodzaj (0 = starsza wersja)
+  std::function<void(const char *, uint8_t)> rozumiem;
+  void rozumiem_wyslij(const char *kto, uint8_t rodzaj) {
     if (gniazdo_ < 0) return;
     char k[24] = {};
     strncpy(k, kto, sizeof(k) - 1);
+    k[sizeof(k) - 1] = (char) rodzaj;
     wyslij_(S_ROZUMIEM, k, sizeof(k), wszyscy_());
   }
 
   bool obecny(const Modul &m) const { return m.ost && esphome::millis() - m.ost < 20000; }
-  // które inne moduły ostrzegają (bit 1 = pierwszy na liście)
-  uint32_t maska_alarmow() const {
-    uint32_t m = 0;
-    for (int i = 0; i < MODULOW; i++)
-      if (obecny(moduly[i]) && moduly[i].alarm) m |= 2u << i;
-    return m;
-  }
   // inny moduł w tej samej roli (poza Odbiorem to pomyłka)
   const Modul *sobowtor() const { return rola == M_ODBIOR ? nullptr : znajdz(rola); }
   // moduł wybrany do odczytu (nazwa sieciowa), pusta = pierwszy o danej roli
@@ -757,8 +753,9 @@ class Synchro {
           if (ile == 24 && rozumiem) {
             char k[24];
             memcpy(k, buf_ + sizeof(h), sizeof(k));
+            const uint8_t rodzaj = (uint8_t) k[23];
             k[23] = 0;
-            rozumiem(k);
+            rozumiem(k, rodzaj);
           }
         }
         else if (h.typ == S_CHCE_CZ) {
