@@ -6,7 +6,7 @@
 //  Katalog na karcie: POGODA_KATALOG_SD (substitutions: katalog_sd), np. pogodynka
 //    /sd/pogodynka/dziennik.txt           - dziennik zdarzeń (dopisywany)
 //    /sd/pogodynka/pomiary/RRRR-MM-DD.csv - pomiary co minutę (Excel: separator ;)
-//  Bez karty dziennik działa tylko w pamięci RAM (ostatnie 50 wpisów).
+//  Bez karty dziennik działa tylko w pamięci RAM (ostatnie 36 wpisów, z PSRAM 50).
 //  Po starcie z kartą wczytywane są ostatnie wpisy z pliku.
 // =====================================================================
 #pragma once
@@ -247,7 +247,12 @@ struct Wpis {
 
 class Dziennik {
  public:
-  static const int MAX = 50;  // bez PSRAM - oszczędnie z pamięcią
+#ifdef CONFIG_SPIRAM
+  static const int MAX = 50;
+#else
+  static const int MAX = 36;  // bez PSRAM - oszczędnie z pamięcią (96 B na wpis)
+#endif
+  static const int PACZKA = 6;  // wpisów w jednym zapisie na kartę
 
   void dodaj(Kat k, const std::string &t, time_t teraz) {
     if (!buf_) init_();
@@ -280,23 +285,36 @@ class Dziennik {
     zapisz_na_sd(teraz);
   }
 
+  // v0.40: po kilka wpisów naraz - wszystkie zaległe w jednym napisie zabierały na chwilę ok. 10 kB RAM
   void zapisz_na_sd(time_t teraz) {
     if (!buf_ || !sd.ok()) return;
     std::string linie;
-    bool nowe[MAX] = {};  // za zapisane uznajemy dopiero po udanym zapisie; nieudany powtarza się sam
-    for (int i = 0; i < ile_; i++) {
-      Wpis &w = buf_[(start_ + i) % MAX];
-      if (w.na_sd || w.czas == 0) continue;
-      char t[24];
-      struct tm a;
-      localtime_r(&w.czas, &a);
-      strftime(t, sizeof(t), "%Y-%m-%d %H:%M:%S", &a);
-      linie += std::string(t) + ";" + KAT_TXT[w.kat] + ";" + w.tekst + "\n";
-      nowe[i] = true;
+    int i = 0;
+    while (i < ile_) {
+      linie.clear();
+      const int od = i;
+      for (int n = 0; i < ile_ && n < PACZKA; i++) {
+        Wpis &w = buf_[(start_ + i) % MAX];
+        if (w.na_sd || w.czas == 0) continue;
+        if (!n++) linie.reserve(PACZKA * 112);  // data 20 + kategoria 7 + tekst 80
+        char t[24];
+        struct tm a;
+        localtime_r(&w.czas, &a);
+        strftime(t, sizeof(t), "%Y-%m-%d %H:%M:%S", &a);
+        linie += t;
+        linie += ';';
+        linie += KAT_TXT[w.kat];
+        linie += ';';
+        linie += w.tekst;
+        linie += '\n';
+      }
+      // za zapisane uznajemy dopiero po udanym zapisie; nieudany powtarza się sam
+      if (linie.empty() || !sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie)) return;
+      for (int k = od; k < i; k++) {
+        Wpis &w = buf_[(start_ + k) % MAX];
+        if (w.czas) w.na_sd = true;
+      }
     }
-    if (linie.empty() || !sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie)) return;
-    for (int i = 0; i < ile_; i++)
-      if (nowe[i]) buf_[(start_ + i) % MAX].na_sd = true;
   }
 
   // Wczytuje ostatnie wpisy z karty (po starcie).

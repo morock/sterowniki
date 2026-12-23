@@ -2,7 +2,10 @@ EspTool 4,3" - wspólny program modułów 2,8" na płytce Guition JC4880P443C-I-
 Wersja na ekranie: <wersja wspólnego programu>-43.xx (np. 0.27-43.01). Zmiany samego programu: changelog.txt wspólnego programu.
 ==========================================================================
 
-43.04 - 2026-12-24  (na bazie 0.39, jeszcze niesprawdzone na płytce)
+43.05 - 2026-12-24  (do szukania zawieszenia)
+  - Czarna skrzynka: gdy program stoi ponad 6 s, na USB trafia lista zadań z adresami ("SKRZYNKA").
+
+43.04 - 2026-12-24  (na bazie 0.39; na płytce zawiesiła się 27 s po starcie, ekran wykluczony jako przyczyna)
   - Zabezpieczenie przed restartem przez strażnika (task_wdt), który 24.12 zdarzył się i w 0.32, i w 0.39. Program
     na coś czekał ponad 5 s; nie wiadomo jeszcze, na co. Czekanie na ekran ma teraz limit 1 s i wpis w logu,
     a strażnik daje 15 s, bo układ Wi-Fi (ESP32-C6) sam może odpowiadać do 5 s.

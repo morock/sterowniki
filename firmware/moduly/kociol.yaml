@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.39"
+  wersja: "0.40"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -2666,7 +2666,7 @@ select:
 # Ekrany: strona główna kotła i wspólna strona podrzędna (treść w kociol_ui.h)
 # ---------------------------------------------------------------------
 lvgl:
-  buffer_size: 6%   # zamiast 10% - oszczędność RAM
+  buffer_size: 5%   # zamiast 10% - oszczędność RAM
   pages:
     # Ekran Ustawienia Pogodynki zajmował ok. 20 kB RAM - zastępuje go lista w kociol_ui.h.
     # Skrypty Pogodynki piszą do jego elementów, więc zostają ich puste, ukryte odpowiedniki

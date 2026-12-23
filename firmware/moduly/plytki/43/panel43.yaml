@@ -129,4 +129,4 @@ media_player:
 interval:
   - interval: 1s
     then:
-      - lambda: 'kolaj::radio43.tick();'
+      - lambda: 'kolaj::radio43.tick(); kolaj::skrzynka43.zyje();'

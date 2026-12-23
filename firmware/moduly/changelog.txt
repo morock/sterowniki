@@ -3,6 +3,11 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.40 - w budowie (mniej RAM)
+  - Zaległe wpisy Dziennika idą na kartę SD po kilka, a nie wszystkie naraz: znika krótki skok zużycia pamięci po starcie.
+  - Dziennik w pamięci: 36 ostatnich wpisów (było 50; na płytkach z PSRAM nadal 50). Na karcie SD zostają wszystkie.
+  - Mniejszy bufor rysowania ekranu.
+
 v0.39 - w budowie (przypomnienia, koszt tygodnia, tryb dla dzieci)
   - Ustawienia -> Przypomnienia: śmieci (dzień wcześniej), filtry rekuperatora, popiół i przegląd komina. Okno pojawia
     się na wszystkich modułach; "Tak" liczy od nowa, "Nie" pyta następnego dnia. Włączyć na jednym module.

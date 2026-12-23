@@ -108,8 +108,8 @@ def ekran_h(t):
 
 
 def kociol_yaml(t):
-    return zamien("kociol.yaml", t, "  buffer_size: 6%   # zamiast 10% - oszczędność RAM\n",
-                  "  buffer_size: 4%   # 3,5\": 12 kB (na 2,8\" 9 kB)\n")
+    return zamien("kociol.yaml", t, "  buffer_size: 5%   # zamiast 10% - oszczędność RAM\n",
+                  "  buffer_size: 4%   # 3,5\": 12 kB (na 2,8\" 8 kB)\n")
 
 
 def io21(t):  # opisy drugiego złącza czujnika

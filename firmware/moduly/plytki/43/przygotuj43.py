@@ -42,7 +42,7 @@ ZRODLA = ([pathlib.Path(sys.argv[2]).resolve()] if len(sys.argv) > 2
 ZRODLO = ZRODLA[-1]
 
 # wersja warstwy 4,3" (dopisywana do wersji wspólnego programu, np. 0.27-43.01)
-WERSJA_43 = "43.04"
+WERSJA_43 = "43.05"
 
 # piny złącza na czujniki (DHT22 / DS18B20) i miernik baterii (SDA = IO_B, SCL = IO_A)
 IO_A, IO_B = 32, 33
@@ -207,7 +207,7 @@ def kociol_yaml(t):
     t = z("i2c:\n  id: i2c_exp\n  sda: GPIO16\n  scl: GPIO17\n",
           "i2c:\n  id: i2c_exp\n  sda: GPIO7\n  scl: GPIO8\n")
     # radio i MP3 z karty (radio43.h, radio43_stacje.h)
-    t = z("    - rek_http.h\n", "    - rek_http.h\n    - radio43_stacje.h\n    - radio43.h\n")
+    t = z("    - rek_http.h\n", "    - rek_http.h\n    - radio43_stacje.h\n    - radio43.h\n    - skrzynka43.h\n")
     t = z("            case A_GRY: otworz(E_GRY); return;\n",
           "            case A_RADIO: otworz(E_RADIO); return;\n            case A_GRY: otworz(E_GRY); return;\n")
     t = z("\"zlacze SPEAK, sygnal IO26\"", "\"na plytce (kodek ES8311, zlacze SPK)\"")
