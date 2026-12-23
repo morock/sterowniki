@@ -24,5 +24,11 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   wiadomości na ekranach z odpowiedzią dotykiem, czysty moduł startuje jako Odbiór. Testy logiki przechodzą.
   Moduł 7" działa na 0.30-7.02: obraz i dotyk potwierdzone. Program kompiluje się już także w chmurze.
 
-**Otwarte:** v0.31 na PogPraca i Mobilna1, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+- **3:11–3:55, wgrywanie.** v0.30 na wszystkich modułach 2,8" z kolejki (także Kocioł, z zachowaniem liczników),
+  v0.31 na PogPraca i Mobilna1. Ekran danych baterii uproszczony, mieści się bez przewijania.
+- **rano, do ok. 7:10, małe płytki.** Czujniki 0.2.0 (ESP8266, ESP32, S2 Mini, C3 OLED, T-Display) wchodzą do sieci
+  modułów: oddają pomiary, pokazują ostrzeżenia, przycisk „Rozumiem”. Rekuperator 0.1.8 pamięta potwierdzenie.
+  25 testów logiki przechodzi; cztery programy z rodziny ESP32 skompilowane. Wgranie zlecone na SERV o 10:36.
+
+**Otwarte:** małe płytki na prawdziwym sprzęcie, kompilacja ESP8266, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
