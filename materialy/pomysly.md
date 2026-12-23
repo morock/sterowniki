@@ -67,6 +67,19 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Wspólna tabela wyników z gier ze wszystkich modułów.
 
 ## Małe płytki (bez ekranu lub z małym ekranem)
+
+### T-Display 1,14": bateria wraca do wspólnego programu (23.12.2026, do realizacji)
+Kod jest w `firmware/esphome-miernik` (`bateria.h`, ekrany Bateria i Nauka). W `bociek-czujniki-tdisplay.yaml`
+została tylko linijka z napięciem i procentem.
+- [ ] Ekran Bateria: wykres 6 / 24 / 48 h, procent, napięcie, „na ile wystarczy”, rozpoznanie ładowarki.
+- [ ] Nauka pojemności, test baterii i kalibracja miernikiem; ochrona pustego ogniwa.
+- [ ] Uśpienie z pomiarem co 5 min (wykres nie znika). Tylko na baterii i z wyłącznikiem: śpiący moduł nie odbiera
+      ostrzeżeń ani wiadomości i nie steruje przekaźnikami.
+- [ ] Pilot kieszonkowy: własna lista przycisków z Home Assistanta (jak w panelach domowników), prawy przycisk wybiera, lewy wykonuje.
+- [ ] Podgląd domu: węgiel i kocioł, bieg rekuperatora, akwarium, baterie innych modułów (dane już są w sieci modułów).
+- [ ] Po wybudzeniu pokazać wiadomości i ostrzeżenia, które przyszły w czasie snu.
+- [ ] Potem jeden program zamiast dwóch: Miernik Wi-Fi jako tryb pracy. Pobrać też zmiany z gałęzi `miernik-006`.
+
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).
 
