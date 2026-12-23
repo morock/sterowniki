@@ -6,10 +6,10 @@ Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 
 | Program | Katalog | Wersja | Na czym |
 |---|---|---|---|
-| Wspólny program modułów z ekranem | `firmware/moduly` | 0.31 na `main`, 0.32 w testach | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
+| Wspólny program modułów z ekranem | `firmware/moduly` | 0.33 stabilna na CYD 2,8", na innych ekranach testowa | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
 | Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
 | Rekuperator bez ekranu | `firmware/czujniki` | 0.2.0, z serwami 0.3.0 | ESP32 DevKit, KC868-A6 |
-| KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.3.0 działa, 0.5.0 (radio 433 MHz) działa, 0.6.0 (zapamiętane piloty) do sprawdzenia | KC868-A16 |
+| KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.6.1 na nr 2: radio 433 MHz odbiera piloty; zapamiętywanie na LCD do sprawdzenia | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
 | Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |
 
@@ -23,7 +23,7 @@ Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Moduł | Adres 192.168.1.x | Płytka | Rola, uwagi |
 |---|---|---|---|
 | Kocioł | .193 | CYD 2,8" | licznik podajnika, zasobnik, temperatury |
-| PogPraca | .106 | CYD 2,8" | **testowy**, bateria INA219, v0.32 |
+| PogPraca | .106 | CYD 2,8" | **testowy**, bateria INA219, v0.33 |
 | Mobilna1 | .81 | CYD 2,8" | **testowy**, przenośny, bateria INA3221, v0.32 |
 | PogPiwnica / Webasto / Samochod | .187 / .194 / .83 | CYD 2,8" | odbiór i własne czujniki |
 | pog-st7789 | .195 | CYD 2,8" | rekuperacja z ekspanderem PCF8575 |

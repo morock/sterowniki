@@ -67,6 +67,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **20:45–21:35.** 4,3" (43.03): wspólny program 0.32 i katalogi radia Święta (21 stacji) i Morock (24). KC868-A16 nr 2: 0.6.0 wgrana.
   Program 0.33: gry Bomba (4 poziomy), Potworki (błędy, ustawienia) i Saper (widoczne bomby). Próba na komputerze z biblioteką ekranu:
   plansza Sapera 4,7 kB zamiast 45 kB, 16 testów zasad. Kompilują się 2,8", 3,5" i 4,3".
+- **21:15–22:00.** 0.33 na PogPraca: gry sprawdzone przez użytkownika, bez restartu, wolny RAM 34 kB (najmniej 12 kB). Wersja uznana za stabilną na CYD 2,8".
+  Kompilują się już wszystkie ekrany: 3,5" R (Flash 90,6%) i 7" (23,2%). Próba pilotów na KC868-A16 nr 2: 11 kodów bez pomyłek, 0.6.1 wgrana.
+  Od teraz kopie pamięci płytek tylko wtedy, gdy nie ma źródła programu.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

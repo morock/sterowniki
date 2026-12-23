@@ -10,5 +10,5 @@ Najważniejsze:
 - Repozytorium jest publiczne. Żadnych haseł, kluczy, imion domowników, PIN-ów ani kopii pamięci płytek.
 - Wspólny program ekranów: `firmware/moduly`. Płytki bez ekranu: `firmware/czujniki`. Nie twórz osobnych programów.
 - Nowa wersja najpierw na PogPraca i Mobilna1, na resztę zbiorczo.
-- Push do `main` publikuje stronę i wersję testową, tag `v…` wersję stabilną. Pracuj na gałęzi wersji (np. `v0.32`).
+- Push do `main` publikuje stronę i wersję testową, tag `v…` wersję stabilną. Tag stawiaj na osobnym commicie z samymi sprawdzonymi płytkami (wzór: opis tagu `v2026.12.23`). Pracuj na gałęzi wersji (np. `v0.32`).
 - Gdy zmienia się płytka, pin, wersja albo wyjdzie nowa pułapka, popraw `materialy/projekt.md` w tym samym commicie.
