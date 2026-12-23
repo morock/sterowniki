@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from zeroconf import ServiceBrowser, ServiceStateChange, Zeroconf
 
-WERSJA_PANELU = "0.1.0"
+WERSJA_PANELU = "0.1.1"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
@@ -97,7 +97,7 @@ def odswiez_indeks():
 def petla_indeksu():
     while True:
         odswiez_indeks()
-        time.sleep(600)
+        time.sleep(60 if indeks["blad"] else 600)  # po błędzie próbujemy szybciej
 
 
 # ---------------------------------------------------------------- mDNS
@@ -224,6 +224,18 @@ def ocen(m):
     }
 
 
+def bez_powtorek(lista):
+    """Jedna płytka = jeden wiersz. Po wgraniu programu pod inną nazwą ten sam MAC
+    ma w sieci kilka nazw: zostaje wpis, który jest w sieci i był widziany ostatnio."""
+    wynik = {}
+    for o in lista:
+        klucz = re.sub(r"[^0-9a-f]", "", (o["mac"] or "").lower()) or o["host"]
+        stary = wynik.get(klucz)
+        if stary is None or (o["online"], o["widziany"]) > (stary["online"], stary["widziany"]):
+            wynik[klucz] = o
+    return list(wynik.values())
+
+
 # ---------------------------------------------------------------- aktualizacja
 def otwieracz():
     login, haslo = ustawienia.get("login"), ustawienia.get("haslo")
@@ -318,7 +330,7 @@ class Obsluga(BaseHTTPRequestHandler):
             self.wyslij(200, (KATALOG / "panel.html").read_bytes(), "text/html; charset=utf-8")
         elif sciezka == "/api/moduly":
             with blokada:
-                lista = sorted((ocen(m) for m in moduly.values()), key=lambda x: (x["kanal"] == "inne", x["nazwa"].lower()))
+                lista = sorted(bez_powtorek(ocen(m) for m in moduly.values()), key=lambda x: (x["kanal"] == "inne", x["nazwa"].lower()))
                 self.wyslij(200, {"moduly": lista, "indeks_pobrano": indeks["pobrano"], "indeks_blad": indeks["blad"],
                                   "wersja_panelu": WERSJA_PANELU, "strona": ustawienia["strona"]})
         else:

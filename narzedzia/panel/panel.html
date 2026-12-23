@@ -112,7 +112,8 @@ async function pobierz() {
   try {
     dane = await (await fetch("/api/moduly")).json();
     const b = $("blad-indeksu");
-    b.hidden = !dane.indeks_blad;
+    const spisStary = !dane.indeks_pobrano || Date.now() / 1000 - dane.indeks_pobrano > 3600;
+    b.hidden = !(dane.indeks_blad && spisStary);
     b.textContent = dane.indeks_blad ? "Nie mogę pobrać spisu wersji ze strony projektu (" + dane.indeks_blad + "). Panel pokazuje moduły, ale nie porówna wersji." : "";
     $("info").textContent = `Wersja panelu ${dane.wersja_panelu} · spis wersji ze strony: ${dane.indeks_pobrano ? temu(dane.indeks_pobrano) : "jeszcze nie pobrany"}`;
     rysuj();

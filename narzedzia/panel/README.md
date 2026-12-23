@@ -48,6 +48,17 @@ Najpierw uruchom raz `start_panelu.bat`, żeby powstało `.venv`. Usunięcie: `s
 Plik **`home-assistant.yaml`**: karta na pulpit (spis modułów Boćka z wersjami i stanem) i skrypt „Aktualizuj wszystkie”.
 HA i tak pokazuje aktualizacje modułów w **Ustawienia → Aktualizacje**, a karta zbiera je w jednym miejscu.
 
+### Cały pulpit „Moduły”
+
+Plik **`pulpit-ha-moduly.yaml`**: Bociek Panel na górze, a pod nim lista modułów ESPHome z filtrem, sortowaniem i szukaniem. Działające moduły są zawsze na górze listy.
+
+1. Dodaj pomocniki (**Ustawienia → Urządzenia oraz usługi → Pomocnicy**):
+   - lista `input_select.moduly_filtr`: `Wszystkie`, `Działające`, `Niedostępne`, `Do aktualizacji`, `Słaby zasięg`
+   - lista `input_select.moduly_sortowanie`: `Nazwa`, `Zasięg Wi-Fi`, `Wersja`, `Pomieszczenie`, `Ostatnia zmiana`
+   - tekst `input_text.moduly_szukaj`, minimalna długość 0
+2. Dodaj nowy pusty pulpit, otwórz jego **edytor konfiguracji YAML** (całego pulpitu, nie widoku) i wklej plik.
+3. Zamień `ADRES-SERWERA` na adres IP komputera z panelem.
+
 ## Gdy czegoś nie widać
 
 - **Brak modułów:** zapora Windows albo serwer w innej sieci lub VLAN niż moduły (mDNS nie przechodzi między sieciami).
