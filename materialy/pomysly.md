@@ -97,6 +97,9 @@ została tylko linijka z napięciem i procentem.
 - [ ] Obudowa do druku na 3,5" ESP32-3248S035R (dotyk rezystancyjny). Potrzebne od właściciela: zdjęcia z tyłu i boków z linijką,
       wymiary z suwmiarki (długość, szerokość, grubość, rozstaw otworów), biurko czy ściana, bateria i głośnik.
       Wzór: jego biała obudowa na 4,3" (zdjęcia z 21.12.2026: tył na 4 śruby, szczeliny, otwór do zawieszenia).
+### Zasady obudów do druku 3D (23.12.2026)
+Zawieszka na ścianę jako krzyżyk (wieszanie w każdej pozycji), osłona zawieszki też krzyżyk, druk pleckami w dół bez podpór.
+
 - [ ] Kreator doboru obudowy: płytka, ekran, bateria, głośnik, montaż; pliki STL do pobrania.
 - [ ] Jedna nazwa projektu, krótsza lista aplikacji po scaleniu, opis i tagi repozytorium.
 
