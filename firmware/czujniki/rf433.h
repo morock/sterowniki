@@ -32,7 +32,7 @@ class Radio {
     for (uint8_t p = 1; p <= 8; p++) {
       RemoteReceiveData d(x, tolerancja, TOLERANCE_MODE_PERCENTAGE);
       Kod k;
-      if (!rc_switch_protocol(p).decode(d, &k.kod, &k.bity) || k.bity < 12 || !k.kod) continue;
+      if (!rc_switch_protocol(p).decode(d, &k.kod, &k.bity) || k.bity < 20 || !k.kod) continue;  // krótsze = urwana ramka (pilot 32-bitowy dawał też 16 bitów)
       k.protokol = p;
       ramka(k, ms, teraz);
       return;

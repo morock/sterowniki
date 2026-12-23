@@ -19,7 +19,11 @@ T-Display: 0.4.0 - 2026-12-23  (bateria i pilot, jeszcze niesprawdzone na płytc
     Puste ogniwo usypia moduł zawsze. W uśpieniu pomiar co 5 minut, więc wykres nie ma przerwy.
   - Strona Pilot: do 9 urządzeń z Home Assistanta. Lista: akcja esphome.<moduł>_pilot_przycisk (nr, napis, encja).
 
-KinCony KC868-A16: 0.6.0 - 2026-12-23  (zapamiętane piloty, jeszcze niesprawdzone na płytce)
+KinCony KC868-A16: 0.6.1 - 2026-12-23
+  - Próba z pilotami: 11 kodów z kilku pilotów (24 i 32 bity) powtarza się bez pomyłek, szum nie daje fałszywych.
+  - Urwana ramka (16 bitów zamiast 32) nie jest już zgłaszana jako osobny kod.
+
+KinCony KC868-A16: 0.6.0 - 2026-12-23  (zapamiętane piloty)
   - LCD, strona Piloty: dziennik 20 ostatnich kodów z nazwą i godziną, obcy kod ma znak zapytania.
   - Środek na tej stronie: lista do 24 przycisków. "Nowy przycisk" czeka 30 s na pilota, potem wybór nazwy i czynności:
     zdarzenie, wyjście 4, 5, 7-16, wietrzenie, boost, następny bieg albo encja Home Assistanta. Także próba, nadanie i usuwanie.
