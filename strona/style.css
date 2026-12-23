@@ -492,3 +492,27 @@ a.photo:hover img{filter:brightness(1.08)}
   .piny-opis th, .piny-opis td { padding: 8px 6px; font-size: .86rem; }
   .piny-opis td:first-child { white-space: normal; }
 }
+
+/* demo modułu z ekranem (demo.js) */
+@font-face { font-family: Montserrat; font-weight: 500; font-display: swap; src: url(font/montserrat-500.woff2) format("woff2"); }
+.demo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-bottom: 20px; }
+.demo-obudowa { background: #15181b; border-radius: 18px; padding: 16px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .6), inset 0 0 0 1px #333a41; }
+.demo-ramka { overflow: hidden; border-radius: 3px; }
+.demo-ekran { position: relative; width: 320px; height: 240px; overflow: hidden; transform-origin: 0 0; touch-action: manipulation;
+  font: 500 14px/1.22 Montserrat, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.demo-ekran * { position: absolute; margin: 0; }
+.demo-ekran svg, .demo-ekran svg * { position: static; }
+.demo-ekran svg { display: block; }
+.demo-ekran button { border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.demo-ekran button > svg { margin: 0 auto; }
+.demo-ekran button:active { filter: brightness(1.25); }
+.demo-ekran button:disabled { cursor: default; }
+.demo-ekran button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.demo-ekran span { display: block; white-space: pre; overflow: hidden; pointer-events: none; }
+.demo-opis { margin: 16px 0 0; min-height: 4.8em; color: var(--muted); }
+.demo-wybor .choice { min-width: 0; }
+.demo-wybor .choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.demo-dziennik { list-style: none; margin: 0; padding: 0; min-height: 9em; font-size: .92rem; }
+.demo-dziennik li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.demo-dziennik time { color: var(--muted); margin-right: 6px; }
+@media (max-width: 860px) { .demo { grid-template-columns: minmax(0, 1fr); } .demo-obudowa { padding: 10px; } }

@@ -11,6 +11,7 @@ Polski jest w katalogu głównym, angielski w /en/.
 Użycie: python3 strona/build.py [katalog_wyjściowy]   (domyślnie _site)
 """
 import html
+import json
 import pathlib
 import re
 import shutil
@@ -39,6 +40,7 @@ PLIKI = {
     "pogodynka7": ("pogodynka7.html", "weather7.html"),
     "moduly28": ("moduly28.html", "modules28.html"),
     "radio": ("radio.html", "radio.html"),
+    "demo": ("demo.html", "demo.html"),
     "instalacja": ("instalacja.html", "install.html"),
     "plany": ("plany.html", "roadmap.html"),
     "wesprzyj": ("wesprzyj.html", "support.html"),
@@ -48,7 +50,7 @@ PLIKI = {
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
 MENU = ["plytki", "aplikacje", "instalacja", "plany", "wesprzyj"]
 NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
-             "pogodynka7": "aplikacje", "moduly28": "aplikacje"}
+             "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje"}
 # przycisk „Dalej” na dole strony
 DALEJ = {
     "plytki": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
@@ -76,6 +78,7 @@ JEZYKI = {
             "kociol": ("Kocioł na ekogroszek – Bociek", "Monitoring kotła z zasobnikiem: spalanie, prognoza zasypu, popielnik, temperatury."),
             "radio": ("Radio internetowe – Bociek", "Radio internetowe na płytce z ekranem 3,5\": stacje MP3, ekran dotykowy, głośnik, Home Assistant."),
             "pogodynka7": ("Pogodynka 7\" – Bociek", "Pogoda z internetu na ekranie dotykowym 7 cali: teraz, co 3 godziny, 7 dni, smog PM2,5, Home Assistant."),
+            "demo": ("Demo modułu z ekranem – Bociek", "Poklikaj ekran modułu Bociek 2,8\" w przeglądarce: kocioł, rekuperacja, zegar i akwarium."),
             "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
@@ -111,6 +114,7 @@ JEZYKI = {
             "kociol": ("Coal boiler monitor – Bociek", "Monitor for a pellet/coal boiler with a hopper: consumption, refill forecast, ash pan, temperatures."),
             "radio": ("Internet radio – Bociek", "Internet radio on the 3.5\" touch-screen board: MP3 stations, speaker, Home Assistant."),
             "pogodynka7": ("Weather station 7\" – Bociek", "Internet weather on a 7-inch touch screen: now, every 3 hours, 7 days, PM2.5 smog, Home Assistant."),
+            "demo": ("Module screen demo – Bociek", "Click through the screen of a 2.8\" Bociek module in your browser: boiler, ventilation, clock and aquarium."),
             "instalacja": ("Install from your browser – Bociek", "Flash Bociek to your board straight from the browser and set up Wi-Fi."),
             "plany": ("Roadmap – Bociek", "What is next for Bociek."),
             "wesprzyj": ("Support the project – Bociek", "How to help the free Bociek project grow."),
@@ -302,9 +306,26 @@ for stary, nowy in PRZEKIEROWANIA.items():
         f'<link rel="canonical" href="{nowy}"><a href="{nowy}">{nowy}</a>\n', encoding="utf-8")
 
 shutil.copy2(KATALOG / "style.css", WYJSCIE / "style.css")
-for plik in ("bociek.svg", "katalog.json", "instalator.js"):
+for plik in ("bociek.svg", "katalog.json", "instalator.js", "demo.js"):
     if (KATALOG / plik).exists():
         shutil.copy2(KATALOG / plik, WYJSCIE / plik)
-if (KATALOG / "img").is_dir():
-    shutil.copytree(KATALOG / "img", WYJSCIE / "img", dirs_exist_ok=True)
+for kat in ("img", "font"):
+    if (KATALOG / kat).is_dir():
+        shutil.copytree(KATALOG / kat, WYJSCIE / kat, dirs_exist_ok=True)
+
+
+def demo_dane():
+    """Kolory i nazwy motywów oraz wersja dla demo.js, wprost z programu modułów (motywy.h, kociol.yaml)."""
+    h = (REPO / "firmware/moduly/motywy.h").read_text(encoding="utf-8")
+    nazwy = re.findall(r'"([^"]+)"', re.search(r"MOTYW_TXT\[MOTYWOW\] = \{(.*?)\};", h, re.S).group(1))
+    paleta = re.search(r"PALETA\[KOLOROW\]\[MOTYWOW\] = \{(.*?)\n\};", h, re.S).group(1)
+    wiersze = [re.findall(r"0x([0-9A-F]{6})", w) for w in paleta.splitlines()]
+    kolory = {w[0]: w for w in wiersze if w}
+    if len(nazwy) < 2 or any(len(w) != len(nazwy) for w in kolory.values()):
+        raise SystemExit("demo: nie rozumiem palety w motywy.h")
+    wersja = re.search(r'^\s*wersja:\s*"([^"]+)"', (REPO / "firmware/moduly/kociol.yaml").read_text(encoding="utf-8"), re.M).group(1)
+    return json.dumps({"wersja": wersja, "motywy": nazwy, "kolory": kolory}, ensure_ascii=False)
+
+
+(WYJSCIE / "demo-dane.js").write_text(f"window.BOCIEK = {demo_dane()};\n", encoding="utf-8")
 print(f"Zapisano {len(PLIKI)} stron × {len(JEZYKI)} języki do {WYJSCIE}")
