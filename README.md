@@ -36,7 +36,7 @@ składają pliki do folderu kompilacji.
   Wi-Fi przez Improv) i manifesty dla instalatora na stronie
 - `vendor/esp-web-tools/` – instalator z przeglądarki (ESP Web Tools, Apache-2.0)
 - `narzedzia/` – pomocnicze programy (np. panel modułów)
-- `materialy/` – opisy, szkice, schematy
+- `materialy/` – opisy, szkice, schematy; **ściąga projektu: `materialy/projekt.md`** (płytki, piny, zasady, pułapki)
 - `obrazy/` – zrzuty ekranów i zdjęcia robocze
 - `.github/workflows/pages.yml` – kompilacja firmware i publikacja strony na GitHub Pages
 - `.github/ISSUE_TEMPLATE/` – formularze zgłoszeń: błąd, nowa płytka, pomysł
