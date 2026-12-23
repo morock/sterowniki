@@ -1,0 +1,7 @@
+Warstwa 3,5" (Sunton ESP32-3248S035R, dotyk rezystancyjny) wspólnego programu - historia zmian
+Wersja na ekranie: wersja wspólnego programu + wersja warstwy, np. 0.31-35r.01.
+==========================================================================
+
+35r.01 - 2026-12-23  (pierwsza, zastępuje Pogodynkę 3,5" 0.05.2)
+  - Wspólny program modułów na ekranie 480x320: wszystkie ekrany i synchronizacja jak na 2,8".
+  - Drugi czujnik na IO21, bo IO27 to podświetlenie. Bez radia (zwykły ESP32, 4 MB flash).

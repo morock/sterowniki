@@ -36,6 +36,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **11:30–12:45, 4,3" i 3,5".** 4,3" działa na v0.31, ustawienia zachowane. Rekuperator zaktualizowany do 0.1.8.
   Wspólny program działa na 3,5" pojemnościowym (JC3248W535): obraz i dotyk potwierdzone, karta SD i Wi-Fi też.
   Dopisana bateria na 3,5" (samo napięcie), skompilowana na 3,5" i 2,8". Test ekranu dla białego CYD gotowy.
+- **12:45–13:45.** Bateria na 3,5" (35.02) wgrana. Biały CYD żyje: ekran sprawny, dodane ustawienie szybkości `ekran_spi`.
+  ESP8266 z I2C nie mieścił się w IRAM; po poprawce 0.3.0 działa i sam wykrywa BMP180. Napisana warstwa na 3,5" rezystancyjny.
 
-**Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, bateria na 3,5", warstwa na 3,5" rezystancyjny, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, bateria na 3,5", 3,5" rezystancyjny na płytce (warstwa 35r gotowa), błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

@@ -1,0 +1,24 @@
+# Panel 3,5R (Sunton ESP32-3248S035R: ESP32 4 MB bez PSRAM, 3,5" ST7796 320x480, dotyk rezystancyjny)
+# Wspólny program modułów 2,8" w wersji 3,5" (ekran poziomo 480x320).
+# Rola przy pierwszym starcie: Odbior, ekran główny: zegar (z pogodą i innymi modułami).
+# Czujniki: IO22 = DHT22 / DS18B20, IO21 = drugi. Głośnik: złącze SPEAK (IO26).
+#
+# Składanie i kompilacja (katalog kompilacji ma własny secrets.yaml, także klucz_synchro):
+#     python przygotuj35r.py
+#     cd $env:USERPROFILE\dev\esphome-kociol35r
+#     esphome run panel35r.yaml --device COMxx
+substitutions:
+  device_name: panel35r
+  friendly_name: Panel 3.5R
+  wersja: "@WERSJA@"
+  program: "Modul 3.5R"
+  tytul: "Panel 3.5R"
+  tytul_wersja_x: "105"
+  katalog_sd: panel35r
+  nazwa1: "Dom"
+  nazwa2: "Zewnatrz"
+  rola: "Odbior"
+  ekran_glowny: "3"
+
+packages:
+  kociol: !include kociol.yaml
