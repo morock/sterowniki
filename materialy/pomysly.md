@@ -19,6 +19,13 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
       w obu położeniach: liczy go procesor, więc mogą wrócić kreski naprawione w 7.02.
 - [ ] 7": wolny wewnętrzny RAM spadł w 5 minut pracy najniżej do 7 kB (v0.30). Znaleźć, co go chwilowo zabiera.
 
+### Ochrona baterii na 3,5" JC3248W535 (23.12.2026, do realizacji)
+- [ ] Jak na CYD 2,8" (`bat_sen`): od ok. 3,4 V ekran gaśnie po minucie, przy ok. 3,2 V zapis danych i głęboki sen.
+      Ta płytka mierzy samo napięcie (IO5, tryb adc), więc `sen_start` / `sen_sprawdz` w bateria.h potrzebują wersji
+      dla ESP32-S3: inne piny, budzenie dotykiem (IO3, sprawdzić na module) i odczyt ADC zaraz po starcie.
+      Bateria naładowana do końca: 4,14 V (zmierzył właściciel). Sprawdzić też, przy ilu woltach odcina sama płytka.
+- [ ] 4,3": najpierw ustalić układ ładowania i pomiar baterii.
+
 ### Do sprawdzenia: karta SD
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
