@@ -1,9 +1,8 @@
 # =====================================================================
 #  Bociek – aplikacja „Pogodynka i czujniki” (bez ekranu)
 #  Część wspólna dla wszystkich płytek. Piny podaje plik płytki
-#  (substitutions: pin_dht1, pin_dht2, pin_1wire, pin_przekaznik1).
-#  Wejście 1: wejscie1.yaml, drugie wejście i przekaźnik: wejscie2.yaml,
-#  czujniki I2C: i2c_czujniki.yaml (płytki z wolnymi pinami).
+#  (substitutions: pin_dht1, pin_dht2, pin_1wire, pin_we1, pin_przekaznik1).
+#  Drugie wejście i przekaźnik: wejscie2.yaml (płytki z zapasem pinów).
 #
 #  - czujniki DHT22: temperatura, wilgotność, punkt rosy, wilgotność bezwzględna
 #  - do 4 czujników DS18B20 na jednym przewodzie (kolejność wg adresów)
@@ -95,31 +94,48 @@ time:
   - platform: sntp
     id: czas
     timezone: ${strefa_czasowa}
+    on_time:
+      # o północy zerujemy liczniki „dziś”
+      - seconds: 0
+        minutes: 0
+        hours: 0
+        then:
+          - sensor.duty_time.reset: we1_dzis
+          - lambda: id(we1_zalaczenia) = 0;
+
+globals:
+  - id: we1_zalaczenia
+    type: int
+    restore_value: true
+    initial_value: "0"
 
 one_wire:
   - platform: gpio
     id: ow
     pin: ${pin_1wire}
 
-output:
-  - platform: gpio
-    id: przekaznik1_output
-    pin: ${pin_przekaznik1}
-    inverted: ${przekaznik_odwrocony}
-
 binary_sensor:
   - platform: status
     name: "Połączenie"
+  - platform: gpio
+    id: we1
+    name: "Wejście 1"
+    pin:
+      number: ${pin_we1}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 200ms
+    on_press:
+      - lambda: id(we1_zalaczenia) += 1;
+
 switch:
-  - platform: template
+  - platform: gpio
     id: przekaznik1
     name: "Przekaźnik 1"
-    optimistic: true
+    pin: ${pin_przekaznik1}
+    inverted: ${przekaznik_odwrocony}
     restore_mode: RESTORE_DEFAULT_OFF
-    turn_on_action:
-      - output.turn_on: przekaznik1_output
-    turn_off_action:
-      - output.turn_off: przekaznik1_output
   - platform: template
     id: auto_aktualizacja
     name: "Aktualizuj automatycznie"
@@ -209,6 +225,30 @@ sensor:
     id: ds4
     name: "Temperatura DS 4"
     update_interval: 30s
+
+  # --- czas pracy wejść ---
+  - platform: duty_time
+    id: we1_dzis
+    name: "Wejście 1 – czas pracy dziś"
+    sensor: we1
+    restore: true
+    unit_of_measurement: min
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.0166667
+  - platform: duty_time
+    name: "Wejście 1 – czas pracy łącznie"
+    sensor: we1
+    restore: true
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.000277778
+  - platform: template
+    name: "Wejście 1 – załączenia dziś"
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(we1_zalaczenia);
 
   # --- diagnostyka ---
   - platform: wifi_signal
