@@ -27,6 +27,7 @@ Użycie:  python przygotuj43.py [katalog_kompilacji] [katalog_zrodla]
          (domyślnie ~\\dev\\esphome-kociol43 i pliki z repozytorium)
 secrets.yaml w katalogu kompilacji trzeba mieć osobno (nie jest kopiowany ani czytany).
 """
+import importlib.util
 import pathlib
 import re
 import shutil
@@ -41,7 +42,7 @@ ZRODLA = ([pathlib.Path(sys.argv[2]).resolve()] if len(sys.argv) > 2
 ZRODLO = ZRODLA[-1]
 
 # wersja warstwy 4,3" (dopisywana do wersji wspólnego programu, np. 0.27-43.01)
-WERSJA_43 = "43.03"
+WERSJA_43 = "43.04"
 
 # piny złącza na czujniki (DHT22 / DS18B20) i miernik baterii (SDA = IO_B, SCL = IO_A)
 IO_A, IO_B = 32, 33
@@ -97,6 +98,8 @@ def pogodynka_yaml(t):
           "\nesp32:\n  variant: esp32p4\n  flash_size: 16MB\n"
           "  # płytki JC4880P443C z ESP32-P4 rewizji poniżej v3.0 (próbki inżynierskie)\n"
           "  engineering_sample: ${p4_es}\n"
+          "  # ESP32-C6 (Wi-Fi) ma do 5 s na odpowiedź, tyle samo co domyślny strażnik pętli - bez zapasu moduł się restartuje\n"
+          "  watchdog_timeout: 15s\n"
           "  framework:\n    type: esp-idf\n    sdkconfig_options:\n"
           "      # 4,3\": bufory Wi-Fi, sieci i TLS mogą być w PSRAM\n"
           "      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y\n"
@@ -138,6 +141,7 @@ def pogodynka_yaml(t):
     t = w(r"\nspi:\n  - id: spi_lcd\n.*?interface: software\n", "\n")
     # ekran i dotyk
     t = w(r"\ndisplay:\n  - platform: mipi_spi\n.*?\ntouchscreen:\n  - platform: xpt2046\n.*?      y_max: 3800\n",
+          "\nexternal_components:\n  - source: { type: local, path: skladniki }\n    components: [mipi_dsi]\n"
           "\ndisplay:\n  - platform: mipi_dsi\n    model: JC4880P443\n    id: lcd\n"
           "    auto_clear_enabled: false\n    update_interval: never\n\n"
           "touchscreen:\n  - platform: gt911\n    id: dotyk\n    i2c_id: i2c_exp\n    display: lcd\n    reset_pin: GPIO3\n")
@@ -325,6 +329,26 @@ ZMIANY = {
 }
 
 
+def ekran_dsi(cel):
+    """Kopia sterownika mipi_dsi z ESPHome, który nie czeka na ekran bez końca (zawieszał cały program)."""
+    s = importlib.util.find_spec("esphome")
+    if not s:
+        sys.exit("przygotuj43.py: uruchom tym Pythonem, w którym jest ESPHome")
+    skad = pathlib.Path(s.submodule_search_locations[0]) / "components" / "mipi_dsi"
+    dokad = cel / "skladniki" / "mipi_dsi"
+    shutil.rmtree(dokad, ignore_errors=True)
+    shutil.copytree(skad, dokad, ignore=shutil.ignore_patterns("__pycache__"))
+    p = dokad / "mipi_dsi.cpp"
+    t = p.read_text(encoding="utf-8")
+    stare = "xSemaphoreTake(this->io_lock_, portMAX_DELAY);"
+    if t.count(stare) != 2:
+        sys.exit("przygotuj43.py: mipi_dsi.cpp: inna wersja ESPHome, sprawdź oczekiwanie na ekran")
+    # po błędzie sterownik nie da znać, że skończył, więc nie ma na co czekać
+    t = t.replace(stare, "if (err == ESP_OK && xSemaphoreTake(this->io_lock_, pdMS_TO_TICKS(1000)) != pdTRUE)\n"
+                         "      ESP_LOGE(TAG, \"Ekran nie potwierdzil rysowania w 1 s\");")
+    p.write_text(t, encoding="utf-8", newline="\n")
+
+
 def main():
     CEL.mkdir(parents=True, exist_ok=True)
     pliki = {}
@@ -347,6 +371,7 @@ def main():
     for nazwa, tekst in pliki.items():
         (CEL / nazwa).write_text(tekst, encoding="utf-8", newline="\n")
     shutil.copy2(TU / "changelog.txt", CEL / "changelog43.txt")
+    ekran_dsi(CEL)
     if not (CEL / "secrets.yaml").exists():
         print(f"UWAGA: brak {CEL / 'secrets.yaml'}")
     print(f"Gotowe: {CEL}  (wersja {w.group(1)}-{WERSJA_43}, źródło {', '.join(map(str, ZRODLA))})")
