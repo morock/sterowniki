@@ -449,7 +449,7 @@ class Gry {
   }
 
   // ---- ranking i moje wyniki ----
-  struct Wiersz { char nazwa[16]; Wynik w; };
+  struct Wiersz { char nazwa[16]; Wynik w; uint16_t naj[GIER][POZIOMOW], grane; };  // grane: bity gier i poziomów
   int8_t rank_gra = -1, rank_poziom = -1;  // -1 = wszystkie
   bool rank_moje = false;
   uint8_t rank_ile = 0;
@@ -462,21 +462,38 @@ class Gry {
     rank_seria = 0;
     wyniki.nowe = false;
     if (rank_moje && !wyniki.kto()[0]) rank_moje = false;
-    auto wpisz = [&](const char *n, const Wynik &w) {
-      for (int i = 0; i < rank_ile; i++)
-        if (Wyniki::ta_sama(rank[i].nazwa, n)) return Wyniki::dolicz(rank[i].w, w);  // ta sama osoba na innym module
-      if (rank_ile == sizeof(rank) / sizeof(rank[0])) return;
-      Wiersz &r = rank[rank_ile++];
-      strncpy(r.nazwa, n, sizeof(r.nazwa) - 1);
-      r.nazwa[sizeof(r.nazwa) - 1] = 0;
-      r.w = w;
+    // punkty = suma najlepszych wyników z każdej gry i każdego poziomu; bez żadnej partii jest tam 0
+    auto wpisz = [&](const char *n, const GraczDane &d, int g, int p) {
+      int i = 0;
+      while (i < rank_ile && !Wyniki::ta_sama(rank[i].nazwa, n)) i++;  // ta sama osoba na innym module
+      if (i == sizeof(rank) / sizeof(rank[0])) return;
+      Wiersz &r = rank[i];
+      if (i == rank_ile) {
+        rank_ile++;
+        r = {};
+        strncpy(r.nazwa, n, sizeof(r.nazwa) - 1);
+      }
+      Wyniki::dolicz(r.w, Wyniki::suma(d, g, p));
+      for (int a = 0; a < GIER; a++)
+        for (int b = 0; b < POZIOMOW; b++) {
+          if ((g >= 0 && a != g) || (p >= 0 && b != p)) continue;
+          r.naj[a][b] = std::max(r.naj[a][b], d.w[a][b].rekord);
+          if (d.w[a][b].gry) r.grane |= 1 << (a * POZIOMOW + b);
+        }
+    };
+    auto podlicz = [&] {
+      for (int i = 0; i < rank_ile; i++) {
+        rank[i].w.punkty = 0;
+        for (auto &g : rank[i].naj)
+          for (uint16_t v : g) rank[i].w.punkty += v;
+      }
     };
     if (rank_moje) {  // wiersze: poziomy jednej gry albo wszystkie gry
       auto tabela = [&](const GraczDane &d) {
         if (rank_gra >= 0)
-          for (int p = 0; p < POZIOMOW; p++) wpisz(POZIOM[p].nazwa, Wyniki::suma(d, rank_gra, p));
+          for (int p = 0; p < POZIOMOW; p++) wpisz(POZIOM[p].nazwa, d, rank_gra, p);
         else
-          for (int g = 0; g < GIER; g++) wpisz(NAZWY[g], Wyniki::suma(d, g, rank_poziom));
+          for (int g = 0; g < GIER; g++) wpisz(NAZWY[g], d, g, rank_poziom);
         for (int g = 0; g < GIER; g++)
           if (rank_gra < 0 || g == rank_gra) rank_seria = std::max(rank_seria, d.seria_max[g]);
       };
@@ -485,20 +502,23 @@ class Gry {
       wyniki.dla_obcych([&](const char *n, const GraczDane &o) {
         if (Wyniki::ta_sama(n, wyniki.kto())) tabela(o);
       });
-      return;
+      return podlicz();
     }
+    // kto grał w cokolwiek, jest w każdym rankingu, najwyżej z zerem
     for (int i = 0; i < GRACZY; i++) {
       if (!wyniki.imie || !wyniki.imie(i)[0]) continue;
       wyniki.dane(i, d);
-      const Wynik w = Wyniki::suma(d, rank_gra, rank_poziom);
-      if (w.gry) wpisz(wyniki.imie(i), w);
+      if (Wyniki::suma(d, -1, -1).gry) wpisz(wyniki.imie(i), d, rank_gra, rank_poziom);
     }
-    wyniki.dla_obcych([&](const char *n, const GraczDane &o) {
-      const Wynik w = Wyniki::suma(o, rank_gra, rank_poziom);
-      if (w.gry) wpisz(n, w);
-    });
+    wyniki.dla_obcych([&](const char *n, const GraczDane &o) { wpisz(n, o, rank_gra, rank_poziom); });
+    podlicz();
+    bool ktos = false;
+    for (int i = 0; i < rank_ile; i++) ktos |= rank[i].grane != 0;
+    if (!ktos) rank_ile = 0;
     std::sort(rank, rank + rank_ile, [](const Wiersz &a, const Wiersz &b) {
-      return a.w.punkty != b.w.punkty ? a.w.punkty > b.w.punkty : a.w.rekord > b.w.rekord;
+      if (a.w.punkty != b.w.punkty) return a.w.punkty > b.w.punkty;
+      const int x = __builtin_popcount(a.grane), y = __builtin_popcount(b.grane);
+      return x != y ? x > y : strcasecmp(a.nazwa, b.nazwa) < 0;
     });
   }
   void buduj_ranking(lv_obj_t *l) {
@@ -541,13 +561,15 @@ class Gry {
       for (int i = 0; i < 4; i++) tekst_(l, x + (i ? k[i] : w * 34 / 100), y, k[i + 1] - (i ? k[i] : w * 34 / 100) - 3, t[i]->c_str(), kol, LV_TEXT_ALIGN_RIGHT);
     };
     if (!rank_ile) return tekst_(l, x + 4, a.y1 + 8, w - 8, wyniki.kto()[0] ? "Nikt jeszcze nie skonczyl takiej gry" : "Zaloguj sie i zagraj, zeby byc w rankingu", 0xC8D0D8, LV_TEXT_ALIGN_LEFT);
-    wiersz(a.y1, rank_moje ? wyniki.kto() : "Gracz", "Punkty", "Rekord", "Czas", "Wygr.", 0x8FD3FF);
+    wiersz(a.y1, rank_moje ? wyniki.kto() : "Gracz", "Punkty", "Poz.", "Czas", "Wygr.", 0x8FD3FF);
     static const uint32_t MEDAL[3] = {0xFFD166, 0xCFD8DC, 0xE0A070};
     const int ile = std::min<int>(rank_ile, 6);
+    // z ilu gier i poziomów składa się jeden wiersz
+    const int pol = rank_moje ? (rank_gra >= 0 || rank_poziom >= 0 ? 1 : POZIOMOW) : (rank_gra < 0 ? GIER : 1) * (rank_poziom < 0 ? POZIOMOW : 1);
     for (int i = 0; i < ile; i++) {
       const Wynik &r = rank[i].w;
       const std::string n = rank_moje ? std::string(rank[i].nazwa) : esphome::str_sprintf("%d. %s", i + 1, rank[i].nazwa);
-      wiersz(a.y1 + (i + 1) * h, n, std::to_string((unsigned) r.punkty), std::to_string(r.rekord), r.czas ? sek_(r.czas) : "-",
+      wiersz(a.y1 + (i + 1) * h, n, std::to_string((unsigned) r.punkty), esphome::str_sprintf("%d/%d", __builtin_popcount(rank[i].grane), pol), r.czas ? sek_(r.czas) : "-",
              r.gry > 99 ? esphome::str_sprintf("%d%%", r.wygrane * 100 / r.gry) : esphome::str_sprintf("%d/%d", r.wygrane, r.gry), !rank_moje && i < 3 ? MEDAL[i] : 0xFFFFFF);
     }
     std::string t = rank_moje ? esphome::str_sprintf("Najdluzsza seria wygranych: %d", rank_seria) : std::string();
