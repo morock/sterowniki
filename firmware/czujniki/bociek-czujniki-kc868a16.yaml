@@ -24,7 +24,7 @@
 substitutions:
   device_name: rekuperator-kc868a16
   friendly_name: Rekuperator KC868-A16
-  wersja: "0.6.1"
+  wersja: "0.6.2"
   build_id: czujniki-kc868a16
   plytka: kc868a16
   kanal: publiczny
@@ -258,6 +258,13 @@ script:
             - lambda: App.safe_reboot();
 
 text_sensor:
+  # dlaczego płytka ostatnio wystartowała i który to start; historia zostaje w Home Assistancie
+  - platform: template
+    name: "Przyczyna restartu"
+    icon: mdi:restart-alert
+    entity_category: diagnostic
+    update_interval: never
+    id: przyczyna_restartu
   - platform: template
     name: "Stan w trybie pracy"
     icon: mdi:information-outline
@@ -421,6 +428,28 @@ esphome:
     - priority: -65
       then:
         - lambda: role::role.start(App.get_name(), "${friendly_name}", "a16 ${wersja}", rek_siec::rek.klucz);
+    - priority: -50
+      then:
+        - lambda: |-
+            const char *p = "inna";
+            switch (esp_reset_reason()) {
+              case ESP_RST_POWERON: p = "wlaczenie zasilania"; break;
+              case ESP_RST_BROWNOUT: p = "SPADEK NAPIECIA"; break;
+              case ESP_RST_SW: p = "restart z programu"; break;
+              case ESP_RST_PANIC: p = "BLAD PROGRAMU"; break;
+              case ESP_RST_INT_WDT:
+              case ESP_RST_TASK_WDT:
+              case ESP_RST_WDT: p = "ZAWIESZENIE"; break;
+              case ESP_RST_EXT: p = "przycisk reset"; break;
+              default: break;
+            }
+            static auto pref = global_preferences->make_preference<uint32_t>(0x41315253u);
+            uint32_t nr = 0;
+            pref.load(&nr);
+            nr++;
+            pref.save(&nr);
+            ESP_LOGI("start", "Przyczyna restartu: %s, start nr %u", p, (unsigned) nr);
+            id(przyczyna_restartu).publish_state(std::string(p) + ", start nr " + std::to_string(nr));
     - priority: -55
       then:
         - lambda: |-

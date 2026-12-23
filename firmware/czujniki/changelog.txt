@@ -3,6 +3,10 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+KinCony KC868-A16: 0.6.2 - 2026-12-23
+  - "Przyczyna restartu" w diagnostyce: zanik zasilania, spadek napięcia, błąd programu, zawieszenie albo zwykły restart,
+    razem z numerem startu.
+
 Rekuperator (ESP32 DevKit, KinCony KC868-A6): 0.2.0 - 2026-12-23  (praca awaryjna)
   - Boost kończy się, gdy przez 5 minut nie ma pomiaru wilgotności (wcześniej bieg 3 zostawał na stałe).
   - Zanik prądu w trakcie wietrzenia albo boost: wraca bieg sprzed nich (wcześniej zostawał bieg 3).
