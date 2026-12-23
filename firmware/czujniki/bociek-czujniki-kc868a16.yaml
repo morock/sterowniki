@@ -1,0 +1,330 @@
+# Bociek - rekuperator na KinCony KC868-A16 (REV 1.6): ESP32-WROOM-32E, 16 wyjść tranzystorowych 12 V,
+# 16 izolowanych wejść, LCD 20x4 (0x27) i 5 przycisków, 16 serw przez PCA9685.
+# Ten sam program co bociek-czujniki-kc868a6.yaml, inne piny.
+#
+# UWAGA: wyjścia dają +12 V, to NIE są styki przekaźników. Przewodów biegów rekuperatora nie
+# podłączać do nich wprost, tylko przez osobne przekaźniki z cewką 12 V (styki bez napięcia).
+#
+#   wyjścia 1-3 = cewki przekaźników biegów, 6 = zasilanie rekuperatora (styk NC), reszta wolna
+#                 (PCF8574 0x24 i 0x25)
+#   wejścia 1-16 (PCF8574 0x22 i 0x21)
+#   GPIO32 - DS18B20 (do 4), GPIO33 - DHT22 1, GPIO14 - DHT22 2
+#   GPIO39 - klawiatura analogowa: lewo / prawo = ekran, góra / dół = bieg (na ekranie 1), środek = ekran 1
+#   GPIO0  - przycisk DOWNLOAD: następny ekran
+#   GPIO36, 34, 35 - wejścia analogowe
+#   GPIO4 / GPIO5 - I2C: SDA / SCL (złącze P19: LCD, PCA9685, BMP280)
+#   nieużywane: RS485 GPIO13 / GPIO16, radio 433 MHz GPIO2 / GPIO15, sieć kablowa
+#   GPIO12 zostaje wolny: stan wysoki przy starcie nie pozwala uruchomić ESP32
+
+substitutions:
+  device_name: rekuperator-kc868a16
+  friendly_name: Rekuperator KC868-A16
+  wersja: "0.1.0"
+  build_id: czujniki-kc868a16
+  plytka: kc868a16
+  kanal: publiczny
+  strefa_czasowa: Europe/Warsaw
+  verify_ssl: "true"
+  przekaznik_odwrocony: "true"
+  # zasilanie przez styk NC: wyjście 6 włącza się tylko na OFF, więc restart albo awaria
+  # sterownika nie wyłącza wentylacji
+  zasilanie_nc: "true"
+  klucz_synchro: ""
+  pin_dht1: GPIO33
+  pin_dht2: GPIO14
+  # DHT 3 i 4 oraz serw 1 i 2 na pinach ESP32 ta płytka nie ma (usunięte niżej)
+  pin_dht3: GPIO33
+  pin_dht4: GPIO14
+  pin_1wire: GPIO32
+  # wyjście 1 i wejście 1 są na ekspanderach (niżej, !extend)
+  pin_we1: "0"
+  pin_przekaznik1: "0"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+# PCF8574 przyjmuje najwyżej 100 kHz
+i2c:
+  - id: bmp_i2c
+    sda: GPIO4
+    scl:
+      number: GPIO5
+      ignore_strapping_warning: true
+    frequency: 100kHz
+    scan: true
+
+packages:
+  aplikacja: !include aplikacja.yaml
+  wejscie1: !include wejscie1.yaml
+  rekuperacja: !include rekuperacja-esp32.yaml
+  serwa: !include serwa_pca.yaml
+  we_2: !include {file: kc868a16_we.yaml, vars: {nr: 2, eks: wejscia, bit: 1}}
+  we_3: !include {file: kc868a16_we.yaml, vars: {nr: 3, eks: wejscia, bit: 2}}
+  we_4: !include {file: kc868a16_we.yaml, vars: {nr: 4, eks: wejscia, bit: 3}}
+  we_5: !include {file: kc868a16_we.yaml, vars: {nr: 5, eks: wejscia, bit: 4}}
+  we_6: !include {file: kc868a16_we.yaml, vars: {nr: 6, eks: wejscia, bit: 5}}
+  we_7: !include {file: kc868a16_we.yaml, vars: {nr: 7, eks: wejscia, bit: 6}}
+  we_8: !include {file: kc868a16_we.yaml, vars: {nr: 8, eks: wejscia, bit: 7}}
+  we_9: !include {file: kc868a16_we.yaml, vars: {nr: 9, eks: wejscia2, bit: 0}}
+  we_10: !include {file: kc868a16_we.yaml, vars: {nr: 10, eks: wejscia2, bit: 1}}
+  we_11: !include {file: kc868a16_we.yaml, vars: {nr: 11, eks: wejscia2, bit: 2}}
+  we_12: !include {file: kc868a16_we.yaml, vars: {nr: 12, eks: wejscia2, bit: 3}}
+  we_13: !include {file: kc868a16_we.yaml, vars: {nr: 13, eks: wejscia2, bit: 4}}
+  we_14: !include {file: kc868a16_we.yaml, vars: {nr: 14, eks: wejscia2, bit: 5}}
+  we_15: !include {file: kc868a16_we.yaml, vars: {nr: 15, eks: wejscia2, bit: 6}}
+  we_16: !include {file: kc868a16_we.yaml, vars: {nr: 16, eks: wejscia2, bit: 7}}
+  wy_4: !include {file: kc868a16_wy.yaml, vars: {nr: 4, eks: przekazniki, bit: 3}}
+  wy_5: !include {file: kc868a16_wy.yaml, vars: {nr: 5, eks: przekazniki, bit: 4}}
+  wy_7: !include {file: kc868a16_wy.yaml, vars: {nr: 7, eks: przekazniki, bit: 6}}
+  wy_8: !include {file: kc868a16_wy.yaml, vars: {nr: 8, eks: przekazniki, bit: 7}}
+  wy_9: !include {file: kc868a16_wy.yaml, vars: {nr: 9, eks: wyjscia2, bit: 0}}
+  wy_10: !include {file: kc868a16_wy.yaml, vars: {nr: 10, eks: wyjscia2, bit: 1}}
+  wy_11: !include {file: kc868a16_wy.yaml, vars: {nr: 11, eks: wyjscia2, bit: 2}}
+  wy_12: !include {file: kc868a16_wy.yaml, vars: {nr: 12, eks: wyjscia2, bit: 3}}
+  wy_13: !include {file: kc868a16_wy.yaml, vars: {nr: 13, eks: wyjscia2, bit: 4}}
+  wy_14: !include {file: kc868a16_wy.yaml, vars: {nr: 14, eks: wyjscia2, bit: 5}}
+  wy_15: !include {file: kc868a16_wy.yaml, vars: {nr: 15, eks: wyjscia2, bit: 6}}
+  wy_16: !include {file: kc868a16_wy.yaml, vars: {nr: 16, eks: wyjscia2, bit: 7}}
+
+pcf8574:
+  - id: wejscia
+    i2c_id: bmp_i2c
+    address: 0x22
+  - id: wejscia2
+    i2c_id: bmp_i2c
+    address: 0x21
+  - id: przekazniki
+    i2c_id: bmp_i2c
+    address: 0x24
+  - id: wyjscia2
+    i2c_id: bmp_i2c
+    address: 0x25
+
+output:
+  - id: !extend przekaznik1_output
+    pin:
+      pcf8574: przekazniki
+      number: 0
+      mode:
+        output: true
+  - id: !extend relay2_output
+    pin:
+      pcf8574: przekazniki
+      number: 1
+      mode:
+        output: true
+  - id: !extend relay3_output
+    pin:
+      pcf8574: przekazniki
+      number: 2
+      mode:
+        output: true
+  - id: !extend relay4_output
+    pin:
+      pcf8574: przekazniki
+      number: 5
+      mode:
+        output: true
+  # serwa 1 i 2: brak wolnych pinów, zostają serwa na PCA9685
+  - id: !remove servo1_pwm
+  - id: !remove servo2_pwm
+  - platform: template
+    id: servo1_pwm
+    type: float
+    write_action:
+      - lambda: ""
+  - platform: template
+    id: servo2_pwm
+    type: float
+    write_action:
+      - lambda: ""
+
+number:
+  - id: !extend servo1_ustaw
+    internal: true
+  - id: !extend servo1_min
+    internal: true
+  - id: !extend servo1_max
+    internal: true
+  - id: !extend servo2_ustaw
+    internal: true
+  - id: !extend servo2_min
+    internal: true
+  - id: !extend servo2_max
+    internal: true
+
+button:
+  - id: !extend servo1_test_przycisk
+    internal: true
+  - id: !extend servo2_test_przycisk
+    internal: true
+
+globals:
+  - id: lcd_ekran
+    type: int
+    initial_value: "0"
+
+binary_sensor:
+  - id: !extend we1
+    pin:
+      pcf8574: wejscia
+      number: 0
+      mode:
+        input: true
+      inverted: true
+  - platform: gpio
+    id: przycisk_ekran
+    internal: true
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on_off: 30ms
+    on_press:
+      - lambda: id(lcd_ekran) = (id(lcd_ekran) + 1) % 4;
+
+switch:
+  - id: !extend przekaznik1
+    internal: true
+    restore_mode: DISABLED
+  # włączyć dopiero, gdy ten moduł zastąpi dotychczasowy rekuperator: ekrany obsługują jeden
+  - platform: template
+    id: rek_widoczny
+    name: "Rekuperacja - widoczny dla modułów z ekranem"
+    icon: mdi:access-point-network
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: rek_siec::rek.w_sieci = true;
+    on_turn_off:
+      - lambda: rek_siec::rek.w_sieci = false;
+
+sensor:
+  - id: !remove dht_3
+  - id: !remove dht_4
+  - platform: template
+    id: t3
+    internal: true
+  - platform: template
+    id: h3
+    internal: true
+  - platform: template
+    id: t4
+    internal: true
+  - platform: template
+    id: h4
+    internal: true
+  # klawiatura: jeden pin, każdy przycisk daje inne napięcie (bez przycisku ok. 2,5 V i więcej)
+  - platform: adc
+    id: klawiatura
+    internal: true
+    pin: GPIO39
+    attenuation: 12db
+    update_interval: 60ms
+    on_raw_value:
+      - lambda: |-
+          enum { DOL, LEWO, PRAWO, GORA, SRODEK, NIC };
+          const int k = x < 0.30f ? DOL : x < 0.68f ? LEWO : x < 1.15f ? PRAWO : x < 1.80f ? GORA : x < 2.32f ? SRODEK : NIC;
+          static int poprz = -1, wybrany = -1;  // -1 = jeszcze nie widziano puszczonej klawiatury
+          const bool pewny = k == poprz;
+          poprz = k;
+          if (!pewny || k == wybrany || (wybrany == -1 && k != NIC)) return;
+          wybrany = k;
+          int &e = id(lcd_ekran);
+          if (k == LEWO) e = (e + 3) % 4;
+          if (k == PRAWO) e = (e + 1) % 4;
+          if (k == SRODEK) e = 0;
+          if (e == 0 && (k == GORA || k == DOL)) {
+            const int tryb = (int) id(rek_tryb).active_index().value_or(0);
+            const int nowy = k == GORA ? std::min(tryb + 1, 3) : std::max(tryb - 1, 0);
+            if (tryb <= 3 && nowy != tryb) id(rek_tryb).make_call().set_index(nowy).perform();
+          }
+  - platform: adc
+    name: "Wejście analogowe 1 (napięcie na ESP32)"
+    pin: GPIO36
+    attenuation: 12db
+    update_interval: 30s
+    entity_category: diagnostic
+  - platform: adc
+    name: "Wejście analogowe 3 (napięcie na ESP32)"
+    pin: GPIO34
+    attenuation: 12db
+    update_interval: 30s
+    entity_category: diagnostic
+  - platform: adc
+    name: "Wejście analogowe 4 (napięcie na ESP32)"
+    pin: GPIO35
+    attenuation: 12db
+    update_interval: 30s
+    entity_category: diagnostic
+
+display:
+  - platform: lcd_pcf8574
+    id: ekran
+    i2c_id: bmp_i2c
+    dimensions: 20x4
+    address: 0x27
+    update_interval: 1s
+    lambda: |-
+      auto &r = rek_siec::rek;
+      auto t = id(czas).now();
+      const int e = id(lcd_ekran);
+      auto stopnie = [&](int x, int y, const char *n, float v) {
+        if (std::isnan(v)) it.printf(x, y, "%s  --", n);
+        else it.printf(x, y, "%s%5.1f", n, v);
+      };
+      if (e == 0) {
+        it.print(0, 0, id(rek_tryb).current_option().c_str());
+        if (t.is_valid()) it.strftime(15, 0, "%H:%M", t);
+        it.printf(0, 1, "%d m3/h", (int) r.przeplyw());
+        it.print(11, 1, id(rek_odwroc).state ? "odwrocone" : "");
+        stopnie(0, 2, "Czer", r.d.p[0].t);
+        stopnie(11, 2, "Naw ", r.d.p[1].t);
+        stopnie(0, 3, "Wyc ", r.d.p[2].t);
+        stopnie(11, 3, "Wyrz", r.d.p[3].t);
+      } else if (e == 1) {
+        it.print(0, 0, "Wejscia / wyjscia  2");
+        const bool we[16] = {id(we1).state, id(we2).state, id(we3).state, id(we4).state, id(we5).state, id(we6).state, id(we7).state, id(we8).state, id(we9).state, id(we10).state, id(we11).state, id(we12).state, id(we13).state, id(we14).state, id(we15).state, id(we16).state};
+        const bool wy[16] = {id(przekaznik1).state, id(przekaznik2).state, id(przekaznik3).state, id(wy4).state, id(wy5).state, !id(przekaznik4).state, id(wy7).state, id(wy8).state, id(wy9).state, id(wy10).state, id(wy11).state, id(wy12).state, id(wy13).state, id(wy14).state, id(wy15).state, id(wy16).state};
+        it.print(0, 1, "    1234567890123456");
+        it.print(0, 2, "We:");
+        it.print(0, 3, "Wy:");
+        for (int i = 0; i < 16; i++) {
+          it.print(4 + i, 2, we[i] ? "#" : "-");
+          it.print(4 + i, 3, wy[i] ? "#" : "-");
+        }
+      } else if (e == 2) {
+        it.print(0, 0, "Czujniki           3");
+        stopnie(0, 1, "DHT1", id(t1).state);
+        stopnie(11, 1, "DHT2", id(t2).state);
+        if (!std::isnan(id(h1).state)) it.printf(0, 2, "wilg %3.0f%%", id(h1).state);
+        if (!std::isnan(id(h2).state)) it.printf(11, 2, "wilg %3.0f%%", id(h2).state);
+        it.printf(0, 3, "Serwa PCA: %s", serwa::serwa.jest() ? "OK" : "brak");
+      } else {
+        const uint32_t m = millis() / 60000;
+        it.print(0, 0, "Bociek v${wersja}");
+        it.print(19, 0, "4");
+        it.print(0, 1, id(ip_tekst).state.c_str());
+        it.printf(0, 2, "Praca %ud %02u:%02u", (unsigned) (m / 1440), (unsigned) (m / 60 % 24), (unsigned) (m % 60));
+        it.print(0, 3, "KC868-A16");
+      }
+
+esphome:
+  on_boot:
+    - priority: 810
+      then:
+        - lambda: rek_siec::rek.w_sieci = false;
+    - priority: -55
+      then:
+        - lambda: |-
+            rek_siec::rek.przekazniki_ok = []() {
+              return !id(przekazniki).is_failed() && !id(przekazniki).status_has_warning();
+            };
+    - priority: -100
+      then:
+        - lambda: id(rek_ustaw).execute((int) id(rek_tryb).active_index().value_or(0));

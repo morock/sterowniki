@@ -228,12 +228,14 @@ number:
 
 button:
   - platform: template
+    id: servo1_test_przycisk
     name: "Serwo 1 - test skrajnych położeń"
     icon: mdi:motion-sensor
     entity_category: config
     on_press:
       - script.execute: servo1_test
   - platform: template
+    id: servo2_test_przycisk
     name: "Serwo 2 - test skrajnych położeń"
     icon: mdi:motion-sensor
     entity_category: config
@@ -558,6 +560,7 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
   - platform: dht
+    id: dht_3
     pin: ${pin_dht3}
     model: DHT22
     update_interval: 30s
@@ -568,6 +571,7 @@ sensor:
       id: h3
       name: "Wilgotność 3"
   - platform: dht
+    id: dht_4
     pin: ${pin_dht4}
     model: DHT22
     update_interval: 30s
