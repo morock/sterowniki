@@ -36,7 +36,7 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 ## Dla domowników i nowych osób (23.12.2026)
 - [ ] Tryb dla dzieci: duża godzina, pogoda, podpowiedź „weź czapkę”.
 - [ ] Wspólna tablica: wiadomości domowe z telefonu na ekrany.
-- [ ] Demo na stronie: ekran modułu do poklikania w przeglądarce.
+- [x] Demo na stronie: ekran modułu do poklikania w przeglądarce (demo.html, 23.12.2026).
 
 ## Małe płytki (bez ekranu lub z małym ekranem)
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
