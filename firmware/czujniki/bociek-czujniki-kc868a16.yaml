@@ -17,6 +17,7 @@
 #   GPIO36, 34, 35 - wejścia analogowe
 #   GPIO4 / GPIO5 - I2C: SDA / SCL (złącze P19: LCD, PCA9685, BMP280)
 #   nieużywane: RS485 GPIO13 / GPIO16, radio 433 MHz GPIO2 / GPIO15, sieć kablowa
+#   wgrywanie po USB: najpierw wyjąć moduły 433 MHz (P2 i P7), inaczej DOWNLOAD nie działa
 #   GPIO12 zostaje wolny: stan wysoki przy starcie nie pozwala uruchomić ESP32
 
 substitutions:

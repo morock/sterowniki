@@ -51,6 +51,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **16:10–17:25.** Wiadomości na ekranach potwierdzone. S2 Mini na 0.3.0. Nowa płytka KC868-A16: program z klawiszami, menu na LCD
   i czterema trybami (rekuperator, kocioł, akwarium, czujniki); klawisze skalibrowane, wszystkie tryby sprawdzone na płytce (0.3.0).
   Napisane i skompilowane: menu serwisowe na A16 (0.4.0) oraz panele domowników za PIN-em 3x3 i menu serwisowe na ekranach dotykowych (v0.32).
+- **17:25–18:00, awaria KC868-A16.** Trzy minuty po wgraniu 0.4.0 płytka stanęła i nie startuje. Po wyjęciu modułów radiowych
+  433 MHz (P2, P7: blokują tryb DOWNLOAD) ESP32 odpowiada po USB, ale pamięć flash nie, także po dwóch pełnych odcięciach zasilania.
+  Przyczyna nieznana; 0.4.0 nie jest sprawdzona na płytce i nie trafia dalej.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
