@@ -1,0 +1,109 @@
+# Panel 3,5 (Guition JC3248W535C: ESP32-S3 N16R8, 3,5" IPS 320x480 QSPI, dotyk pojemnościowy)
+# Wspólny program modułów 2,8" w wersji 3,5" (ekran poziomo 480x320).
+# Rola przy pierwszym starcie: Odbior, ekran główny: zegar (z pogodą i innymi modułami).
+# Czujniki: IO17 = DHT22 / DS18B20, IO18 = drugi; I2C IO4 / IO8 (razem z dotykiem) = ekspander PCF8575.
+#
+# Składanie i kompilacja (katalog kompilacji ma własny secrets.yaml, także klucz_synchro):
+#     python przygotuj35.py
+#     cd $env:USERPROFILE\dev\esphome-kociol35
+#     esphome run panel35.yaml --device COMxx
+substitutions:
+  device_name: panel35
+  friendly_name: Panel 3.5
+  wersja: "@WERSJA@"
+  program: "Modul 3.5"
+  tytul: "Panel 3.5"
+  tytul_wersja_x: "110"
+  katalog_sd: panel35
+  nazwa1: "Dom"
+  nazwa2: "DHT 2"
+  io_dht1: "17"
+  io_glosnik: "26"   # 26 = "głośnik jest" (na 3,5" to wzmacniacz I2S, nie pin)
+  rola: "Odbior"
+  ekran_glowny: "3"
+  ina219: "0"
+  ina_scl: "17"
+
+packages:
+  kociol: !include kociol.yaml
+
+# =====================================================================
+#  Dźwięk 3,5": wzmacniacz I2S na płytce: LRCLK IO2, BCLK IO42, DOUT IO41.
+#  Odtwarzacz "Radio" (radio internetowe, MP3 z karty, Home Assistant) i melodie
+#  RTTTL (alarmy, budziki, klik) grają razem przez mikser.
+#  Głośność: programowa.
+#  Na start wszystko 5 % - małe głośniki i tak grają głośno.
+# =====================================================================
+esphome:
+  on_boot:
+    - priority: -120
+      then:
+        - lambda: |-
+            kolaj::radio43.start(id(odtwarzacz), id(glosnik_i2s));
+            pogoda::glosnosc43 = [](float a) { return kolaj::radio43.wzmocnienie(a); };
+            if (kolaj::radio43.pierwszy_start()) {
+              ESP_LOGI("radio", "Pierwszy start z glosnikiem: glosnosci 5 %%");
+              auto m = id(odtwarzacz).make_call();
+              m.set_volume(0.05f);
+              m.perform();
+              auto g = id(glosnosc).make_call();
+              g.set_value(5);
+              g.perform();
+              kolaj::dzwieki.u.glosnosc = 5;
+              kolaj::dzwieki.zmien();
+              kolaj::uklad.u.bud_glos = 5;
+              kolaj::uklad.zapisz();
+            }
+
+i2s_audio:
+  - id: i2s_wyj
+    i2s_bclk_pin: GPIO42
+    i2s_lrclk_pin: GPIO2
+
+speaker:
+  - platform: i2s_audio
+    id: glosnik_i2s
+    i2s_audio_id: i2s_wyj
+    i2s_dout_pin: GPIO41
+    dac_type: external
+    channel: stereo
+    sample_rate: 48000
+    bits_per_sample: 16bit
+    buffer_duration: 100ms
+  - platform: mixer
+    id: mikser
+    output_speaker: glosnik_i2s
+    num_channels: 2
+    source_speakers:
+      - id: mikser_media
+      - id: mikser_melodie
+  - platform: resampler
+    id: glosnik_media
+    output_speaker: mikser_media
+  - platform: resampler
+    id: glosnik_melodie
+    output_speaker: mikser_melodie
+
+media_source:
+  - platform: audio_http
+    id: zrodlo_http
+    buffer_size: 400000
+
+media_player:
+  - platform: speaker_source
+    id: odtwarzacz
+    name: "Radio"
+    volume_initial: 0.05
+    volume_min: 0.0
+    volume_max: 1.0
+    media_pipeline:
+      speaker: glosnik_media
+      sources: [zrodlo_http]
+      format: MP3
+    on_state:
+      - lambda: 'kolaj::radio43.na_stan();'
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: 'kolaj::radio43.tick();'
