@@ -16,9 +16,11 @@
 #  RX/TX (20/21) wolne, ale to piny konsoli.
 #
 #  Na samej płytce (nic nie trzeba podłączać):
-#    ekran 72x40 – strony co 4 s: zegar, temperatura, Wi-Fi/IP, wejścia
+#    ekran 72x40 – strony co 4 s: zegar, temperatura, Wi-Fi/IP, wejścia,
+#      inne moduły w sieci; ostrzeżenie innego modułu zasłania strony
 #    przycisk BOO (GPIO9):
 #      krótko             – następna strona ekranu
+#                           (gdy ekran pokazuje ostrzeżenie: „Rozumiem”)
 #      dwa razy           – przełącz przekaźnik 1
 #      przytrzymaj 2 s    – miganie diody (szukanie modułu), znowu – zgaś
 #      każde naciśnięcie trafia też do Home Assistanta jako zdarzenie
@@ -29,7 +31,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.1.1"
+  wersja: "0.2.0"
   build_id: czujniki-c3oled
   plytka: c3oled
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -54,6 +56,8 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
+  siec: !include siec.yaml
+  siec_dioda: !include siec_dioda.yaml
   wejscie2: !include wejscie2.yaml
 
 # --- ekran OLED 0,42" ---
@@ -70,7 +74,7 @@ font:
   - file: "gfonts://Roboto Condensed@400"
     id: f_maly
     size: 10
-    glyphs: " !%+-./0123456789:°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyząćęłńóśźżĄĆĘŁŃÓŚŹŻ"
+    glyphs: " !%+-./0123456789:°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyząćęłńóśźżĄĆĘŁŃÓŚŹŻ,()_"
 
 globals:
   - id: strona
@@ -85,8 +89,27 @@ display:
     update_interval: 500ms
     lambda: |-
       const int W = 72;
+      // trzy linie tekstu, dłuższy przewija się co 2 s
+      auto tekst = [&](const std::string &s) {
+        const auto l = siec::zawin(s, 13);
+        const size_t kart = (l.size() + 2) / 3, k = kart ? millis() / 2000 % kart : 0;
+        for (size_t i = 0; i < 3 && k * 3 + i < l.size(); i++) it.print(0, i * 13, id(f_maly), l[k * 3 + i].c_str());
+      };
+      if (siec::moduly.alarm() && id(siec_pokazuj).state) {
+        tekst("UWAGA! " + siec::moduly.ostrz.tekst);
+        return;
+      }
       auto t = id(czas).now();
-      switch (id(strona) % 4) {
+      switch (id(strona) % 5) {
+        case 4: {  // inne moduły, za każdym razem następny
+          const auto &m = siec::moduly.moduly;
+          if (m.empty()) tekst("Brak innych modułów w sieci");
+          else {
+            const auto &x = m[id(strona) / 5 % m.size()];
+            tekst(x.tytul() + "\n" + x.opis);
+          }
+          break;
+        }
         case 0: {  // zegar
           if (t.is_valid()) {
             it.strftime(W / 2, 0, id(f_duzy), TextAlign::TOP_CENTER, "%H:%M", t);
@@ -144,7 +167,7 @@ interval:
           condition:
             switch.is_on: ekran_przewijanie
           then:
-            - lambda: id(strona) = (id(strona) + 1) % 4;
+            - lambda: id(strona) = (id(strona) + 1) % 300;
 
 # --- przycisk BOO i dioda ---
 output:
@@ -256,4 +279,10 @@ binary_sensor:
           - event.trigger:
               id: przycisk_zdarzenie
               event_type: krotko
-          - lambda: id(strona) = (id(strona) + 1) % 4;
+          - if:
+              condition:
+                lambda: return siec::moduly.alarm() && id(siec_pokazuj).state;
+              then:
+                - lambda: siec::moduly.rozumiem();
+              else:
+                - lambda: id(strona) = (id(strona) + 1) % 300;

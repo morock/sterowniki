@@ -3,6 +3,19 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Czujniki: ESP8266, ESP32, S2 Mini, C3 OLED, T-Display 0.2.0 - 2026-12-23  (sieć modułów)
+  - Płytka jest na liście "Moduly" modułów 2,8" / 4,3" / 7", a jej czujniki (z min / max dziś
+    i wykresem 24 h) można pokazać na ich ekranach. Bez klucza: płytka niczym nie steruje.
+  - Ostrzeżenia innych modułów (np. mało węgla): dioda miga (ESP8266, S2 Mini, C3), a T-Display
+    i C3 OLED pokazują treść. Przycisk = "Rozumiem", które ucisza wszystkie moduły.
+  - Nowe strony: T-Display - lista modułów, C3 OLED - kolejne moduły ze stanem.
+  - Home Assistant / panel WWW: "Ostrzeżenia modułów", "Rozumiem (ostrzeżenia)",
+    "Modułów w sieci" i przełącznik "Pokazuj ostrzeżenia innych modułów".
+
+Rekuperator ESP32 0.1.8 - 2026-12-23
+  - Pamięta "Rozumiem" z modułów z ekranem (v0.30+) i rozgłasza je razem z ostrzeżeniem
+    o oblodzeniu, więc uciszają się też moduły włączone później.
+
 Rekuperator ESP32 0.1.7 - 2026-12-22  (rekuperator w instalatorze na stronie)
   - ESP32 DevKit bez ekranu przy rekuperatorze: 4 biegi / przekaźniki, wejście,
     4 DHT22, 4 DS18B20, BMP280 / BMP180, dwa serwa przepustnic, tryb, harmonogram,

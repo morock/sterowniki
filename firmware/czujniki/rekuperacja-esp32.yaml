@@ -695,6 +695,7 @@ esphome:
             };
             r.init((int) id(rek_tryb).active_index().value_or(0));
   includes:
+    - ostrzezenia.h
     - rek_siec.h
 
 interval:

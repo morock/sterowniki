@@ -12,12 +12,13 @@
 #    3V, G zasilanie czujników
 #  Na płytce: ekran (18, 19, 5, 16, 23, podświetlenie 4), przyciski 0 i 35.
 #
-#  Przyciski: prawy (35) – następny ekran, lewy (0) – podświetlenie wł./wył.
+#  Przyciski: prawy (35) – następny ekran (przy ostrzeżeniu:
+#  „Rozumiem”), lewy (0) – podświetlenie wł./wył.
 # =====================================================================
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.1.1"
+  wersja: "0.2.0"
   build_id: czujniki-tdisplay
   plytka: tdisplay
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -40,6 +41,7 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
+  siec: !include siec.yaml
   wejscie2: !include wejscie2.yaml
 
 spi:
@@ -63,7 +65,7 @@ font:
   - file: "gfonts://Roboto@500"
     id: f_maly
     size: 14
-    glyphs: " !%()+,-./0123456789:°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż"
+    glyphs: " !%()+,-./0123456789:°_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż"
   - file: "gfonts://Roboto@700"
     id: f_duzy
     size: 34
@@ -100,7 +102,7 @@ display:
           pokaz(124, "Czujnik 2", id(t2).state, id(h2).state, id(k_zimny));
           auto t = id(czas).now();
           if (t.is_valid()) it.strftime(6, 112, id(f_maly), id(k_szary), "%H:%M  %d.%m", t);
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "1/3");
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "1/4");
       - id: s_ds
         lambda: |-
           it.print(6, 4, id(f_maly), id(k_szary), "DS18B20");
@@ -111,7 +113,7 @@ display:
             if (std::isnan(v)) it.printf(x, y, id(f_maly), id(k_szary), "%d: --", i + 1);
             else it.printf(x, y, id(f_maly), Color::WHITE, "%d: %.1f°C", i + 1, v);
           }
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "2/3");
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "2/4");
       - id: s_info
         lambda: |-
           it.print(6, 4, id(f_maly), id(k_zielony), "Bociek ${wersja}");
@@ -123,7 +125,40 @@ display:
             it.print(6, 52, id(f_maly), id(k_szary), "Sieć: Bociek");
           }
           it.printf(6, 74, id(f_maly), id(k_szary), "Wejście 1: %s", id(we1).state ? "praca" : "stoi");
-          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "3/3");
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "3/4");
+      - id: s_moduly
+        lambda: |-
+          const auto &m = siec::moduly.moduly;
+          it.printf(6, 4, id(f_maly), id(k_szary), "Moduły w sieci: %u", (unsigned) m.size());
+          const size_t kart = (m.size() + 1) / 2, k = kart ? millis() / 6000 % kart : 0;  // po dwa, zmiana co 6 s
+          for (size_t i = 0; i < 2 && k * 2 + i < m.size(); i++) {
+            const auto &x = m[k * 2 + i];
+            const auto l = siec::zawin(x.opis, 32);
+            it.print(6, 24 + i * 42, id(f_maly), x.alarm ? id(k_cieply) : id(k_zielony), x.tytul().c_str());
+            if (!l.empty()) it.print(6, 42 + i * 42, id(f_maly), Color::WHITE, l[0].c_str());
+          }
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "4/4");
+      # ostrzeżenie innego modułu; przyciskiem się tu nie dochodzi
+      - id: s_uwaga
+        lambda: |-
+          it.fill(Color(120, 20, 20));
+          it.print(6, 4, id(f_maly), id(k_cieply), "UWAGA");
+          const auto l = siec::zawin(siec::moduly.ostrz.tekst, 30);
+          const size_t kart = (l.size() + 3) / 4, k = kart ? millis() / 4000 % kart : 0;
+          for (size_t i = 0; i < 4 && k * 4 + i < l.size(); i++) it.print(6, 26 + i * 20, id(f_maly), Color::WHITE, l[k * 4 + i].c_str());
+          it.print(234, 112, id(f_maly), id(k_zielony), TextAlign::TOP_RIGHT, "prawy: Rozumiem");
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static bool pokazane = false;
+          const bool ma = siec::moduly.alarm() && id(siec_pokazuj).state;
+          if (ma == pokazane) return;
+          pokazane = ma;
+          id(ekran).show_page(ma ? id(s_uwaga) : id(s_dht));
+          if (ma) id(podswietlenie).turn_on().perform();
+          id(ekran).update();
 
 binary_sensor:
   - platform: gpio
@@ -134,8 +169,16 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - display.page.show_next: ekran
-      - component.update: ekran
+      - lambda: |-
+          if (siec::moduly.alarm() && id(siec_pokazuj).state) {
+            siec::moduly.rozumiem();
+            return;
+          }
+          display::DisplayPage *const s[] = {id(s_dht), id(s_ds), id(s_info), id(s_moduly)};
+          int i = 0;
+          while (i < 3 && id(ekran).get_active_page() != s[i]) i++;
+          id(ekran).show_page(s[(i + 1) % 4]);
+          id(ekran).update();
   - platform: gpio
     id: przycisk_lewy
     pin:

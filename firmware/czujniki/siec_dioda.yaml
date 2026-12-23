@@ -1,0 +1,13 @@
+# Bociek – dioda na płytce miga, gdy inny moduł ostrzega (płytki ze światłem „dioda”).
+# Gaśnie po „Rozumiem” (tu albo na dowolnym module) lub gdy ostrzeżenie minie.
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static bool miga = false;
+          const bool ma = siec::moduly.alarm() && id(siec_pokazuj).state;
+          if (ma == miga) return;
+          miga = ma;
+          auto w = ma ? id(dioda).turn_on() : id(dioda).turn_off();
+          if (ma) w.set_effect("Miganie");
+          w.perform();

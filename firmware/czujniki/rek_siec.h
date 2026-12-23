@@ -28,6 +28,7 @@
 #include "lwip/inet.h"
 #include "lwip/sockets.h"
 #include "mbedtls/md.h"
+#include "ostrzezenia.h"
 
 namespace rek_siec {
 
@@ -391,6 +392,15 @@ class Rekuperator {
     return n;
   }
 
+  // v0.1.8: "Rozumiem" - jedyne ostrzeżenie rekuperatora to oblodzenie; rodzaj 0 = starszy moduł
+  void rozumiem(uint8_t rodzaj, const char *kto) {
+    if (!alarm() || potwierdzony_ || (rodzaj && rodzaj != kolaj::ost_rodzaj(skrot()))) return;
+    potwierdzony_ = true;
+    ost_alarm_ = esphome::millis();
+    ost_obecny_ = ost_alarm_ - 5000;  // rozgłoś od razu
+    loguj_(std::string("Ostrzezenie potwierdzone (") + kto + ")");
+  }
+
   // ---------- sieć: co 200 ms ----------
   void petla(const float *t, const float *h) {
     if (!gotowe_) return;
@@ -401,8 +411,13 @@ class Rekuperator {
       ost_obecny_ = ms;
       SyncObecny o{};
       o.rola = M_REKUPERACJA;
-      o.alarm = alarm();
       std::string s = skrot();
+      if (o.alarm = alarm(); o.alarm) {
+        ost_alarm_ = ms;
+        if (potwierdzony_) o.alarm |= kolaj::OST_WIDZIANE;
+      } else if (potwierdzony_ && ms - ost_alarm_ > kolaj::OST_PAMIEC_MS) {
+        potwierdzony_ = false;
+      }
       strncpy(o.opis, s.c_str(), sizeof(o.opis) - 1);
       while (strlen(o.opis) && ((uint8_t) o.opis[strlen(o.opis) - 1]) == 0xC2) o.opis[strlen(o.opis) - 1] = 0;
       wyslij_(S_OBECNY, &o, sizeof(o), wszyscy_());
@@ -696,6 +711,12 @@ class Rekuperator {
         wyslij_(S_HIST, &x, sizeof(x), a);
       } else if (hd.typ == S_POLECENIE && ile == (int) sizeof(SyncPolecenie)) {
         polecenie_(hd, a);
+      } else if (hd.typ == S_ROZUMIEM && ile == 24) {
+        char k[24];
+        memcpy(k, buf_ + sizeof(SyncNaglowek), sizeof(k));
+        const uint8_t rodzaj = (uint8_t) k[23];
+        k[23] = 0;
+        if (nazwa == k) rozumiem(rodzaj, hd.nazwa);
       } else if (hd.typ == S_CHCE_CZ && ile == 1) {
         SyncCzujniki x{};
         czujniki_(x, t, h);
@@ -705,7 +726,7 @@ class Rekuperator {
   }
 
   esphome::ESPPreferenceObject pref_;
-  bool gotowe_ = false, czas_ok_ = false, zmiana_ = false;
+  bool gotowe_ = false, czas_ok_ = false, zmiana_ = false, potwierdzony_ = false;
   float bmp_t_ = NAN;
   time_t teraz_ = 0;
   uint32_t licznik_ = 0;
@@ -716,7 +737,7 @@ class Rekuperator {
   uint32_t godz_ = 0;
   int dzien_ = -1;
   int gniazdo_ = -1;
-  uint32_t ost_proba_ = 0, ost_obecny_ = 0, nr_obecny_ = 0;
+  uint32_t ost_proba_ = 0, ost_obecny_ = 0, nr_obecny_ = 0, ost_alarm_ = 0;
   uint32_t sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0;
   Widz widzowie_[WIDZOW] = {};
   alignas(4) uint8_t buf_[BUF];

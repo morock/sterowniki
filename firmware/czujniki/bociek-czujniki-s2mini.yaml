@@ -15,6 +15,7 @@
 #  Na samej płytce (nic nie trzeba podłączać):
 #    przycisk 0 (GPIO0):
 #      krótko             – dioda wł./wył.
+#                           (gdy miga ostrzeżenie innego modułu: „Rozumiem”)
 #      dwa razy           – przełącz przekaźnik 1
 #      przytrzymaj 2 s    – miganie diody (szukanie modułu), znowu – zgaś
 #      każde naciśnięcie trafia też do Home Assistanta jako zdarzenie
@@ -27,7 +28,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.1.2"
+  wersja: "0.2.0"
   build_id: czujniki-s2mini
   plytka: s2mini
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -51,6 +52,8 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
+  siec: !include siec.yaml
+  siec_dioda: !include siec_dioda.yaml
   wejscie2: !include wejscie2.yaml
 
 
@@ -152,4 +155,10 @@ binary_sensor:
           - event.trigger:
               id: przycisk_zdarzenie
               event_type: krotko
-          - light.toggle: dioda
+          - if:
+              condition:
+                lambda: return siec::moduly.alarm() && id(siec_pokazuj).state;
+              then:
+                - lambda: siec::moduly.rozumiem();
+              else:
+                - light.toggle: dioda

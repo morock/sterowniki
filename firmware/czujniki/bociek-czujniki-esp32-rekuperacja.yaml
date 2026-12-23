@@ -17,7 +17,7 @@
 substitutions:
   device_name: rekuperator-esp32
   friendly_name: Rekuperator ESP32
-  wersja: "0.1.7"
+  wersja: "0.1.8"
   build_id: czujniki-esp32-rekuperacja
   plytka: esp32
   kanal: publiczny
