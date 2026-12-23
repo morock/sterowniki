@@ -576,7 +576,8 @@ jobs:
     needs: [ustal, firmware, czujniki, pogodynka, pogodynka35, radio, pogodynka7, moduly, miernik]
     # błąd kompilacji czujników, pogodynek, radia lub kanału testowego nie blokuje strony;
     # stabilny kocioł musi być (sprawdzane niżej), bo z niego aktualizują się moduły
-    if: ${{ !cancelled() && needs.ustal.result == 'success' }}
+    # tag nie publikuje strony sam (środowisko github-pages przyjmuje tylko main): job „wydanie” uruchamia bieg na main
+    if: ${{ !cancelled() && needs.ustal.result == 'success' && github.ref_type != 'tag' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -628,6 +629,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -651,3 +653,8 @@ jobs:
             echo "Pliki *.factory.bin służą do instalacji przez USB, *.ota.bin do aktualizacji."
           } > notatki.md
           gh release create "$TAG" --title "Bociek $TAG" --notes-file notatki.md --generate-notes wyd/*/*.bin
+      - name: Opublikuj stronę z nową wersją stabilną (bieg na main)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

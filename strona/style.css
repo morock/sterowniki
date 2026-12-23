@@ -166,7 +166,7 @@ nav a:hover { color: var(--accent); }
 .dark .card { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); }
 .dark .card p { color: var(--dark-muted); }
 
-.status { padding: 2px 10px; border-radius: 99px; color: var(--surface); letter-spacing: .04em; }
+.status { display: inline-block; padding: 2px 10px; border-radius: 99px; color: var(--surface); letter-spacing: .04em; }
 .status.ok { background: var(--cool); }
 .status.test { background: var(--warm); }
 
@@ -322,7 +322,7 @@ nav a.nav-cta.active { color: var(--bg) !important; background: var(--accent); }
 .fold[open] { padding-bottom: 6px; }
 .fold p { color: var(--muted); }
 .folds { gap: 0 20px; align-items: start; }
-code { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: .9em; }
+code { overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: .9em; }
 
 .table-wrap { overflow-x: auto; margin-bottom: 1em; }
 table { border-collapse: collapse; width: 100%; font-size: .93rem; }
