@@ -5,7 +5,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 
 | Sesja | Godziny | Czas | Wynik |
 |---|---|---|---|
-| wt./śr. 22–23.12.2026 | 23:10 – trwa (stan na 2:06) | ok. 3 h | v0.28 na 4 modułach, v0.29 na PogPraca, v0.30 skompilowana na 3 płytki |
+| wt./śr. 22–23.12.2026 | 23:10 – trwa (stan na 3:11) | ok. 4 h | v0.30 na PogPraca i 7", kolejne moduły w kolejce; v0.31 napisana, skompilowana na 2,8" |
 
 ## 22–23.12.2026 (wtorek wieczorem / środa w nocy)
 
@@ -20,5 +20,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   17 testów logiki przechodzi.
 - **1:36–2:06, moduł 7".** Moduł podpięty po USB, kopia całej pamięci. v0.29 działa na PogPraca, v0.30 skompilowana
   na 2,8", 7" i 4,3". Odnaleziona poprawka obrazu 7.02 z osobnej gałęzi, przeniesiona do wspólnego programu.
+- **2:06–3:11, v0.31.** Ekrany baterii (wykres na całym ekranie, podsumowanie, kolory, zapis wykresu na SD),
+  wiadomości na ekranach z odpowiedzią dotykiem, czysty moduł startuje jako Odbiór. Testy logiki przechodzą.
+  Moduł 7" działa na 0.30-7.02: obraz i dotyk potwierdzone. Program kompiluje się już także w chmurze.
 
-**Otwarte:** v0.30 na modułach, obraz na 7" z warstwą 7.02, błąd zapisu na SD po starcie (errno 5), próg 3,2 V na Mobilna1.
+**Otwarte:** v0.31 na PogPraca i Mobilna1, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

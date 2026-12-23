@@ -313,7 +313,9 @@ esphome:
               if (bateria.wl) kui.dodaj_poz({"Na baterii po", nullptr, nullptr, nullptr, nullptr, &GB});
             }
             kui.dodaj_poz({"DOTYK, OBROT, DIODA", nullptr, nullptr, nullptr, "Dotyk, dioda"});
+            #ifndef PLYTKA7  // 7": bez obrotu
             kui.dodaj_poz({"Obrot o 180 stopni", nullptr, nullptr, nullptr, nullptr, nullptr, "Obroc", A_OBROC});
+            #endif
             kui.dodaj_poz({"Dotyk", nullptr, id(dotyk_tryb)});
             kui.dodaj_poz({"Dotyk trafia obok? Przytrzymaj przycisk BOOT na plytce 2 sekundy - wlaczy sie nastepny tryb.", nullptr, nullptr, nullptr, "?"});
             kui.dodaj_poz({"Dioda sygnalizacyjna", nullptr, nullptr, id(dioda_wl)});

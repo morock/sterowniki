@@ -1945,7 +1945,9 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     }
     if (!kui.tylko_funkcja) p[n++] = {"Pogoda", A_PROGNOZA, 0};
     if (!kui.tylko_funkcja && bateria.wl) p[n++] = {"Bateria", A_BATERIA, 0};
+#ifndef PLYTKA7  // na 7" obrót jeszcze nie działa (ekran RGB)
     if (!kui.tylko_funkcja) p[n++] = {"Obroc ekran", A_OBROC, 0x1E88E5};
+#endif
     if (n) u_menu(l, p, n, n > 12 ? 30 : 32, F12);
     else u_opis(l, "Ten modul nie ma funkcji - tylko mierzy i pokazuje. Funkcje wybiera sie w Menu -> Ustaw funkcje.");
     if (kui.tylko_funkcja) return;

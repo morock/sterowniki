@@ -14,8 +14,8 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
       Uśpiony moduł nie odbiera wiadomości: pokazać je po przebudzeniu.
 
 ### Obrót ekranu o 180 stopni na module 7" (23.12.2026)
-- [ ] Przycisk „Obroc ekran” nic nie robi na 7", bo przygotuj7.py wyłącza obrót (ekran RGB). Na początek
-      ukryć przycisk na 7"; prawdziwy obrót (LVGL `rotation: 0`, set_rotation 180) sprawdzić na module
+- [ ] Przycisk „Obroc ekran” na 7" nic nie robił, bo przygotuj7.py wyłącza obrót (ekran RGB); w v0.31
+      jest ukryty. Prawdziwy obrót (LVGL `rotation: 0`, set_rotation 180) sprawdzić na module
       w obu położeniach: liczy go procesor, więc mogą wrócić kreski naprawione w 7.02.
 - [ ] 7": wolny wewnętrzny RAM spadł w 5 minut pracy najniżej do 7 kB (v0.30). Znaleźć, co go chwilowo zabiera.
 
