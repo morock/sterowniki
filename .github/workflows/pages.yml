@@ -145,7 +145,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: out
-          key: czujniki-${{ matrix.plytka }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/czujniki/**', 'firmware/publiczny/manifest.py') }}
+          key: czujniki-${{ matrix.plytka }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/czujniki/**', 'firmware/moduly/*.h', 'firmware/publiczny/manifest.py') }}
 
       - name: Pamięć narzędzi
         if: steps.gotowy.outputs.cache-hit != 'true'
@@ -170,6 +170,7 @@ jobs:
           export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
           pip install -q "esphome==${ESPHOME_VERSION}"
           cp -r firmware/czujniki/* build/
+          ln -sfn firmware/moduly moduly   # KC868-A16 bierze pliki .h z ../moduly
           # płytka dodana po ostatnim tagu: w kanale stabilnym jeszcze jej nie ma
           if [ ! -f build/bociek-czujniki-${{ matrix.plytka }}.yaml ]; then
             echo "Brak bociek-czujniki-${{ matrix.plytka }}.yaml w tej wersji"; exit 0
