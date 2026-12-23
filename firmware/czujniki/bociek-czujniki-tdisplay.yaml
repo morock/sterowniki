@@ -27,7 +27,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.4.0"
+  wersja: "0.4.1"
   build_id: czujniki-tdisplay
   plytka: tdisplay
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -79,7 +79,7 @@ light:
           m_ekran_wl = wl;
           m_jasnosc = powf(id(podswietlenie).remote_values.get_brightness(), 2.8f);
           tek::m_lcd(id(ekran), wl);
-          if (wl) id(ekran).update();
+          if (wl && id(ekran).is_ready()) id(ekran).update();  // światło włącza się wcześniej niż wyświetlacz
 
 i2c:
   id: i2c_zew
