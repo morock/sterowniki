@@ -13,6 +13,12 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Komunikacja z Claude (pytania i odpowiedzi) tylko na modułach przenośnych z baterią.
       Uśpiony moduł nie odbiera wiadomości: pokazać je po przebudzeniu.
 
+### Obrót ekranu o 180 stopni na module 7" (23.12.2026)
+- [ ] Przycisk „Obroc ekran” nic nie robi na 7", bo przygotuj7.py wyłącza obrót (ekran RGB). Na początek
+      ukryć przycisk na 7"; prawdziwy obrót (LVGL `rotation: 0`, set_rotation 180) sprawdzić na module
+      w obu położeniach: liczy go procesor, więc mogą wrócić kreski naprawione w 7.02.
+- [ ] 7": wolny wewnętrzny RAM spadł w 5 minut pracy najniżej do 7 kB (v0.30). Znaleźć, co go chwilowo zabiera.
+
 ### Do sprawdzenia: karta SD
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
