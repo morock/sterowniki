@@ -53,6 +53,11 @@ packages:
   siec_dioda: !include siec_dioda.yaml
   i2c_czujniki: !include i2c_czujniki.yaml
 
+# Obsługa I2C nie mieści się w 32 kB pamięci IRAM: 48 kB kosztem połowy bufora flash (16 kB zamiast 32)
+esphome:
+  build_flags:
+    - -DPIO_FRAMEWORK_ARDUINO_MMU_CACHE16_IRAM48
+
 # --- czujniki I2C (i2c_czujniki.yaml) ---
 i2c:
   id: i2c_zew
