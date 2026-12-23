@@ -119,14 +119,16 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">Jak zainstalować</h2>
-  <p>Wszystkie trzy wersje są już w instalatorze (w testach):
+  <p>Wszystkie wersje są już w instalatorze (w testach):
     <a href="{{link:instalacja}}?plytka=cyd28&amp;aplikacja=modul28">2,8"</a> (CYD z dwoma gniazdami USB, sprawdzona na kilkunastu modułach w domu autora),
-    <a href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=modul7">7"</a> (ESP32-8048S070C) i
+    <a href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=modul7">7"</a> (ESP32-8048S070C),
+    <a href="{{link:instalacja}}?plytka=jc3248w535&amp;aplikacja=modul35">3,5" pojemnościowy</a> (JC3248W535C, z baterią),
+    <a href="{{link:instalacja}}?plytka=cyd35&amp;aplikacja=modul35">3,5" rezystancyjny</a> (ESP32-3248S035R) i
     <a href="{{link:instalacja}}?plytka=jc4880p443&amp;aplikacja=panel43">4,3"</a> (JC4880P443C-I-W, z radiem i MP3).
     Rolę modułu (kocioł, odbiór, akwarium, rekuperacja) wybierasz po instalacji w Ustawieniach. Po instalacji wpisz w panelu WWW
     każdego modułu ten sam <b>Klucz synchronizacji</b> (co najmniej 32 znaki): z nim moduły mogą wysyłać sobie polecenia; bez klucza tylko się widzą.</p>
-  <p>Kod leży w repozytorium w katalogu <code>firmware/esphome-kociol28</code> (jest tam też <code>changelog.txt</code> z historią zmian).
-    Wersje na większe ekrany składają skrypty <code>firmware/moduly/plytki/7/przygotuj7.py</code> (7") i <code>firmware/moduly/plytki/43/przygotuj43.py</code> (4,3"),
+  <p>Kod leży w repozytorium w katalogu <code>firmware/moduly</code> (jest tam też <code>changelog.txt</code> z historią zmian).
+    Wersje na większe ekrany składają skrypty <code>firmware/moduly/plytki/7/przygotuj7.py</code> (7") i <code>firmware/moduly/plytki/43/przygotuj43.py</code> (4,3"), a na 3,5" skrypty w <code>plytki/35</code> i <code>plytki/35r</code>,
     a wersje do instalatora <code>firmware/publiczny/generuj_moduly.py</code>. Można też kompilować własnym ESPHome z plikiem <code>secrets.yaml</code>.</p>
   <p class="small">Starsza aplikacja <a href="{{link:kociol}}">Kocioł</a> na płytkę 3,5" działa dalej i jest w instalatorze.</p>
 </section>

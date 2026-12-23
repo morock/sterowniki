@@ -121,13 +121,15 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">How to install</h2>
-  <p>All three versions are in the installer now (testing):
+  <p>All versions are in the installer now (testing):
     <a href="{{link:instalacja}}?plytka=cyd28&amp;aplikacja=modul28">2.8"</a> (CYD with two USB ports, checked on about a dozen modules in the author's home),
-    <a href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=modul7">7"</a> (ESP32-8048S070C) and
+    <a href="{{link:instalacja}}?plytka=8048s070&amp;aplikacja=modul7">7"</a> (ESP32-8048S070C),
+    <a href="{{link:instalacja}}?plytka=jc3248w535&amp;aplikacja=modul35">3.5" capacitive</a> (JC3248W535C, with battery),
+    <a href="{{link:instalacja}}?plytka=cyd35&amp;aplikacja=modul35">3.5" resistive</a> (ESP32-3248S035R) and
     <a href="{{link:instalacja}}?plytka=jc4880p443&amp;aplikacja=panel43">4.3"</a> (JC4880P443C-I-W, with radio and MP3).
     Choose the module's role (boiler, receiver, aquarium, ventilation) after installing, in Settings. After installing, enter the same <b>Sync key</b>
     (at least 32 characters) in the web panel of every module: with it the modules can send each other commands; without it they only see each other.</p>
-  <p>The code is in the repository in <code>firmware/esphome-kociol28</code> (with <code>changelog.txt</code>, in Polish).
+  <p>The code is in the repository in <code>firmware/moduly</code> (with <code>changelog.txt</code>, in Polish).
     The versions for larger screens are put together by <code>firmware/moduly/plytki/7/przygotuj7.py</code> (7") and <code>firmware/moduly/plytki/43/przygotuj43.py</code> (4.3"),
     and the installer builds by <code>firmware/publiczny/generuj_moduly.py</code>. You can also compile it with your own ESPHome and a <code>secrets.yaml</code> file.</p>
   <p class="small">The older <a href="{{link:kociol}}">Boiler</a> app for the 3.5" board still works and is in the installer.</p>

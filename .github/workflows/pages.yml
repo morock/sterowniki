@@ -418,7 +418,7 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: ["28", "7", "43"]
+        plytka: ["28", "7", "43", "35", "35r"]
         include:
           - plytka: "28"
             ekran: 2,8"
@@ -438,6 +438,18 @@ jobs:
             yaml: bociek-panel43.yaml
             nazwa: Bociek Panel 4.3
             build: panel43-jc4880p443
+          - plytka: "35"
+            ekran: 3,5"
+            chip: ESP32-S3
+            yaml: bociek-panel35.yaml
+            nazwa: Bociek Panel 3.5
+            build: panel35-jc3248w535
+          - plytka: "35r"
+            ekran: 3,5" R
+            chip: ESP32
+            yaml: bociek-panel35r.yaml
+            nazwa: Bociek Panel 3.5R
+            build: panel35r-cyd35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -445,7 +457,7 @@ jobs:
 
       - name: Sprawdź, czy ta wersja ma już generator
         id: jest
-        run: test -f firmware/publiczny/generuj_moduly.py && echo ok=1 >> "$GITHUB_OUTPUT" || echo "Brak generuj_moduly.py w tej wersji"
+        run: grep -qs '"${{ matrix.plytka }}":' firmware/publiczny/generuj_moduly.py && echo ok=1 >> "$GITHUB_OUTPUT" || echo "Brak tej płytki w tej wersji"
 
       - name: Pamięć gotowego firmware
         if: steps.jest.outputs.ok

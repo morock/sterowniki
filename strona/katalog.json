@@ -173,6 +173,12 @@
       "uwaga_pl": "W testach. Wspólny program modułów (jak 7\") plus głośnik przez kodek płytki: alarmy, budziki, radio internetowe (62 stacje) i MP3 z karty SD (Menu - Radio). Głośnik na złączu SPK, start z głośnością 5 %. Program na ESP32-P4 rewizji v3 (sprawdzony na płytce autora); dla starszej rewizji v1.x trzeba własnej kompilacji z p4_es: \"true\".",
       "uwaga_en": "Testing. Common module program (like 7\") plus a speaker through the board codec: alarms, alarm clocks, internet radio (62 stations) and MP3 from the SD card (Menu - Radio). Speaker on the SPK connector, starts at 5 % volume. Built for ESP32-P4 revision v3 (checked on the author's board); the older v1.x revision needs your own build with p4_es: \"true\"."
     },
+    "modul35": {
+      "pl": "Moduł domowy 3,5\" (kocioł, rekuperacja, akwarium, zegar)",
+      "en": "Home module 3.5\" (boiler, ventilation, aquarium, clock)",
+      "uwaga_pl": "W testach, sprawdzony na płytkach autora. Ten sam wspólny program co na 2,8\", z większymi cyframi. Rolę wybierasz po instalacji w Ustawieniach. Czujniki DHT22 / DS18B20 na IO17 i IO18. Akumulator na złączu płytki: procent, ładowanie i wykres.",
+      "uwaga_en": "Testing, checked on the author's boards. The same common program as on 2.8\", with larger digits. Choose the role after installing, in Settings. DHT22 / DS18B20 sensors on IO17 and IO18. Battery on the board connector: percentage, charging and a chart."
+    },
     "rekuperator": {
       "pl": "Rekuperator (bez ekranu)",
       "en": "Ventilation unit (no screen)",
@@ -190,6 +196,18 @@
       "plytka": "jc3248w535",
       "aplikacja": "radio",
       "manifest": "firmware/radio-jc3248w535/manifest.json"
+    },
+    {
+      "plytka": "jc3248w535",
+      "aplikacja": "modul35",
+      "manifest": "firmware/panel35-jc3248w535/manifest.json"
+    },
+    {
+      "plytka": "cyd35",
+      "aplikacja": "modul35",
+      "manifest": "firmware/panel35r-cyd35/manifest.json",
+      "uwaga_pl": "W testach, sprawdzony na płytce autora. Ten sam wspólny program co na 2,8\", z większymi cyframi. Rolę wybierasz po instalacji w Ustawieniach. Płytka ESP32-3248S035R (napis ESP32-035, dotyk rezystancyjny). Czujniki DHT22 / DS18B20 na złączu CN1: IO22 i IO21.",
+      "uwaga_en": "Testing, checked on the author's board. The same common program as on 2.8\", with larger digits. Choose the role after installing, in Settings. ESP32-3248S035R board (marked ESP32-035, resistive touch). DHT22 / DS18B20 sensors on connector CN1: IO22 and IO21."
     },
     {
       "plytka": "8048s070",

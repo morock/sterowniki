@@ -3,6 +3,8 @@
   28   - ESP32-2432S028 "CYD" (ESP32, 2,8" 320x240)              -> bociek-modul28.yaml
   7    - Sunton ESP32-8048S070C (ESP32-S3, 7" 800x480)          -> bociek-modul7.yaml
   43   - Guition JC4880P443C-I-W (ESP32-P4 + C6, 4,3" 800x480)  -> bociek-panel43.yaml
+  35   - Guition JC3248W535C (ESP32-S3, 3,5" 480x320)          -> bociek-panel35.yaml
+  35r  - Sunton ESP32-3248S035R (ESP32, 3,5" 480x320)          -> bociek-panel35r.yaml
 
 Kolejno:
   1. przygotuj7.py / przygotuj43.py składa program z plików 2,8" (jak wersja domowa);
@@ -16,7 +18,7 @@ Kolejno:
      - liczniki i miasto pierwszego startu domyślne (Warszawa, liczniki od zera),
      - porównanie wersji z dopiskiem płytki (0.27-43.02 < 0.27-43.03) przy aktualizacji.
 
-Użycie: python3 firmware/publiczny/generuj_moduly.py 28|7|43 [katalog_wyjściowy]
+Użycie: python3 firmware/publiczny/generuj_moduly.py 28|7|43|35|35r [katalog_wyjściowy]
 """
 import pathlib
 import shutil
@@ -32,9 +34,13 @@ PLYTKI = {
           ("pogodynka7", "Pogodynka 7"), ("bociek-modul7", "Bociek Modul 7"), "bociek.modul7", "modul7-8048s070"),
     "43": ("moduly/plytki/43/przygotuj43.py", "panel43.yaml", "bociek-panel43.yaml",
            ("panel43", "Panel 4.3"), ("bociek-panel43", "Bociek Panel 4.3"), "bociek.panel43", "panel43-jc4880p443"),
+    "35": ("moduly/plytki/35/przygotuj35.py", "panel35.yaml", "bociek-panel35.yaml",
+           ("panel35", "Panel 3.5"), ("bociek-panel35", "Bociek Panel 3.5"), "bociek.panel35", "panel35-jc3248w535"),
+    "35r": ("moduly/plytki/35r/przygotuj35r.py", "panel35r.yaml", "bociek-panel35r.yaml",
+            ("panel35r", "Panel 3.5R"), ("bociek-panel35r", "Bociek Panel 3.5R"), "bociek.panel35r", "panel35r-cyd35"),
 }
 if len(sys.argv) < 2 or sys.argv[1] not in PLYTKI:
-    sys.exit("Użycie: generuj_moduly.py 28|7|43 [katalog_wyjściowy]")
+    sys.exit("Użycie: generuj_moduly.py 28|7|43|35|35r [katalog_wyjściowy]")
 PLYTKA = sys.argv[1]
 SKRYPT, PLIK, NOWY, STARA_NAZWA, NAZWA, PROJEKT, BUILD = PLYTKI[PLYTKA]
 OUT_DIR = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else ROOT.parent / f"build-modul{PLYTKA}").resolve()

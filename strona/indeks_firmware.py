@@ -25,6 +25,8 @@ BUILDY = {
     "modul28-cyd28": ("bociek.modul28", "firmware/moduly/changelog.txt"),
     "modul7-8048s070": ("bociek.modul7", "firmware/moduly/plytki/7/changelog.txt"),
     "panel43-jc4880p443": ("bociek.panel43", "firmware/moduly/plytki/43/changelog.txt"),
+    "panel35-jc3248w535": ("bociek.panel35", "firmware/moduly/plytki/35/changelog.txt"),
+    "panel35r-cyd35": ("bociek.panel35r", "firmware/moduly/plytki/35r/changelog.txt"),
     "radio-jc3248w535": ("bociek.radio", "firmware/esphome-radio/changelog.txt"),
     "miernik-tdisplay": ("bociek.miernik", "firmware/esphome-miernik/changelog.txt"),
 }
