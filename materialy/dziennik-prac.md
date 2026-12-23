@@ -41,6 +41,10 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **13:45–14:00.** Znaleziona przyczyna białego ekranu CYD: wybór sterownika działał dopiero po starcie ekranu; poprawione,
   obraz i dotyk potwierdzone na płytce. 3,5" rezystancyjny działa na wspólnym programie. Napisany rekuTEST: rekuperator
   z 16 serwami na PCA9685. Strona: obie płytki 3,5" dodane do instalatora i opisów.
+- **14:00–15:05.** Strona i kanał testowy opublikowane (moduły 0.31, czujniki 0.3.0, obie płytki 3,5"); poprawiony błąd
+  budowania ESP8266. Nowa płytka KinCony KC868-A6: program rekuperatora działa, widzi ekran, zegar, wejścia, przekaźniki
+  i PCA9685. rekuTEST działa na ESP32 DevKit. PogPraca po poprawce ekranu w porządku. Wariant ESP8266 z 4 DHT w repo.
+  Szkic kreatora obudów na gałęzi `kreator-obudow`.
 
-**Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, bateria na 3,5", 3,5" rezystancyjny na płytce (warstwa 35r gotowa), błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** przekaźniki i serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
