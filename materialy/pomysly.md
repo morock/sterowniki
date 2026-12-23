@@ -38,6 +38,17 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Wspólna tablica: wiadomości domowe z telefonu na ekrany.
 - [x] Demo na stronie: ekran modułu do poklikania w przeglądarce (demo.html, 23.12.2026).
 
+## Do przemyślenia (23.12.2026)
+- [ ] Alarm czadu i zalania na wszystkich ekranach: czujka ze stykiem alarmowym na wejściu dowolnej płytki.
+      Atestowana czujka czadu zostaje, moduły tylko powtarzają jej alarm.
+- [ ] Ochrona przed mrozem: ostrzeżenie, gdy w piwnicy albo przy rurach robi się blisko 0°.
+- [ ] Raport dnia rano na ekranie, np. „W nocy 2,9 kg węgla, na dworze -6°, dosyp do piątku”.
+- [ ] Przypomnienia domowe: śmieci, filtry rekuperatora, popiół, przegląd komina.
+- [ ] Dzwonek do drzwi: przycisk i na wszystkich ekranach „Ktoś dzwoni”.
+- [ ] Koszt ogrzewania w złotych i porównanie z zeszłym tygodniem przy podobnej pogodzie.
+- [ ] Podpowiedź wymiany filtrów z godzin pracy i biegów rekuperatora.
+- [ ] Wspólna tabela wyników z gier ze wszystkich modułów.
+
 ## Małe płytki (bez ekranu lub z małym ekranem)
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).

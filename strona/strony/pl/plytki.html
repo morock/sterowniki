@@ -19,6 +19,7 @@
           <tr><td><a class="spis-nazwa" href="#plytka-7cali"><img src="{{root}}img/pogoda-7cali.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 z ekranem 7"</a></td><td>ESP32-S3</td><td>7" dotykowy</td><td>Pogodynka 7"</td><td><span class="status test">w testach</span></td><td><a href="#pin-7cali">Piny ↓</a></td><td><a href="{{link:instalacja}}?plytka=8048s070">Instaluj →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-esp32"><img src="{{root}}img/esp32-devkit.webp" alt="" width="56" height="42" loading="lazy">ESP32 DevKit</a></td><td>ESP32</td><td>–</td><td>Pogodynka i czujniki</td><td><span class="status ok">działa</span></td><td><a href="#pin-esp32-devkit">Piny ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp32">Instaluj →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-kc868a6"><img src="{{root}}img/kc868a6.webp" alt="" width="56" height="42" loading="lazy">KinCony KC868-A6</a></td><td>ESP32</td><td>0,96" OLED</td><td>Rekuperator</td><td><span class="status test">w testach</span></td><td><a href="#pin-kc868a6">Piny ↓</a></td><td><a href="{{link:instalacja}}?plytka=kc868a6">Instaluj →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-kc868a16"><img src="{{root}}img/kc868a16.webp" alt="" width="56" height="42" loading="lazy">KinCony KC868-A16</a></td><td>ESP32</td><td>LCD 20×4</td><td>Rekuperator</td><td><span class="status test">w testach</span></td><td><a href="#pin-kc868a16">Piny ↓</a></td><td><a href="{{link:instalacja}}?plytka=kc868a16">Instaluj →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-nodemcu"><img src="{{root}}img/nodemcu.webp" alt="" width="56" height="42" loading="lazy">NodeMCU (ESP8266)</a></td><td>ESP8266</td><td>–</td><td>Pogodynka i czujniki</td><td><span class="status ok">działa</span></td><td><a href="#pin-nodemcu">Piny ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp8266">Instaluj →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-d1r1"><img src="{{root}}img/d1r1.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 R1</a></td><td>ESP8266</td><td>–</td><td>Pogodynka i czujniki</td><td><span class="status ok">działa</span></td><td><a href="#pin-d1r1">Piny ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1r1">Instaluj →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-s2mini"><img src="{{root}}img/s2mini.webp" alt="" width="56" height="42" loading="lazy">Wemos S2 Mini</a></td><td>ESP32-S2</td><td>–</td><td>Pogodynka i czujniki</td><td><span class="status test">w testach</span></td><td><a href="#pin-s2mini">Piny ↓</a></td><td><a href="{{link:instalacja}}?plytka=s2mini">Instaluj →</a></td></tr>
@@ -75,6 +76,15 @@
       <p class="small">Sprawdzone na płytce: ekran OLED, przekaźniki biegów i zasilania, wykrywanie zegara, wejść i PCA9685 oraz wgrywanie przez sieć. Pracy z prawdziwym rekuperatorem jeszcze nie sprawdziliśmy. Urządzenia na 230 V powinien podłączać elektryk.</p>
       <p class="board-apps">Aplikacje: <b>Rekuperator</b></p>
       <p class="small board-links"><a href="#pin-kc868a6">Piny ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a6">Instaluj →</a></p>
+    </article>
+    <article class="board" id="plytka-kc868a16">
+      <img class="board-img" src="{{root}}img/kc868a16.webp" alt="Płytka KinCony KC868-A16 z góry: 16 wyjść tranzystorowych, 16 wejść z transoptorami, ESP32, gniazdo sieciowe i USB-C" width="1200" height="870" loading="lazy">
+      <div class="board-top"><h2 class="h3">KinCony KC868-A16</h2><span class="status test">w testach</span></div>
+      <p class="board-model">KC868-A16 REV 1.6: ESP32, zasilanie 12 V, 16 wyjść tranzystorowych 12 V, 16 izolowanych wejść</p>
+      <p>Duży sterownik na listwę, z myślą o wielu wejściach i wyjściach. Obsługuje ekran LCD 20×4 z pięcioma przyciskami i 16 serw przepustnic przez PCA9685. Cztery ekrany: bieg i temperatury, wejścia i wyjścia, czujniki, sieć.</p>
+      <p class="small"><b>Wyjścia dają 12 V, to nie są styki przekaźników.</b> Biegi rekuperatora podłączaj tylko przez osobne przekaźniki z cewką 12 V. LCD i przyciski to dodatki spoza płytki. Radio 433 MHz, RS485 i gniazdo sieciowe jeszcze nie są obsługiwane. Programu jeszcze nie sprawdziliśmy na płytce.</p>
+      <p class="board-apps">Aplikacje: <b>Rekuperator</b></p>
+      <p class="small board-links"><a href="#pin-kc868a16">Piny ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a16">Instaluj →</a></p>
     </article>
     <article class="board" id="plytka-nodemcu">
       <img class="board-img" src="{{root}}img/nodemcu.webp" alt="Płytka NodeMCU v3 (LoLin) z modułem ESP8266MOD, gniazdem micro USB i przyciskami RST i FLASH" width="1200" height="750" loading="lazy">
@@ -246,6 +256,27 @@
       </table>
     </div>
     <p class="small">PCA9685: VCC do 3V3, a serwa (V+) z osobnego zasilacza 5 V. Pin OE zostaje niepodłączony. Płytkę podłączaj przy wyłączonym sterowniku, bo jest szukana tylko przy starcie. Moduły z ekranem zobaczą ten rekuperator dopiero po włączeniu w panelu WWW „Rekuperacja - widoczny dla modułów z ekranem”. Gdy podczas wgrywania komputer nie łączy się z płytką, przytrzymaj przycisk S2 przy włączaniu zasilania.</p>
+  </details>
+  <details class="fold" id="pin-kc868a16">
+    <summary>KinCony KC868-A16</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Na płytce</th><th>GPIO / układ</th><th>Podłącz</th></tr></thead>
+        <tbody>
+          <tr><td>Y1–Y3</td><td>PCF8574 0x24</td><td>Cewki 12 V przekaźników biegów 1–3; styki COM i NO na przewody rekuperatora</td></tr>
+          <tr><td>Y6</td><td>PCF8574 0x24</td><td>Cewka 12 V przekaźnika zasilania rekuperatora (styki <b>COM i NC</b>): włącza się tylko na „OFF”</td></tr>
+          <tr><td>Y4, Y5, Y7–Y16</td><td>PCF8574 0x24, 0x25</td><td>Wolne wyjścia 12 V, sterowane z panelu WWW i Home Assistanta</td></tr>
+          <tr><td>X1–X16</td><td>PCF8574 0x22, 0x21</td><td>Styki bezpotencjałowe (przyciski, krańcówki); wejście 1 liczy czas pracy</td></tr>
+          <tr><td>HT1</td><td>32</td><td>DS18B20 (do 4 na jednym przewodzie)</td></tr>
+          <tr><td>HT2</td><td>33</td><td>DHT22 nr 1</td></tr>
+          <tr><td>HT3</td><td>14</td><td>DHT22 nr 2</td></tr>
+          <tr><td>Wejście analogowe</td><td>39</td><td>Klawiatura 5 przycisków na jednym przewodzie</td></tr>
+          <tr><td>SDA, SCL (P19)</td><td>4, 5</td><td>I²C: LCD 20×4 (0x27), PCA9685, BMP280 / BMP180</td></tr>
+          <tr><td>12V, GND</td><td>–</td><td>Zasilacz 12 V DC. Bez niego wyjścia nie działają</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Przyciski: lewo i prawo zmieniają ekran, góra i dół zmieniają bieg na pierwszym ekranie, środkowy wraca na początek. Moduły z ekranem zobaczą ten rekuperator dopiero po włączeniu w panelu WWW „Rekuperacja - widoczny dla modułów z ekranem”. Do wgrania programu przytrzymaj S2 (DOWNLOAD), naciśnij i puść S1 (RESET), po 2 sekundach puść S2.</p>
   </details>
   <details class="fold" id="pin-nodemcu">
     <summary>NodeMCU v2 / v3 (ESP8266)</summary>
