@@ -47,6 +47,16 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Szkic kreatora obudów na gałęzi `kreator-obudow`.
 - **15:05–16:10.** Potwierdzone na płytkach: przekaźniki i OLED na KC868, obraz na PogPraca. Na gałęzi `v0.32`: praca awaryjna
   rekuperatora, strażnik modułów, kopia ustawień. Demo na stronie: ekran modułu 2,8" do poklikania w przeglądarce (pl i en).
+  3,5" rezystancyjny: użytkownik potwierdził, że działa bardzo dobrze. S2 Mini w trybie BOOT, wgranie 0.3.0 zlecone na SERV.
+- **16:10–17:25.** Wiadomości na ekranach potwierdzone. S2 Mini na 0.3.0. Nowa płytka KC868-A16: program z klawiszami, menu na LCD
+  i czterema trybami (rekuperator, kocioł, akwarium, czujniki); klawisze skalibrowane, wszystkie tryby sprawdzone na płytce (0.3.0).
+  Napisane i skompilowane: menu serwisowe na A16 (0.4.0) oraz panele domowników za PIN-em 3x3 i menu serwisowe na ekranach dotykowych (v0.32).
+- **17:25–18:00, awaria KC868-A16.** Trzy minuty po wgraniu 0.4.0 płytka stanęła i nie startuje. Po wyjęciu modułów radiowych
+  433 MHz (P2, P7: blokują tryb DOWNLOAD) ESP32 odpowiada po USB, ale pamięć flash nie, także po dwóch pełnych odcięciach zasilania.
+  Przyczyna nieznana; 0.4.0 nie jest sprawdzona na płytce i nie trafia dalej.
+- **18:00–18:50.** v0.32 na PogPraca i Mobilna1: panele domowników sprawdzone (PIN, panel 3x3, Harmonogram), bez restartów i różnic
+  w ustawieniach. Pierwsza KC868-A16: przy zwykłym starcie z pamięci flash idą same 0xFF, odłożona. Druga KC868-A16 działa na 0.3.0
+  (OTA ze starego programu), klawisze wymagały kalibracji. Poprawiony powrót z ekranów otwartych z panelu.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

@@ -23,6 +23,42 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
 
+## Rekuperator i bezpieczeństwo (23.12.2026)
+- [x] Praca awaryjna rekuperatora: brak czujnika, godziny albo przekaźników (0.2.0, do sprawdzenia na płytce).
+- [x] Strażnik modułów: ostrzeżenie, gdy kocioł, rekuperator albo akwarium zamilknie (v0.32, do sprawdzenia).
+- [x] Kopia ustawień modułów bez ekranu: narzedzia/kopia_ustawien.py (do sprawdzenia na module).
+      Moduły z ekranem mają kopię na karcie SD.
+- [ ] Rekuperator reaguje na wilgoć i CO2 (np. SCD41).
+- [ ] Nawiew tam, gdzie są ludzie: 16 serw, noc sypialnie, dzień salon.
+- [ ] Podpowiedź wietrzenia z wilgotności bezwzględnej (piwnica).
+- [ ] Prognoza węgla z uwzględnieniem mrozu.
+
+## Dla domowników i nowych osób (23.12.2026)
+- [ ] Tryb dla dzieci: duża godzina, pogoda, podpowiedź „weź czapkę”.
+- [ ] Wspólna tablica: wiadomości domowe z telefonu na ekrany.
+- [x] Demo na stronie: ekran modułu do poklikania w przeglądarce (demo.html, 23.12.2026).
+
+## Do zrobienia później (życzenia z 23.12.2026)
+- [ ] Menu serwisowe na KC868-A16: przytrzymanie ŚRODKA przez 5 s. Trafiają tam tryb pracy, przypisanie wejść,
+      gramy na impuls, odwrócenie sygnałów, widoczność w sieci, kalibracja i restart. W zwykłych opcjach zostają
+      harmonogram, wietrzenie, boost, stan węgla i zakres akwarium.
+      Dwa przyciski naraz odpadają: płytka widzi tylko ten o niższym napięciu.
+- [ ] To samo menu serwisowe we wszystkich modułach (na ekranach dotykowych: przytrzymanie).
+- [ ] (napisane w v0.32, czeka na test na module) Panele domowników za PIN-em: wybór użytkownika, osoba, klawiatura, 4 cyfry, własny panel z przyciskami
+      z Home Assistanta (np. wyłączanie urządzeń, zmiany w harmonogramie). Imiona i PIN-y tylko w ustawieniach
+      modułu, nigdy w repo. PIN w module chroni przed domownikami i gośćmi, nie zastępuje zabezpieczeń Home Assistanta.
+
+## Do przemyślenia (23.12.2026)
+- [ ] Alarm czadu i zalania na wszystkich ekranach: czujka ze stykiem alarmowym na wejściu dowolnej płytki.
+      Atestowana czujka czadu zostaje, moduły tylko powtarzają jej alarm.
+- [ ] Ochrona przed mrozem: ostrzeżenie, gdy w piwnicy albo przy rurach robi się blisko 0°.
+- [ ] Raport dnia rano na ekranie, np. „W nocy 2,9 kg węgla, na dworze -6°, dosyp do piątku”.
+- [ ] Przypomnienia domowe: śmieci, filtry rekuperatora, popiół, przegląd komina.
+- [ ] Dzwonek do drzwi: przycisk i na wszystkich ekranach „Ktoś dzwoni”.
+- [ ] Koszt ogrzewania w złotych i porównanie z zeszłym tygodniem przy podobnej pogodzie.
+- [ ] Podpowiedź wymiany filtrów z godzin pracy i biegów rekuperatora.
+- [ ] Wspólna tabela wyników z gier ze wszystkich modułów.
+
 ## Małe płytki (bez ekranu lub z małym ekranem)
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).
