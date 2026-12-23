@@ -75,8 +75,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   0.36: okno „Trwa aktualizacja” z paskiem postępu.
   0.37: ranking liczony z najlepszych wyników, nie z liczby partii. Wszystkie CYD 2,8" w sieci mają co najmniej 0.33. A16 0.6.2: przyczyna restartu.
 - **23:00–23:30.** 0.37 na PogPraca i Mobilna1. T-Display 0.4.1: koniec pętli restartów. Obudowa 3,5" v2 po pierwszym druku: otwory przy karcie SD
-  o 1 mm, docisk płytki o 0,5 mm. 0.38: oszczędzanie RAM (czeka na pomiar). Strona: aktualny stan modułów 2,8", podgląd linku, poprawka na telefonie;
+  o 1 mm, docisk płytki o 0,5 mm. 0.38 na PogPraca i Mobilna1: najmniejszy zapas RAM od startu 21 kB (było 11) i 32 kB (było 23). Strona: aktualny stan modułów 2,8", podgląd linku, poprawka na telefonie;
   tag nie publikuje strony sam, tylko uruchamia bieg na `main`.
+  Publikacja strony czeka na paczkę i próbuje drugi raz, bo GitHub pokazuje ją z opóźnieniem.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
