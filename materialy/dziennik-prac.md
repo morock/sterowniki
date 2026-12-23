@@ -45,6 +45,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   budowania ESP8266. Nowa płytka KinCony KC868-A6: program rekuperatora działa, widzi ekran, zegar, wejścia, przekaźniki
   i PCA9685. rekuTEST działa na ESP32 DevKit. PogPraca po poprawce ekranu w porządku. Wariant ESP8266 z 4 DHT w repo.
   Szkic kreatora obudów na gałęzi `kreator-obudow`.
+- **15:05–16:10.** Potwierdzone na płytkach: przekaźniki i OLED na KC868, obraz na PogPraca. Na gałęzi `v0.32`: praca awaryjna
+  rekuperatora, strażnik modułów, kopia ustawień. Demo na stronie: ekran modułu 2,8" do poklikania w przeglądarce (pl i en).
 
-**Otwarte:** przekaźniki i serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
