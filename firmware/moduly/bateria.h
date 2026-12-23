@@ -14,6 +14,8 @@
 //  INA3221 ma trzy kanały (adresy 0x40-0x43, boczniki 0,1 oma): bateria to pierwszy kanał, na którym
 //  napięcie wygląda na ogniwo Li-Ion.
 //
+//  Płytka z dzielnikiem na wejściu ADC (3,5"): ina219: "2", napięcie podaje czujnik do bateria.surowe.
+//
 //  Włącza się w pliku modułu: ina219: "1" (substitutions). Gdy SCL jest na IO22, nie szukamy tam DHT / DS.
 // =====================================================================
 #pragma once
@@ -238,17 +240,20 @@ class Bateria {
   float kv[3] = {NAN, NAN, NAN};    // INA3221: napięcia kanałów, V
   float ki[3] = {NAN, NAN, NAN};    // INA3221: prądy kanałów, mA (znak jak na płytce: VIN+ -> VIN-)
   uint8_t adres = 0;
+  bool adc = false;                 // v0.31: płytka z dzielnikiem na ADC (ina219: "2"): samo napięcie, bez prądu
+  float surowe = NAN;               // adc: napięcie z czujnika, V
+  bool ladowarka = false;           // adc: podłączona ładowarka, poznana po napięciu
   int16_t *wykres = nullptr;        // mV, 0 = brak; ostatni = najnowszy
   uint8_t *wykres_p = nullptr;      // % + 1, 0 = brak; te same punkty
   uint32_t punktow = 0;             // ile punktów doszło od startu (do odświeżania wykresu)
   std::function<void(Kat, const std::string &)> log;
 
   bool jest() const { return adres && !std::isnan(v); }
-  bool laduje() const { return sr_i < -15; }
+  bool laduje() const { return adc ? ladowarka && proc < 99 : sr_i < -15; }
   // v0.29: próg uśpienia w V na ogniwo, 0 = bez ochrony (bat_sen w pliku modułu)
   float prog = 0;
   float na_ogniwo() const { return ogniw() ? v / ogniw() : NAN; }
-  bool z_baterii() const { return jest() && i > 15; }
+  bool z_baterii() const { return jest() && (adc ? !ladowarka : i > 15); }
   // blisko progu: ekran gaśnie po minucie
   bool oszczedza() const { return prog > 2 && z_baterii() && na_ogniwo() < prog + 0.2f; }
   // raz na sekundę po tick(); bezczynny = ms od ostatniego dotknięcia
@@ -273,7 +278,7 @@ class Bateria {
     m.pisz(adres, 0, 0x7F27);
   }
   bool slaba() const { return jest() && proc < 15 && !laduje(); }
-  const char *uklad() const { return trzy ? "INA3221" : "INA219"; }
+  const char *uklad() const { return adc ? "ADC" : trzy ? "INA3221" : "INA219"; }
   // ogniw w szeregu wg napięcia; 0 = to nie wygląda na baterię (np. 5 V za przetwornicą)
   static int ile_ogniw(float v) { return std::isnan(v) || v < 2.5f ? 0 : v < 4.5f ? 1 : v < 5.6f ? 0 : v < 8.8f ? 2 : v < 13.2f ? 3 : 0; }
   int ogniw() const { return ile_ogniw(v); }
@@ -370,60 +375,8 @@ class Bateria {
     if (!wl) return;
     if (zmiana_ && --zmiana_ == 0) zapisz();
     const uint32_t ms = esphome::millis();
-    if (!adres) {
-      if (szukano_ && ms - szukano_ < 10000) return;
-      szukano_ = ms | 1;
-      szukaj_();
-      return;  // pierwszy pomiar dopiero za sekundę (średnia ze 128 próbek trwa ok. 140 ms)
-    }
-    uint16_t a = 0, b = 0;
-    bool ok;
-    {
-      MiekkieI2C m(sda, scl);
-      if (trzy) {
-        uint16_t n[3] = {};
-        ok = m.czytaj(adres, 2, n[0]) && m.czytaj(adres, 4, n[1]) && m.czytaj(adres, 6, n[2]);
-        if (ok) {
-          for (int k = 0; k < 3; k++) kv[k] = (int16_t) n[k] * 0.001f;  // 8 mV na krok, wynik od bitu 3
-          // bateria mogła zostać przełożona na inny kanał
-          if (!ile_ogniw(kv[kanal]))
-            for (int k = 0; k < 3; k++)
-              if (ile_ogniw(kv[k])) {
-                kanal = k;
-                v = i = w = proc = sr_i = vmin = vmax = NAN;
-                ost_ = 0;
-                break;
-              }
-          a = n[kanal];
-          for (int k = 0; k < 3 && ok; k++) {
-            uint16_t s = 0;
-            ok = m.czytaj(adres, 1 + 2 * k, s);
-            ki[k] = (int16_t) s * 0.05f;  // 40 uV na krok, wynik od bitu 3, bocznik 0,1 oma
-            if (k == kanal) b = s;
-          }
-        }
-      } else {
-        ok = m.czytaj(adres, 2, a) && m.czytaj(adres, 1, b);
-      }
-    }
-    if (!ok) {
-      if (++bledy_ < 5) return;
-      if (log) log(K_UWAGA, std::string("Bateria: ") + uklad() + " przestal odpowiadac");
-      adres = 0;
-      v = i = w = proc = sr_i = NAN;
-      ost_ = 0;
-      return;
-    }
-    bledy_ = 0;
-    v = (trzy ? kv[kanal] : (a >> 3) * 0.004f) * mnoznik();
-    // na 0,1 oma: INA219 10 uV = 0,1 mA; INA3221 40 uV = 0,4 mA, wynik od bitu 3
-    i = (int16_t) b * (trzy ? 0.05f : 0.1f) * (u.odwrotnie ? -1 : 1);
-    w = v * i / 1000;
-    // podłączenie / odłączenie ładowarki: średnia od razu od nowa, inaczej po drodze przechodzi przez zero
-    // i udaje koniec ładowania
-    if (sr_i * i < 0 && fabsf(i - sr_i) > 100) sr_i = i;
-    sr_i = std::isnan(sr_i) ? i : sr_i + (i - sr_i) / 60;
-    cykl_tick_(teraz, czas_ok, ms, i, v, w, sr_i);
+    if (!(adc ? mierz_adc_(ms) : mierz_(ms))) return;
+    if (!adc) cykl_tick_(teraz, czas_ok, ms, i, v, w, sr_i);
     if (!(v >= vmin)) vmin = v;
     if (!(v <= vmax)) vmax = v;
     if (ost_) {  // zliczanie ładunku
@@ -464,6 +417,106 @@ class Bateria {
   }
 
  private:
+  // pomiar z INA219 / INA3221; false = w tej sekundzie nic nowego
+  bool mierz_(uint32_t ms) {
+    if (!adres) {
+      if (szukano_ && ms - szukano_ < 10000) return false;
+      szukano_ = ms | 1;
+      szukaj_();
+      return false;  // pierwszy pomiar dopiero za sekundę (średnia ze 128 próbek trwa ok. 140 ms)
+    }
+    uint16_t a = 0, b = 0;
+    bool ok;
+    {
+      MiekkieI2C m(sda, scl);
+      if (trzy) {
+        uint16_t n[3] = {};
+        ok = m.czytaj(adres, 2, n[0]) && m.czytaj(adres, 4, n[1]) && m.czytaj(adres, 6, n[2]);
+        if (ok) {
+          for (int k = 0; k < 3; k++) kv[k] = (int16_t) n[k] * 0.001f;  // 8 mV na krok, wynik od bitu 3
+          // bateria mogła zostać przełożona na inny kanał
+          if (!ile_ogniw(kv[kanal]))
+            for (int k = 0; k < 3; k++)
+              if (ile_ogniw(kv[k])) {
+                kanal = k;
+                v = i = w = proc = sr_i = vmin = vmax = NAN;
+                ost_ = 0;
+                break;
+              }
+          a = n[kanal];
+          for (int k = 0; k < 3 && ok; k++) {
+            uint16_t s = 0;
+            ok = m.czytaj(adres, 1 + 2 * k, s);
+            ki[k] = (int16_t) s * 0.05f;  // 40 uV na krok, wynik od bitu 3, bocznik 0,1 oma
+            if (k == kanal) b = s;
+          }
+        }
+      } else {
+        ok = m.czytaj(adres, 2, a) && m.czytaj(adres, 1, b);
+      }
+    }
+    if (!ok) {
+      if (++bledy_ < 5) return false;
+      if (log) log(K_UWAGA, std::string("Bateria: ") + uklad() + " przestal odpowiadac");
+      adres = 0;
+      v = i = w = proc = sr_i = NAN;
+      ost_ = 0;
+      return false;
+    }
+    bledy_ = 0;
+    v = (trzy ? kv[kanal] : (a >> 3) * 0.004f) * mnoznik();
+    // na 0,1 oma: INA219 10 uV = 0,1 mA; INA3221 40 uV = 0,4 mA, wynik od bitu 3
+    i = (int16_t) b * (trzy ? 0.05f : 0.1f) * (u.odwrotnie ? -1 : 1);
+    w = v * i / 1000;
+    // podłączenie / odłączenie ładowarki: średnia od razu od nowa, inaczej po drodze przechodzi przez zero
+    // i udaje koniec ładowania
+    if (sr_i * i < 0 && fabsf(i - sr_i) > 100) sr_i = i;
+    sr_i = std::isnan(sr_i) ? i : sr_i + (i - sr_i) / 60;
+    return true;
+  }
+  // Pomiar z dzielnika na ADC. Prądu nie znamy, więc ładowarkę poznajemy po napięciu (jak w Radiu 3,5"):
+  // przy ładowaniu rośnie, a na płytce jest o ok. 0,37 V wyższe niż na samym ogniwie.
+  bool mierz_adc_(uint32_t ms) {
+    const float x = surowe * mnoznik();
+    if (std::isnan(x) || x < 2.5f) {  // brak baterii
+      adres = 0;
+      v = i = w = proc = sr_i = NAN;
+      probek_ = 0;
+      ladowarka = false;
+      return false;
+    }
+    if (!adres) {
+      adres = 1;
+      if (!wykres) wykres = (int16_t *) calloc(PUNKTOW, sizeof(int16_t));
+      if (!wykres_p) wykres_p = (uint8_t *) calloc(PUNKTOW, 1);
+      if (log) log(K_OK, esphome::str_sprintf("Bateria: %.2f V", x));
+    }
+    if (!probek_ || ms - probka_ms_ >= 30000) {  // okno 5 minut
+      probka_ms_ = ms;
+      if (probek_ && x < probki_[probek_ - 1] - 0.06f) {  // nagły spadek: ładowarka odłączona
+        ladowarka = false;
+        probek_ = 0;
+        cisza_ = 4;
+      }
+      if (cisza_ && cisza_--) {
+        probek_ = 0;  // napięcie jeszcze się ustala
+      } else if (probek_ == PROBEK) {
+        memmove(probki_, probki_ + 1, (PROBEK - 1) * sizeof(float));
+        probek_--;
+      }
+      probki_[probek_++] = x;
+      const float wzrost = x - *std::min_element(probki_, probki_ + probek_);
+      if (wzrost >= 0.10f || (probek_ == PROBEK && wzrost >= 0.05f)) ladowarka = true;
+    }
+    if (x > 4.3f) ladowarka = true;  // samo ogniwo nigdy tyle nie ma
+    v = ladowarka ? x - 0.37f : x;
+    i = w = sr_i = 0;
+    return true;
+  }
+  static const int PROBEK = 10;
+  float probki_[PROBEK] = {};
+  int probek_ = 0, cisza_ = 0;
+  uint32_t probka_ms_ = 0;
   static const uint32_t MAGIC_CYKLE = 0x42415443;  // "BATC"
   struct CyklNvs {
     uint32_t magic;
@@ -671,9 +724,11 @@ class Bateria {
       if (x > T[k - 1][0] && x <= T[k][0]) p = T[k - 1][1] + (x - T[k - 1][0]) / (T[k][0] - T[k - 1][0]) * (T[k][1] - T[k - 1][1]);
     if (sr_i < -15) ladowane_ = ms | 1;
     if (std::isnan(proc)) {
-      if (ms < 5000) return;
+      if (ms < (adc ? 15000 : 5000)) return;
       // po restarcie wraca zapamiętany stan, o ile bateria nie została wymieniona
       proc = u.proc > 0 && fabsf(u.proc - p) < 30 ? u.proc : p;
+    } else if (adc) {
+      proc += (p - proc) / (ladowarka ? 300 : 60);
     } else if (sr_i < -15) {
       const bool pelna = v / n > 4.15f && -sr_i < u.pojemnosc * 0.05f && -i < u.pojemnosc * 0.05f;  // ładowarka kończy
       if (pelna) proc = 100;

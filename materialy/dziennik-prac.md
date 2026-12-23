@@ -33,6 +33,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   „Rozumiem” zamyka je wszędzie. Napisane 0.3.0: czujniki I2C z wykrywaniem, wariant ESP8266 z I2C, osiem stron
   na T-Display, cisza nocna diody, opis podłączenia na stronie. C3 i T-Display skompilowane, testy na SERV zlecone.
   Obie płytki 3,5" pojemnościowe: kopie pamięci i opis sprzętu gotowe.
+- **11:30–12:45, 4,3" i 3,5".** 4,3" działa na v0.31, ustawienia zachowane. Rekuperator zaktualizowany do 0.1.8.
+  Wspólny program działa na 3,5" pojemnościowym (JC3248W535): obraz i dotyk potwierdzone, karta SD i Wi-Fi też.
+  Dopisana bateria na 3,5" (samo napięcie), skompilowana na 3,5" i 2,8". Test ekranu dla białego CYD gotowy.
 
-**Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, warstwa 3,5", błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, bateria na 3,5", warstwa na 3,5" rezystancyjny, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

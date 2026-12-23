@@ -565,6 +565,7 @@ inline std::string bateria_czas(int m) {
 // dwa wiersze: pomiary i co się dzieje
 inline std::string bateria_opis() {
   if (!bateria.jest()) return "miernik nie odpowiada\nstuknij: co sprawdzic";
+  if (bateria.adc) return esphome::str_sprintf("%.2f V\n", bateria.v) + (bateria.z_baterii() ? "pracuje z baterii" : bateria.laduje() ? "laduje sie" : "na ladowarce");
   std::string t = esphome::str_sprintf("%.2f V   %.0f mA   %.2f W\n", bateria.v, fabsf(bateria.i), fabsf(bateria.w));
   if (!bateria.ogniw()) return t + "to nie jest napiecie ogniwa";
   if (fabsf(bateria.sr_i) < 15) return t + (bateria.proc > 99 ? "naladowana, na ladowarce" : "zasilanie z ladowarki");
@@ -650,7 +651,7 @@ inline void dane_zegar(Strona &s) {
       if (sync_modul.obecny(sync_modul.moduly[i]) && sync_modul.moduly[i].rola != M_ODBIOR) karta_modulu(s.prawa(), i);
   if (co == Z_BUDZIKI || (co == Z_AUTO && !s.np))
     for (; n < BUDZIKOW && b[n] && s.np < 5; n++) budzik(s.prawa(), n);
-  if (!s.np) karta_pusta(s.prawa(), "Czujniki", "podlacz DHT22 lub DS18B20"), s.p[0].w = "";
+  if (!s.np) karta_pusta(s.prawa(), "Czujniki", "podlacz DHT / DS18"), s.p[0].w = "";
   s.tekst = inne_tekst(3, M_ROL, s.kt);
   if (s.tekst.empty()) s.tekst = "Brak innych modulow w sieci";
   if (bateria.wl) {  // moduł z baterią: jej stan zamiast opisu innych modułów
@@ -1776,6 +1777,10 @@ inline void bat_rysuj(lv_event_t *e) {
 }
 inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej: tu wszystko na jednym ekranie
   const lv_font_t *F12 = &lv_font_montserrat_12;
+  if (!bateria.jest() && bateria.adc) {
+    u_opis(l, "Brak baterii albo napiecie ponizej 2,5 V.\n\nOgniwo Li-Ion 3,7 V podlacz do zlacza BAT na plytce i otworz ten ekran ponownie.");
+    return;
+  }
   if (!bateria.jest()) {
     u_opis(l, esphome::str_sprintf("Miernik baterii nie odpowiada.\n\nINA219 albo INA3221: SDA do IO23, SCL do IO%d, VCC do 3.3V, GND do GND. Bateria przez VIN+ i VIN- "
               "(INA3221: kanal 1). Modul sprawdza tez zamienione SDA i SCL - sam, co 10 sekund.\n\n"
@@ -1788,7 +1793,7 @@ inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej:
   kui.a[2] = u_napis_xy(r, 0, -3, "", F12, 0xE0E6EC);
   kui.a[3] = u_napis_xy(r, 150, -3, "", F12, 0xE0E6EC);
   r = u_rzad(l, 30);
-  lv_obj_set_size(u_przycisk(r, "Historia cykli", akcja_cb, LV_EVENT_CLICKED, A_BATCYKLE, 0x1E88E5, F12), 98, 30);
+  if (!bateria.adc) lv_obj_set_size(u_przycisk(r, "Historia cykli", akcja_cb, LV_EVENT_CLICKED, A_BATCYKLE, 0x1E88E5, F12), 98, 30);
   lv_obj_set_size(u_przycisk(r, "Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0x1E88E5, F12), 98, 30);
   lv_obj_set_size(u_przycisk(r, "Zeruj (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12), 98, 30);
   lv_obj_t *k = u_karta(l, "Podsumowanie", 0x8AB4F8);
@@ -1895,10 +1900,16 @@ inline void odswiez_batust() {
   u_txt(kui.a[1], esphome::str_sprintf("%u mAh", (unsigned) bateria.u.pojemnosc));
   const float p = (bateria.mnoznik() - 1) * 100;
   u_txt(kui.a[2], (fabsf(p) < 0.05f ? std::string("Bez poprawki napiecia") : esphome::str_sprintf("Poprawka napiecia %+.1f%%", p)) +
-                      (bateria.jest() ? esphome::str_sprintf("\nPrad %.0f mA: %s", fabsf(bateria.i), fabsf(bateria.i) < 15 ? "zasilanie z ladowarki" : bateria.i < 0 ? "ladowanie" : "praca z baterii") : std::string("")));
+                      (bateria.jest() && !bateria.adc ? esphome::str_sprintf("\nPrad %.0f mA: %s", fabsf(bateria.i), fabsf(bateria.i) < 15 ? "zasilanie z ladowarki" : bateria.i < 0 ? "ladowanie" : "praca z baterii") : std::string("")));
 }
 inline void odswiez_baterie() {
   if (!kui.a[2] || !bateria.jest()) return;
+  if (bateria.adc) {
+    u_txt(kui.a[2], esphome::str_sprintf("Napiecie %.2f V\nMin %.2f V\nMax %.2f V", bateria.v, bateria.vmin, bateria.vmax));
+    u_txt(kui.a[3], bateria.z_baterii() ? "Pracuje z baterii" : bateria.laduje() ? "Laduje sie" : "Na ladowarce");
+    u_txt(kui.a[4], "Ta plytka mierzy tylko napiecie, bez pradu i mAh. Procent i ladowanie sa z niego oszacowane.");
+    return;
+  }
   const int n = bateria.ogniw();
   u_txt(kui.a[2], esphome::str_sprintf("Napiecie %.3f V\n", bateria.v) + (n > 1 ? esphome::str_sprintf("Ogniwo %.2f V (x%d)\n", bateria.v / n, n) : std::string("")) +
                       esphome::str_sprintf("Prad %.1f mA\nMoc %.3f W", bateria.i, bateria.w) + (n > 1 ? std::string("") : esphome::str_sprintf("\nMin %.2f  max %.2f V", bateria.vmin, bateria.vmax)));

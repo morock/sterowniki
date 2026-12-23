@@ -2,7 +2,12 @@ Wspólny program modułów 2,8" na płytce Guition JC3248W535C (ESP32-S3, 3,5" 4
 Wersja na ekranie: <wersja wspólnego programu>-35.xx. Zmiany samego programu: changelog.txt wspólnego programu.
 ==========================================================================
 
+35.02 - 2026-12-23  (bateria)
+  - Bateria na złączu płytki: napięcie, procent i ładowanie z pomiaru na IO5, wykres jak na 2,8".
+    Płytka nie mierzy prądu, więc nie ma mAh ani historii cykli.
+
 35.01 - 2026-12-23  (pierwsza wersja, na bazie 0.31)
   - Cały wspólny program 2,8" składany skryptem przygotuj35.py; ekran poziomo 480x320.
   - Radio internetowe i MP3 z karty (jak na 4,3"), alarmy i budziki przez wzmacniacz na płytce.
   - Bateria (IO5) jeszcze bez pomiaru.
+  - Sprawdzone na płytce: obraz, dotyk, karta SD, sieć modułów.

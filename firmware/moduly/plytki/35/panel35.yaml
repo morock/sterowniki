@@ -21,7 +21,7 @@ substitutions:
   io_glosnik: "26"   # 26 = "głośnik jest" (na 3,5" to wzmacniacz I2S, nie pin)
   rola: "Odbior"
   ekran_glowny: "3"
-  ina219: "0"
+  ina219: "2"   # bateria na wejściu ADC (IO5)
   ina_scl: "17"
 
 packages:
@@ -54,6 +54,22 @@ esphome:
               kolaj::uklad.u.bud_glos = 5;
               kolaj::uklad.zapisz();
             }
+
+# Bateria na złączu płytki: dzielnik na IO5. Mnożnik 1,80 zmierzony miernikiem w Radiu 3,5"
+# (dokładniej: Bateria -> Ustawienia -> Napiecie wg miernika).
+sensor:
+  - platform: adc
+    id: bat_adc
+    pin: GPIO5
+    attenuation: 12db
+    samples: 16
+    update_interval: 1s
+    internal: true
+    filters:
+      - multiply: 1.80
+      - sliding_window_moving_average: { window_size: 15, send_every: 1 }
+    on_value:
+      - lambda: 'kolaj::bateria.surowe = x;'
 
 i2s_audio:
   - id: i2s_wyj

@@ -10,7 +10,7 @@ są brane z przygotuj43.py i przygotuj7.py, tu jest tylko to, co na 3,5" jest in
   - podświetlenie IO1, dźwięk I2S IO2/42/41 (panel35.yaml), karta SD IO10-IO13,
   - DHT / DS18B20 na IO17 i IO18, przycisk BOOT IO0,
   - rysowanie powiększone do 480x320 (plytka35.h, plytka35_cyfry.h).
-Bateria (IO5) na razie nieobsługiwana: wspólny program zna tylko INA219 / INA3221.
+Bateria: samo napięcie z dzielnika na IO5 (bateria.h, tryb adc), bez prądu i mAh.
 
 Użycie:  python przygotuj35.py [katalog_kompilacji]   (domyślnie ~\\dev\\esphome-kociol35)
 secrets.yaml w katalogu kompilacji trzeba mieć osobno (nie jest kopiowany ani czytany).
@@ -26,7 +26,7 @@ MOD = TU.parents[1]
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol35").resolve()
 
 # wersja warstwy 3,5" (dopisywana do wersji wspólnego programu, np. 0.31-35.01)
-WERSJA_35 = "35.01"
+WERSJA_35 = "35.02"
 
 
 def modul(nazwa, plik):

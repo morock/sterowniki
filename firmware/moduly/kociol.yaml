@@ -272,6 +272,7 @@ esphome:
               akw.wczytaj(N);
             }
             bateria.wl = ${ina219};
+            bateria.adc = ${ina219} == 2;
             bateria.pin_scl = ${ina_scl};
             #ifdef CONFIG_IDF_TARGET_ESP32
             bateria.prog = (float) ${bat_sen};  // usypianie zna tylko piny CYD 2,8"
@@ -743,7 +744,7 @@ interval:
           }
           {  // ekran gaśnie po wybranym czasie, na baterii może szybciej
             uint32_t po = GASNIE_MIN[uklad.u.gasnie % 5];
-            if (bateria.jest() && bateria.sr_i > 15 && uklad.u.gasnie_bat % 5) po = std::min<uint32_t>(po, GASNIE_BAT_MIN[uklad.u.gasnie_bat % 5]);
+            if (bateria.jest() && (bateria.adc ? bateria.z_baterii() : bateria.sr_i > 15) && uklad.u.gasnie_bat % 5) po = std::min<uint32_t>(po, GASNIE_BAT_MIN[uklad.u.gasnie_bat % 5]);
             if (bateria.oszczedza()) po = 1;
             if ((id(wygaszanie).state || bateria.oszczedza()) && id(backlight).remote_values.is_on() && !bud_okno && lv_display_get_inactive_time(nullptr) > po * 60000) {
               auto c = id(backlight).turn_off();
@@ -1505,14 +1506,14 @@ sensor:
     state_class: measurement
     accuracy_decimals: 0
     update_interval: 30s
-    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.sr_i : NAN;'
+    lambda: 'return kolaj::bateria.jest() && !kolaj::bateria.adc ? kolaj::bateria.sr_i : NAN;'
   - platform: template
     name: "Bateria zużyte"
     icon: mdi:battery-minus
     unit_of_measurement: "mAh"
     accuracy_decimals: 0
     update_interval: 60s
-    lambda: 'return kolaj::bateria.jest() ? kolaj::bateria.u.zuzyte : NAN;'
+    lambda: 'return kolaj::bateria.jest() && !kolaj::bateria.adc ? kolaj::bateria.u.zuzyte : NAN;'
   - platform: template
     id: t_woda
     name: "Temperatura wody (zasilanie)"

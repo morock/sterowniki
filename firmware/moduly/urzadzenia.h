@@ -51,6 +51,7 @@ class Urzadzenia {
     if (!u.zapisane) return false;
     for (int p = 0; p < 2; p++)
       pogoda::czujniki.ustal(p, u.pin[p] == 1 ? pogoda::PIN_DHT : u.pin[p] == 2 ? pogoda::PIN_DS : pogoda::PIN_SZUKAM, u.pin[p] == 0);
+    if (bateria.adc) return false;  // bateria na ADC nie podlega szukaniu
     bateria.wl = u.bat;
     if (u.bat) {
       bateria.init();
@@ -111,7 +112,7 @@ class Urzadzenia {
       if (wolny[p] && !uzyty[pogoda::czujniki.io(p)]) t += esphome::str_sprintf("IO%d: nic\n", pogoda::czujniki.io(p));
     // tylko własny ekspander (moduł z odczytem Kotła dostaje jego adres i stany wejść przez sieć)
     if (wejscia.uruchomione() && wejscia.adres) t += esphome::str_sprintf("IO16/IO17: ekspander wejsc PCF8575 0x%02X\n", (unsigned) wejscia.adres);
-    if (!w.bat && bateria.jest() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) {
+    if (!w.bat && !bateria.adc && bateria.jest() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) {
       // miernik działa, ale nie odpowiedział w tej chwili - zostaje
       w.bat = 1, w.bat_sda = bateria.sda, w.bat_scl = bateria.scl, w.bat_adres = bateria.adres, w.bat_trzy = bateria.trzy;
       t += esphome::str_sprintf("I2C SDA IO%d, SCL IO%d: %s (bateria)\n", bateria.sda, bateria.scl, bateria.uklad());
@@ -121,7 +122,7 @@ class Urzadzenia {
     Uklad::ustaw(w.opis, sizeof(w.opis), t);
     szukano = true;
     // od razu korzystamy z tego, co znaleziono (zapis dopiero na przycisk)
-    if (w.bat && !(bateria.jest() && bateria.adres == w.bat_adres && bateria.sda == w.bat_sda)) {
+    if (w.bat && !bateria.adc && !(bateria.jest() && bateria.adres == w.bat_adres && bateria.sda == w.bat_sda)) {
       if (!bateria.wl) bateria.init();
       bateria.wl = true;
       bateria.ustal(w.bat_sda, w.bat_scl, w.bat_adres, w.bat_trzy);
@@ -141,7 +142,7 @@ class Urzadzenia {
   // co odpowiada na tej parze pinów; pusty tekst = nic
   std::string skanuj_i2c_(int d, int c) {
     std::string s;
-    if (bateria.jest() && bateria.sda == d && bateria.scl == c) {  // miernik pracuje - nie ruszamy go
+    if (!bateria.adc && bateria.jest() && bateria.sda == d && bateria.scl == c) {  // miernik pracuje - nie ruszamy go
       w.bat = 1, w.bat_sda = d, w.bat_scl = c, w.bat_adres = bateria.adres, w.bat_trzy = bateria.trzy;
       s = std::string(bateria.uklad()) + esphome::str_sprintf(" 0x%02X (bateria)", bateria.adres);
     }
