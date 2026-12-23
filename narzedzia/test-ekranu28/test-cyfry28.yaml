@@ -1,10 +1,11 @@
 # Czwarty test białego ekranu CYD 2,8": które cyfry (1-9) widać na ekranie? Co 7 s następna. Log po USB.
-# 1-4 = ST7789, 5-8 = ILI9341, 9 = ILI9342; pauzy i IO27: tabela STARTY w test_cyfry.h.
+# Wszystkie próby to ILI9341; co robi każda cyfra: tabela STARTY w test_cyfry.h.
 esphome:
   name: test-cyfry28
   includes:
     - ../../firmware/moduly/ekran.h
     - test_ekranu.h
+    - test_spi.h
     - test_cyfry.h
   on_boot:
     - priority: 600
@@ -15,6 +16,8 @@ esp32:
   board: esp32dev
   framework:
     type: esp-idf
+    advanced:
+      include_builtin_idf_components: [esp_driver_spi]
 
 logger:
 
