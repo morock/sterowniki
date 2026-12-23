@@ -1,0 +1,101 @@
+# Moduły radiowe 433 MHz na KC868-A16: odbiornik GPIO2, nadajnik GPIO15 (rf433.h).
+#   odebrany kod: sensor "RF 433 - ostatni kod", strona LCD i zdarzenie esphome.rf433 w Home Assistancie
+#                 (kod, bity, protokol, modul) - z niego robi się automatyzacje
+#   nadawanie:    akcja esphome.<moduł>_rf433_wyslij: kod (tekst), bity (0 = 24), protokol (0 = 1)
+# Sam z siebie kod z radia niczym w module nie steruje: każdy pilot w okolicy mógłby go nadać.
+esphome:
+  includes:
+    - rf433.h
+  on_boot:
+    - priority: 600   # po stronach LCD (700)
+      then:
+        - lambda: |-
+            rf433::radio.nowy = [](const rf433::Kod &k) {
+              ESP_LOGI("rf433", "Kod %s, %d bitow, protokol %d", rf433::kod_txt(k.kod).c_str(), k.bity, k.protokol);
+              id(rf433_ostatni).publish_state(rf433::kod_txt(k.kod));
+              id(rf433_zdarzenie).execute(rf433::kod_txt(k.kod), k.bity, k.protokol);
+              id(ekran).update();
+            };
+            lcd::menu.strony.push_back({"Radio 433 MHz", [] {
+              std::vector<std::string> w;
+              for (const auto &o : rf433::radio.ostatnie) {
+                char g[8] = "--:--";
+                if (o.kiedy > 1600000000) {
+                  struct tm a;
+                  localtime_r(&o.kiedy, &a);
+                  strftime(g, sizeof(g), "%H:%M", &a);
+                }
+                w.push_back(lcd::dwa(rf433::kod_txt(o.k.kod), g));
+              }
+              if (w.empty()) w = {"Nacisnij pilota", "blisko anteny"};
+              return w;
+            }});
+
+remote_receiver:
+  id: rf433_odbiornik
+  pin:
+    number: GPIO2
+    ignore_strapping_warning: true
+  tolerance: 40%
+  filter: 60us
+  idle: 6ms
+  buffer_size: 4kb
+  receive_symbols: 192
+  on_rc_switch:   # puste: dołącza do programu kod protokołów RC-Switch, których używa rf433.h
+    then: []
+  on_raw:
+    then:
+      - lambda: |-
+          auto t = id(czas).now();
+          rf433::radio.odbior(x, 40, millis(), t.is_valid() ? t.timestamp : 0);
+
+remote_transmitter:
+  id: rf433_nadajnik
+  pin:
+    number: GPIO15
+    ignore_strapping_warning: true
+  carrier_duty_percent: 100%
+  non_blocking: true
+
+text_sensor:
+  - platform: template
+    id: rf433_ostatni
+    name: "RF 433 - ostatni kod"
+    icon: mdi:remote
+    update_interval: never
+
+script:
+  - id: rf433_zdarzenie
+    mode: queued
+    parameters:
+      kod: string
+      bity: int
+      protokol: int
+    then:
+      - homeassistant.event:
+          event: esphome.rf433
+          data:
+            kod: !lambda 'return kod;'
+            bity: !lambda 'return to_string(bity);'
+            protokol: !lambda 'return to_string(protokol);'
+            modul: ${device_name}
+
+api:
+  actions:
+    - action: rf433_wyslij
+      variables:
+        kod: string
+        bity: int
+        protokol: int
+      then:
+        - lambda: |-
+            rf433::Kod k;
+            if (!rf433::Radio::sprawdz(std::string(kod.c_str(), kod.size()), protokol ? protokol : 1, bity ? bity : 24, k)) {
+              ESP_LOGW("rf433", "Zly kod, liczba bitow albo protokol");
+              return;
+            }
+            auto n = id(rf433_nadajnik).transmit();
+            remote_base::rc_switch_protocol(k.protokol).transmit(n.get_data(), k.kod, k.bity);
+            n.set_send_times(8);
+            n.perform();
+            ESP_LOGI("rf433", "Wyslano kod %s", rf433::kod_txt(k.kod).c_str());

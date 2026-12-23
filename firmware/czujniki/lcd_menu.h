@@ -42,6 +42,13 @@ inline std::string dwa(const std::string &l, const std::string &p, int szer = SZ
   return odstep > 0 ? l + std::string(odstep, ' ') + p : (l + " " + p).substr(0, szer);
 }
 
+// górny wiersz ekranu głównego: tryb, wersja programu i godzina; gdy nie mieszczą się razem,
+// wersja i godzina zmieniają się co 3 sekundy
+inline std::string gora(const std::string &tryb, const std::string &wersja, const std::string &godz, uint32_t ms) {
+  if ((int) (tryb.size() + wersja.size() + godz.size()) + 2 <= SZER) return dwa(tryb, wersja + " " + godz, SZER);
+  return dwa(tryb, ms / 3000 % 2 ? wersja : godz, SZER);
+}
+
 // pomiar na pierwszej KC868-A16 (23.12.2026): lewo, prawo, góra, dół, środek, puszczone
 static const float DOMYSLNE[KLAWISZY + 1] = {0.732f, 1.405f, 2.151f, 0.142f, 2.975f, 3.191f};
 

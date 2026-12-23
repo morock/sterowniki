@@ -57,6 +57,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **18:00–18:50.** v0.32 na PogPraca i Mobilna1: panele domowników sprawdzone (PIN, panel 3x3, Harmonogram), bez restartów i różnic
   w ustawieniach. Pierwsza KC868-A16: przy zwykłym starcie z pamięci flash idą same 0xFF, odłożona. Druga KC868-A16 działa na 0.3.0
   (OTA ze starego programu), klawisze wymagały kalibracji. Poprawiony powrót z ekranów otwartych z panelu.
+- **18:50–19:30.** Przycisk z panelu domownika przełącza lampę w Home Assistancie (potwierdzone). Ściąga projektu dla przyszłych wątków.
+  Napisane, jeszcze bez prób na płytkach: T-Display 0.4.0 (bateria, usypianie, pilot), raport dnia (v0.32),
+  ochrona baterii na 3,5" pojemnościowym (35.03), KC868-A16 0.5.0 (radio 433 MHz, wersja na ekranie głównym).
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

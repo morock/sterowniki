@@ -9,7 +9,7 @@ Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Wspólny program modułów z ekranem | `firmware/moduly` | 0.31 na `main`, 0.32 w testach | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
 | Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
 | Rekuperator bez ekranu | `firmware/czujniki` | 0.2.0, z serwami 0.3.0 | ESP32 DevKit, KC868-A6 |
-| KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.3.0 działa, 0.4.0 tylko skompilowana | KC868-A16 |
+| KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.3.0 działa, 0.5.0 (menu serwisowe, radio 433 MHz) tylko skompilowana | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
 | Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |
 
@@ -106,13 +106,13 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **A16, wgrywanie po USB:** przed DOWNLOAD wyjąć oba moduły 433 MHz (P2, P7), bo zmieniają stany pinów startowych.
 - **A16, klawisze nie działają:** kalibracja, DOWNLOAD przez 3 s. Każda płytka ma trochę inne napięcia. Dwa klawisze naraz są nie do odróżnienia.
 - **A16 nr 1 nie startuje (23.12):** stanęła 3 minuty po wgraniu 0.4.0, z pamięci flash czyta same 0xFF. Najpewniej uszkodzona pamięć,
-  przyczyna nieznana. 0.4.0 wgrać dopiero, gdy nr 2 popracuje stabilnie na 0.3.0.
+  przyczyna nieznana. Właściciel zdecydował 23.12, żeby na nr 2 wgrać 0.5.0 z obsługą 433 MHz.
 - **A16 ze starym programem EspPiec:** wgranie przez sieć wymaga hasła OTA z pliku, z którego płytka była kompilowana.
 - **Port szeregowy:** `dtr` i `rts` ustawić na False przed otwarciem, inaczej można trzymać ESP32 w resecie.
 - **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
 - **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
   Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
-- **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa tylko na CYD 2,8". Na 3,5" JC3248W535 układ ładowania ma na schemacie
+- **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa na CYD 2,8"; na 3,5" JC3248W535 napisane, niesprawdzone. Na 3,5" JC3248W535 układ ładowania ma na schemacie
   wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.
 - **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
@@ -125,6 +125,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
 - v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
   przełącznikiem w HA (`switch`) sprawdzone na PogPraca (23.12); sceny jeszcze nie.
-- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.4.0.
+- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.5.0 (radio 433 MHz), T-Display 0.4.0 (bateria, pilot),
+  raport dnia, ochrona baterii na 3,5" JC3248W535 (budzenie dotykiem IO3).
 - Kreator doboru obudowy: gałąź `kreator-obudow`, czeka na pliki STL i zdjęcia.
 - Zigbee odrzucone. Reszta: `pomysly.md`.

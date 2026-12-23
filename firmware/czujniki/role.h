@@ -161,7 +161,7 @@ class Role {
   }
 
   // ---- LCD ----
-  std::vector<std::string> glowna(const std::string &godz) const {
+  std::vector<std::string> glowna(const std::string &godz, const std::string &wersja) const {
     using namespace kolaj;
     bool al = false;
     std::string s = skrot(al);
@@ -170,12 +170,12 @@ class Role {
     if (tryb == KOCIOL) {
       static const char *const T[4] = {"Kociol", "Kociol pali", "Podtrzymuje", "Kociol stoi"};
       const float dni = koc.dni_do_konca();
-      return {miga ? "! " + s : dwa(koc.aktywny ? "Podajnik pracuje" : T[koc.tryb()], godz, lcd::SZER),
+      return {miga ? "! " + s : lcd::gora(koc.aktywny ? "Podaje wegiel" : T[koc.tryb()], wersja, godz, esphome::millis()),
               dwa("Wegiel " + kg(koc.s.zasobnik_kg), std::isnan(dni) ? std::string("-- d") : tekst("%.0f d", dni), lcd::SZER),
               dwa("Dzis " + kg(koc.dzis_kg()), tekst("%ux", (unsigned) koc.dzis_imp()), lcd::SZER),
               dwa("Woda " + st(koc.woda), "powr " + st(kolaj::sync_modul.b.powrot), lcd::SZER)};
     }
-    std::vector<std::string> w = {miga ? "! " + s : dwa(tryb == AKWARIUM ? (al ? "Akwarium !" : "Akwarium OK") : "Czujniki", godz, lcd::SZER)};
+    std::vector<std::string> w = {miga ? "! " + s : lcd::gora(tryb == AKWARIUM ? (al ? "Akwarium !" : "Akwarium OK") : "Czujniki", wersja, godz, esphome::millis())};
     if (tryb == AKWARIUM) {
       for (const auto &c : akw.d.c)
         if (c.jest && w.size() < 4) w.push_back(dwa(c.nazwa, st(c.t) + " C", lcd::SZER));

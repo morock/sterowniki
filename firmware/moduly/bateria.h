@@ -27,6 +27,12 @@
 #include <functional>
 #include <string>
 #include "driver/gpio.h"
+#ifdef PLYTKA35
+#include "driver/rtc_io.h"
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
+#endif
 #include "esp_attr.h"
 #include "esp_sleep.h"
 #include "nvs.h"
@@ -212,6 +218,82 @@ inline bool sen_sprawdz() {
   if (bat_sen.prad < -15) return false;                                   // ładuje się
   if (powod == ESP_SLEEP_WAKEUP_EXT0 && bat_sen.nap >= 3.1f) return false;   // dotyk i jest jeszcze z czego
   return true;
+}
+#elif defined(PLYTKA35)
+// 3,5" JC3248W535 (ESP32-S3, v0.32): podświetlenie IO1, dotyk zgłasza się na IO3, przycisk BOOT IO0,
+// bateria przez dzielnik na IO5. Prądu nie znamy: ładowarkę poznajemy po napięciu, które skacze w górę.
+static const gpio_num_t SEN_DOTYK = GPIO_NUM_3, SEN_BOOT = GPIO_NUM_0, SEN_PODSWIETLENIE = GPIO_NUM_1;
+
+inline void sen_start() {
+  gpio_hold_dis(SEN_PODSWIETLENIE);
+  gpio_reset_pin(SEN_PODSWIETLENIE);
+  gpio_set_direction(SEN_PODSWIETLENIE, GPIO_MODE_OUTPUT);
+  gpio_set_level(SEN_PODSWIETLENIE, 0);
+  gpio_hold_en(SEN_PODSWIETLENIE);
+  gpio_deep_sleep_hold_en();
+  uint64_t piny = 0;
+  for (gpio_num_t p : {SEN_DOTYK, SEN_BOOT}) {
+    rtc_gpio_init(p);
+    rtc_gpio_set_direction(p, RTC_GPIO_MODE_INPUT_ONLY);
+    rtc_gpio_pulldown_dis(p);
+    rtc_gpio_pullup_en(p);
+  }
+  for (int k = 0; k < 100 && !(rtc_gpio_get_level(SEN_DOTYK) && rtc_gpio_get_level(SEN_BOOT)); k++) esphome::delay(20);
+  // pin, który stoi nisko bez dotykania, budziłby moduł w kółko - wtedy zostaje drugi
+  for (gpio_num_t p : {SEN_DOTYK, SEN_BOOT})
+    if (rtc_gpio_get_level(p)) piny |= 1ULL << p;
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);  // podciąganie pinów w czasie snu
+  if (piny) esp_sleep_enable_ext1_wakeup(piny, ESP_EXT1_WAKEUP_ANY_LOW);
+  esp_sleep_enable_timer_wakeup(600ULL * 1000000ULL);
+  esp_deep_sleep_start();
+}
+
+// napięcie na IO5 (ADC1, kanał 4) zaraz po starcie; NAN = nie udało się
+inline float sen_adc() {
+  adc_oneshot_unit_handle_t j = nullptr;
+  adc_oneshot_unit_init_cfg_t u = {};
+  u.unit_id = ADC_UNIT_1;
+  if (adc_oneshot_new_unit(&u, &j) != ESP_OK) return NAN;
+  adc_oneshot_chan_cfg_t c = {};
+  c.atten = ADC_ATTEN_DB_12;
+  c.bitwidth = ADC_BITWIDTH_DEFAULT;
+  adc_cali_curve_fitting_config_t k = {};
+  k.unit_id = ADC_UNIT_1;
+  k.chan = ADC_CHANNEL_4;
+  k.atten = ADC_ATTEN_DB_12;
+  k.bitwidth = ADC_BITWIDTH_DEFAULT;
+  adc_cali_handle_t kal = nullptr;
+  int suma = 0, ile = 0;
+  if (adc_oneshot_config_channel(j, ADC_CHANNEL_4, &c) == ESP_OK && adc_cali_create_scheme_curve_fitting(&k, &kal) == ESP_OK) {
+    for (int n = 0; n < 32; n++) {
+      int mv = 0;
+      if (adc_oneshot_get_calibrated_result(j, kal, ADC_CHANNEL_4, &mv) == ESP_OK) suma += mv, ile++;
+    }
+    adc_cali_delete_scheme_curve_fitting(kal);
+  }
+  adc_oneshot_del_unit(j);
+  return ile ? suma / 1000.0f / ile : NAN;
+}
+static const float SEN_DZIELNIK = 1.80f;  // jak przy czujniku bat_adc w panel35.yaml
+
+inline bool sen_sprawdz() {
+  gpio_deep_sleep_hold_dis();
+  gpio_hold_dis(SEN_PODSWIETLENIE);
+  const auto powod = esp_sleep_get_wakeup_cause();
+  if (powod != ESP_SLEEP_WAKEUP_EXT1 && powod != ESP_SLEEP_WAKEUP_TIMER) {
+    bat_sen = {};
+    return false;
+  }
+  for (gpio_num_t p : {SEN_DOTYK, SEN_BOOT}) rtc_gpio_deinit(p);
+  if (!bat_sen.spi) return false;
+  const float x = sen_adc() * SEN_DZIELNIK * bat_sen.mnoznik;
+  if (std::isnan(x)) return false;  // bez pomiaru normalny start
+  const float przed = bat_sen.nap;   // z poprzedniego pomiaru w czasie snu, 0 = pierwszy
+  bat_sen.nap = x;
+  if (przed > 0 && x > przed + 0.15f) return false;                 // ładowarka: w spoczynku ogniwo tyle nie rośnie
+  if (x > 3.8f) return false;                                        // naładowana albo wymieniona
+  return !(powod == ESP_SLEEP_WAKEUP_EXT1 && x >= 3.1f);             // dotyk i jest jeszcze z czego
 }
 #else
 // 7" (ESP32-S3) i 4,3" (ESP32-P4) mają inne piny i inne budzenie: bez usypiania

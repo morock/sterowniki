@@ -13,17 +13,21 @@
 #    3V, G zasilanie czujników; akumulator Li-Ion do gniazda na płytce
 #  Na płytce: ekran (18, 19, 5, 16, 23, podświetlenie 4), przyciski 0 i 35.
 #
-#  Strony: Zegar, Czujniki, DS i I2C, Wykres 24 h, Wi-Fi (wykres 2 min), Sieci w pobliżu,
-#  Moduły w domu, Informacje. Ostrzeżenie innego modułu i wiadomość z Home Assistanta
-#  zasłaniają strony, aż naciśniesz przycisk.
+#  Strony: Zegar, Pilot, Czujniki, DS i I2C, Wykres 24 h, Wi-Fi (wykres 2 min), Sieci w pobliżu,
+#  Moduły w domu, Bateria (wykres 6/24/48 h), Nauka baterii, Informacje. Ostrzeżenie innego modułu
+#  i wiadomość z Home Assistanta zasłaniają strony, aż naciśniesz przycisk.
 #  Prawy przycisk (35): następna strona; przy ostrzeżeniu „Rozumiem”, przy wiadomości „OK” / „Tak”.
+#    Przytrzymany 1 s:  Bateria - zakres wykresu, Wi-Fi - zeruje min/max.
 #  Lewy przycisk (0):   podświetlenie wł./wył.; przy wiadomości „Później”, przy pytaniu „Nie”.
-#  Uśpienie i dokładny pomiar akumulatora ma osobny program: Miernik Wi-Fi.
+#    Przytrzymany 3 s:  uśpienie (tylko na akumulatorze); budzi prawy przycisk.
+#  Strona Pilot (pilot.yaml): prawy = następna pozycja (przytrzymany = następna strona),
+#    lewy = przełącz w Home Assistancie.
+#  Akumulator i usypianie: akumulator.yaml.
 # =====================================================================
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.3.0"
+  wersja: "0.4.0"
   build_id: czujniki-tdisplay
   plytka: tdisplay
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -50,6 +54,8 @@ packages:
   i2c_czujniki: !include i2c_czujniki.yaml
   siec: !include siec.yaml
   wejscie2: !include wejscie2.yaml
+  akumulator: !include akumulator.yaml
+  pilot: !include pilot.yaml
 
 spi:
   clk_pin: GPIO18
@@ -67,6 +73,13 @@ light:
     name: "Podświetlenie ekranu"
     restore_mode: RESTORE_DEFAULT_ON
     default_transition_length: 0s
+    on_state:
+      - lambda: |-
+          const bool wl = id(podswietlenie).remote_values.is_on();
+          m_ekran_wl = wl;
+          m_jasnosc = powf(id(podswietlenie).remote_values.get_brightness(), 2.8f);
+          tek::m_lcd(id(ekran), wl);
+          if (wl) id(ekran).update();
 
 i2c:
   id: i2c_zew
@@ -98,6 +111,10 @@ font:
     size: 14
     glyphs: " !\"#%&'()*+,-./0123456789:;=?@°_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż"
   - file: "gfonts://Roboto@700"
+    id: f_sredni
+    size: 22
+    glyphs: " %,.0123456789ABNUSZadeilnoswyząęłń"
+  - file: "gfonts://Roboto@700"
     id: f_duzy
     size: 34
     glyphs: " %-.0123456789°C"
@@ -117,12 +134,11 @@ display:
     id: ekran
     reset_pin: GPIO23
     rotation: 90
-    update_interval: 1s
+    update_interval: never   # odświeża akumulator.yaml, gdy ekran świeci
     lambda: |-
       using namespace tek;
       auto *f = id(f_maly);
       auto cz = id(czas).now();
-      const float bat = id(bateria_v).state;
       auto &w = kolaj::wiadomosci.widoczne;
       if (siec::moduly.alarm() && id(siec_pokazuj).state) {
         it.fill(Color(120, 20, 20));
@@ -148,7 +164,7 @@ display:
       };
       switch (id(strona)) {
         case 0: {
-          pasek(it, f, "Zegar", 1, bat);
+          pasek(it, f, "Zegar", 1);
           if (cz.is_valid()) {
             static const char *const DNI[] = {"niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"};
             it.strftime(120, 18, id(f_zegar), TextAlign::TOP_CENTER, "%H:%M", cz);
@@ -160,14 +176,18 @@ display:
           break;
         }
         case 1:
-          pasek(it, f, "Czujniki", 2, bat);
+          pasek(it, f, "Pilot", 2);
+          pil::pilot.rysuj(it, f);
+          break;
+        case 2:
+          pasek(it, f, "Czujniki", 3);
           pomiar(6, 26, "DHT 1", id(t1).state, id(h1).state, id(k_cieply));
           pomiar(126, 26, "DHT 2", id(t2).state, id(h2).state, id(k_zimny));
           it.printf(6, 114, f, SZARY, "Wejścia: %s / %s   Przekaźniki: %s / %s", id(we1).state ? "1" : "0", id(we2).state ? "1" : "0",
                     id(przekaznik1).state ? "1" : "0", id(przekaznik2).state ? "1" : "0");
           break;
-        case 2: {
-          pasek(it, f, "DS i I2C", 3, bat);
+        case 3: {
+          pasek(it, f, "DS i I2C", 4);
           sensor::Sensor *ds[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
           for (int i = 0; i < 4; i++) {
             if (std::isnan(ds[i]->state)) it.printf(6 + i % 2 * 118, 24 + i / 2 * 18, f, SZARY, "DS %d: --", i + 1);
@@ -184,12 +204,12 @@ display:
           if (y == 64) it.print(6, y, f, SZARY, "Czujniki I2C: SDA 17, SCL 13");
           break;
         }
-        case 3:
-          pasek(it, f, "Wykres", 4, bat);
+        case 4:
+          pasek(it, f, "Wykres", 5);
           wykres_24h(it, f, 0, 40, 240, 78);
           break;
-        case 4: {
-          pasek(it, f, "Wi-Fi", 5, bat);
+        case 5: {
+          pasek(it, f, "Wi-Fi", 6);
           if (!polaczony()) {
             it.print(120, 50, f, POMARANCZ, TextAlign::TOP_CENTER, "Brak połączenia");
             it.print(120, 72, f, SZARY, TextAlign::TOP_CENTER, "Ustawisz ją przez sieć Bociek");
@@ -201,8 +221,8 @@ display:
           wykres_rssi(it, 0, 60, 240, 75);
           break;
         }
-        case 5:
-          pasek(it, f, "Sieci", 6, bat);
+        case 6:
+          pasek(it, f, "Sieci", 7);
           if (!sieci_n) it.print(120, 60, f, SZARY, TextAlign::TOP_CENTER, "Szukam sieci w pobliżu...");
           for (int i = 0; i < sieci_n; i++) {
             it.printf(4, 23 + i * 18, f, "%.19s", sieci[i].ssid);
@@ -210,9 +230,9 @@ display:
             it.printf(236, 23 + i * 18, f, sygnal_kolor(sieci[i].rssi), TextAlign::TOP_RIGHT, "%d", sieci[i].rssi);
           }
           break;
-        case 6: {
+        case 7: {
           const auto &m = siec::moduly.moduly;
-          pasek(it, f, "Moduły", 7, bat);
+          pasek(it, f, "Moduły", 8);
           if (m.empty()) it.print(120, 60, f, SZARY, TextAlign::TOP_CENTER, "Nie słychać innych modułów");
           const size_t kart = (m.size() + 2) / 3, k = kart ? millis() / 5000 % kart : 0;  // po trzy, zmiana co 5 s
           for (size_t i = 0; i < 3 && k * 3 + i < m.size(); i++) {
@@ -223,13 +243,44 @@ display:
           }
           break;
         }
+        case 8:
+          pasek(it, f, "Bateria", 9);
+          if (br.usb) {
+            it.print(4, 21, id(f_sredni), ZOLTY, br.pelny ? "Naładowany" : "Zasilanie z USB");
+            it.printf(236, 24, f, SZARY, TextAlign::TOP_RIGHT, "%.2f V", br.voc);
+            it.print(4, 48, f, SZARY, br.pelny ? "Możesz odłączyć ładowarkę" : br.voc > 4.4f ? "Nie widać akumulatora" : "Akumulator ładuje się");
+          } else {
+            it.printf(4, 21, id(f_sredni), Color::WHITE, "%.0f%%", m_bat_procent());
+            it.printf(236, 20, f, SZARY, TextAlign::TOP_RIGHT, "%.2f V, od %s", br.voc, m_czas(m_na_baterii_s() / 3600.0f).c_str());
+            const float tempo = m_godz_tempo();
+            if (std::isnan(tempo)) it.print(236, 35, f, SZARY, TextAlign::TOP_RIGHT, "tempo poznam po 30 min");
+            else it.printf(236, 35, f, ZIELONY, TextAlign::TOP_RIGHT, "w tym tempie %s", m_czas(tempo).c_str());
+            it.printf(4, 50, f, SZARY, "z ekranem %s", m_czas(m_godz_ekran(m_jasnosc)).c_str());
+            it.printf(236, 50, f, SZARY, TextAlign::TOP_RIGHT, "uśpiony %s", m_czas(m_godz_spoczynek()).c_str());
+          }
+          m_wykres_bat(it, f, 0, 67, 240, 68);
+          break;
+        case 9: {
+          pasek(it, f, "Nauka", 10);
+          it.printf(4, 22, f, ZIELONY, "Poznane: %d%%", m_nauka_procent());
+          const int test = m_test_etap();
+          if (test == 3) it.printf(236, 22, f, ZOLTY, TextAlign::TOP_RIGHT, "Test trwa %s", m_czas(m_na_baterii_s() / 3600.0f).c_str());
+          else if (test) it.print(236, 22, f, ZOLTY, TextAlign::TOP_RIGHT, test == 1 ? "Test: ładuj do pełna" : "Test: odłącz USB");
+          else if (m_poj_znana()) it.printf(236, 22, f, TextAlign::TOP_RIGHT, "ok. %.0f mAh", m_poj_pokaz());
+          else it.print(236, 22, f, SZARY, TextAlign::TOP_RIGHT, "używaj na baterii");
+          it.printf(4, 39, f, SZARY, "Pełny %.2f V", br.n.v_pelny);
+          it.printf(236, 39, f, SZARY, TextAlign::TOP_RIGHT, "najniżej %.2f V", br.n.v_min);
+          it.printf(4, 56, f, SZARY, "Ładowań: %d", br.n.ladowan);
+          it.printf(236, 56, f, SZARY, TextAlign::TOP_RIGHT, "we śnie %s%.1f mA", br.n.sen_razy ? "" : "ok. ", m_prad_spoczynku());
+          m_wykres_nauki(it, f, 3, 74, 234, 61);
+          break;
+        }
         default: {
-          pasek(it, f, "Bociek ${wersja}", 8, bat);
+          pasek(it, f, "Bociek ${wersja}", 11);
           it.printf(6, 26, f, "Adres: %s", polaczony() ? id(ip_tekst).state.c_str() : "brak Wi-Fi");
           it.printf(6, 46, f, "Modułów w sieci: %u", (unsigned) siec::moduly.moduly.size());
-          if (usb(bat)) it.print(6, 66, f, "Zasilanie z USB");
-          else if (bat > 2.5f) it.printf(6, 66, f, "Akumulator: %.2f V, ok. %d%%", bat, bateria_procent(bat));
-          else it.print(6, 66, f, SZARY, "Akumulator: brak pomiaru");
+          if (br.usb) it.print(6, 66, f, "Zasilanie z USB");
+          else it.printf(6, 66, f, "Akumulator: %.2f V, %.0f%%", br.voc, m_bat_procent());
           const uint32_t s = millis() / 1000;
           it.printf(6, 86, f, SZARY, "Działa: %u d %u h %u min", (unsigned) (s / 86400), (unsigned) (s / 3600 % 24), (unsigned) (s / 60 % 60));
           it.printf(6, 106, f, SZARY, "Wolna pamięć: %u kB", (unsigned) (esp_get_free_heap_size() / 1024));
@@ -248,37 +299,13 @@ interval:
       - lambda: |-
           tek::rssi_dodaj();
           kolaj::wiadomosci.tick(millis());
-          if (id(strona) == 5) tek::sieci_szukaj();
+          if (id(strona) == 6 && m_ekran_wl) tek::sieci_szukaj();
           // nowe ostrzeżenie albo wiadomość zapala ekran, poza nocą 22:00-7:00
           static bool bylo = false;
           const bool ma = (siec::moduly.alarm() && id(siec_pokazuj).state) || !kolaj::wiadomosci.widoczne.empty();
           const auto c = id(czas).now();
           if (ma && !bylo && !(c.is_valid() && (c.hour >= 22 || c.hour < 7))) id(podswietlenie).turn_on().perform();
           bylo = ma;
-
-# pomiar akumulatora: dzielnik 1:2 na GPIO34, włączany przez GPIO14
-switch:
-  - platform: gpio
-    id: pomiar_wl
-    pin: GPIO14
-    internal: true
-    restore_mode: ALWAYS_ON
-
-sensor:
-  - platform: adc
-    id: bateria_v
-    pin: GPIO34
-    name: "Akumulator"
-    unit_of_measurement: "V"
-    device_class: voltage
-    state_class: measurement
-    entity_category: diagnostic
-    attenuation: 12db
-    samples: 16
-    update_interval: 10s
-    accuracy_decimals: 2
-    filters:
-      - multiply: 2.0
 
 binary_sensor:
   - platform: gpio
@@ -288,14 +315,30 @@ binary_sensor:
       inverted: true
     filters:
       - delayed_on: 30ms
-    on_press:
-      - lambda: |-
-          auto &w = kolaj::wiadomosci;
-          if (siec::moduly.alarm() && id(siec_pokazuj).state) siec::moduly.rozumiem();
-          else if (!w.widoczne.empty()) w.kliknieto(w.widoczne[0].rodzaj == kolaj::WIAD_PYTANIE ? kolaj::ODP_TAK : kolaj::ODP_OK, App.get_name(), millis());
-          else if (!id(podswietlenie).remote_values.is_on()) id(podswietlenie).turn_on().perform();
-          else id(strona) = (id(strona) + 1) % tek::STRON;
-          id(ekran).update();
+    on_click:
+      - min_length: 10ms
+        max_length: 900ms
+        then:
+          - lambda: |-
+              id(ostatnio) = millis();
+              if (millis() < 2500) return;  // to samo naciśnięcie, które obudziło płytkę
+              auto &w = kolaj::wiadomosci;
+              if (!id(podswietlenie).remote_values.is_on()) id(podswietlenie).turn_on().perform();
+              else if (siec::moduly.alarm() && id(siec_pokazuj).state) siec::moduly.rozumiem();
+              else if (!w.widoczne.empty()) w.kliknieto(w.widoczne[0].rodzaj == kolaj::WIAD_PYTANIE ? kolaj::ODP_TAK : kolaj::ODP_OK, App.get_name(), millis());
+              else if (id(strona) == 1 && pil::pilot.nastepny()) {}
+              else id(strona) = (id(strona) + 1) % tek::STRON;
+              id(ekran).update();
+      - min_length: 1s
+        max_length: 10s
+        then:
+          - lambda: |-
+              id(ostatnio) = millis();
+              if (!m_ekran_wl) return;
+              if (id(strona) == 1) id(strona) = 2;
+              else if (id(strona) == 8) tek::m_zakres = (tek::m_zakres + 1) % 3;
+              else if (id(strona) == 5) tek::rssi_zeruj();
+              id(ekran).update();
   - platform: gpio
     id: przycisk_lewy
     pin:
@@ -304,10 +347,24 @@ binary_sensor:
       mode: INPUT_PULLUP
     filters:
       - delayed_on: 30ms
-    on_press:
-      - lambda: |-
-          auto &w = kolaj::wiadomosci;
-          const bool alarm = siec::moduly.alarm() && id(siec_pokazuj).state;
-          if (!alarm && !w.widoczne.empty()) w.kliknieto(w.widoczne[0].rodzaj == kolaj::WIAD_PYTANIE ? kolaj::ODP_NIE : kolaj::ODP_POZNIEJ, App.get_name(), millis());
-          else id(podswietlenie).toggle().perform();
-          id(ekran).update();
+    on_click:
+      - min_length: 10ms
+        max_length: 900ms
+        then:
+          - lambda: |-
+              id(ostatnio) = millis();
+              auto &w = kolaj::wiadomosci;
+              const bool alarm = siec::moduly.alarm() && id(siec_pokazuj).state;
+              if (!id(podswietlenie).remote_values.is_on()) id(podswietlenie).turn_on().perform();
+              else if (!alarm && !w.widoczne.empty()) w.kliknieto(w.widoczne[0].rodzaj == kolaj::WIAD_PYTANIE ? kolaj::ODP_NIE : kolaj::ODP_POZNIEJ, App.get_name(), millis());
+              else if (!alarm && id(strona) == 1 && pil::pilot.ile()) pil::pilot.nacisnij(millis());
+              else id(podswietlenie).turn_off().perform();
+              if (m_ekran_wl) id(ekran).update();
+      - min_length: 3s
+        max_length: 15s
+        then:
+          - if:
+              condition:
+                lambda: 'return !br.usb;'
+              then:
+                - script.execute: usnij

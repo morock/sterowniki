@@ -16,14 +16,15 @@
 #   GPIO0  - przycisk DOWNLOAD: krótko = następna strona, 3 s = kalibracja przycisków LCD
 #   GPIO36, 34, 35 - wejścia analogowe
 #   GPIO4 / GPIO5 - I2C: SDA / SCL (złącze P19: LCD, PCA9685, BMP280)
-#   nieużywane: RS485 GPIO13 / GPIO16, radio 433 MHz GPIO2 / GPIO15, sieć kablowa
+#   GPIO2 / GPIO15 - moduły 433 MHz: odbiornik / nadajnik (kc868a16_rf.yaml)
+#   nieużywane: RS485 GPIO13 / GPIO16, sieć kablowa
 #   wgrywanie po USB: najpierw wyjąć moduły 433 MHz (P2 i P7), inaczej DOWNLOAD nie działa
 #   GPIO12 zostaje wolny: stan wysoki przy starcie nie pozwala uruchomić ESP32
 
 substitutions:
   device_name: rekuperator-kc868a16
   friendly_name: Rekuperator KC868-A16
-  wersja: "0.4.0"
+  wersja: "0.5.0"
   build_id: czujniki-kc868a16
   plytka: kc868a16
   kanal: publiczny
@@ -64,6 +65,7 @@ packages:
   wejscie1: !include wejscie1.yaml
   rekuperacja: !include rekuperacja-esp32.yaml
   serwa: !include serwa_pca.yaml
+  radio433: !include kc868a16_rf.yaml
   we_2: !include {file: kc868a16_we.yaml, vars: {nr: 2, eks: wejscia1, bit: 1}}
   we_3: !include {file: kc868a16_we.yaml, vars: {nr: 3, eks: wejscia1, bit: 2}}
   we_4: !include {file: kc868a16_we.yaml, vars: {nr: 4, eks: wejscia1, bit: 3}}
@@ -467,7 +469,7 @@ esphome:
               auto t = id(czas).now();
               std::string info = r.d.wietrz ? tekst("wietrz %dm", (int) (r.d.wietrz_s / 60)) : r.d.boost ? "boost" : r.d.obl ? "oblodz!" : "";
               return std::vector<std::string>{
-                  dwa(rek_siec::tryb_txt(r.d.u.tryb), t.is_valid() ? t.strftime("%H:%M") : std::string("--:--"), SZER),
+                  gora(rek_siec::tryb_txt(r.d.u.tryb), "v${wersja}", t.is_valid() ? t.strftime("%H:%M") : std::string("--:--"), millis()),
                   dwa(tekst("%d m3/h", (int) r.przeplyw()), info, SZER),
                   obok(stopnie("Czer", r.d.p[0].t), stopnie("Naw ", r.d.p[1].t)),
                   obok(stopnie("Wyc ", r.d.p[2].t), stopnie("Wyrz", r.d.p[3].t))};
@@ -492,7 +494,7 @@ esphome:
             } else {
               menu.strony.push_back({"", [] {
                 auto t = id(czas).now();
-                return role::role.glowna(t.is_valid() ? t.strftime("%H:%M") : std::string("--:--"));
+                return role::role.glowna(t.is_valid() ? t.strftime("%H:%M") : std::string("--:--"), "v${wersja}");
               }});
               if (role::role.tryb != role::CZUJNIKI)
                 menu.strony.push_back({role::TRYB_TXT[role::role.tryb], [] { return role::role.szczegoly(); }});

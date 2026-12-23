@@ -21,6 +21,7 @@
 #include "gry.h"
 #include "webasto.h"
 #include "rek_http.h"
+#include "raport.h"
 
 namespace kolaj {
 
@@ -1346,6 +1347,29 @@ inline bool ostrzezenia(bool wlasne, const std::string &opis) {
   lv_obj_set_size(b, 180, 50);
   lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -8);
   return true;
+}
+
+// ---------------------------------------------------------------------
+//  Raport dnia (raport.h): dane z kotła i pogody, wysyłany jak wiadomość na wszystkie moduły
+// ---------------------------------------------------------------------
+inline bool raport_czeka = false;  // rano: pogoda jest potrzebna, choć nikt na nią nie patrzy
+inline bool raport_dane() {
+  return koc.czas_ok && (sync_modul.podglad ? sync_modul.komplet() : !koc.nieuzywany());
+}
+inline bool raport_wyslij(time_t teraz) {
+  DaneRaportu d;
+  d.noc_kg = koc.ostatnia_noc();
+  d.zostalo_kg = koc.s.zasobnik_kg;
+  d.dni = koc.dni_do_konca();
+  if (internet.jest()) {
+    const PogodaNet &p = internet.p;
+    d.dwor = p.teraz;
+    d.min = p.min[0];
+    d.max = p.max[0];
+    d.niebo = pogoda_opis(p.kod_dnia[0]);
+  }
+  const std::string t = raport_tekst(d, teraz);
+  return !t.empty() && wiadomosci.nadaj(esp_random() | 1, t, WIAD_OK, 180, esphome::millis());
 }
 
 // ---------------------------------------------------------------------

@@ -81,6 +81,7 @@ esphome:
     - ostrzezenia.h
     - straznik.h
     - wiadomosci.h
+    - raport.h
     - wejscia.h
     - kociol.h
     - akwarium.h
@@ -276,11 +277,20 @@ esphome:
             bateria.wl = ${ina219};
             bateria.adc = ${ina219} == 2;
             bateria.pin_scl = ${ina_scl};
-            #ifdef CONFIG_IDF_TARGET_ESP32
-            bateria.prog = (float) ${bat_sen};  // usypianie zna tylko piny CYD 2,8"
+            #if defined(CONFIG_IDF_TARGET_ESP32) || defined(PLYTKA35)
+            bateria.prog = (float) ${bat_sen};  // usypianie zna piny CYD 2,8" i 3,5" JC3248W535
             #endif
             bateria.log = koc.log;
             domownicy.wczytaj();
+            {  // raport dnia (raport.h)
+              nvs_handle_t h;
+              if (pogoda::pamiec.otworz("kolaj_rap", NVS_READONLY, &h) == ESP_OK) {
+                RaportUst x{};
+                size_t rozm = sizeof(x);
+                if (nvs_get_blob(h, "ust", &x, &rozm) == ESP_OK && rozm == sizeof(x) && x.magic == Raport::MAGIC) raport.u = x;
+                nvs_close(h);
+              }
+            }
             {  // stan urządzeń z paneli (najwyżej 36, żeby starczyło pamięci); nowe przyciski - po restarcie
               int ile = 0;
               for (int i = 0; i < OSOB; i++) {
@@ -472,6 +482,16 @@ esphome:
               kui.dodaj_poz({"Zmiany ida do rekuperatora w sieci (podpisane kluczem modulow) i sa tam zapisywane. "
                              "Czujniki: wybor z czujnikow rekuperatora.", nullptr, nullptr, nullptr, "?"});
             }
+            {
+              static const char *const RG[7] = {"NIE", "6:00", "7:00", "8:00", "9:00", "10:00", "11:00"};
+              static const UstProste R = {[] { return (float) (raport.u.godz < 6 ? 0 : raport.u.godz - 5); },
+                                          [](float v) { raport.u.godz = v < 1 ? 0 : (uint8_t) v + 5; raport.zmiana = 3; }, 0, 6, 1, RG};
+              kui.dodaj_poz({"RAPORT DNIA", nullptr, nullptr, nullptr, "Raport dnia"});
+              if (!podglad) kui.dodaj_poz({"Raport rano o godzinie", nullptr, nullptr, nullptr, nullptr, &R});
+              kui.dodaj_poz({"Pokaz raport teraz", nullptr, nullptr, nullptr, nullptr, nullptr, "Pokaz", A_RAPORT});
+              kui.dodaj_poz({"Wegiel z nocy, pogoda i do kiedy dosypac, w oknie na wszystkich modulach. Rano wysyla go modul kotla. "
+                             "OK na jednym ekranie zamyka okno wszedzie.", nullptr, nullptr, nullptr, "?"});
+            }
             if (podglad) { id(koc_gotowy) = true; return; }  // reszta ustawień jest w module pieca
             kui.dodaj_poz({"PODAJNIK", nullptr, nullptr, nullptr, "*Podajnik"});
             kui.dodaj_poz({"Wejscie", nullptr, id(koc_wejscie)});
@@ -628,6 +648,12 @@ api:
             const uint32_t m = minuty <= 0 ? 60 : std::min<int>(minuty, 1440);
             const bool ok = wiadomosci.nadaj(esp_random() | 1, x, pytanie ? WIAD_PYTANIE : WIAD_OK, m, millis());
             koc.log(ok ? K_INFO : K_UWAGA, (ok ? "Wiadomosc: " : "Wiadomosc odrzucona: ") + x);
+    # raport dnia od razu (v0.32), z modułu, który zna dane kotła
+    - action: raport
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            if (!raport_dane() || !raport_wyslij(koc.teraz)) koc.log(K_UWAGA, "Raport dnia: brak danych kotla");
     # rekuperacja jak z ekranu, także z innego modułu: co 10 = tryb 0-4 (4 = OFF), 11 = wietrzenie 2 / 3, 12 = ON, 13 = harmonogram 0 / 1
     - action: rekuperacja
       variables:
@@ -808,7 +834,22 @@ interval:
             koc.log(K_OK, "Siec dodana przez WPS - restart");
             id(restart_wifi).execute();
           }
-          if (internet.tick(kui.co == V_ZEGAR || id(ekran) == E_POGODA, !kui.ssid.empty(), uklad.u.lat, uklad.u.lon) && id(ekran) == E_MIASTA)
+          {  // raport dnia: rano, z modułu kotła; na pogodę czeka najwyżej 3 minuty
+            static int czeka = 0;
+            const bool pora = sync_modul.rola == M_KOCIOL && ok && !koc.nieuzywany() && raport.pora(ts);
+            czeka = pora ? czeka + 1 : 0;
+            if (pora && (internet.jest() || czeka > 180) && raport_wyslij(ts)) raport.wyslany(ts);
+            if (raport.zmiana && --raport.zmiana == 0) {
+              nvs_handle_t h;
+              if (pogoda::pamiec.otworz("kolaj_rap", NVS_READWRITE, &h) == ESP_OK) {
+                nvs_set_blob(h, "ust", &raport.u, sizeof(raport.u));
+                nvs_commit(h);
+                nvs_close(h);
+              }
+            }
+            raport_czeka = pora;
+          }
+          if (internet.tick(kui.co == V_ZEGAR || id(ekran) == E_POGODA || raport_czeka, !kui.ssid.empty(), uklad.u.lat, uklad.u.lon) && id(ekran) == E_MIASTA)
             lv_async_call(przebuduj, nullptr);
           // budzik: ekran się zapala i zasłania wszystko, melodia gra aż do wyłączenia
           if (ok && uklad.budz(ts)) {
@@ -1431,6 +1472,9 @@ script:
             }
             case A_TEST: id(test_dzwieku).execute(); odswiez_podrzedna(); return;
             case A_TEST_STOP: id(glosnik).stop(); return;
+            case A_RAPORT:
+              if (!raport_dane()) return tytul("Najpierw otworz ekran Kociol");
+              return tytul(raport_wyslij(koc.teraz) ? "Raport wyslany" : "Nie udalo sie");
             case A_SD: id(sprawdz_sd).execute(); odswiez_podrzedna(); return tytul(pogoda::sd.ok() ? "Karta dziala" : "Brak karty");
             case A_HASLO: id(usun_haslo_www).press(); odswiez_podrzedna(); return tytul("Haslo domyslne");
             case A_HISTORIA: id(wyczysc_historie).press(); return tytul("Historia wyczyszczona");

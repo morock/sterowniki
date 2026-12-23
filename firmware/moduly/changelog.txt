@@ -13,6 +13,11 @@ v0.32 - w budowie (strażnik modułów)
     PIN ustawia sobie osoba przy pierwszym wejściu; po 5 pomyłkach minuta przerwy.
   - Menu serwisowe dla osoby z uprawnieniem "serwis": rzadkie ustawienia, imiona, kasowanie PIN-ów i opcja
     "Ustawienia tylko z PIN-em". Dopóki nikt nie ma PIN-u serwisu, wszystko działa jak dotąd.
+  - Raport dnia: rano (domyślnie o 7:00) moduł kotła pokazuje na wszystkich ekranach węgiel z nocy, pogodę i dzień,
+    do którego trzeba dosypać. OK na jednym ekranie zamyka okno wszędzie. Godzina i "Pokaz raport teraz"
+    są w ustawieniach (Raport dnia), a w Home Assistancie jest akcja raport.
+  - 3,5" JC3248W535: ochrona baterii. Poniżej 3,4 V ekran gaśnie po minucie, poniżej 3,2 V moduł zapisuje dane i zasypia.
+    Budzi go dotknięcie albo przycisk BOOT, a co 10 minut sprawdza sam, czy podłączono ładowarkę.
   - Nowe akcje Home Assistanta: domownik, domownik_kasuj_pin, panel_przycisk. Przyciski działają po włączeniu
     w integracji ESPHome opcji "Zezwól urządzeniu na wykonywanie akcji Home Assistanta".
 

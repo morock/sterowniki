@@ -26,7 +26,7 @@ MOD = TU.parents[1]
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol35").resolve()
 
 # wersja warstwy 3,5" (dopisywana do wersji wspólnego programu, np. 0.31-35.01)
-WERSJA_35 = "35.02"
+WERSJA_35 = "35.03"
 
 
 def modul(nazwa, plik):

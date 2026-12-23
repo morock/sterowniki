@@ -8,6 +8,7 @@
 #include "esphome/components/font/font.h"
 #include "esphome/components/wifi/wifi_component.h"
 #include "esp_wifi.h"
+#include "akumulator.h"
 #include "siec.h"
 #include "wiadomosci.h"
 
@@ -19,7 +20,7 @@ using Font = esphome::font::Font;
 
 static const Color SZARY(0x8F, 0xA0, 0xB3), CIEMNY(0x2A, 0x33, 0x3D), ZIELONY(0x63, 0xD3, 0x91), ZOLTY(0xFF, 0xD8, 0x4D);
 static const Color POMARANCZ(0xFF, 0xB8, 0x6B), CZERWONY(0xFF, 0x5C, 0x5C), NIEBIESKI(0x6B, 0xC8, 0xFF);
-static const int STRON = 8;
+static const int STRON = 11;
 
 inline bool polaczony() { return esphome::wifi::global_wifi_component->is_connected(); }
 inline int sygnal() { return polaczony() ? esphome::wifi::global_wifi_component->wifi_rssi() : 0; }
@@ -28,27 +29,14 @@ inline const char *sygnal_opis(int r) {
   return r >= -55 ? "bardzo dobry" : r >= -65 ? "dobry" : r >= -72 ? "wystarczy" : r >= -80 ? "słaby" : "za słaby";
 }
 
-// akumulator Li-Ion: napięcie bez obciążenia -> procent, w przybliżeniu
-inline int bateria_procent(float v) {
-  static const float V[] = {3.30f, 3.60f, 3.70f, 3.75f, 3.80f, 3.90f, 4.00f, 4.15f};
-  static const int P[] = {0, 10, 25, 40, 50, 70, 83, 100};
-  if (v <= V[0]) return 0;
-  for (int i = 1; i < 8; i++)
-    if (v < V[i]) return P[i - 1] + (int) ((v - V[i - 1]) / (V[i] - V[i - 1]) * (P[i] - P[i - 1]));
-  return 100;
-}
-inline bool usb(float v) { return v > 4.3f; }
-
 // pasek u góry: tytuł, numer strony, bateria, sygnał
-inline void pasek(Display &it, Font *f, const char *tytul, int nr, float bat) {
+inline void pasek(Display &it, Font *f, const char *tytul, int nr) {
   it.filled_rectangle(0, 0, 240, 20, CIEMNY);
   it.printf(4, 2, f, SZARY, "%s  %d/%d", tytul, nr, STRON);
-  if (bat > 2.5f) {
-    if (usb(bat)) it.print(208, 2, f, ZOLTY, TextAlign::TOP_RIGHT, "USB");
-    else {
-      const int p = bateria_procent(bat);
-      it.printf(208, 2, f, p > 40 ? ZIELONY : p > 15 ? ZOLTY : CZERWONY, TextAlign::TOP_RIGHT, "%d%%", p);
-    }
+  if (br.usb) it.print(208, 2, f, ZOLTY, TextAlign::TOP_RIGHT, "USB");
+  else if (br.voc > 0) {
+    const float p = m_bat_procent();
+    it.printf(208, 2, f, p > 40 ? ZIELONY : p > 15 ? ZOLTY : CZERWONY, TextAlign::TOP_RIGHT, "%.0f%%", p);
   }
   const int r = sygnal(), n = !polaczony() ? 0 : r >= -55 ? 4 : r >= -65 ? 3 : r >= -75 ? 2 : 1;
   for (int i = 0; i < 4; i++) it.filled_rectangle(216 + i * 5, 17 - 3 - i * 3, 3, 3 + i * 3, i < n ? Color::WHITE : Color(0x45, 0x50, 0x5C));
@@ -144,6 +132,94 @@ inline void sieci_szukaj() {  // co 12 s, tylko gdy strona jest na ekranie
   c.scan_time.active.min = 60;
   c.scan_time.active.max = 120;
   if (esp_wifi_scan_start(&c, false) == ESP_OK) skan_od = esphome::millis() | 1;
+}
+
+// ---- akumulator (z Miernika Wi-Fi) ----
+// Wykres napięcia baterii: ostatnie 6, 24 albo 48 godzin, także z czasu uśpienia
+static int m_zakres = 1;
+static const int M_ZAKRESY[3] = {6, 24, 48};
+inline void m_wykres_bat(Display &it, Font *f, int x, int y, int w, int h) {
+  const int godz = M_ZAKRESY[m_zakres], n = godz * 12;
+  const Color siatka(0x50, 0x5C, 0x68);
+  it.rectangle(x, y, w, h, CIEMNY);
+  // skala pionowa dopasowana do danych
+  float lo = 9, hi = 0;
+  for (int i = 0; i < std::min(n, (int) br.ile); i++) {
+    uint16_t s = br.h[(br.poz - 1 - i + 2 * H_ILE) % H_ILE] & 0x1FFF;
+    if (!s) continue;
+    lo = std::min(lo, s / 1000.0f);
+    hi = std::max(hi, s / 1000.0f);
+  }
+  if (hi == 0) {
+    it.print(x + w / 2, y + h / 2, f, SZARY, TextAlign::CENTER, "Zbieram pomiary (co 5 min)");
+    return;
+  }
+  lo = floorf(lo * 10 - 0.2f) / 10;
+  hi = ceilf(hi * 10 + 0.2f) / 10;
+  auto yy = [&](float v) { return y + h - 2 - (int) lroundf((v - lo) / (hi - lo) * (h - 3)); };
+  for (int d = (int) lroundf(lo * 10); d <= (int) lroundf(hi * 10); d++)
+    if (hi - lo < 0.45f || d % 2 == 0)
+      for (int xx = x + 1; xx < x + w - 1; xx += 4) it.draw_pixel_at(xx, yy(d / 10.0f), siatka);
+  for (int k = 1; k < 6; k++)
+    for (int q = y + 1; q < y + h - 1; q += 4) it.draw_pixel_at(x + k * w / 6, q, siatka);
+  int px = -1, py = -1;
+  for (int i = std::min(n, (int) br.ile) - 1; i >= 0; i--) {
+    uint16_t s = br.h[(br.poz - 1 - i + 2 * H_ILE) % H_ILE];
+    if (!(s & 0x1FFF)) { px = -1; continue; }
+    int xx = x + w - 2 - i * (w - 3) / (n - 1), q = yy((s & 0x1FFF) / 1000.0f);
+    uint8_t t = s >> 13;
+    Color k = t == T_USB ? ZOLTY : (t == T_SEN ? NIEBIESKI : (t == T_EKRAN ? ZIELONY : POMARANCZ));
+    if (px < 0) {
+      it.draw_pixel_at(xx, q, k);
+    } else {
+      it.line(px, py, xx, q, k);
+      it.line(px, py + 1, xx, q + 1, k);
+    }
+    px = xx;
+    py = q;
+  }
+  it.printf(x + 3, y + 1, f, SZARY, "%.1f V", hi);
+  it.printf(x + 3, y + h - 17, f, SZARY, "%.1f V", lo);
+  it.printf(x + w - 3, y + 1, f, SZARY, TextAlign::TOP_RIGHT, "%d h", godz);
+}
+
+// Słupki nauki: ile mAh jest w każdym odcinku napięcia (zielone = zmierzone)
+inline void m_wykres_nauki(Display &it, Font *f, int x, int y, int w, int h) {
+  float naj = 1, s = m_skala();
+  auto ile = [&](int i) { return br.n.razy[i] ? br.n.mah[i] : m_odc_domyslny(i) * s; };
+  for (int i = 0; i < B_ODC; i++) naj = std::max(naj, ile(i));
+  int sz = w / B_ODC;
+  for (int i = 0; i < B_ODC; i++) {
+    int sl = std::max(1, (int) (ile(i) / naj * (h - 18)));
+    Color k = br.n.razy[i] ? ZIELONY : Color(0x45, 0x50, 0x5C);
+    if (!br.usb && br.odc == i) k = ZOLTY;  // ten odcinek mierzymy teraz
+    it.filled_rectangle(x + i * sz, y + h - 17 - sl, sz - 2, sl, k);
+  }
+  it.print(x, y + h - 16, f, SZARY, "3.3 V");
+  it.print(x + w / 2, y + h - 16, f, SZARY, TextAlign::TOP_CENTER, "napięcie");
+  it.print(x + w - 1, y + h - 16, f, SZARY, TextAlign::TOP_RIGHT, "4.2 V");
+}
+
+// --- sterownik ekranu ST7789: uśpienie samego wyświetlacza ---
+template<typename T> struct MLcd : public T {
+  static void cmd(T *t, uint8_t c) { static_cast<MLcd *>(t)->write_command_(c); }
+};
+static bool m_lcd_spi = false;
+static uint32_t m_lcd_ost = 0;
+template<typename T> inline void m_lcd(T *t, bool wl) {
+  if (!t->is_ready() || m_lcd_spi == !wl) return;  // przed startem wyświetlacza nie ma czego usypiać
+  uint32_t od = esphome::millis() - m_lcd_ost;
+  if (od < 125) esphome::delay(125 - od);  // ST7789 wymaga 120 ms między uśpieniem a obudzeniem
+  if (wl) {
+    MLcd<T>::cmd(t, 0x11);
+    esphome::delay(6);
+    MLcd<T>::cmd(t, 0x29);
+  } else {
+    MLcd<T>::cmd(t, 0x28);
+    MLcd<T>::cmd(t, 0x10);
+  }
+  m_lcd_spi = !wl;
+  m_lcd_ost = esphome::millis();
 }
 
 // tekst po n znaków w linii, po m linii naraz; dłuższy przewija się

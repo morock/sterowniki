@@ -23,6 +23,7 @@ substitutions:
   ekran_glowny: "3"
   ina219: "2"   # bateria na wejściu ADC (IO5)
   ina_scl: "17"
+  bat_sen: "3.2"   # poniżej 3,4 V ekran gaśnie po minucie, poniżej 3,2 V moduł się usypia; budzi dotyk albo BOOT
 
 packages:
   kociol: !include kociol.yaml

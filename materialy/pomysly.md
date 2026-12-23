@@ -20,7 +20,7 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] 7": wolny wewnętrzny RAM spadł w 5 minut pracy najniżej do 7 kB (v0.30). Znaleźć, co go chwilowo zabiera.
 
 ### Ochrona baterii na 3,5" JC3248W535 (23.12.2026, do realizacji)
-- [ ] Jak na CYD 2,8" (`bat_sen`): od ok. 3,4 V ekran gaśnie po minucie, przy ok. 3,2 V zapis danych i głęboki sen.
+- [x] (napisane 23.12, czeka na próbę na płytce) Jak na CYD 2,8" (`bat_sen`): od ok. 3,4 V ekran gaśnie po minucie, przy ok. 3,2 V zapis danych i głęboki sen.
       Ta płytka mierzy samo napięcie (IO5, tryb adc), więc `sen_start` / `sen_sprawdz` w bateria.h potrzebują wersji
       dla ESP32-S3: inne piny, budzenie dotykiem (IO3, sprawdzić na module) i odczyt ADC zaraz po starcie.
       Bateria naładowana do końca: 4,14 V (zmierzył właściciel). Sprawdzić też, przy ilu woltach odcina sama płytka.
@@ -59,7 +59,7 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Alarm czadu i zalania na wszystkich ekranach: czujka ze stykiem alarmowym na wejściu dowolnej płytki.
       Atestowana czujka czadu zostaje, moduły tylko powtarzają jej alarm.
 - [ ] Ochrona przed mrozem: ostrzeżenie, gdy w piwnicy albo przy rurach robi się blisko 0°.
-- [ ] Raport dnia rano na ekranie, np. „W nocy 2,9 kg węgla, na dworze -6°, dosyp do piątku”.
+- [x] (napisane 23.12 w v0.32, czeka na próbę) Raport dnia rano na ekranie, np. „W nocy 2,9 kg węgla, na dworze -6°, dosyp do piątku”.
 - [ ] Przypomnienia domowe: śmieci, filtry rekuperatora, popiół, przegląd komina.
 - [ ] Dzwonek do drzwi: przycisk i na wszystkich ekranach „Ktoś dzwoni”.
 - [ ] Koszt ogrzewania w złotych i porównanie z zeszłym tygodniem przy podobnej pogodzie.
@@ -68,7 +68,8 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 
 ## Małe płytki (bez ekranu lub z małym ekranem)
 
-### T-Display 1,14": bateria wraca do wspólnego programu (23.12.2026, do realizacji)
+### T-Display 1,14": bateria wraca do wspólnego programu (23.12.2026)
+Napisane w 0.4.0 (`akumulator.*`, `pilot.*`) i skompilowane, na płytce jeszcze niesprawdzone. Bez trybu Miernik.
 Kod jest w `firmware/esphome-miernik` (`bateria.h`, ekrany Bateria i Nauka). W `bociek-czujniki-tdisplay.yaml`
 została tylko linijka z napięciem i procentem.
 - [ ] Ekran Bateria: wykres 6 / 24 / 48 h, procent, napięcie, „na ile wystarczy”, rozpoznanie ładowarki.
@@ -84,6 +85,9 @@ została tylko linijka z napięciem i procentem.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).
 
 ## Strona i GitHub (planowane na czwartek 24.12.2026)
+- [ ] Obudowa do druku na 3,5" ESP32-3248S035R (dotyk rezystancyjny). Potrzebne od właściciela: zdjęcia z tyłu i boków z linijką,
+      wymiary z suwmiarki (długość, szerokość, grubość, rozstaw otworów), biurko czy ściana, bateria i głośnik.
+      Wzór: jego biała obudowa na 4,3" (zdjęcia z 21.12.2026: tył na 4 śruby, szczeliny, otwór do zawieszenia).
 - [ ] Kreator doboru obudowy: płytka, ekran, bateria, głośnik, montaż; pliki STL do pobrania.
 - [ ] Jedna nazwa projektu, krótsza lista aplikacji po scaleniu, opis i tagi repozytorium.
 
