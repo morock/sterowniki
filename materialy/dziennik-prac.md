@@ -5,7 +5,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 
 | Sesja | Godziny | Czas | Wynik |
 |---|---|---|---|
-| wt./śr. 22–23.12.2026 | 23:10 – trwa (stan na 1:36) | ok. 2 h 25 min | v0.28 na 4 modułach, v0.29 i v0.30 napisane |
+| wt./śr. 22–23.12.2026 | 23:10 – trwa (stan na 2:06) | ok. 3 h | v0.28 na 4 modułach, v0.29 na PogPraca, v0.30 skompilowana na 3 płytki |
 
 ## 22–23.12.2026 (wtorek wieczorem / środa w nocy)
 
@@ -18,5 +18,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **1:20–1:36, potwierdzanie ostrzeżeń (v0.30).** Obraz i dotyk na v0.28 potwierdzone, v0.28 także na pog-st7789.
   Znalezione cztery przyczyny, dla których „Rozumiem” nie uciszało wszystkich modułów; poprawka napisana,
   17 testów logiki przechodzi.
+- **1:36–2:06, moduł 7".** Moduł podpięty po USB, kopia całej pamięci. v0.29 działa na PogPraca, v0.30 skompilowana
+  na 2,8", 7" i 4,3". Odnaleziona poprawka obrazu 7.02 z osobnej gałęzi, przeniesiona do wspólnego programu.
 
-**Otwarte:** wgranie v0.29 na PogPraca, kompilacja i test v0.30, próg 3,2 V na Mobilna1.
+**Otwarte:** v0.30 na modułach, obraz na 7" z warstwą 7.02, błąd zapisu na SD po starcie (errno 5), próg 3,2 V na Mobilna1.
