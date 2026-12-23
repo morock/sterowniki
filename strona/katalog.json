@@ -47,6 +47,15 @@
       "pinout": "esp32-devkit"
     },
     {
+      "id": "kc868a6",
+      "pl": "KinCony KC868-A6",
+      "en": "KinCony KC868-A6",
+      "model": "ESP32, 6 przekaźników",
+      "model_en": "ESP32, 6 relays",
+      "img": "img/kc868a6.webp",
+      "pin": "kc868a6"
+    },
+    {
       "id": "esp8266",
       "pl": "ESP8266",
       "en": "ESP8266",
@@ -118,6 +127,12 @@
       "en": "Weather and I²C sensors",
       "uwaga_pl": "W testach. Dodatkowo czujniki I²C (BMP180, BMP280, BME280, SHT, AHT20, HTU21, BH1750), za to bez wejścia czasu pracy, a przekaźnik jest na innym pinie. Opis podłączenia: strona Płytki, „Czujniki I²C”.",
       "uwaga_en": "Testing. Adds I²C sensors (BMP180, BMP280, BME280, SHT, AHT20, HTU21, BH1750), but has no run-time input and the relay is on a different pin. Wiring: Boards page, “I²C sensors”."
+    },
+    "czujniki-4dht": {
+      "pl": "Pogodynka i czujniki: 4× DHT22 i I²C",
+      "en": "Weather and sensors: 4× DHT22 and I²C",
+      "uwaga_pl": "W testach. Cztery DHT22 (D5, D6, D7, D3) i czujniki I²C (SDA D2, SCL D1), za to bez DS18B20 i bez obsługi przycisku FLASH. Przekaźnik na D8.",
+      "uwaga_en": "Testing. Four DHT22 (D5, D6, D7, D3) and I²C sensors (SDA D2, SCL D1), but no DS18B20 and no FLASH button functions. Relay on D8."
     },
     "czujniki-ekran": {
       "pl": "Pogodynka i czujniki z ekranem",
@@ -237,6 +252,13 @@
       "manifest": "firmware/czujniki-esp32-rekuperacja/manifest.json"
     },
     {
+      "plytka": "kc868a6",
+      "aplikacja": "rekuperator",
+      "manifest": "firmware/czujniki-kc868a6/manifest.json",
+      "uwaga_pl": "W testach, jeszcze bez prawdziwego rekuperatora. Biegi na przekaźnikach 1-3, zasilanie rekuperatora na przekaźniku 6 przez COM i NC. 16 serw przez PCA9685 na złączu I²C. Przekaźniki wymagają zasilania 12 V. Rozpiska podłączeń: strona Płytki.",
+      "uwaga_en": "Testing, not yet checked with a real ventilation unit. Speeds on relays 1-3, unit power on relay 6 through COM and NC. 16 servos through a PCA9685 on the I²C connector. The relays need a 12 V supply. Wiring: Boards page."
+    },
+    {
       "plytka": "esp8266",
       "aplikacja": "czujniki",
       "manifest": "firmware/czujniki-esp8266/manifest.json"
@@ -245,6 +267,11 @@
       "plytka": "esp8266",
       "aplikacja": "czujniki-i2c",
       "manifest": "firmware/czujniki-esp8266-i2c/manifest.json"
+    },
+    {
+      "plytka": "esp8266",
+      "aplikacja": "czujniki-4dht",
+      "manifest": "firmware/czujniki-esp8266-i2c-4dht/manifest.json"
     },
     {
       "plytka": "cyd28",

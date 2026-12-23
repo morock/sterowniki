@@ -1,0 +1,39 @@
+# ESP8266 z 4 czujnikami DHT22 w domu: bociek-czujniki-esp8266-i2c-4dht.yaml plus domowe Wi-Fi
+# z secrets.yaml i wgrywanie przez sieć (jak esp8266-i2c-dom.yaml).
+substitutions:
+  kanal: dom
+  # okablowanie pudełka testowego (inne niż na stronie): DHT na D2, D3, D1, D7, BMP180 na D6 i D5
+  pin_dht1: GPIO4
+  pin_dht2: GPIO0
+  pin_dht3: GPIO5
+  pin_dht4: GPIO13
+  pin_sda: GPIO12
+  pin_scl: GPIO14
+
+packages:
+  czujniki: !include bociek-czujniki-esp8266-i2c-4dht.yaml
+
+esphome:
+  build_path: .esphome/build/bociek-esp8266-i2c
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+
+ota:
+  - platform: esphome
+
+# Publiczny firmware ze strony nie ma domowego Wi-Fi w środku (Wi-Fi z Improv),
+# więc automatyczna aktualizacja zostawiłaby moduł bez sieci. Tu wgrywamy sami.
+switch:
+  - id: !extend auto_aktualizacja
+    restore_mode: ALWAYS_OFF
+
+# Encja „Oprogramowanie” ukryta: Home Assistant i panel nie zaproponują
+# wgrania publicznego programu na moduł domowy.
+update:
+  - id: !extend aktualizacja
+    internal: true

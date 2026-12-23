@@ -18,6 +18,7 @@
           <tr><td><a class="spis-nazwa" href="#plytka-cyd35"><img src="{{root}}img/cyd35-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 3.5" screen (CYD)</a></td><td>ESP32</td><td>3.5" touch</td><td>Weather station</td><td><span class="status test">testing</span></td><td><a href="#pin-cyd35">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd35">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-7cali"><img src="{{root}}img/pogoda-7cali.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 7" display</a></td><td>ESP32-S3</td><td>7" touch</td><td>Weather station 7"</td><td><span class="status test">testing</span></td><td><a href="#pin-7cali">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=8048s070">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-esp32"><img src="{{root}}img/esp32-devkit.webp" alt="" width="56" height="42" loading="lazy">ESP32 DevKit</a></td><td>ESP32</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-esp32-devkit">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp32">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-kc868a6"><img src="{{root}}img/kc868a6.webp" alt="" width="56" height="42" loading="lazy">KinCony KC868-A6</a></td><td>ESP32</td><td>0.96" OLED</td><td>Ventilation unit</td><td><span class="status test">testing</span></td><td><a href="#pin-kc868a6">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=kc868a6">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-nodemcu"><img src="{{root}}img/nodemcu.webp" alt="" width="56" height="42" loading="lazy">NodeMCU (ESP8266)</a></td><td>ESP8266</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-nodemcu">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp8266">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-d1r1"><img src="{{root}}img/d1r1.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 R1</a></td><td>ESP8266</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-d1r1">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1r1">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-s2mini"><img src="{{root}}img/s2mini.webp" alt="" width="56" height="42" loading="lazy">Wemos S2 Mini</a></td><td>ESP32-S2</td><td>–</td><td>Weather and sensors</td><td><span class="status test">testing</span></td><td><a href="#pin-s2mini">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=s2mini">Install →</a></td></tr>
@@ -65,6 +66,15 @@
       <p class="small">Checked on a USB-C board (CH340): Wi-Fi, web panel, relays and network updates. If your computer does not see the port, install the CH340 driver.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b>: 2× DHT22, up to 4× DS18B20, 2 run-time inputs, 2 relays</p>
       <p class="small board-links"><a href="#pin-esp32-devkit">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=esp32">Install →</a></p>
+    </article>
+    <article class="board" id="plytka-kc868a6">
+      <img class="board-img" src="{{root}}img/kc868a6.webp" alt="KinCony KC868-A6 board from above: 6 relays, ESP32-WROOM-32E, OLED screen and green input connectors" width="1200" height="938" loading="lazy">
+      <div class="board-top"><h2 class="h3">KinCony KC868-A6</h2><span class="status test">testing</span></div>
+      <p class="board-model">KC868-A6 V1.4SP: ESP32-WROOM-32E, 12 V supply, 6 relays rated 10 A with terminals</p>
+      <p>A ready-made industrial controller instead of a board plus a relay module: screw terminals, 6 isolated inputs, an OLED screen and a clock with a battery holder. It controls a ventilation unit and 16 damper servos (through a PCA9685).</p>
+      <p class="small">Checked on the board: start-up, detection of the screen, clock, relays, inputs and PCA9685, and updates over the network. Not yet checked with a real ventilation unit. Mains-voltage devices should be connected by an electrician.</p>
+      <p class="board-apps">Apps: <b>Ventilation unit</b></p>
+      <p class="small board-links"><a href="#pin-kc868a6">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a6">Install →</a></p>
     </article>
     <article class="board" id="plytka-nodemcu">
       <img class="board-img" src="{{root}}img/nodemcu.webp" alt="NodeMCU v3 (LoLin) board with an ESP8266MOD module, micro USB socket and RST and FLASH buttons" width="1200" height="750" loading="lazy">
@@ -215,6 +225,27 @@
       </table>
     </div>
     <p class="small">Pins are labelled D plus the GPIO number, e.g. D27 is GPIO27.</p>
+  </details>
+  <details class="fold" id="pin-kc868a6">
+    <summary>KinCony KC868-A6</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>On the board</th><th>GPIO / chip</th><th>Connect</th></tr></thead>
+        <tbody>
+          <tr><td>RELAYS 1–3</td><td>PCF8574 0x24</td><td>Speeds 1–3: COM terminals together to the common wire, NO to the speed wire</td></tr>
+          <tr><td>RELAY 6</td><td>PCF8574 0x24</td><td>Ventilation unit power through <b>COM and NC</b>: the relay switches on only for “OFF”</td></tr>
+          <tr><td>RELAYS 4–5</td><td>PCF8574 0x24</td><td>Free, controlled from the web panel and Home Assistant</td></tr>
+          <tr><td>INPUTS 1–6</td><td>PCF8574 0x22</td><td>Dry contacts (buttons, limit switches); input 1 counts run time</td></tr>
+          <tr><td>1-Wire 1</td><td>32</td><td>DS18B20 (up to 4 on one wire)</td></tr>
+          <tr><td>1-Wire 2</td><td>33</td><td>DHT22 no. 1</td></tr>
+          <tr><td>IO13</td><td>13</td><td>DHT22 no. 2</td></tr>
+          <tr><td>SI, CK (radio socket)</td><td>23, 18</td><td>DHT22 no. 3 and 4</td></tr>
+          <tr><td>SDA, SCL</td><td>4, 15</td><td>I²C: PCA9685 (16 damper servos), BMP280 / BMP180</td></tr>
+          <tr><td>12V, GND</td><td>–</td><td>12 V DC power supply. The relays do not work without it</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">PCA9685: VCC to 3V3, and the servos (V+) from a separate 5 V supply. Leave the OE pin unconnected. Connect the board with the controller switched off, because it is only looked for at start-up. Modules with a screen see this unit only after you turn on “Rekuperacja - widoczny dla modułów z ekranem” in the web panel. If the computer cannot connect while installing, hold button S2 while switching the power on.</p>
   </details>
   <details class="fold" id="pin-nodemcu">
     <summary>NodeMCU v2 / v3 (ESP8266)</summary>

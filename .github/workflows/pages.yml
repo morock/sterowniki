@@ -111,13 +111,15 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: [esp32, esp8266, esp8266-i2c, s2mini, c3oled, tdisplay, esp32-rekuperacja]
+        plytka: [esp32, esp8266, esp8266-i2c, esp8266-i2c-4dht, s2mini, c3oled, tdisplay, esp32-rekuperacja, kc868a6]
         include:
           - plytka: esp32
             chip: ESP32
           - plytka: esp8266
             chip: ESP8266
           - plytka: esp8266-i2c
+            chip: ESP8266
+          - plytka: esp8266-i2c-4dht
             chip: ESP8266
           - plytka: s2mini
             chip: ESP32-S2
@@ -126,6 +128,8 @@ jobs:
           - plytka: tdisplay
             chip: ESP32
           - plytka: esp32-rekuperacja
+            chip: ESP32
+          - plytka: kc868a6
             chip: ESP32
     steps:
       - uses: actions/checkout@v4
@@ -172,7 +176,7 @@ jobs:
           fi
           esphome compile build/bociek-czujniki-${{ matrix.plytka }}.yaml
           NAZWA="Bociek Czujniki"
-          [ "${{ matrix.plytka }}" = esp32-rekuperacja ] && NAZWA="Bociek Rekuperator"
+          case "${{ matrix.plytka }}" in esp32-rekuperacja|kc868a6) NAZWA="Bociek Rekuperator";; esac
           python3 firmware/publiczny/manifest.py build out \
             --yaml bociek-czujniki-${{ matrix.plytka }}.yaml --chip ${{ matrix.chip }} \
             --nazwa "$NAZWA" --prefiks bociek-czujniki-${{ matrix.plytka }}

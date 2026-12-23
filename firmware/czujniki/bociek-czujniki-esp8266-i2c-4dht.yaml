@@ -1,0 +1,82 @@
+# Bociek – ESP8266 z I2C i czterema DHT22 (bez DS18B20 i bez przycisku FLASH).
+# Reszta jak w bociek-czujniki-esp8266-i2c.yaml: SDA D2, SCL D1, przekaźnik D8, wejście A0.
+#
+#    D5 (GPIO14)  DHT22 nr 1
+#    D6 (GPIO12)  DHT22 nr 2
+#    D7 (GPIO13)  DHT22 nr 3
+#    D3 (GPIO0)   DHT22 nr 4 (ten sam pin co przycisk FLASH: nie naciskać przy starcie)
+#
+# Moduły z ekranem pokazują czujniki 3 i 4 w polach DS 1 i DS 2.
+substitutions:
+  build_id: czujniki-esp8266-i2c-4dht
+  pin_dht3: GPIO13
+  pin_dht4: GPIO0
+
+packages:
+  baza: !include bociek-czujniki-esp8266-i2c.yaml
+
+one_wire:
+  - id: !remove ow
+
+binary_sensor:
+  - id: !remove przycisk_flash
+
+event:
+  - id: !remove przycisk_zdarzenie
+
+sensor:
+  - id: !remove ds1
+  - id: !remove ds2
+  - platform: dht
+    pin: ${pin_dht3}
+    model: DHT22
+    update_interval: 30s
+    temperature:
+      id: ds1
+      name: "Temperatura 3"
+    humidity:
+      id: h3
+      name: "Wilgotność 3"
+  - platform: template
+    name: "Punkt rosy 3"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: return bociek_punkt_rosy(id(ds1).state, id(h3).state);
+  - platform: absolute_humidity
+    name: "Wilgotność bezwzględna 3"
+    temperature: ds1
+    humidity: h3
+  - platform: dht
+    pin: ${pin_dht4}
+    model: DHT22
+    update_interval: 30s
+    temperature:
+      id: ds2
+      name: "Temperatura 4"
+    humidity:
+      id: h4
+      name: "Wilgotność 4"
+  - platform: template
+    name: "Punkt rosy 4"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: return bociek_punkt_rosy(id(ds2).state, id(h4).state);
+  - platform: absolute_humidity
+    name: "Wilgotność bezwzględna 4"
+    temperature: ds2
+    humidity: h4
+  # siec.yaml czyta sześć temperatur: dwie ostatnie puste
+  - id: !remove ds3
+  - id: !remove ds4
+  - platform: template
+    id: ds3
+    internal: true
+    update_interval: never
+  - platform: template
+    id: ds4
+    internal: true
+    update_interval: never
