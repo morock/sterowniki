@@ -1,0 +1,28 @@
+# Drugi test ekranu CYD 2,8": test-ekranu28 pokazuje kolory, a zwykły program biały ekran.
+# Sprawdza 10 ustawień wysyłania obrazu i sam odczytuje wynik z pamięci ekranu. Bez Wi-Fi, log po USB.
+#   esphome run test-spi28.yaml --device COMxx
+# Poprawna próba: biale 16/16, czarne 16/16, 0A=9C; na ekranie jedna połowa biała, druga czarna.
+esphome:
+  name: test-spi28
+  includes:
+    - ../../firmware/moduly/ekran.h
+    - test_ekranu.h
+    - test_spi.h
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: test::przygotuj();
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    advanced:
+      include_builtin_idf_components: [esp_driver_spi]
+
+logger:
+
+interval:
+  - interval: 5s
+    then:
+      - lambda: test::proba();
