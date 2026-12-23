@@ -76,7 +76,7 @@ została tylko linijka z napięciem i procentem.
 - [ ] Uśpienie z pomiarem co 5 min (wykres nie znika). Tylko na baterii i z wyłącznikiem: śpiący moduł nie odbiera
       ostrzeżeń ani wiadomości i nie steruje przekaźnikami.
 - [ ] Pilot kieszonkowy: własna lista przycisków z Home Assistanta (jak w panelach domowników), prawy przycisk wybiera, lewy wykonuje.
-- [ ] Podgląd domu: węgiel i kocioł, bieg rekuperatora, akwarium, baterie innych modułów (dane już są w sieci modułów).
+- [ ] Podgląd domu: węgiel i kocioł, bieg rekuperatora, akwarium. Stan baterii innych modułów trzeba najpierw dodać do sieci modułów.
 - [ ] Po wybudzeniu pokazać wiadomości i ostrzeżenia, które przyszły w czasie snu.
 - [ ] Potem jeden program zamiast dwóch: Miernik Wi-Fi jako tryb pracy. Pobrać też zmiany z gałęzi `miernik-006`.
 
