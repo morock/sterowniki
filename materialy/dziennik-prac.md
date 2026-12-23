@@ -29,6 +29,10 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **rano, do ok. 7:10, małe płytki.** Czujniki 0.2.0 (ESP8266, ESP32, S2 Mini, C3 OLED, T-Display) wchodzą do sieci
   modułów: oddają pomiary, pokazują ostrzeżenia, przycisk „Rozumiem”. Rekuperator 0.1.8 pamięta potwierdzenie.
   25 testów logiki przechodzi; cztery programy z rodziny ESP32 skompilowane. Wgranie zlecone na SERV o 10:36.
+- **10:36–11:30, małe płytki dalej.** 0.2.1 działa na ESP8266, C3 i T-Display: ostrzeżenie widać na wszystkich,
+  „Rozumiem” zamyka je wszędzie. Napisane 0.3.0: czujniki I2C z wykrywaniem, wariant ESP8266 z I2C, osiem stron
+  na T-Display, cisza nocna diody, opis podłączenia na stronie. C3 i T-Display skompilowane, testy na SERV zlecone.
+  Obie płytki 3,5" pojemnościowe: kopie pamięci i opis sprzętu gotowe.
 
-**Otwarte:** małe płytki na prawdziwym sprzęcie, kompilacja ESP8266, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, warstwa 3,5", błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
