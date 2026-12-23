@@ -193,6 +193,7 @@ class Rekuperator {
   std::string nazwa;          // nazwa sieciowa (jak u innych modułów)
   std::string wysw = "Rekuperator", opis_wysw = "przy rekuperatorze";
   std::string klucz;          // klucz_synchro; pusty = tylko odczyt
+  bool aktywny = true;        // false (KC868-A16 w innym trybie pracy): nic nie liczy i nie rusza wyjść
   bool w_sieci = true;        // false (rekuTEST): moduły z ekranem go nie widzą i nie mylą z prawdziwym
   std::function<void(int)> zastosuj;  // YAML: ustaw wybór trybu (przekaźniki)
   std::string ostatnie;       // ostatnie zdarzenie (do panelu / HA)
@@ -268,7 +269,7 @@ class Rekuperator {
   void ustaw_prog_obl(float v) { d.u.prog_obl = v; zmien(); }
   // zmiana wyboru trybu w panelu / HA (także echo zmiany z tego modułu)
   void z_panelu(int tryb, const char *kto) {
-    if (!gotowe_ || tryb == d.u.tryb || tryb < 0 || tryb > TRYB_OFF) return;
+    if (!gotowe_ || !aktywny || tryb == d.u.tryb || tryb < 0 || tryb > TRYB_OFF) return;
     wykonaj(P_REK_TRYB, tryb, 0, kto);
   }
 
@@ -279,7 +280,7 @@ class Rekuperator {
 
   // ---------- co sekundę: pomiary ze źródeł (t, h: ZRODEL wartości, NAN = brak) ----------
   void tick(const float *t, const float *h, time_t teraz, bool czas_ok) {
-    if (!gotowe_) return;
+    if (!gotowe_ || !aktywny) return;
     teraz_ = teraz;
     bmp_t_ = t[ZRODEL - 1];  // źródło "BMP"
     czas_ok_ = czas_ok;
@@ -441,7 +442,7 @@ class Rekuperator {
 
   // ---------- sieć: co 200 ms ----------
   void petla(const float *t, const float *h) {
-    if (!gotowe_ || !w_sieci) return;
+    if (!gotowe_ || !w_sieci || !aktywny) return;
     uint32_t ms = esphome::millis();
     if (gniazdo_ < 0 && !otworz_(ms)) return;
     odbierz_(ms, t, h);

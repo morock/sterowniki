@@ -41,6 +41,9 @@ inline std::string dwa(const std::string &l, const std::string &p, int szer = SZ
   return odstep > 0 ? l + std::string(odstep, ' ') + p : (l + " " + p).substr(0, szer);
 }
 
+// pomiar na pierwszej KC868-A16 (23.12.2026): lewo, prawo, góra, dół, środek, puszczone
+static const float DOMYSLNE[KLAWISZY + 1] = {0.732f, 1.405f, 2.151f, 0.142f, 2.975f, 3.191f};
+
 class Klawiatura {
  public:
   KalUst u{};
@@ -52,11 +55,10 @@ class Klawiatura {
   bool kalibruje() const { return krok_ >= 0; }
 
   Klawisz rozpoznaj(float x) const {
-    if (!skalibrowana())  // progi z pierwszego programu tej płytki
-      return x < 0.30f ? DOL : x < 0.68f ? LEWO : x < 1.15f ? PRAWO : x < 1.80f ? GORA : x < 2.32f ? SRODEK : NIC;
+    const float *v = skalibrowana() ? u.v : DOMYSLNE;
     int naj = NIC;
     for (int i = 0; i <= KLAWISZY; i++)
-      if (fabsf(x - u.v[i]) < fabsf(x - u.v[naj])) naj = i;
+      if (fabsf(x - v[i]) < fabsf(x - v[naj])) naj = i;
     return (Klawisz) naj;
   }
 
@@ -188,6 +190,7 @@ struct Opcja {
   std::function<std::string()> wartosc;
   std::function<void(int)> zmien;                    // góra = +1, dół = -1
   std::function<void()> wykonaj;                     // zamiast zmiany: środek uruchamia
+  std::function<void(bool)> koniec;                  // po zmianie: true = zatwierdzone środkiem, false = porzucone
 };
 
 class Menu {
@@ -215,7 +218,7 @@ class Menu {
     }
     if (stan_ == ZMIANA) {
       if (ruch) opcje[poz_].zmien(ruch);
-      else stan_ = OPCJE;
+      else koniec_zmiany_(k == SRODEK);
       return;
     }
     if (stan_ == OPCJE) {
@@ -236,7 +239,9 @@ class Menu {
   }
   // 60 s bez przycisku: koniec wyboru i zmian (strona zostaje)
   void tick(uint32_t ms) {
-    if (stan_ != STRONY && ms - ost_ > 60000) stan_ = STRONY;
+    if (stan_ == STRONY || ms - ost_ <= 60000) return;
+    if (stan_ == ZMIANA) koniec_zmiany_(false);
+    stan_ = STRONY;
   }
 
   void ekran(std::string *w) {
@@ -263,6 +268,10 @@ class Menu {
 
  private:
   enum { STRONY, OPCJE, ZMIANA, WYBOR } stan_ = STRONY;
+  void koniec_zmiany_(bool ok) {
+    stan_ = OPCJE;
+    if (opcje[poz_].koniec) opcje[poz_].koniec(ok);
+  }
   bool na_opcjach_() const { return nr_ == (int) strony.size(); }
   void idz_(int o) {
     nr_ = (nr_ + o + stron()) % stron();

@@ -463,7 +463,7 @@ script:
     then:
       # przy zmianie trybu: najpierw wszystkie biegi wyłączone, 0,5 s przerwy
       - lambda: |-
-          const bool odwroc = id(rek_odwroc).state;
+          const bool odwroc = rek_siec::rek.aktywny && id(rek_odwroc).state;
           id(przekaznik1_output).set_state(odwroc);
           id(relay2_output).set_state(odwroc);
           id(relay3_output).set_state(odwroc);
@@ -479,7 +479,8 @@ script:
       # wszystkie 4 wyjścia: inverted: true (aktywne stanem niskim);
       # "odwróć sygnały" = moduł przekaźników aktywny stanem wysokim
       - lambda: |-
-          const bool odwroc = id(rek_odwroc).state;
+          const bool odwroc = rek_siec::rek.aktywny && id(rek_odwroc).state;
+          if (!rek_siec::rek.aktywny) tryb = 0;
           const bool zasilanie = tryb != 4;
           id(przekaznik1_output).set_state((tryb == 1) != odwroc);
           id(relay2_output).set_state((tryb == 2) != odwroc);
@@ -738,8 +739,9 @@ interval:
     then:
       - lambda: |-
           if (id(rek_ustaw).is_running()) return;  // trwa zmiana biegu
-          const int tryb = (int) id(rek_tryb).active_index().value_or(0);
-          const bool odwroc = id(rek_odwroc).state, nc = ${zasilanie_nc};
+          const bool akt = rek_siec::rek.aktywny;
+          const int tryb = akt ? (int) id(rek_tryb).active_index().value_or(0) : 0;
+          const bool odwroc = akt && id(rek_odwroc).state, nc = ${zasilanie_nc};
           id(przekaznik1_output).set_state((tryb == 1) != odwroc);
           id(relay2_output).set_state((tryb == 2) != odwroc);
           id(relay3_output).set_state((tryb == 3) != odwroc);
