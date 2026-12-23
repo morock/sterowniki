@@ -71,7 +71,7 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
 - [ ] Dzwonek do drzwi: przycisk i na wszystkich ekranach „Ktoś dzwoni”.
 - [ ] Koszt ogrzewania w złotych i porównanie z zeszłym tygodniem przy podobnej pogodzie.
 - [ ] Podpowiedź wymiany filtrów z godzin pracy i biegów rekuperatora.
-- [ ] Wspólna tabela wyników z gier ze wszystkich modułów.
+- [x] (v0.35-0.37, w próbach) Wspólna tabela wyników z gier ze wszystkich modułów.
 
 ## Małe płytki (bez ekranu lub z małym ekranem)
 

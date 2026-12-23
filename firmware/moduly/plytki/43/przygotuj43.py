@@ -102,6 +102,8 @@ def pogodynka_yaml(t):
           "      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y\n"
           "      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y\n")
     t = z("      CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: \"6\"\n", "")
+    t = w(r"      # każdy bufor to ok\. 1,6 kB;[^\n]*\n      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: \"12\"\n"
+          r"      CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM: \"12\"\n", "")  # tu jest PSRAM
     t = z("    advanced:\n      # karta SD: ESPHome domyślnie wycina",
           "    advanced:\n      enable_idf_experimental_features: true\n      # karta SD: ESPHome domyślnie wycina")
     t = z("\nlogger:\n  logs:\n    xpt2046: INFO\n",

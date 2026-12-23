@@ -23,8 +23,8 @@ Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Moduł | Adres 192.168.1.x | Płytka | Rola, uwagi |
 |---|---|---|---|
 | Kocioł | .193 | CYD 2,8" | licznik podajnika, zasobnik, temperatury |
-| PogPraca | .106 | CYD 2,8" | **testowy**, bateria INA219, v0.33 |
-| Mobilna1 | .81 | CYD 2,8" | **testowy**, przenośny, bateria INA3221, v0.32 |
+| PogPraca | .106 | CYD 2,8" | **testowy**, bateria INA219 |
+| Mobilna1 | .81 | CYD 2,8" | **testowy**, przenośny, bateria INA3221 |
 | PogPiwnica / Webasto / Samochod | .187 / .194 / .83 | CYD 2,8" | odbiór i własne czujniki |
 | pog-st7789 | .195 | CYD 2,8" | rekuperacja z ekspanderem PCF8575 |
 | Rybki | .216 | CYD 2,8" | akwarium |
@@ -116,6 +116,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.
 - **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
+- **RAM na płytkach bez PSRAM (od v0.38):** ukryte napisy starej Pogodynki są kasowane po starcie, a ich nazwy wskazują na `lbl_n1`
+  (kociol.yaml, `on_boot` -105): nowy taki napis dopisz do tej listy. Bufory Wi-Fi najwyżej 12 + 12; na S3 i P4 skrypty `przygotuj` usuwają ten limit.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
 - **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).

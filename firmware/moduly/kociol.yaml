@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.37"
+  wersja: "0.38"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -112,6 +112,23 @@ esphome:
     - priority: -100
       then:
         - lambda: 'esphome::ota::get_global_ota_callback()->add_global_state_listener(&kolaj::sluchacz_akt);'
+    # Skrypty Pogodynki piszą do napisów, których nikt nie widzi (koniec strony strona_koc). Każdy osobny zajmował
+    # RAM na stałe, więc zostaje jeden, a pozostałe nazwy wskazują na niego. Zostają te, z których coś czytamy.
+    - priority: -105
+      then:
+        - lambda: |-
+            const unsigned przed = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+            for (lv_obj_t **w : {&id(lbl_t1), &id(lbl_tt1), &id(lbl_tm1), &id(lbl_h1), &id(lbl_ht1), &id(lbl_hm1), &id(lbl_x1),
+                                 &id(lbl_t2), &id(lbl_tt2), &id(lbl_tm2), &id(lbl_h2), &id(lbl_ht2), &id(lbl_hm2), &id(lbl_x2),
+                                 &id(lbl_ds1), &id(lbl_ds2), &id(lbl_ds3), &id(lbl_ds4),
+                                 &id(lbl_dst1), &id(lbl_dst2), &id(lbl_dst3), &id(lbl_dst4), &id(kafel_prawy), &id(kafle_ds),
+                                 &id(lbl_u_motyw), &id(lbl_u_ldr), &id(lbl_u_dotyk), &id(lbl_u_glosnosc),
+                                 &id(lbl_u_kt1), &id(lbl_u_kh1), &id(lbl_u_kt2), &id(lbl_u_kh2),
+                                 &id(lbl_u_sd), &id(lbl_u_www), &id(btn_u_www)}) {
+              lv_obj_delete(*w);
+              *w = id(lbl_n1);
+            }
+            ESP_LOGI("pamiec", "Ukryte napisy: zwolnione %d B", (int) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) - przed));
     # przebudzenie ze snu przy słabej baterii - przed rozpoznaniem ekranu (priorytet 1100)
     - priority: 1150
       then:

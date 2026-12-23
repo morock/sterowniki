@@ -3,6 +3,9 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.38 - w budowie (więcej wolnego RAM)
+  - Usunięte niewidoczne napisy po starej Pogodynce i mniejszy limit buforów Wi-Fi. Ekrany bez zmian.
+
 v0.37 - w budowie (ranking z najlepszych wyników)
   - Punkty w rankingu to suma najlepszych wyników z każdej gry i każdego poziomu; liczba partii nic nie dodaje.
     Poziom bez żadnej partii to 0. Kolumna "Poz." pokazuje, na ilu poziomach ktoś już grał (np. 5/12).
