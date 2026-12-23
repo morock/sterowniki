@@ -20,7 +20,7 @@
 substitutions:
   device_name: rekuperator-kc868
   friendly_name: Rekuperator KC868
-  wersja: "0.1.1"
+  wersja: "0.1.2"
   build_id: czujniki-kc868a6
   plytka: kc868a6
   kanal: publiczny
@@ -252,7 +252,7 @@ display:
       it.print(127, 0, id(f_maly), TextAlign::TOP_RIGHT, id(ip_tekst).state.c_str());
       if (millis() / 6000 % 2 == 0) {
         it.print(0, 16, id(f_duzy), id(rek_tryb).current_option().c_str());
-        it.printf(0, 44, id(f_maly), "%d m³/h", (int) r.przeplyw());
+        it.printf(0, 44, id(f_maly), "%d m3/h", (int) r.przeplyw());
         it.printf(127, 44, id(f_maly), TextAlign::TOP_RIGHT, "serwa: %s", serwa::serwa.jest() ? "OK" : "brak");
         return;
       }
