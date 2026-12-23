@@ -411,6 +411,7 @@ esphome:
     - ../moduly/dzwieki.h
     - ../moduly/straznik.h
     - ../moduly/synchro.h
+    - ../moduly/wyniki.h
     - wiadomosci.h
     - lcd_menu.h
     - role.h
