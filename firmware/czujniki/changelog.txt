@@ -3,6 +3,9 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Wemos / Lolin S2 Mini: 0.3.1 - 2026-12-24
+  - Poprawka: płytka nie wchodziła do sieci modułów i nie wykrywała czujników I2C przed startem.
+
 KinCony KC868-A16: 0.6.2 - 2026-12-23
   - "Przyczyna restartu" w diagnostyce: zanik zasilania, spadek napięcia, błąd programu, zawieszenie albo zwykły restart,
     razem z numerem startu.
