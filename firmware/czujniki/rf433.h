@@ -13,23 +13,13 @@
 #include <string>
 #include <vector>
 #include "esphome/components/remote_base/rc_switch_protocol.h"
+#include "piloty.h"
 
 namespace rf433 {
 
-struct Kod {
-  uint64_t kod = 0;
-  uint8_t bity = 0, protokol = 0;
-  bool operator==(const Kod &b) const { return kod == b.kod && bity == b.bity && protokol == b.protokol; }
-};
-inline std::string kod_txt(uint64_t k) {
-  char t[24];
-  snprintf(t, sizeof(t), "%llu", (unsigned long long) k);
-  return t;
-}
-
 class Radio {
  public:
-  static const int ILE = 5;                 // ostatnie kody na LCD
+  static const int ILE = 20;                // dziennik na LCD
   struct Wpis { Kod k; time_t kiedy; };
   std::vector<Wpis> ostatnie;               // pierwszy = najnowszy
   uint32_t odebrane = 0;

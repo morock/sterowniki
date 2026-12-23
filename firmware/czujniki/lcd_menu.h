@@ -204,6 +204,7 @@ class Klawiatura {
 struct Strona {
   std::string tytul;                                 // pusty = cztery własne wiersze, bez przewijania
   std::function<std::vector<std::string>()> tresc;
+  std::function<void()> srodek;                      // środek na tej stronie; brak = powrót na główną
 };
 struct Opcja {
   std::string nazwa;
@@ -224,14 +225,29 @@ class Menu {
   std::function<void(int)> wybor_ustaw;
   int wyborow = 0;
 
+  // podmenu (np. lista pilotów): lewo / prawo = powrot, a gdy pusty, koniec podmenu
+  void otworz(const std::string &tytul, const std::vector<Opcja> &o, const std::function<void()> &powrot) {
+    pod_ = o;
+    pod_tytul_ = tytul;
+    pod_powrot_ = powrot;
+    w_pod_ = true;
+    w_serwisie_ = false;
+    poz_ = 0;
+    stan_ = OPCJE;
+  }
+
   int stron() const { return (int) strony.size() + 1; }
-  void nastepna() { idz_(1); }
+  void nastepna() {
+    if (stan_ == ZMIANA) koniec_zmiany_(false);
+    idz_(1);
+  }
 
   void klawisz(Klawisz k, uint32_t ms) {
     if (k == NIC) return;
     ost_ = ms;
     if (k == SERWIS) {
       if (stan_ == ZMIANA) koniec_zmiany_(false);
+      zamknij_pod_();
       w_serwisie_ = true;
       nr_ = (int) strony.size();
       poz_ = przewin_ = 0;
@@ -252,9 +268,15 @@ class Menu {
     }
     if (stan_ == OPCJE) {
       if (ruch) poz_ = (poz_ - ruch + (int) lista().size()) % (int) lista().size();
-      else if (k == SRODEK && lista()[poz_].wykonaj) lista()[poz_].wykonaj();
+      else if (k == SRODEK && lista()[poz_].wykonaj) {
+        const auto f = lista()[poz_].wykonaj;  // kopia: może otworzyć inne podmenu
+        f();
+      }
       else if (k == SRODEK) stan_ = ZMIANA;
-      else wyjdz_();
+      else if (w_pod_ && pod_powrot_) {
+        const auto f = pod_powrot_;
+        f();
+      } else wyjdz_();
       return;
     }
     if (k == LEWO) idz_(-1);
@@ -263,6 +285,7 @@ class Menu {
     if (k == SRODEK) {
       if (nr_ == 0 && wyborow) wybor_ = wybor_teraz(), stan_ = WYBOR;
       else if (na_opcjach_()) stan_ = OPCJE;
+      else if (strony[nr_].srodek) strony[nr_].srodek();
       else nr_ = przewin_ = 0;
     }
   }
@@ -282,7 +305,7 @@ class Menu {
       w[3] = "lewo   = bez zmiany";
       return;
     }
-    if (na_opcjach_()) return ekran_opcji_(w);
+    if (w_pod_ || na_opcjach_()) return ekran_opcji_(w);
     const std::vector<std::string> t = strony[nr_].tresc();
     if (strony[nr_].tytul.empty()) {
       przewin_ = 0;
@@ -301,8 +324,14 @@ class Menu {
     stan_ = OPCJE;
     if (lista()[poz_].koniec) lista()[poz_].koniec(ok);
   }
-  std::vector<Opcja> &lista() { return w_serwisie_ ? serwis : opcje; }
+  std::vector<Opcja> &lista() { return w_pod_ ? pod_ : w_serwisie_ ? serwis : opcje; }
+  void zamknij_pod_() {
+    w_pod_ = false;
+    pod_.clear();
+    pod_powrot_ = nullptr;
+  }
   void wyjdz_() {
+    zamknij_pod_();
     stan_ = STRONY;
     if (w_serwisie_) w_serwisie_ = false, nr_ = 0;
     poz_ = 0;
@@ -312,6 +341,7 @@ class Menu {
     nr_ = (nr_ + o + stron()) % stron();
     przewin_ = 0;
     stan_ = STRONY;
+    zamknij_pod_();
     w_serwisie_ = false;
     poz_ = 0;
   }
@@ -328,7 +358,8 @@ class Menu {
     }
   }
   void ekran_opcji_(std::string *w) {
-    if (w_serwisie_) w[0] = stan_ == ZMIANA ? "SERWIS: gora/dol" : "SERWIS";
+    if (w_pod_) w[0] = stan_ == ZMIANA ? "Zmien: gora/dol" : pod_tytul_;
+    else if (w_serwisie_) w[0] = stan_ == ZMIANA ? "SERWIS: gora/dol" : "SERWIS";
     else naglowek_(w, stan_ == STRONY ? "Opcje: srodek" : stan_ == ZMIANA ? "Zmien: gora/dol" : "Opcje");
     std::vector<std::string> t;
     const auto &o = lista();
@@ -340,7 +371,10 @@ class Menu {
   }
 
   int nr_ = 0, przewin_ = 0, poz_ = 0, wybor_ = 0;
-  bool w_serwisie_ = false;
+  bool w_serwisie_ = false, w_pod_ = false;
+  std::vector<Opcja> pod_;
+  std::string pod_tytul_;
+  std::function<void()> pod_powrot_;
   uint32_t ost_ = 0;
 };
 

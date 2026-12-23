@@ -9,7 +9,7 @@ Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Wspólny program modułów z ekranem | `firmware/moduly` | 0.31 na `main`, 0.32 w testach | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
 | Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
 | Rekuperator bez ekranu | `firmware/czujniki` | 0.2.0, z serwami 0.3.0 | ESP32 DevKit, KC868-A6 |
-| KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.3.0 działa, 0.5.0 (menu serwisowe, radio 433 MHz) tylko skompilowana | KC868-A16 |
+| KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.3.0 działa, 0.5.0 (radio 433 MHz) działa, 0.6.0 (zapamiętane piloty) do sprawdzenia | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
 | Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |
 
@@ -125,7 +125,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
 - v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
   przełącznikiem w HA (`switch`) sprawdzone na PogPraca (23.12); sceny jeszcze nie.
-- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.5.0 (radio 433 MHz), T-Display 0.4.0 (bateria, pilot),
+- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.6.0 (piloty 433 MHz), T-Display 0.4.0 (bateria, pilot),
   raport dnia, ochrona baterii na 3,5" JC3248W535 (budzenie dotykiem IO3).
 - Kreator doboru obudowy: gałąź `kreator-obudow`, czeka na pliki STL i zdjęcia.
 - Zigbee odrzucone. Reszta: `pomysly.md`.

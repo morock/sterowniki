@@ -24,7 +24,7 @@
 substitutions:
   device_name: rekuperator-kc868a16
   friendly_name: Rekuperator KC868-A16
-  wersja: "0.5.0"
+  wersja: "0.6.0"
   build_id: czujniki-kc868a16
   plytka: kc868a16
   kanal: publiczny
@@ -335,7 +335,8 @@ sensor:
       - lambda: |-
           static bool kal = false;
           const lcd::Klawisz k = lcd::klawiatura.probka(x, millis());
-          lcd::menu.klawisz(k, millis());
+          if (k != lcd::NIC && rf433::piloty.skanuje(millis())) rf433::piloty.przerwij();
+          else lcd::menu.klawisz(k, millis());
           const bool teraz = lcd::klawiatura.kalibruje();
           static int odlicz = 0;
           const int s = lcd::klawiatura.do_serwisu(millis());
@@ -380,6 +381,7 @@ display:
       std::string w[lcd::WIERSZY];
       lcd::menu.tick(millis());
       if (lcd::klawiatura.kalibruje()) lcd::klawiatura.ekran(w);
+      else if (rf433::piloty.skanuje(millis())) rf433::piloty.ekran(w, millis());
       else lcd::menu.ekran(w);
       if (const int s = lcd::klawiatura.do_serwisu(millis())) w[0] = lcd::tekst("Serwis za %d s...", s);
       // nowa płytka: bez kalibracji klawisze mogą nie działać

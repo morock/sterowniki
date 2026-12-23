@@ -19,6 +19,12 @@ T-Display: 0.4.0 - 2026-12-23  (bateria i pilot, jeszcze niesprawdzone na płytc
     Puste ogniwo usypia moduł zawsze. W uśpieniu pomiar co 5 minut, więc wykres nie ma przerwy.
   - Strona Pilot: do 9 urządzeń z Home Assistanta. Lista: akcja esphome.<moduł>_pilot_przycisk (nr, napis, encja).
 
+KinCony KC868-A16: 0.6.0 - 2026-12-23  (zapamiętane piloty, jeszcze niesprawdzone na płytce)
+  - LCD, strona Piloty: dziennik 20 ostatnich kodów z nazwą i godziną, obcy kod ma znak zapytania.
+  - Środek na tej stronie: lista do 24 przycisków. "Nowy przycisk" czeka 30 s na pilota, potem wybór nazwy i czynności:
+    zdarzenie, wyjście 4, 5, 7-16, wietrzenie, boost, następny bieg albo encja Home Assistanta. Także próba, nadanie i usuwanie.
+  - Akcje Home Assistanta: rf433_zapisz (własna nazwa, encja) i rf433_usun. Zdarzenie esphome.rf433 ma też nazwę.
+
 KinCony KC868-A16: 0.5.0 - 2026-12-23  (radio 433 MHz, jeszcze niesprawdzone na płytce)
   - Odbiór pilotów i czujników 433 MHz ze stałym kodem: ostatni kod w Home Assistancie, pięć ostatnich na LCD
     i zdarzenie esphome.rf433 (kod, bity, protokol, modul) do automatyzacji.
