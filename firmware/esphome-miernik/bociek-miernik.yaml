@@ -9,7 +9,10 @@
 #  i złącza akumulatora na płytce (Li-Ion/Li-Po 3,7 V, złącze JST 1,25).
 #
 #  Ekrany: Zegar, Wi-Fi (sygnał na żywo i wykres 2 min), Sieci w pobliżu,
-#          Bateria (wykres 6/24/48 h), Nauka baterii, Moduły w domu, Informacje.
+#          Bateria (wykres 6/24/48 h), Nauka baterii, Czujniki, Moduły w domu,
+#          Informacje.
+#  Czujniki: GPIO22 i GPIO27 samodzielnie wykrywają DHT22 albo DS18B20;
+#            obsługiwane są 2 DHT22 i do 4 czujników DS18B20.
 #  Prawy przycisk (35):  krótko – następny ekran (albo wybudzenie ekranu),
 #                        przytrzymaj 2 s – Wi-Fi: zeruj min/max, Bateria: zakres wykresu.
 #  Lewy przycisk (0):    krótko – podświetlenie wł./wył.,
@@ -23,9 +26,9 @@
 substitutions:
   device_name: bociek-miernik
   friendly_name: Bociek Miernik
-  wersja: "0.04"
+  wersja: "0.06"
   build_id: miernik-tdisplay
-  ile_stron: "7"
+  ile_stron: "8"
   strefa_czasowa: Europe/Warsaw
   verify_ssl: "true"
 
@@ -35,6 +38,7 @@ esphome:
   name_add_mac_suffix: true
   includes:
     - bateria.h
+    - czujniki.h
     - dom.h
     - miernik.h
   project:
@@ -50,6 +54,8 @@ esphome:
         - lambda: |-
             id(ostatnio) = millis();
             m_pojemnosc = id(pojemnosc).state;
+            miernik::m_czujniki_ustaw(id(dht1), id(dht2), id(ow1), id(ow2),
+                                       id(ds1), id(ds2), id(ds3), id(ds4));
             id(strona) = br.strona % ${ile_stron};
             id(pokaz).execute();
             if (!m_raport) id(ekran_wlacz).execute();
@@ -57,6 +63,7 @@ esphome:
 
 esp32:
   board: esp32dev
+  flash_size: 16MB
   cpu_frequency: 80MHz   # wystarcza, a bierze wyraźnie mniej prądu
   framework:
     type: esp-idf
@@ -72,6 +79,11 @@ logger:
 wifi:
   reboot_timeout: 0s
   power_save_mode: LIGHT
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
   ap:
     ssid: Bociek
     # hasło celowo jawne (w instrukcji): chroni przed przypadkowym podłączeniem
@@ -150,6 +162,18 @@ globals:
 spi:
   clk_pin: GPIO18
   mosi_pin: GPIO19
+
+one_wire:
+  - platform: gpio
+    id: ow1
+    pin:
+      number: GPIO22
+      allow_other_uses: true
+  - platform: gpio
+    id: ow2
+    pin:
+      number: GPIO27
+      allow_other_uses: true
 
 output:
   - platform: ledc
@@ -311,11 +335,26 @@ display:
           it.printf(236, 56, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "we śnie %s%.1f mA",
                     br.n.sen_razy ? "" : "ok. ", m_prad_spoczynku());
           m_wykres_nauki(it, id(f_maly), 3, 74, 234, 61);
+      - id: s_czujniki
+        lambda: |-
+          bool wifi = wifi::global_wifi_component->is_connected();
+          int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
+          m_pasek(it, id(f_maly), "Czujniki", wifi, rssi, 6, ${ile_stron});
+          const char *T[6] = {"DHT1", "DHT2", "DS1", "DS2", "DS3", "DS4"};
+          sensor::Sensor *S[6] = {id(t1), id(t2), id(ds1), id(ds2), id(ds3), id(ds4)};
+          for (int i = 0; i < 6; i++) {
+            int y = 22 + i * 17;
+            it.print(4, y, id(f_maly), M_SZARY, T[i]);
+            if (std::isnan(S[i]->state))
+              it.print(236, y, id(f_maly), M_SZARY, TextAlign::TOP_RIGHT, "szukam...");
+            else
+              it.printf(236, y, id(f_maly), Color::WHITE, TextAlign::TOP_RIGHT, "%.1f °C", S[i]->state);
+          }
       - id: s_dom
         lambda: |-
           bool wifi = wifi::global_wifi_component->is_connected();
           int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
-          m_pasek(it, id(f_maly), "Dom", wifi, rssi, 6, ${ile_stron});
+          m_pasek(it, id(f_maly), "Dom", wifi, rssi, 7, ${ile_stron});
           int n = dom_obecne();
           if (!n) {
             it.print(120, 60, id(f_maly), M_SZARY, TextAlign::TOP_CENTER,
@@ -335,7 +374,7 @@ display:
         lambda: |-
           bool wifi = wifi::global_wifi_component->is_connected();
           int rssi = wifi ? wifi::global_wifi_component->wifi_rssi() : 0;
-          m_pasek(it, id(f_maly), "Info", wifi, rssi, 7, ${ile_stron});
+          m_pasek(it, id(f_maly), "Info", wifi, rssi, 8, ${ile_stron});
           it.print(4, 24, id(f_maly), M_ZIELONY, "Bociek Miernik ${wersja}");
           if (wifi) {
             it.printf(4, 44, id(f_maly), Color::WHITE, "Sieć: %s", id(wifi_ssid).state.c_str());
@@ -387,9 +426,85 @@ switch:
     icon: mdi:update
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
+    restore_mode: ALWAYS_OFF
 
 sensor:
+  - platform: dht
+    id: dht1
+    pin:
+      number: GPIO22
+      mode: { input: true, pullup: true }
+      allow_other_uses: true
+    model: DHT22
+    update_interval: never
+    temperature:
+      id: t1
+      name: "DHT1 temperatura"
+      filters:
+        - lambda: |-
+            miernik::dht_ok[0] = !std::isnan(x);
+            return x;
+    humidity:
+      id: h1
+      name: "DHT1 wilgotność"
+      filters:
+        - lambda: |-
+            if (std::isnan(x)) return {};
+            return x;
+  - platform: dht
+    id: dht2
+    pin:
+      number: GPIO27
+      mode: { input: true, pullup: true }
+      allow_other_uses: true
+    model: DHT22
+    update_interval: never
+    temperature:
+      id: t2
+      name: "DHT2 temperatura"
+      filters:
+        - lambda: |-
+            miernik::dht_ok[1] = !std::isnan(x);
+            return x;
+    humidity:
+      id: h2
+      name: "DHT2 wilgotność"
+      filters:
+        - lambda: |-
+            if (std::isnan(x)) return {};
+            return x;
+  - platform: template
+    id: ds1
+    name: "DS1 temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+  - platform: template
+    id: ds2
+    name: "DS2 temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+  - platform: template
+    id: ds3
+    name: "DS3 temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+  - platform: template
+    id: ds4
+    name: "DS4 temperatura"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
   # pomiar co sekundę (bateria.h): ten sam kod co w uśpieniu, po kalibracji
   - platform: template
     id: bat_surowe
@@ -588,6 +703,11 @@ binary_sensor:
           - script.execute: usnij
 
 script:
+  - id: czytaj_czujniki
+    then:
+      - lambda: miernik::czujniki.krok1();
+      - delay: 800ms
+      - lambda: miernik::czujniki.krok2();
   - id: usnij
     then:
       - if:
@@ -614,7 +734,7 @@ script:
     then:
       - lambda: |-
           display::DisplayPage *const S[] = {id(s_zegar), id(s_wifi), id(s_sieci), id(s_bateria),
-                                             id(s_nauka), id(s_dom), id(s_info)};
+                                             id(s_nauka), id(s_czujniki), id(s_dom), id(s_info)};
           id(ekran).show_page(S[id(strona)]);
 
 number:
@@ -782,6 +902,9 @@ text_sensor:
     name: "Wersja ESPHome"
 
 interval:
+  - interval: 10s
+    then:
+      - script.execute: czytaj_czujniki
   # sygnał Wi-Fi co sekundę: wykres i min/max
   - interval: 1s
     then:

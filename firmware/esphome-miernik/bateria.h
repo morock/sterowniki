@@ -254,23 +254,38 @@ inline void m_bat_ustaw_usb(bool usb, uint32_t t) {
     br.lad_czeka = 0;
     br.pelny = 0;
     br.pusty = 0;
+    ESP_LOGI(TAG_B, "Ładowanie: start; napięcie %.3f V; V0 %.3f V",
+             br.voc, br.lad_v0);
   } else {
+    const bool pelny = br.pelny;
+    ESP_LOGI(TAG_B, "Ładowanie: koniec; %.1f mAh; %s; napięcie %.3f V",
+             br.lad_mah, pelny ? "pełny" : "niepełny", br.voc);
     br.t_bateria = t;
     br.zuzyte = 0;
-    br.po_pelnym = br.pelny;
+    br.po_pelnym = pelny;
     br.lad_czeka = br.lad_v0 > 0 && br.lad_mah > 20;
     br.pelny = 0;
+    ESP_LOGI(TAG_B, "Rozładowanie: start; napięcie %.3f V", br.voc);
   }
-  ESP_LOGI(TAG_B, "Zasilanie: %s", usb ? "USB" : "bateria");
 }
+
+inline float m_prad_teraz();
 
 // jeden krok (co minutę albo po pomiarze we śnie): napięcie bez obciążenia i zużycie
 inline void m_bat_krok(float voc, float mah, TrybZas tryb, uint32_t t) {
+  const bool loguj = br.t_voc && t - br.t_voc >= 300;
   br.voc = voc;
   br.t_voc = t;
   m_hist_dodaj(voc, br.usb ? T_USB : tryb, t);
-  if (br.usb) { m_bat_zamknij(); return; }
+  if (br.usb) {
+    if (loguj) ESP_LOGI(TAG_B, "Ładowanie: %.3f V; %.1f mAh; prąd %.1f mA",
+                        voc, br.lad_mah, m_prad_lad);
+    m_bat_zamknij();
+    return;
+  }
   br.zuzyte += mah;
+  if (loguj) ESP_LOGI(TAG_B, "Rozładowanie: %.3f V; %.1f mAh; prąd %.1f mA",
+                      voc, br.zuzyte, m_prad_teraz());
   if (voc > 3.0f && voc < br.n.v_min) br.n.v_min = voc;
   if (voc < M_PUSTY_V) br.pusty = 1;
   else if (voc > M_PUSTY_V + 0.1f) br.pusty = 0;

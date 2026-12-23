@@ -1,0 +1,48 @@
+# Miernik w domu: ten sam program co bociek-miernik.yaml (kopia z repo),
+# plus domowe Wi-Fi z secrets.yaml i wgrywanie przez sieć lokalną.
+# Kompilacja / wgrywanie (PowerShell):  esphome run miernik-dom.yaml
+packages:
+  miernik: !include bociek-miernik.yaml
+
+esphome:
+  includes:
+    - zrzut.h
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+
+ota:
+  - platform: esphome
+
+# Wersja ze strony nie ma tych sieci w środku, a moduł uznałby każdą inną wersję
+# za „aktualizację” – tu wgrywamy sami.
+switch:
+  - id: !extend auto_aktualizacja
+    restore_mode: ALWAYS_OFF
+update:
+  - id: !extend aktualizacja
+    internal: true
+
+# Sprawdzanie układu ekranów na odległość (obraz idzie do logu)
+button:
+  - platform: template
+    name: "Zrzut ekranow"
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          static Zrzut z;
+          display::DisplayPage *const S[] = {id(s_zegar), id(s_wifi), id(s_sieci), id(s_bateria),
+                                             id(s_nauka), id(s_dom), id(s_info)};
+          for (int i = 0; i < 7; i++) z.strona(i, S[i]);
+          auto *kopia = new BatRtc(br);
+          zrzut_demo();
+          z.strona(10, id(s_zegar));
+          z.strona(13, id(s_bateria));
+          z.strona(14, id(s_nauka));
+          br = *kopia;
+          delete kopia;
+          ESP_LOGI("zrzut", "KONIEC");
