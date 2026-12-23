@@ -1,0 +1,43 @@
+# Jedno serwo na PCA9685: nr = 1-16 (wyjście 0-15). Dołączane przez serwa_pca.yaml.
+number:
+  - platform: template
+    id: pca${nr}
+    name: "Serwo PCA ${nr}"
+    icon: mdi:valve
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: serwa::serwa.ustaw(${nr} - 1, x, id(pca${nr}_min).state, id(pca${nr}_max).state);
+  - platform: template
+    id: pca${nr}_min
+    name: "Serwo PCA ${nr} - kalibracja minimum"
+    icon: mdi:tune-variant
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 2.5
+    max_value: 12.5
+    step: 0.1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: serwa::serwa.ustaw(${nr} - 1, id(pca${nr}).state, x, id(pca${nr}_max).state);
+  - platform: template
+    id: pca${nr}_max
+    name: "Serwo PCA ${nr} - kalibracja maksimum"
+    icon: mdi:tune-variant
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 2.5
+    max_value: 12.5
+    step: 0.1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: serwa::serwa.ustaw(${nr} - 1, id(pca${nr}).state, id(pca${nr}_min).state, x);

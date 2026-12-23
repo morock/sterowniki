@@ -180,6 +180,7 @@ class Rekuperator {
   std::string nazwa;          // nazwa sieciowa (jak u innych modułów)
   std::string wysw = "Rekuperator", opis_wysw = "przy rekuperatorze";
   std::string klucz;          // klucz_synchro; pusty = tylko odczyt
+  bool w_sieci = true;        // false (rekuTEST): moduły z ekranem go nie widzą i nie mylą z prawdziwym
   std::function<void(int)> zastosuj;  // YAML: ustaw wybór trybu (przekaźniki)
   std::string ostatnie;       // ostatnie zdarzenie (do panelu / HA)
 
@@ -403,7 +404,7 @@ class Rekuperator {
 
   // ---------- sieć: co 200 ms ----------
   void petla(const float *t, const float *h) {
-    if (!gotowe_) return;
+    if (!gotowe_ || !w_sieci) return;
     uint32_t ms = esphome::millis();
     if (gniazdo_ < 0 && !otworz_(ms)) return;
     odbierz_(ms, t, h);
