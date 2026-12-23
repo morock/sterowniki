@@ -1,0 +1,18 @@
+# Trzeci test białego ekranu CYD 2,8": zwykły program modułu + odczyt stanu ekranu (test_program.h).
+# Skopiuj ten plik, test_ekranu.h i test_program.h do katalogu kompilacji modułu, a niżej wpisz jego plik.
+packages:
+  modul: !include nowy.yaml
+
+esphome:
+  includes:
+    - test_ekranu.h
+    - test_program.h
+  on_boot:
+    - priority: 385
+      then:
+        - lambda: test::po_starcie();
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: test::co_sekunde();
