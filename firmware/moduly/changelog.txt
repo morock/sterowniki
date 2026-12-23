@@ -3,6 +3,16 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.31 - w budowie (ekrany baterii)
+  - Ekran główny modułu z baterią: dotknięcie procentu otwiera wykres na całym ekranie,
+    dotknięcie tekstu - dane, podsumowanie cykli i przyciski Historia cykli / Ustawienia.
+  - Wykres pokazuje procent (przycisk Volty: napięcie) z 24 h, 3 albo 7 dni, z godzinami i dniami
+    na osi. Jest zapisywany na karcie SD, więc nie ginie po restarcie i uśpieniu (bez karty jak dotąd).
+  - Kolor paska i wykresu zmienia się płynnie: zielony od 40%, żółty, pomarańczowy, czerwony od 10%.
+  - Krótsze opisy: "naladowanie za 42 min", "jeszcze 5 h".
+  - Nieudany zapis na kartę SD jest od razu powtarzany (pierwszy po starcie bywał błędny, errno 5);
+    log podaje, który krok się nie udał i ile trwał.
+
 v0.30 - w budowie ("Rozumiem" ucisza wszystkie moduły)
   - "Rozumiem" na jednym module zamyka okno i wyłącza powtarzany dźwięk na wszystkich
     (wcześniej dźwięk wracał co 15 minut mimo potwierdzenia).

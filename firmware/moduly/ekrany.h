@@ -539,20 +539,38 @@ inline void wlasne_czujniki(SyncCzujniki &x) {
 // ---------------------------------------------------------------------
 //  Bateria (INA219 / INA3221)
 // ---------------------------------------------------------------------
-inline uint32_t bateria_kolor() {
-  const float p = bateria.proc;
-  return !bateria.jest() || std::isnan(p) ? 0x8A949E : bateria.laduje() ? 0x8FD3FF : p < 15 ? 0xFF5050 : p < 30 ? 0xFFD166 : 0x60C060;
+// płynnie: czerwony do 10%, pomarańczowy 20%, żółty 30%, zielony od 40%
+inline uint32_t bateria_kolor_proc(float p) {
+  static const struct { float p; uint32_t k; } K[4] = {{10, 0xFF5050}, {20, 0xFF9F40}, {30, 0xFFD166}, {40, 0x60C060}};
+  if (std::isnan(p)) return 0x8A949E;
+  if (p <= K[0].p) return K[0].k;
+  for (int i = 1; i < 4; i++)
+    if (p < K[i].p) {
+      const float f = (p - K[i - 1].p) / (K[i].p - K[i - 1].p);
+      uint32_t w = 0;
+      for (int b = 16; b >= 0; b -= 8) {
+        const float x = K[i - 1].k >> b & 0xFF, y = K[i].k >> b & 0xFF;
+        w |= (uint32_t) lroundf(x + (y - x) * f) << b;
+      }
+      return w;
+    }
+  return K[3].k;
+}
+inline uint32_t bateria_kolor() { return bateria_kolor_proc(bateria.jest() ? bateria.proc : NAN); }
+// "42 min", "1 h 50 min", od 5 godzin same godziny
+inline std::string bateria_czas(int m) {
+  return m < 60 ? esphome::str_sprintf("%d min", m) : m < 300 ? esphome::str_sprintf("%d h %02d min", m / 60, m % 60)
+         : m < 2880 ? esphome::str_sprintf("%d h", (m + 30) / 60) : esphome::str_sprintf("%d dni", m / 1440);
 }
 // dwa wiersze: pomiary i co się dzieje
 inline std::string bateria_opis() {
   if (!bateria.jest()) return "miernik nie odpowiada\nstuknij: co sprawdzic";
   std::string t = esphome::str_sprintf("%.2f V   %.0f mA   %.2f W\n", bateria.v, fabsf(bateria.i), fabsf(bateria.w));
-  if (!bateria.ogniw()) return t + "napiecie nie wyglada na ogniwo";
-  if (fabsf(bateria.sr_i) < 15) return t + (bateria.proc > 99 ? "naladowana, zasilanie z ladowarki" : "zasilanie z ladowarki");
-  t += bateria.laduje() ? "laduje sie" : "pracuje z baterii";
+  if (!bateria.ogniw()) return t + "to nie jest napiecie ogniwa";
+  if (fabsf(bateria.sr_i) < 15) return t + (bateria.proc > 99 ? "naladowana, na ladowarce" : "zasilanie z ladowarki");
   const int m = bateria.zostalo();
-  if (m >= 0) t += (bateria.laduje() ? ", pelna za ok. " : ", jeszcze ok. ") + trwa(m * 60);
-  return t;
+  if (bateria.laduje()) return t + (m >= 0 ? "naladowanie za " + bateria_czas(m) : std::string("laduje sie"));
+  return t + (m >= 0 ? "jeszcze " + bateria_czas(m) : std::string("pracuje z baterii"));
 }
 inline std::string bateria_proc_txt() { return bateria.jest() && !std::isnan(bateria.proc) ? esphome::str_sprintf("%.0f%%", bateria.proc) : std::string("--"); }
 inline void odswiez_bat_pasek() {
@@ -759,6 +777,12 @@ inline void utworz_uklad(lv_obj_t *s, const Strona &d) {
     lv_label_set_long_mode(kui.tekst, LV_LABEL_LONG_CLIP);
     kui.bat_bar = u_pasek(k, 7);
     lv_obj_set_pos(kui.bat_bar, 0, 36);
+    lv_obj_t *p = u_pole(k, &st_pusty);  // procent otwiera wykres, reszta kafla dane
+    lv_obj_set_pos(p, -5, -5);
+    lv_obj_set_size(p, 76, 54);
+    lv_obj_set_style_bg_color(p, barwa(0x8FD3FF), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(p, LV_OPA_20, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(p, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) A_BATWYKRES);
   } else if (d.dol == D_DOBY) {
     kui.doby = k;
     kui.doby_suma = 0;
@@ -1606,49 +1630,100 @@ inline void odswiez_podlaczenia() {
 // ---------------------------------------------------------------------
 //  Bateria: wszystkie pomiary, napięcie z 24 h, liczniki i ustawienia
 // ---------------------------------------------------------------------
+inline int bat_punktow() { return kui.bat_okres == 1 ? Bateria::PUNKTOW_3D : kui.bat_okres == 2 ? Bateria::PUNKTOW : Bateria::PUNKTOW_24; }
+// jedna linia pod wykresem: zakres z wybranego okresu
+inline void bat_podpis() {
+  if (kui.otwarty != E_BATWYKRES || !kui.a[0]) return;
+  if (!bateria.jest()) return u_txt(kui.a[0], "miernik nie odpowiada");
+  float lo = 1e9f, hi = -1;
+  for (int i = Bateria::PUNKTOW - bat_punktow(); i < Bateria::PUNKTOW; i++) {
+    const int x = !bateria.wykres || !bateria.wykres_p ? 0 : kui.bat_volty ? bateria.wykres[i] : bateria.wykres_p[i];
+    if (!x) continue;
+    const float w = kui.bat_volty ? x / 1000.0f : x - 1;
+    lo = std::min(lo, w);
+    hi = std::max(hi, w);
+  }
+  std::string s = bateria_proc_txt() + esphome::str_sprintf("  %.2f V", bateria.v);
+  if (hi >= 0) s += esphome::str_sprintf(kui.bat_volty ? "     najmniej %.2f V, najwiecej %.2f V" : "     najmniej %.0f%%, najwiecej %.0f%%", lo, hi);
+  u_txt(kui.a[0], s);
+}
+inline void bat_przyciski() {
+  for (int i = 0; i < 4; i++)
+    if (kui.okres[i]) lv_obj_set_style_bg_color(kui.okres[i], barwa((i < 3 ? i == kui.bat_okres : kui.bat_volty) ? 0x1E88E5 : 0x37474F), 0);
+}
 inline void bat_okres_cb(lv_event_t *e) {
-  kui.bat_okres = dane(e);
-  for (int i = 0; i < 3; i++)
-    if (kui.okres[i]) lv_obj_set_style_bg_color(kui.okres[i], barwa(i == kui.bat_okres ? 0x1E88E5 : 0x37474F), 0);
+  if (dane(e) == 3) kui.bat_volty = !kui.bat_volty;
+  else kui.bat_okres = dane(e);
+  bat_przyciski();
+  bat_podpis();
   if (kui.wykres) lv_obj_invalidate(kui.wykres);
 }
 inline void bat_rysuj(lv_event_t *e) {
   lv_layer_t *l = lv_event_get_layer(e);
   lv_area_t a;
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
-  const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + 6, y1 = a.y2 - 6;
-  wyk_prost(l, x0, y1, x1, y1, 0x56606B);
-  if (!bateria.wykres) return;
-  const int ile = kui.otwarty == E_BATERIA ? Bateria::PUNKTOW_24 :
-                  kui.bat_okres == 1 ? Bateria::PUNKTOW_3D : kui.bat_okres == 2 ? Bateria::PUNKTOW : Bateria::PUNKTOW_24;
-  const int od = Bateria::PUNKTOW - ile;
-  int lo = 99999, hi = 0;
-  for (int i = od; i < Bateria::PUNKTOW; i++)
-    if (int v = bateria.wykres[i]) lo = std::min(lo, v), hi = std::max(hi, v);
-  if (!hi) return;
-  lo -= 20;
-  hi += 20;
-  wyk_napis(l, a.x1 + 2, y0 - 4, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf("%.2f", hi / 1000.0f).c_str(), 0x8A949E);
-  wyk_napis(l, a.x1 + 2, y1 - 11, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf("%.2f", lo / 1000.0f).c_str(), 0x8A949E);
-  const float sx = (float) (x1 - x0) / (ile - 1), sy = (float) (y1 - y0) / (hi - lo);
+  const bool duzy = kui.otwarty == E_BATWYKRES, volty = duzy && kui.bat_volty;
+  const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + (duzy ? 10 : 6), y1 = a.y2 - (duzy ? 20 : 6);
+  if (!bateria.wykres || !bateria.wykres_p) return;
+  const int ile = duzy ? bat_punktow() : Bateria::PUNKTOW_24, od = Bateria::PUNKTOW - ile;
+  float lo = 0, hi = 100;
+  if (volty) {
+    lo = 1e9f, hi = 0;
+    for (int i = od; i < Bateria::PUNKTOW; i++)
+      if (const int v = bateria.wykres[i]) lo = std::min(lo, v / 1000.0f), hi = std::max(hi, v / 1000.0f);
+    if (hi <= 0) lo = 3, hi = 4.2f;
+    lo -= 0.02f;
+    hi += 0.02f;
+  }
+  // linie poziome
+  const int linii = duzy ? 4 : 1;
+  for (int i = 0; i <= linii; i++) {
+    const int y = y1 - (y1 - y0) * i / linii;
+    wyk_prost(l, x0, y, x1, y, i ? 0x2C3642 : 0x56606B);
+    const float w = lo + (hi - lo) * i / linii;
+    wyk_napis(l, a.x1, y - 7, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf(volty ? "%.2f" : "%.0f%%", w).c_str(), 0x8A949E);
+  }
+  const float sx = (float) (x1 - x0) / (ile - 1), sy = (y1 - y0) / (hi - lo);
+  if (duzy && koc.czas_ok) {  // godziny co 6 h (24 h), a przy 3 i 7 dniach granice dni
+    static const char *const DN[7] = {"nd", "pn", "wt", "sr", "cz", "pt", "sb"};
+    int ost = -1;
+    for (int i = od; i < Bateria::PUNKTOW; i++) {
+      const time_t c = koc.teraz - (time_t) (Bateria::PUNKTOW - 1 - i) * 600;
+      struct tm t;
+      localtime_r(&c, &t);
+      const int nr = kui.bat_okres ? t.tm_mday : t.tm_hour / 6;
+      if (ost >= 0 && nr != ost) {
+        const int x = x0 + (int) ((i - od) * sx);
+        wyk_prost(l, x, y0, x, y1 + 3, 0x2C3642);
+        const std::string n = kui.bat_okres ? std::string(DN[t.tm_wday]) + esphome::str_sprintf(" %d", t.tm_mday) : esphome::str_sprintf("%d:00", t.tm_hour);
+        wyk_napis(l, std::min(x - 20, (int) a.x2 - 41), y1 + 4, 40, LV_TEXT_ALIGN_CENTER, n.c_str(), 0x8A949E);
+      }
+      ost = nr;
+    }
+  }
   lv_draw_line_dsc_t d;
   lv_draw_line_dsc_init(&d);
   d.width = 2;
-  d.color = barwa(0x60C060);
-  bool byl = false;
-  for (int i = od; i < Bateria::PUNKTOW; i++) {
-    const int v = bateria.wykres[i];
+  // przy 7 dniach punktów jest więcej niż miejsca na ekranie
+  const int krok = std::max(1, ile / std::max(1, (int) (x1 - x0)));
+  bool byl = false, jakis = false;
+  for (int i = od + (ile - 1) % krok; i < Bateria::PUNKTOW; i += krok) {
+    const int v = volty ? bateria.wykres[i] : bateria.wykres_p[i];
     if (!v) {
       byl = false;
       continue;
     }
+    jakis = true;
+    const uint32_t kolor = bateria_kolor_proc(bateria.wykres_p[i] ? bateria.wykres_p[i] - 1 : NAN);
+    d.color = barwa(kolor);
     d.p2.x = x0 + (int) ((i - od) * sx);
-    d.p2.y = y1 - (int) ((v - lo) * sy);
+    d.p2.y = y1 - (int) (((volty ? v / 1000.0f : v - 1) - lo) * sy);
     if (byl) lv_draw_line(l, &d);
-    else wyk_prost(l, d.p2.x - 1, d.p2.y - 1, d.p2.x + 1, d.p2.y + 1, 0x60C060);
+    else wyk_prost(l, d.p2.x - 1, d.p2.y - 1, d.p2.x + 1, d.p2.y + 1, kolor);
     d.p1 = d.p2;
     byl = true;
   }
+  if (!jakis) wyk_napis(l, x0, (y0 + y1) / 2 - 7, x1 - x0, LV_TEXT_ALIGN_CENTER, "pierwszy punkt za kilka sekund", 0x8A949E);
 }
 inline void buduj_baterie(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
@@ -1672,12 +1747,37 @@ inline void buduj_baterie(lv_obj_t *l) {
   kui.a[2] = u_napis_xy(r, 0, -3, "", F12, 0xE0E6EC);
   kui.a[3] = u_napis_xy(r, 150, -3, "", F12, 0xE0E6EC);
   r = u_rzad(l, 28);
-  lv_obj_set_size(u_przycisk(r, "Zeruj liczniki (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12), 160, 28);
-  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SETTINGS " Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0x1E88E5, F12), 138, 28);
+  lv_obj_set_size(u_przycisk(r, "Historia cykli", akcja_cb, LV_EVENT_CLICKED, A_BATCYKLE, 0x1E88E5, F12), 149, 28);
+  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SETTINGS " Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0x1E88E5, F12), 149, 28);
+  // niżej, po przewinięciu: podsumowanie cykli i zerowanie
+  lv_obj_t *k = u_karta(l, "Podsumowanie", 0x8AB4F8);
+  kui.a[4] = u_opis(k, "", 0xE0E6EC);
+  u_przycisk_szer(l, "Zeruj liczniki (trzymaj)", LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12);
+}
+// ostatnie ładowanie, ostatnia praca z baterii i średnie z zapisanych cykli
+inline std::string bateria_podsumowanie() {
+  std::string t;
+  for (int tryb = 2; tryb >= 1; tryb--) {
+    int n = 0;
+    float mah = 0, sek = 0, ma = 0;
+    const Bateria::Cykl *ost = nullptr;
+    for (int i = 0; i < bateria.ile_cykli(); i++) {
+      const Bateria::Cykl &c = bateria.cykl(i);
+      if (c.tryb != tryb) continue;
+      if (!ost) ost = &c;
+      n++;
+      mah += c.mah;
+      sek += c.sek;
+      ma += c.sr_i;
+    }
+    if (!ost) continue;
+    if (!t.empty()) t += "\n";
+    t += std::string(tryb == 2 ? "Ostatnio z baterii: " : "Ostatnie ladowanie: ") + bateria_czas(ost->sek / 60) + esphome::str_sprintf(", %.0f mAh", ost->mah);
+    if (n > 1) t += esphome::str_sprintf("\n  srednio z %d: ", n) + bateria_czas((int) (sek / n / 60)) + esphome::str_sprintf(", %.0f mAh, %.0f mA", mah / n, ma / n);
+  }
+  return t.empty() ? std::string("Jeszcze zadnego pelnego cyklu. Pojawi sie po podlaczeniu albo odlaczeniu ladowarki.") : t;
 }
 inline void buduj_batcykle(lv_obj_t *l) {
-  const lv_font_t *F12 = &lv_font_montserrat_12;
-  u_przycisk_szer(l, "Szczegoly baterii", LV_EVENT_CLICKED, A_BATDET, 0x1E88E5, F12);
   for (int i = 0; i < Bateria::CYKLOW; i++) {
     lv_obj_t *k = u_karta(l, "", 0x8AB4F8);
     kui.wart[10 + i] = lv_obj_get_child(k, 0);
@@ -1703,24 +1803,30 @@ inline void odswiez_batcykle() {
 }
 inline void buduj_batwykres(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
+  if (odsw_rzad()) lv_obj_add_flag(odsw_rzad(), LV_OBJ_FLAG_HIDDEN);  // cały ekran dla wykresu
   lv_obj_t *r = u_rzad(l, 28);
-  static const char *const T[3] = {"24h", "3d", "7d"};
-  for (int i = 0; i < 3; i++) {
+  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_LEFT " Wroc", akcja_cb, LV_EVENT_CLICKED, A_WSTECZ, 0x1E88E5, F12), 72, 28);
+  static const char *const T[4] = {"24 h", "3 dni", "7 dni", "Volty"};
+  for (int i = 0; i < 4; i++) {
     kui.okres[i] = u_przycisk(r, T[i], bat_okres_cb, LV_EVENT_CLICKED, i, 0, F12);
-    lv_obj_set_width(kui.okres[i], 92);
+    lv_obj_set_size(kui.okres[i], 53, 28);
   }
+  bat_przyciski();
   lv_obj_t *w = kui.wykres = u_pole(l, &st_karta);
-  lv_obj_set_size(w, lv_pct(100), 176);
+  lv_obj_set_width(w, lv_pct(100));
+  lv_obj_set_flex_grow(w, 1);
   lv_obj_add_event_cb(w, bat_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
-  for (int i = 0; i < 3; i++)
-    lv_obj_set_style_bg_color(kui.okres[i], barwa(i == kui.bat_okres ? 0x1E88E5 : 0x37474F), 0);
+  kui.a[0] = u_opis(l, "", 0xC8D0D8);
+}
+inline void odswiez_wykres_bat() {
+  static uint32_t ost = 0;
+  if (!kui.wykres || bateria.punktow == ost) return;
+  ost = bateria.punktow;
+  lv_obj_invalidate(kui.wykres);
 }
 inline void odswiez_batwykres() {
-  static int16_t ost = 0;
-  if (kui.wykres && bateria.wykres && bateria.wykres[Bateria::PUNKTOW - 1] != ost) {
-    ost = bateria.wykres[Bateria::PUNKTOW - 1];
-    lv_obj_invalidate(kui.wykres);
-  }
+  bat_podpis();
+  odswiez_wykres_bat();
 }
 // wiersz "nazwa  -  wartość  +"
 inline lv_obj_t *u_wiersz_pm(lv_obj_t *l, const char *nazwa, int mniej, int wiecej) {
@@ -1769,11 +1875,8 @@ inline void odswiez_baterie() {
   }
   u_txt(kui.a[3], esphome::str_sprintf("Zuzyte %.0f mAh\nWladowane %.0f mAh\nEnergia %.2f Wh\nod ", bateria.u.zuzyte, bateria.u.wladowane, bateria.u.energia) +
                       koc_data(bateria.u.od));
-  static int16_t ost = 0;
-  if (kui.wykres && bateria.wykres && bateria.wykres[Bateria::PUNKTOW - 1] != ost) {
-    ost = bateria.wykres[Bateria::PUNKTOW - 1];
-    lv_obj_invalidate(kui.wykres);
-  }
+  u_txt(kui.a[4], bateria_podsumowanie());
+  odswiez_wykres_bat();
 }
 
 // ---------------------------------------------------------------------
@@ -1973,9 +2076,8 @@ inline int poprzedni() {
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: return E_WIFI;
-    case E_BATERIA: return E_BATCYKLE;
-    case E_BATUST: return E_BATERIA;
-    case E_BATWYKRES: return E_BATERIA;
+    case E_BATCYKLE: case E_BATUST: return E_BATERIA;
+    case E_BATWYKRES: return kui.skad == E_BATERIA ? E_BATERIA : 0;
     case E_KOPIA: return E_USTAWIENIA;
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;

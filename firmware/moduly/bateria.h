@@ -239,6 +239,8 @@ class Bateria {
   float ki[3] = {NAN, NAN, NAN};    // INA3221: prądy kanałów, mA (znak jak na płytce: VIN+ -> VIN-)
   uint8_t adres = 0;
   int16_t *wykres = nullptr;        // mV, 0 = brak; ostatni = najnowszy
+  uint8_t *wykres_p = nullptr;      // % + 1, 0 = brak; te same punkty
+  uint32_t punktow = 0;             // ile punktów doszło od startu (do odświeżania wykresu)
   std::function<void(Kat, const std::string &)> log;
 
   bool jest() const { return adres && !std::isnan(v); }
@@ -327,6 +329,17 @@ class Bateria {
     zapisz_cykle_();
   }
   void zmien() { zmiana_ = 5; }
+  // v0.31: wykres na karcie SD, żeby nie ginął po restarcie i uśpieniu
+  void zapisz_wykres(time_t teraz) {
+    if (!wczytany_ || !wykres || !wykres_p || !pogoda::sd.ok() || teraz < 1600000000) return;
+    FILE *f = fopen(plik_wykresu_().c_str(), "wb");
+    if (!f) return;
+    const NaglWykresu n = {MAGIC_WYKRES, PUNKTOW, (int64_t) (punkt_czas_ ? punkt_czas_ : teraz)};
+    fwrite(&n, sizeof(n), 1, f);
+    fwrite(wykres, sizeof(int16_t), PUNKTOW, f);
+    fwrite(wykres_p, 1, PUNKTOW, f);
+    fclose(f);
+  }
   void zeruj(time_t teraz) {
     u.zuzyte = u.wladowane = u.energia = 0;
     u.od = teraz;
@@ -427,10 +440,21 @@ class Bateria {
     }
     licz_proc_(ms);
     if (ms - zapisano_ > 900000) zapisano_ = ms, zapisz();
-    if (wykres && (!punkt_ || ms - punkt_ >= 600000)) {
+    // pierwszy punkt dopiero, gdy znany jest procent (kilka sekund po starcie)
+    if (wykres && wykres_p && (punkt_ ? ms - punkt_ >= 600000 : !std::isnan(proc) || ms > 15000)) {
       punkt_ = ms | 1;
       memmove(wykres, wykres + 1, (PUNKTOW - 1) * sizeof(int16_t));
+      memmove(wykres_p, wykres_p + 1, PUNKTOW - 1);
       wykres[PUNKTOW - 1] = (int16_t) lroundf(v * 1000);
+      wykres_p[PUNKTOW - 1] = std::isnan(proc) ? 0 : (uint8_t) lroundf(proc) + 1;
+      punktow++;
+      punkt_czas_ = czas_ok ? teraz : 0;
+      if (wczytany_) zapisz_wykres(teraz);
+    }
+    if (czas_ok && !wczytany_ && punkt_ && pogoda::sd.ok()) {
+      wczytany_ = true;
+      if (!punkt_czas_) punkt_czas_ = teraz - (ms - punkt_) / 1000;
+      wczytaj_wykres_();
     }
     const bool s = slaba();
     if (s != byla_slaba_ && log && ms > 60000) {
@@ -456,6 +480,38 @@ class Bateria {
   int cykle_ile_ = 0, cykle_nastepny_ = 0;
   AktywnyCykl akt_;
   static const uint32_t MAGIC = 0x42415431;  // "BAT1"
+  static const uint32_t MAGIC_WYKRES = 0x42415757;
+  struct NaglWykresu {
+    uint32_t magic, ile;
+    int64_t czas;  // czas ostatniego punktu
+  };
+  time_t punkt_czas_ = 0;
+  bool wczytany_ = false;
+  static std::string plik_wykresu_() { return std::string(pogoda::SD_KATALOG) + "/wykres.bin"; }
+  // starsze punkty z karty, przesunięte o czas, jaki minął; punkty zebrane po starcie zostają
+  void wczytaj_wykres_() {
+    FILE *f = fopen(plik_wykresu_().c_str(), "rb");
+    if (!f) return;
+    NaglWykresu n{};
+    int ile = 0;
+    if (fread(&n, sizeof(n), 1, f) == 1 && n.magic == MAGIC_WYKRES && n.ile == PUNKTOW && punkt_czas_ >= n.czas) {
+      const int64_t o = (punkt_czas_ - n.czas + 300) / 600;
+      ile = o < PUNKTOW ? dolacz_(f, wykres, (int) o) : 0;
+      if (ile) dolacz_(f, wykres_p, (int) o);
+    }
+    fclose(f);
+    if (ile) punktow++;
+    ESP_LOGI("bateria", "Wykres z karty: %d punktow", ile);
+  }
+  template<typename T> static int dolacz_(FILE *f, T *cel, int o) {
+    int ile = 0;
+    for (int i = 0; i < PUNKTOW; i++) {
+      T x;
+      if (fread(&x, sizeof(x), 1, f) != 1) break;
+      if (i >= o && x && !cel[i - o]) cel[i - o] = x, ile++;
+    }
+    return ile;
+  }
   bool szukaj_() {
     static const uint8_t A[4] = {0x40, 0x41, 0x44, 0x45};
     // SCL na zwykłym pinie (z pliku albo zapisu), a potem na drugim możliwym (IO22 <-> IO19):
@@ -595,6 +651,7 @@ class Bateria {
     for (int p = 0; p < 2; p++)  // pin czujnika zajęty przez miernik nie szuka już DHT / DS
       if (pogoda::czujniki.io(p) == d || pogoda::czujniki.io(p) == c) pogoda::czujniki.zajmij(p);
     if (!wykres) wykres = (int16_t *) calloc(PUNKTOW, sizeof(int16_t));
+    if (!wykres_p) wykres_p = (uint8_t *) calloc(PUNKTOW, 1);
     if (log) log(K_OK, esphome::str_sprintf("Bateria: %s 0x%02X (SDA IO%d, SCL IO%d)", uklad(), x, d, c));
     ost_ = 0;
   }

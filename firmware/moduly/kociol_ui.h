@@ -42,7 +42,7 @@ enum Akcja {
   A_MODULY, A_AKW_WYKRES, A_INFO, A_HARM, A_MENU, A_WYSWIETLACZ, A_NIC, A_DZWIEK, A_WIFI, A_BUDZIKI, A_FUNKCJA, A_CZUJNIKI, A_MAG,
   A_UST_FUNKCJI, A_NAZWA, A_SZUKAJ_CZ, A_ODSWIEZ, A_WPIS_DRUGI, A_WPIS_OK, A_SIEC_NAZWA, A_BUD_MEL, A_BUD_GLOS, A_PRAWA,
   A_PROGNOZA, A_MIASTO, A_PODLACZ, A_DRZEMKA, A_WPS, A_WPS_STOP,
-  A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO,
+  A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO, A_BATCYKLE, A_WSTECZ,
   A_KOPIA, A_KOPIA_ZAPISZ, A_URZ, A_URZ_SZUKAJ, A_URZ_ZAPISZ, A_URZ_ZAPOMNIJ,
   A_TEST, A_TEST_STOP, A_SD, A_HASLO, A_HISTORIA, A_RESTART,
   A_GRY, A_GRA_BOMBA, A_GRA_POTWORKI, A_GRA_SAPER, A_GRA_START,
@@ -156,6 +156,7 @@ struct KocUI {
   lv_obj_t *a[8] = {};
   lv_obj_t *bar = nullptr, *wykres = nullptr;
   int bat_okres = 0;
+  bool bat_volty = false;  // wykres baterii: napięcie zamiast procentu
   lv_obj_t *okres[5] = {};
   lv_obj_t *tab[3][5] = {};
   lv_obj_t *zal[KOC_ZAL] = {};
@@ -440,6 +441,8 @@ inline int rek_zrodlo(int p) {
 // ---------------------------------------------------------------------
 //  Strona podrzędna
 // ---------------------------------------------------------------------
+// nagłówek ekranu podrzędnego (Wroc, tytuł); wykres baterii go chowa, żeby zająć cały ekran
+inline lv_obj_t *odsw_rzad() { return kui.odsw ? lv_obj_get_parent(kui.odsw) : nullptr; }
 inline void usun_podrzedna(lv_obj_t *lista) {
   if (!kui.otwarty) return;
   kui.otwarty = 0;
@@ -451,6 +454,7 @@ inline void usun_podrzedna(lv_obj_t *lista) {
     for (auto &o : t) o = nullptr;
   kui.bar = kui.wykres = kui.klaw = nullptr;
   lv_obj_clean(lista);
+  if (odsw_rzad()) lv_obj_remove_flag(odsw_rzad(), LV_OBJ_FLAG_HIDDEN);
 }
 
 inline void dodaj_do(esphome::number::Number *n, float o) {

@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.30"
+  wersja: "0.31"
   program: "Modul 2.8"
   tytul: "Pogoda"
   tytul_wersja_x: "70"
@@ -681,6 +681,7 @@ interval:
               id(komunikat).execute(str_sprintf("Bateria %.2f V - usypiam", bateria.v));
             } else if (usypia > 3) {
               csv("sen");
+              bateria.zapisz_wykres(ts);
               #ifdef CONFIG_IDF_TARGET_ESP32
               for (uint8_t k : {0x28, 0x10}) {  // ekran: wyłącz obraz, uśpij sterownik
                 gpio_set_level(GPIO_NUM_2, 0);
@@ -1251,9 +1252,11 @@ script:
             case A_HASLO: id(usun_haslo_www).press(); odswiez_podrzedna(); return tytul("Haslo domyslne");
             case A_HISTORIA: id(wyczysc_historie).press(); return tytul("Historia wyczyszczona");
             case A_RESTART: koc.log(K_INFO, "Restart z ekranu ustawien"); tytul("Restart..."); id(restart_wifi).execute(); return;
-            case A_BATERIA: otworz(E_BATCYKLE); return;
+            case A_BATERIA: otworz(E_BATERIA); return;
+            case A_BATCYKLE: otworz(E_BATCYKLE); return;
+            case A_WSTECZ: id(wstecz).execute(); return;
             case A_BATDET: otworz(E_BATERIA); return;
-            case A_BATWYKRES: otworz(E_BATWYKRES); return;
+            case A_BATWYKRES: kui.skad = id(ekran) == E_BATERIA ? E_BATERIA : 0; otworz(bateria.jest() ? E_BATWYKRES : E_BATERIA); return;
             case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul("Liczniki wyzerowane");
             case A_BATUST: otworz(E_BATUST); return;
             case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;

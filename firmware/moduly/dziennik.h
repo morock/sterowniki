@@ -18,6 +18,7 @@
 #include <ctime>
 #include <string>
 #include <sys/stat.h>
+#include <unistd.h>
 #include "driver/sdspi_host.h"
 #include "driver/spi_common.h"
 #include "esp_vfs_fat.h"
@@ -152,24 +153,45 @@ class KartaSD {
     if (!card_) return false;
     mkdir(SD_KATALOG, 0775);
     mkdir(SD_POMIARY, 0775);
-    bool nowy = false;
-    if (naglowek) {
+    // v0.31: pierwszy zapis po starcie potrafi się nie udać (errno 5), następny już przechodzi - druga próba od razu
+    bool dobrze = false;
+    int blad = 0;
+    for (int proba = 0; proba < 2 && !dobrze; proba++) {
+      if (proba) vTaskDelay(pdMS_TO_TICKS(50));
+      const uint32_t od = esphome::millis();
       struct stat st;
-      nowy = stat(sciezka.c_str(), &st) != 0;
-    }
-    errno = 0;
-    FILE *f = fopen(sciezka.c_str(), "a");
-    bool dobrze = f != nullptr;
-    if (f) {
-      if (nowy) fputs(naglowek, f);
-      dobrze = fputs(tekst.c_str(), f) >= 0;
-      if (fclose(f) != 0) dobrze = false;
+      const bool jest = stat(sciezka.c_str(), &st) == 0;
+      const char *etap = "otwarcie";
+      errno = 0;
+      FILE *f = fopen(sciezka.c_str(), "a");
+      dobrze = f != nullptr;
+      if (f) {
+        etap = "zapis";
+        if (naglowek && !jest) dobrze = fputs(naglowek, f) >= 0;
+        if (dobrze) dobrze = fputs(tekst.c_str(), f) >= 0;
+        if (!dobrze) blad = errno;
+        if (fclose(f) != 0) {
+          if (dobrze) etap = "zamkniecie", blad = errno;
+          dobrze = false;
+        }
+      } else {
+        blad = errno;
+      }
+      if (!dobrze) {
+        ESP_LOGW(TAG_D, "SD proba %d: %s, errno %d, %u B, %u ms", proba + 1, etap, blad, (unsigned) tekst.size(),
+                 (unsigned) (esphome::millis() - od));
+        // bez połówek wierszy, gdy część tekstu zdążyła się zapisać
+        struct stat po;
+        if (jest && stat(sciezka.c_str(), &po) == 0 && po.st_size > st.st_size) truncate(sciezka.c_str(), st.st_size);
+      } else if (proba) {
+        ESP_LOGI(TAG_D, "SD: druga proba udana");
+      }
     }
     if (dobrze) {
       bledy_ = 0;
       return true;
     }
-    ostatni_blad_ = esphome::str_sprintf("%s: %s (errno %d)", sciezka.c_str() + 4, strerror(errno), errno);
+    ostatni_blad_ = esphome::str_sprintf("%s: %s (errno %d)", sciezka.c_str() + 4, strerror(blad), blad);
     nowy_blad_ = true;
     ESP_LOGW(TAG_D, "Blad zapisu SD: %s", ostatni_blad_.c_str());
     if (++bledy_ >= 3) {

@@ -4,15 +4,6 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 
 ## Moduły z ekranem
 
-### Bateria (23.12.2026)
-- [ ] Dotknięcie kafelka z procentem (np. „69%”) otwiera **wykres baterii na całym ekranie**.
-- [ ] Dotknięcie kafelka z tekstem („laduje sie...”) otwiera **dane tekstowe i podsumowania**;
-      w tym podmenu przyciski do **historii cykli**.
-- [ ] Krótsze komunikaty na ekranie głównym, bo „laduje sie, pelna za ok. ...” się nie mieści;
-      np. „naladowanie za 42 min”.
-- [ ] Kolor paska baterii zależny od poziomu: 40–100% zielony, 20–40% żółty, niżej pomarańczowy
-      i czerwony. Do sprawdzenia: płynne przejście zamiast skoków.
-
 ### Wiadomości na ekranach modułów (23.12.2026, bez mikrofonów)
 - [ ] Wiadomości na ekranie, np. „Kompilacja gotowa”, „Kliknij reset limitów”, „Kończy się węgiel”;
       na 4,3" także z dźwiękiem.
@@ -22,16 +13,9 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Komunikacja z Claude (pytania i odpowiedzi) tylko na modułach przenośnych z baterią.
       Uśpiony moduł nie odbiera wiadomości: pokazać je po przebudzeniu.
 
-### Do poprawki: potwierdzanie ostrzeżeń, np. „Malo wegla” (23.12.2026)
-Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z kodu
-(`ekrany.h` ostrzezenia(), `synchro.h` rozumiem_wyslij(), `kociol.h` malo_wegla()); nie sprawdzone na modułach:
-- [ ] „Rozumiem” idzie w sieć jeden raz, bez powtórki: kto nie odebrał, ostrzega dalej.
-      Potwierdzenie powinno wracać w danych bieżących modułu, który ostrzega, aż do końca ostrzeżenia
-      (zadziała też dla modułów włączonych później).
-- [ ] Potwierdzenie ginie, gdy ostrzeżenie zniknie choć na sekundę: wahanie na progu (okno nie ma
-      zapasu 0,2 dnia, który ma wpis w dzienniku) albo 20 s bez danych od modułu.
-- [ ] Klucz to nazwa modułu, a nie rodzaj ostrzeżenia: po potwierdzeniu „Malo wegla” nie pokaże się okno
-      „PIEC CHYBA ZGASL” z tego samego kotła. Potwierdzać osobno każdy rodzaj.
+### Do sprawdzenia: karta SD
+- [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
+      v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
 
 ## Małe płytki (bez ekranu lub z małym ekranem)
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
@@ -42,3 +26,24 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [ ] Jedna nazwa projektu, krótsza lista aplikacji po scaleniu, opis i tagi repozytorium.
 
 ## Zrobione
+
+### Bateria (v0.31, do sprawdzenia na modułach)
+- [x] Dotknięcie kafelka z procentem (np. „69%”) otwiera **wykres baterii na całym ekranie**.
+- [x] Dotknięcie kafelka z tekstem („laduje sie...”) otwiera **dane tekstowe i podsumowania**;
+      w tym podmenu przyciski do **historii cykli**.
+- [x] Krótsze komunikaty na ekranie głównym, bo „laduje sie, pelna za ok. ...” się nie mieści;
+      np. „naladowanie za 42 min”.
+- [x] Kolor paska baterii zależny od poziomu: 40–100% zielony, 20–40% żółty, niżej pomarańczowy
+      i czerwony. Do sprawdzenia: płynne przejście zamiast skoków.
+
+### Potwierdzanie ostrzeżeń (v0.30, do sprawdzenia na modułach), np. „Malo wegla” (23.12.2026)
+Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z kodu
+(`ekrany.h` ostrzezenia(), `synchro.h` rozumiem_wyslij(), `kociol.h` malo_wegla()); nie sprawdzone na modułach:
+- [x] „Rozumiem” idzie w sieć jeden raz, bez powtórki: kto nie odebrał, ostrzega dalej.
+      Potwierdzenie powinno wracać w danych bieżących modułu, który ostrzega, aż do końca ostrzeżenia
+      (zadziała też dla modułów włączonych później).
+- [x] Potwierdzenie ginie, gdy ostrzeżenie zniknie choć na sekundę: wahanie na progu (okno nie ma
+      zapasu 0,2 dnia, który ma wpis w dzienniku) albo 20 s bez danych od modułu.
+- [x] Klucz to nazwa modułu, a nie rodzaj ostrzeżenia: po potwierdzeniu „Malo wegla” nie pokaże się okno
+      „PIEC CHYBA ZGASL” z tego samego kotła. Potwierdzać osobno każdy rodzaj.
+
