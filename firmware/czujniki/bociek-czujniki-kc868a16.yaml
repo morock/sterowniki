@@ -9,8 +9,8 @@
 #                 (PCF8574 0x24 i 0x25)
 #   wejścia 1-16 (PCF8574 0x22 i 0x21)
 #   GPIO32 - DS18B20 (do 4), GPIO33 - DHT22 1, GPIO14 - DHT22 2
-#   GPIO39 - klawiatura analogowa: lewo / prawo = ekran, góra / dół = bieg (na ekranie 1), środek = ekran 1
-#   GPIO0  - przycisk DOWNLOAD: następny ekran
+#   GPIO39 - klawiatura analogowa: lewo / prawo = strona, góra / dół = przewijanie, środek = wejdź / zatwierdź
+#   GPIO0  - przycisk DOWNLOAD: krótko = następna strona, 3 s = kalibracja przycisków LCD
 #   GPIO36, 34, 35 - wejścia analogowe
 #   GPIO4 / GPIO5 - I2C: SDA / SCL (złącze P19: LCD, PCA9685, BMP280)
 #   nieużywane: RS485 GPIO13 / GPIO16, radio 433 MHz GPIO2 / GPIO15, sieć kablowa
@@ -19,7 +19,7 @@
 substitutions:
   device_name: rekuperator-kc868a16
   friendly_name: Rekuperator KC868-A16
-  wersja: "0.1.0"
+  wersja: "0.2.0"
   build_id: czujniki-kc868a16
   plytka: kc868a16
   kanal: publiczny
@@ -161,10 +161,14 @@ button:
   - id: !extend servo2_test_przycisk
     internal: true
 
-globals:
-  - id: lcd_ekran
-    type: int
-    initial_value: "0"
+  - platform: template
+    name: "Kalibracja przycisków LCD"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    on_press:
+      - lambda: |-
+          lcd::klawiatura.zacznij(millis());
+          id(ekran).update();
 
 binary_sensor:
   - id: !extend we1
@@ -184,8 +188,20 @@ binary_sensor:
       ignore_strapping_warning: true
     filters:
       - delayed_on_off: 30ms
-    on_press:
-      - lambda: id(lcd_ekran) = (id(lcd_ekran) + 1) % 4;
+    on_click:
+      - min_length: 30ms
+        max_length: 1500ms
+        then:
+          - lambda: |-
+              if (lcd::klawiatura.kalibruje()) lcd::klawiatura.przerwij();
+              else lcd::menu.nastepna();
+              id(ekran).update();
+      - min_length: 3s
+        max_length: 20s
+        then:
+          - lambda: |-
+              lcd::klawiatura.zacznij(millis());
+              id(ekran).update();
 
 switch:
   - id: !extend przekaznik1
@@ -219,31 +235,29 @@ sensor:
   - platform: template
     id: h4
     internal: true
-  # klawiatura: jeden pin, każdy przycisk daje inne napięcie (bez przycisku ok. 2,5 V i więcej)
+  # klawiatura: jeden pin, każdy przycisk daje inne napięcie (lcd_menu.h)
   - platform: adc
-    id: klawiatura
+    id: klawiatura_adc
     internal: true
     pin: GPIO39
     attenuation: 12db
     update_interval: 60ms
     on_raw_value:
       - lambda: |-
-          enum { DOL, LEWO, PRAWO, GORA, SRODEK, NIC };
-          const int k = x < 0.30f ? DOL : x < 0.68f ? LEWO : x < 1.15f ? PRAWO : x < 1.80f ? GORA : x < 2.32f ? SRODEK : NIC;
-          static int poprz = -1, wybrany = -1;  // -1 = jeszcze nie widziano puszczonej klawiatury
-          const bool pewny = k == poprz;
-          poprz = k;
-          if (!pewny || k == wybrany || (wybrany == -1 && k != NIC)) return;
-          wybrany = k;
-          int &e = id(lcd_ekran);
-          if (k == LEWO) e = (e + 3) % 4;
-          if (k == PRAWO) e = (e + 1) % 4;
-          if (k == SRODEK) e = 0;
-          if (e == 0 && (k == GORA || k == DOL)) {
-            const int tryb = (int) id(rek_tryb).active_index().value_or(0);
-            const int nowy = k == GORA ? std::min(tryb + 1, 3) : std::max(tryb - 1, 0);
-            if (tryb <= 3 && nowy != tryb) id(rek_tryb).make_call().set_index(nowy).perform();
-          }
+          static bool kal = false;
+          const lcd::Klawisz k = lcd::klawiatura.probka(x, millis());
+          lcd::menu.klawisz(k, millis());
+          const bool teraz = lcd::klawiatura.kalibruje();
+          if (k != lcd::NIC || teraz != kal) id(ekran).update();  // od razu, bez czekania na sekundę
+          kal = teraz;
+  - platform: template
+    name: "Przyciski LCD (napięcie)"
+    icon: mdi:gesture-tap-button
+    entity_category: diagnostic
+    unit_of_measurement: V
+    accuracy_decimals: 2
+    update_interval: 10s
+    lambda: return lcd::klawiatura.teraz;
   - platform: adc
     name: "Wejście analogowe 1 (napięcie na ESP32)"
     pin: GPIO36
@@ -271,50 +285,15 @@ display:
     address: 0x27
     update_interval: 1s
     lambda: |-
-      auto &r = rek_siec::rek;
-      auto t = id(czas).now();
-      const int e = id(lcd_ekran);
-      auto stopnie = [&](int x, int y, const char *n, float v) {
-        if (std::isnan(v)) it.printf(x, y, "%s  --", n);
-        else it.printf(x, y, "%s%5.1f", n, v);
-      };
-      if (e == 0) {
-        it.print(0, 0, id(rek_tryb).current_option().c_str());
-        if (t.is_valid()) it.strftime(15, 0, "%H:%M", t);
-        it.printf(0, 1, "%d m3/h", (int) r.przeplyw());
-        it.print(11, 1, id(rek_odwroc).state ? "odwrocone" : "");
-        stopnie(0, 2, "Czer", r.d.p[0].t);
-        stopnie(11, 2, "Naw ", r.d.p[1].t);
-        stopnie(0, 3, "Wyc ", r.d.p[2].t);
-        stopnie(11, 3, "Wyrz", r.d.p[3].t);
-      } else if (e == 1) {
-        it.print(0, 0, "Wejscia / wyjscia  2");
-        const bool we[16] = {id(we1).state, id(we2).state, id(we3).state, id(we4).state, id(we5).state, id(we6).state, id(we7).state, id(we8).state, id(we9).state, id(we10).state, id(we11).state, id(we12).state, id(we13).state, id(we14).state, id(we15).state, id(we16).state};
-        const bool wy[16] = {id(przekaznik1).state, id(przekaznik2).state, id(przekaznik3).state, id(wy4).state, id(wy5).state, !id(przekaznik4).state, id(wy7).state, id(wy8).state, id(wy9).state, id(wy10).state, id(wy11).state, id(wy12).state, id(wy13).state, id(wy14).state, id(wy15).state, id(wy16).state};
-        it.print(0, 1, "    1234567890123456");
-        it.print(0, 2, "We:");
-        it.print(0, 3, "Wy:");
-        for (int i = 0; i < 16; i++) {
-          it.print(4 + i, 2, we[i] ? "#" : "-");
-          it.print(4 + i, 3, wy[i] ? "#" : "-");
-        }
-      } else if (e == 2) {
-        it.print(0, 0, "Czujniki           3");
-        stopnie(0, 1, "DHT1", id(t1).state);
-        stopnie(11, 1, "DHT2", id(t2).state);
-        if (!std::isnan(id(h1).state)) it.printf(0, 2, "wilg %3.0f%%", id(h1).state);
-        if (!std::isnan(id(h2).state)) it.printf(11, 2, "wilg %3.0f%%", id(h2).state);
-        it.printf(0, 3, "Serwa PCA: %s", serwa::serwa.jest() ? "OK" : "brak");
-      } else {
-        const uint32_t m = millis() / 60000;
-        it.print(0, 0, "Bociek v${wersja}");
-        it.print(19, 0, "4");
-        it.print(0, 1, id(ip_tekst).state.c_str());
-        it.printf(0, 2, "Praca %ud %02u:%02u", (unsigned) (m / 1440), (unsigned) (m / 60 % 24), (unsigned) (m % 60));
-        it.print(0, 3, "KC868-A16");
-      }
+      std::string w[lcd::WIERSZY];
+      lcd::menu.tick(millis());
+      if (lcd::klawiatura.kalibruje()) lcd::klawiatura.ekran(w);
+      else lcd::menu.ekran(w);
+      for (int i = 0; i < lcd::WIERSZY; i++) it.print(0, i, w[i].c_str());
 
 esphome:
+  includes:
+    - lcd_menu.h
   on_boot:
     - priority: 810
       then:
@@ -328,3 +307,102 @@ esphome:
     - priority: -100
       then:
         - lambda: id(rek_ustaw).execute((int) id(rek_tryb).active_index().value_or(0));
+    # przyciski, strony i opcje na LCD (przed pierwszym odczytem klawiatury)
+    - priority: 700
+      then:
+        - lambda: |-
+            using namespace lcd;
+            static auto pref = global_preferences->make_preference<KalUst>(0x4B4C5757u);
+            if (!pref.load(&klawiatura.u) || klawiatura.u.magic != KAL_MAGIC) klawiatura.u = {};
+            klawiatura.zapisz = [](const KalUst &u) {
+              pref.save(&u);
+              global_preferences->sync();
+            };
+            klawiatura.log = [](const std::string &s) { ESP_LOGI("klawisze", "%s", s.c_str()); };
+
+            static auto stopnie = [](const char *n, float v) {
+              return std::isnan(v) ? tekst("%s   --", n) : tekst("%s%5.1f", n, v);
+            };
+            static auto obok = [](std::string a, const std::string &b) {
+              a.resize(11, ' ');
+              return a + b;
+            };
+            static auto pomiar = [](const char *n, float v, const char *j, int po_przecinku) {
+              return dwa(n, std::isnan(v) ? std::string("--") : tekst("%.*f%s", po_przecinku, v, j));
+            };
+            menu.wyborow = 5;
+            menu.wybor_teraz = [] { return (int) id(rek_tryb).active_index().value_or(0); };
+            menu.wybor_txt = [](int i) { return std::string(rek_siec::tryb_txt(i)); };
+            menu.wybor_ustaw = [](int i) { id(rek_tryb).make_call().set_index(i).perform(); };
+
+            menu.strony.push_back({"", [] {
+              auto &r = rek_siec::rek;
+              auto t = id(czas).now();
+              std::string info = r.d.wietrz ? tekst("wietrz %dm", (int) (r.d.wietrz_s / 60)) : r.d.boost ? "boost" : r.d.obl ? "oblodz!" : "";
+              return std::vector<std::string>{
+                  dwa(rek_siec::tryb_txt(r.d.u.tryb), t.is_valid() ? t.strftime("%H:%M") : std::string("--:--"), SZER),
+                  dwa(tekst("%d m3/h", (int) r.przeplyw()), info, SZER),
+                  obok(stopnie("Czer", r.d.p[0].t), stopnie("Naw ", r.d.p[1].t)),
+                  obok(stopnie("Wyc ", r.d.p[2].t), stopnie("Wyrz", r.d.p[3].t))};
+            }});
+            menu.strony.push_back({"Rekuperator", [] {
+              auto &r = rek_siec::rek;
+              std::vector<std::string> w;
+              const std::string o = r.ostrzezenie();
+              if (!o.empty()) w.push_back("! " + o);
+              w.push_back(pomiar("Odzysk ciepla", r.d.sprawnosc, "%", 0));
+              w.push_back(pomiar("Wilgotnosc wyc.", r.d.p[2].h, "%", 0));
+              auto t = id(czas).now();
+              int od = 0, nast = 0, nt = 0;
+              if (!r.d.u.harm_wl) w.push_back(dwa("Harmonogram", "nie"));
+              else if (t.is_valid() && rek_siec::harm_teraz(r.d.u, t.hour * 60 + t.minute, od, nast, nt) >= 0)
+                w.push_back(dwa(std::string("Od ") + rek_siec::hhmm(nast), rek_siec::tryb_txt(nt)));
+              else w.push_back(dwa("Harmonogram", "tak"));
+              w.push_back(dwa("Boost", r.d.u.boost_wl ? tekst("od %.0f%%", r.d.u.prog_boost) : std::string("nie")));
+              w.push_back(dwa("Sygnaly", id(rek_odwroc).state ? "odwrocone" : "zwykle"));
+              return w;
+            }});
+            menu.strony.push_back({"", [] {
+              const bool we[16] = {id(we1).state, id(we2).state, id(we3).state, id(we4).state, id(we5).state, id(we6).state, id(we7).state, id(we8).state, id(we9).state, id(we10).state, id(we11).state, id(we12).state, id(we13).state, id(we14).state, id(we15).state, id(we16).state};
+              const bool wy[16] = {id(przekaznik1).state, id(przekaznik2).state, id(przekaznik3).state, id(wy4).state, id(wy5).state, !id(przekaznik4).state, id(wy7).state, id(wy8).state, id(wy9).state, id(wy10).state, id(wy11).state, id(wy12).state, id(wy13).state, id(wy14).state, id(wy15).state, id(wy16).state};
+              std::string a = "We: ", b = "Wy: ";
+              for (int i = 0; i < 16; i++) a += we[i] ? '#' : '-', b += wy[i] ? '#' : '-';
+              return std::vector<std::string>{"Wejscia i wyjscia", "    1234567890123456", a, b};
+            }});
+            menu.strony.push_back({"Czujniki", [] {
+              return std::vector<std::string>{
+                  pomiar("DHT1 temp.", id(t1).state, " C", 1), pomiar("DHT1 wilg.", id(h1).state, "%", 0),
+                  pomiar("DHT2 temp.", id(t2).state, " C", 1), pomiar("DHT2 wilg.", id(h2).state, "%", 0),
+                  pomiar("DS1", id(ds1).state, " C", 1), pomiar("DS2", id(ds2).state, " C", 1),
+                  pomiar("DS3", id(ds3).state, " C", 1), pomiar("DS4", id(ds4).state, " C", 1),
+                  pomiar("BMP temp.", id(bmp_temperature).state, " C", 1), pomiar("Cisnienie", id(bmp_pressure).state, " hPa", 0),
+                  dwa("Serwa PCA9685", serwa::serwa.jest() ? "OK" : "brak")};
+            }});
+            menu.strony.push_back({"Siec", [] {
+              const uint32_t m = millis() / 60000;
+              const bool jest = wifi::global_wifi_component->is_connected();
+              return std::vector<std::string>{
+                  jest ? id(ip_tekst).state : std::string("brak Wi-Fi"),
+                  dwa("Sygnal", jest ? tekst("%d dBm", (int) wifi::global_wifi_component->wifi_rssi()) : std::string("--")),
+                  dwa("Praca", tekst("%ud %02u:%02u", (unsigned) (m / 1440), (unsigned) (m / 60 % 24), (unsigned) (m % 60))),
+                  dwa("Bociek", "v${wersja}"),
+                  dwa("Przyciski", klawiatura.skalibrowana() ? "skalibrowane" : "domyslne")};
+            }});
+
+            static auto tak = [](bool b) { return std::string(b ? "tak" : "nie"); };
+            menu.opcje.push_back({"Harmonogram", [] { return tak(rek_siec::rek.d.u.harm_wl); },
+                                  [](int) { rek_siec::rek.wykonaj(rek_siec::P_REK_HARM_WL, !rek_siec::rek.d.u.harm_wl, 0, "LCD"); }, {}});
+            menu.opcje.push_back({"Wietrzenie", [] { const int w = rek_siec::rek.d.wietrz; return w ? tekst("bieg %d", w) : std::string("nie"); },
+                                  [](int d) {
+                                    auto &r = rek_siec::rek;
+                                    const int w = r.d.wietrz, n = d > 0 ? (w == 0 ? 2 : w == 2 ? 3 : 0) : (w == 0 ? 3 : w == 3 ? 2 : 0);
+                                    r.wykonaj(rek_siec::P_REK_WIETRZ, n ? n : w, 0, "LCD");
+                                  }, {}});
+            menu.opcje.push_back({"Boost", [] { return tak(rek_siec::rek.d.u.boost_wl); },
+                                  [](int) { rek_siec::rek.ustaw_boost(!rek_siec::rek.d.u.boost_wl); }, {}});
+            menu.opcje.push_back({"Boost od", [] { return tekst("%.0f%%", rek_siec::rek.d.u.prog_boost); },
+                                  [](int d) { rek_siec::rek.ustaw_prog_boost(std::min(95.0f, std::max(50.0f, rek_siec::rek.d.u.prog_boost + d))); }, {}});
+            menu.opcje.push_back({"Odwroc sygnaly", [] { return tak(id(rek_odwroc).state); }, [](int) { id(rek_odwroc).toggle(); }, {}});
+            menu.opcje.push_back({"Widoczny w sieci", [] { return tak(id(rek_widoczny).state); }, [](int) { id(rek_widoczny).toggle(); }, {}});
+            menu.opcje.push_back({"Kalibr. przyciskow", {}, {}, [] { klawiatura.zacznij(millis()); }});
+            menu.opcje.push_back({"Uruchom ponownie", {}, {}, [] { App.safe_reboot(); }});

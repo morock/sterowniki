@@ -13,6 +13,13 @@ Rekuperator (ESP32 DevKit, KinCony KC868-A6): 0.2.0 - 2026-12-23  (praca awaryjn
     brak godziny, przekaźniki KC868 bez odpowiedzi. Czujnik nigdy niepodłączony nie jest awarią.
   - Stan przekaźników jest przypominany co 10 s; odłączony BMP po 5 minutach nie pokazuje starego pomiaru.
 
+KinCony KC868-A16: 0.2.0 - 2026-12-23  (przyciski, strony i opcje na LCD)
+  - Kalibracja przycisków prowadzona przez LCD: przytrzymaj 3 s DOWNLOAD (S2) na płytce, wybierz ją w opcjach
+    na LCD albo naciśnij "Kalibracja przycisków LCD" w panelu WWW. Wynik zostaje po restarcie.
+  - 6 stron (lewo / prawo), przewijanie górą i dołem, środek = wejdź / zatwierdź.
+  - Bieg zmienia się dopiero po zatwierdzeniu środkiem (wcześniej od razu po naciśnięciu góra / dół).
+  - Opcje na LCD: harmonogram, wietrzenie, boost i jego próg, odwrócenie sygnałów, widoczność w sieci, restart.
+
 KinCony KC868-A16: 0.1.0 - 2026-12-23  (nowa płytka: rekuperator, jeszcze niesprawdzony na płytce)
   - Ten sam program co na KC868-A6. Wyjścia to tranzystory 12 V, nie styki: biegi rekuperatora
     tylko przez osobne przekaźniki z cewką 12 V (wyjścia 1-3 i 6).
