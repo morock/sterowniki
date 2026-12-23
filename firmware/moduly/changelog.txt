@@ -12,7 +12,8 @@ v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
     zliczonym węglem zostają kotłem. Rolę zmienia się jak dotąd w ustawieniach.
   - "Malo wegla" nie pojawia się, dopóki nie wpisano zasypu i podajnik nie zliczył ani jednego impulsu.
   - Ekran główny modułu z baterią: dotknięcie procentu otwiera wykres na całym ekranie,
-    dotknięcie tekstu - dane, podsumowanie cykli i przyciski Historia cykli / Ustawienia.
+    dotknięcie tekstu - dane, podsumowanie cykli i w jednym rzędzie przyciski Historia cykli,
+    Ustawienia, Zeruj (przytrzymać). Procent i wykres już się tam nie powtarzają.
   - Wykres pokazuje procent (przycisk Volty: napięcie) z 24 h, 3 albo 7 dni, z godzinami i dniami
     na osi. Jest zapisywany na karcie SD, więc nie ginie po restarcie i uśpieniu (bez karty jak dotąd).
   - Kolor paska i wykresu zmienia się płynnie: zielony od 40%, żółty, pomarańczowy, czerwony od 10%.

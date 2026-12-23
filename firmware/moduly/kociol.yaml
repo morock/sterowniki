@@ -1315,7 +1315,7 @@ script:
             case A_BATCYKLE: otworz(E_BATCYKLE); return;
             case A_WSTECZ: id(wstecz).execute(); return;
             case A_BATDET: otworz(E_BATERIA); return;
-            case A_BATWYKRES: kui.skad = id(ekran) == E_BATERIA ? E_BATERIA : 0; otworz(bateria.jest() ? E_BATWYKRES : E_BATERIA); return;
+            case A_BATWYKRES: otworz(bateria.jest() ? E_BATWYKRES : E_BATERIA); return;
             case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul("Liczniki wyzerowane");
             case A_BATUST: otworz(E_BATUST); return;
             case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;

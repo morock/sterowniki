@@ -1711,10 +1711,10 @@ inline void bat_rysuj(lv_event_t *e) {
   lv_layer_t *l = lv_event_get_layer(e);
   lv_area_t a;
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
-  const bool duzy = kui.otwarty == E_BATWYKRES, volty = duzy && kui.bat_volty;
-  const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + (duzy ? 10 : 6), y1 = a.y2 - (duzy ? 20 : 6);
+  const bool volty = kui.bat_volty;
+  const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + 10, y1 = a.y2 - 20;
   if (!bateria.wykres || !bateria.wykres_p) return;
-  const int ile = duzy ? bat_punktow() : Bateria::PUNKTOW_24, od = Bateria::PUNKTOW - ile;
+  const int ile = bat_punktow(), od = Bateria::PUNKTOW - ile;
   float lo = 0, hi = 100;
   if (volty) {
     lo = 1e9f, hi = 0;
@@ -1725,7 +1725,7 @@ inline void bat_rysuj(lv_event_t *e) {
     hi += 0.02f;
   }
   // linie poziome
-  const int linii = duzy ? 4 : 1;
+  const int linii = 4;
   for (int i = 0; i <= linii; i++) {
     const int y = y1 - (y1 - y0) * i / linii;
     wyk_prost(l, x0, y, x1, y, i ? 0x2C3642 : 0x56606B);
@@ -1733,7 +1733,7 @@ inline void bat_rysuj(lv_event_t *e) {
     wyk_napis(l, a.x1, y - 7, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf(volty ? "%.2f" : "%.0f%%", w).c_str(), 0x8A949E);
   }
   const float sx = (float) (x1 - x0) / (ile - 1), sy = (y1 - y0) / (hi - lo);
-  if (duzy && koc.czas_ok) {  // godziny co 6 h (24 h), a przy 3 i 7 dniach granice dni
+  if (koc.czas_ok) {  // godziny co 6 h (24 h), a przy 3 i 7 dniach granice dni
     static const char *const DN[7] = {"nd", "pn", "wt", "sr", "cz", "pt", "sb"};
     int ost = -1;
     for (int i = od; i < Bateria::PUNKTOW; i++) {
@@ -1774,34 +1774,25 @@ inline void bat_rysuj(lv_event_t *e) {
   }
   if (!jakis) wyk_napis(l, x0, (y0 + y1) / 2 - 7, x1 - x0, LV_TEXT_ALIGN_CENTER, "pierwszy punkt za kilka sekund", 0x8A949E);
 }
-inline void buduj_baterie(lv_obj_t *l) {
+inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej: tu wszystko na jednym ekranie
   const lv_font_t *F12 = &lv_font_montserrat_12;
-  lv_obj_t *r = u_rzad(l, 38, &st_karta);
-  kui.a[0] = u_napis(r, "", &pogoda::cyfry_28, 0xFFFFFF);
-  lv_obj_set_width(kui.a[0], 74);
-  kui.a[1] = u_napis(r, "", F12, 0xC8D0D8);
   if (!bateria.jest()) {
-    u_opis(l, esphome::str_sprintf("INA219 albo INA3221: SDA do IO23, SCL do IO%d, VCC do 3.3V, GND do GND. Bateria przez VIN+ i VIN- "
+    u_opis(l, esphome::str_sprintf("Miernik baterii nie odpowiada.\n\nINA219 albo INA3221: SDA do IO23, SCL do IO%d, VCC do 3.3V, GND do GND. Bateria przez VIN+ i VIN- "
               "(INA3221: kanal 1). Modul sprawdza tez zamienione SDA i SCL - sam, co 10 sekund.\n\n"
               "Po podlaczeniu otworz ten ekran ponownie.", bateria.pin_scl).c_str());
     return;
   }
-  lv_obj_t *w = kui.wykres = u_pole(l, &st_karta);
-  lv_obj_set_size(w, lv_pct(100), 44);
-  lv_obj_add_event_cb(w, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) A_BATWYKRES);
-  lv_obj_add_event_cb(w, bat_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
-  r = u_pole(l, &st_karta);
+  lv_obj_t *r = u_pole(l, &st_karta);
   lv_obj_set_size(r, lv_pct(100), 66);
   lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
   kui.a[2] = u_napis_xy(r, 0, -3, "", F12, 0xE0E6EC);
   kui.a[3] = u_napis_xy(r, 150, -3, "", F12, 0xE0E6EC);
-  r = u_rzad(l, 28);
-  lv_obj_set_size(u_przycisk(r, "Historia cykli", akcja_cb, LV_EVENT_CLICKED, A_BATCYKLE, 0x1E88E5, F12), 149, 28);
-  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SETTINGS " Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0x1E88E5, F12), 149, 28);
-  // niżej, po przewinięciu: podsumowanie cykli i zerowanie
+  r = u_rzad(l, 30);
+  lv_obj_set_size(u_przycisk(r, "Historia cykli", akcja_cb, LV_EVENT_CLICKED, A_BATCYKLE, 0x1E88E5, F12), 98, 30);
+  lv_obj_set_size(u_przycisk(r, "Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0x1E88E5, F12), 98, 30);
+  lv_obj_set_size(u_przycisk(r, "Zeruj (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12), 98, 30);
   lv_obj_t *k = u_karta(l, "Podsumowanie", 0x8AB4F8);
   kui.a[4] = u_opis(k, "", 0xE0E6EC);
-  u_przycisk_szer(l, "Zeruj liczniki (trzymaj)", LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12);
 }
 // ostatnie ładowanie, ostatnia praca z baterii i średnie z zapisanych cykli
 inline std::string bateria_podsumowanie() {
@@ -1867,15 +1858,12 @@ inline void buduj_batwykres(lv_obj_t *l) {
   lv_obj_add_event_cb(w, bat_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
   kui.a[0] = u_opis(l, "", 0xC8D0D8);
 }
-inline void odswiez_wykres_bat() {
+inline void odswiez_batwykres() {
+  bat_podpis();
   static uint32_t ost = 0;
   if (!kui.wykres || bateria.punktow == ost) return;
   ost = bateria.punktow;
   lv_obj_invalidate(kui.wykres);
-}
-inline void odswiez_batwykres() {
-  bat_podpis();
-  odswiez_wykres_bat();
 }
 // wiersz "nazwa  -  wartość  +"
 inline lv_obj_t *u_wiersz_pm(lv_obj_t *l, const char *nazwa, int mniej, int wiecej) {
@@ -1910,9 +1898,6 @@ inline void odswiez_batust() {
                       (bateria.jest() ? esphome::str_sprintf("\nPrad %.0f mA: %s", fabsf(bateria.i), fabsf(bateria.i) < 15 ? "zasilanie z ladowarki" : bateria.i < 0 ? "ladowanie" : "praca z baterii") : std::string("")));
 }
 inline void odswiez_baterie() {
-  u_txt(kui.a[0], bateria_proc_txt());
-  u_kolor(kui.a[0], bateria_kolor());
-  u_txt(kui.a[1], bateria_opis());
   if (!kui.a[2] || !bateria.jest()) return;
   const int n = bateria.ogniw();
   u_txt(kui.a[2], esphome::str_sprintf("Napiecie %.3f V\n", bateria.v) + (n > 1 ? esphome::str_sprintf("Ogniwo %.2f V (x%d)\n", bateria.v / n, n) : std::string("")) +
@@ -1925,7 +1910,6 @@ inline void odswiez_baterie() {
   u_txt(kui.a[3], esphome::str_sprintf("Zuzyte %.0f mAh\nWladowane %.0f mAh\nEnergia %.2f Wh\nod ", bateria.u.zuzyte, bateria.u.wladowane, bateria.u.energia) +
                       koc_data(bateria.u.od));
   u_txt(kui.a[4], bateria_podsumowanie());
-  odswiez_wykres_bat();
 }
 
 // ---------------------------------------------------------------------
@@ -2128,7 +2112,6 @@ inline int poprzedni() {
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: return E_WIFI;
     case E_BATCYKLE: case E_BATUST: return E_BATERIA;
-    case E_BATWYKRES: return kui.skad == E_BATERIA ? E_BATERIA : 0;
     case E_KOPIA: return E_USTAWIENIA;
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;
