@@ -23,6 +23,21 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
 
+## Rekuperator i bezpieczeństwo (23.12.2026)
+- [x] Praca awaryjna rekuperatora: brak czujnika, godziny albo przekaźników (0.2.0, do sprawdzenia na płytce).
+- [x] Strażnik modułów: ostrzeżenie, gdy kocioł, rekuperator albo akwarium zamilknie (v0.32, do sprawdzenia).
+- [x] Kopia ustawień modułów bez ekranu: narzedzia/kopia_ustawien.py (do sprawdzenia na module).
+      Moduły z ekranem mają kopię na karcie SD.
+- [ ] Rekuperator reaguje na wilgoć i CO2 (np. SCD41).
+- [ ] Nawiew tam, gdzie są ludzie: 16 serw, noc sypialnie, dzień salon.
+- [ ] Podpowiedź wietrzenia z wilgotności bezwzględnej (piwnica).
+- [ ] Prognoza węgla z uwzględnieniem mrozu.
+
+## Dla domowników i nowych osób (23.12.2026)
+- [ ] Tryb dla dzieci: duża godzina, pogoda, podpowiedź „weź czapkę”.
+- [ ] Wspólna tablica: wiadomości domowe z telefonu na ekrany.
+- [ ] Demo na stronie: ekran modułu do poklikania w przeglądarce.
+
 ## Małe płytki (bez ekranu lub z małym ekranem)
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).

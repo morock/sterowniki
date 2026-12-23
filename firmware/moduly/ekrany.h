@@ -189,6 +189,12 @@ inline bool obcy_alarm(Strona &s) {
       s.ks = 0xFF5050;
       return true;
     }
+  for (const auto &m : sync_modul.moduly)
+    if (sync_modul.zamilkl(m) && m.rola != rola_widoku()) {
+      s.stan = nazwa_modulu(m) + ": " + m.straz.opis();
+      s.ks = 0xFF5050;
+      return true;
+    }
   return false;
 }
 // nazwa na pasku: własna albo modułu, którego dane widać
@@ -1012,7 +1018,7 @@ inline bool do_wyboru(const Modul &m) { return m.rola < M_ROL && (m.rola != M_OD
 inline uint32_t moduly_podpis() {  // zmienia się, gdy przybędzie moduł albo zmieni się to, co o nim widać na liście
   uint32_t x = 1;
   for (const auto &m : sync_modul.moduly) {
-    x = x * 31 + (sync_modul.obecny(m) ? m.rola + 1 + (m.wysw[0] ? 8 : 0) + (m.czujnikow ? 16 : 0) : 0);
+    x = x * 31 + (sync_modul.na_liscie(m) ? m.rola + 1 + (m.wysw[0] ? 8 : 0) + (m.czujnikow ? 16 : 0) + (sync_modul.obecny(m) ? 32 : 0) : 0);
     for (const char *c = m.ekran; *c && sync_modul.obecny(m); c++) x = x * 33 + *c;
   }
   return x;
@@ -1024,16 +1030,16 @@ inline void buduj_moduly(lv_obj_t *l) {
   lv_obj_t *r = nullptr;
   for (int i = 0; i < Synchro::MODULOW; i++) {
     const Modul &m = sync_modul.moduly[i];
-    if (!sync_modul.obecny(m)) continue;
+    if (!sync_modul.na_liscie(m)) continue;
     if (!do_wyboru(m)) {
       reszta++;
       continue;
     }
     if (n % 2 == 0) r = u_rzad(l, 40);
     const bool ten = uklad.u.glowny == G_ODCZYT && (uklad.u.zrodlo[0] ? strcmp(uklad.u.zrodlo, m.nazwa) == 0 : uklad.u.odczyt == m.rola);
-    lv_obj_t *k = u_kafel_opis(r, 149, 40, nazwa_modulu(m), m.opis, A_MODUL0 + i + 1, ten);
+    lv_obj_t *k = u_kafel_opis(r, 149, 40, nazwa_modulu(m), sync_modul.obecny(m) ? std::string(m.opis) : m.straz.opis(), A_MODUL0 + i + 1, ten);
     if (n < KOC_ZAL) kui.zal[n] = lv_obj_get_child(k, 1);
-    if (m.ekran[0]) {  // w rogu: co ten moduł teraz pokazuje
+    if (m.ekran[0] && sync_modul.obecny(m)) {  // w rogu: co ten moduł teraz pokazuje
       const std::string e = std::string(LV_SYMBOL_EYE_OPEN " ") + m.ekran;
       const int sz = std::min(86, szer_tekstu(F12, m.ekran) + 20);
       lv_obj_t *o = u_napis(k, e.c_str(), F12, 0x8FD3FF);
@@ -1068,17 +1074,19 @@ inline void odswiez_moduly() {
   int n = 0;
   std::string a, b, c;
   for (const auto &m : sync_modul.moduly) {
-    if (!sync_modul.obecny(m)) continue;
+    if (!sync_modul.na_liscie(m)) continue;
+    const bool cisza = !sync_modul.obecny(m);
+    const std::string opis = cisza ? m.straz.opis() : std::string(m.opis);
     if (do_wyboru(m)) {
       const bool ten = uklad.u.glowny == G_ODCZYT && (uklad.u.zrodlo[0] ? strcmp(uklad.u.zrodlo, m.nazwa) == 0 : uklad.u.odczyt == m.rola);
-      if (n < KOC_ZAL) u_txt(kui.zal[n], m.opis);
-      if (n < KOC_ZAL && !ten) u_kolor(kui.zal[n], m.alarm ? 0xFF5050 : 0xC8D0D8);
+      if (n < KOC_ZAL) u_txt(kui.zal[n], opis);
+      if (n < KOC_ZAL && !ten) u_kolor(kui.zal[n], m.alarm || cisza ? 0xFF5050 : 0xC8D0D8);
       n++;
       continue;
     }
     a += (a.empty() ? "" : "\n") + nazwa_modulu(m);
-    b += (b.empty() ? "" : "\n") + (m.opis2[0] && strstr(m.opis, "°") == nullptr ? std::string(m.opis2) : std::string(m.opis));
-    c += (c.empty() ? "" : "\n") + (m.ekran[0] ? std::string(LV_SYMBOL_EYE_OPEN " ") + m.ekran : std::string(" "));
+    b += (b.empty() ? "" : "\n") + (cisza ? opis : m.opis2[0] && strstr(m.opis, "°") == nullptr ? std::string(m.opis2) : std::string(m.opis));
+    c += (c.empty() ? "" : "\n") + (m.ekran[0] && !cisza ? std::string(LV_SYMBOL_EYE_OPEN " ") + m.ekran : std::string(" "));
   }
   u_txt(kui.a[0], a);
   u_txt(kui.a[1], b);
@@ -1307,6 +1315,7 @@ inline bool ostrzezenia(bool wlasne, const std::string &opis) {
   for (int i = 0; i < Synchro::MODULOW; i++) {
     const auto &m = sync_modul.moduly[i];
     if (sync_modul.obecny(m) && m.alarm) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.opis, 2u << i, m.alarm);
+    else if (sync_modul.zamilkl(m)) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.straz.opis(), 2u << i);
   }
   ostrz.koniec();
   ost_wyslij();

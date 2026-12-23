@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.31"
+  wersja: "0.32"
   program: "Modul 2.8"
   tytul: "Pogoda"
   tytul_wersja_x: "70"
@@ -79,6 +79,7 @@ esphome:
     version: ${wersja}
   includes:
     - ostrzezenia.h
+    - straznik.h
     - wiadomosci.h
     - wejscia.h
     - kociol.h
@@ -857,6 +858,9 @@ interval:
               if (jest || bylo != -1) bylo = jest;
             }
           }
+          sync_modul.pilnuj(wifi::global_wifi_component->is_connected(), ok ? ts : 0, [](const Modul &m, bool cisza) {
+            koc.log(cisza ? K_UWAGA : K_OK, nazwa_modulu(m) + ": " + (cisza ? m.straz.opis() : std::string("znowu w sieci")));
+          });
           bool wlasny = false;
           const std::string opis_teraz = opis_wlasny(wlasny);
           const bool okno = ostrzezenia(wlasny, opis_teraz);

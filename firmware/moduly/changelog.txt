@@ -3,6 +3,11 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.32 - w budowie (strażnik modułów)
+  - Kocioł, akwarium albo rekuperator, który zamilknie na 20 minut, daje ostrzeżenie "nie odpowiada od 14:32"
+    (z "Rozumiem" i wpisem w dzienniku). Pozostałe moduły, np. przenośne, są tylko oznaczone na liście.
+    Przy awarii własnego Wi-Fi nic nie zgłasza. Po dobie moduł znika z listy.
+
 v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
   - Wiadomości z Home Assistanta na ekranach: akcja esphome.<nazwa>_wiadomosc (tekst, pytanie, minuty)
     na jednym module pokazuje okno na wszystkich z v0.31. Przyciski OK / Później albo Tak / Nie / Później;

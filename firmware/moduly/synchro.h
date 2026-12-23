@@ -37,6 +37,7 @@
 #include "ostrzezenia.h"
 #include "wiadomosci.h"
 #include "wejscia.h"
+#include "straznik.h"
 
 namespace kolaj {
 
@@ -123,6 +124,7 @@ struct Modul {
   uint8_t czujnikow;         // v0.20+: można go wybrać do odczytu, nawet bez funkcji
   char wysw[20], opis2[32];  // nazwa i opis użytkownika, puste w starszych wersjach
   int16_t prognoza;
+  Obecnosc straz;            // v0.32: strażnik modułów
 };
 
 class Synchro {
@@ -153,6 +155,17 @@ class Synchro {
     if (gniazdo_ >= 0) wyslij_(S_WIADOMOSC, &w, sizeof(w), wszyscy_());
   }
   bool obecny(const Modul &m) const { return m.ost && esphome::millis() - m.ost < 20000; }
+  // v0.32: co sekundę; siec = Wi-Fi tego modułu działa
+  void pilnuj(bool siec, time_t teraz, const std::function<void(const Modul &, bool)> &zmiana) {
+    for (auto &m : moduly) {
+      if (!m.ost) continue;
+      const bool bylo = m.straz.milczy();
+      m.straz.tick(obecny(m), siec, teraz);
+      if (bylo != m.straz.milczy() && (obecny(m) || !bylo)) zmiana(m, !bylo);
+    }
+  }
+  bool na_liscie(const Modul &m) const { return obecny(m) || (m.ost && m.straz.znany()); }
+  bool zamilkl(const Modul &m) const { return m.ost && m.rola != M_ODBIOR && m.rola < M_ROL && !obecny(m) && m.straz.milczy(); }
   // inny moduł w tej samej roli (poza Odbiorem to pomyłka)
   const Modul *sobowtor() const { return rola == M_ODBIOR ? nullptr : znajdz(rola); }
   // moduł wybrany do odczytu (nazwa sieciowa), pusta = pierwszy o danej roli
