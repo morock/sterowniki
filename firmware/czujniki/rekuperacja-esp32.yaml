@@ -466,7 +466,9 @@ script:
           id(przekaznik1_output).set_state((tryb == 1) != odwroc);
           id(relay2_output).set_state((tryb == 2) != odwroc);
           id(relay3_output).set_state((tryb == 3) != odwroc);
-          id(relay4_output).set_state(zasilanie != odwroc);
+          // zasilanie_nc: rekuperator zasilany przez styk NC, przekaźnik włącza się tylko na OFF
+          const bool nc = ${zasilanie_nc};
+          id(relay4_output).set_state((zasilanie != nc) != odwroc);
           id(przekaznik1).publish_state(tryb == 1);
           id(przekaznik2).publish_state(tryb == 2);
           id(przekaznik3).publish_state(tryb == 3);

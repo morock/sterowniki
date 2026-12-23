@@ -24,6 +24,8 @@ substitutions:
   strefa_czasowa: Europe/Warsaw
   verify_ssl: "true"
   przekaznik_odwrocony: "true"
+  # "true": zasilanie rekuperatora przez styk NC przekaźnika 4 (działa też bez sterownika)
+  zasilanie_nc: "false"
   # wspólny klucz modułów 2,8" (podpis poleceń); pusty = rekuperator tylko do odczytu
   klucz_synchro: ""
   pin_dht1: GPIO4

@@ -1,0 +1,123 @@
+# KC868-A6: wentylatory sterowane napięciem 0-10 V (opcja, dołączana w pliku płytki)
+output:
+  - platform: esp32_dac
+    id: da1
+    pin: GPIO26
+  - platform: esp32_dac
+    id: da2
+    pin: GPIO25
+
+number:
+  - platform: template
+    id: nawiew0
+    name: "Wentylator nawiew (DA1) - Auto"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: nawiew1
+    name: "Wentylator nawiew (DA1) - bieg 1"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: nawiew2
+    name: "Wentylator nawiew (DA1) - bieg 2"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: nawiew3
+    name: "Wentylator nawiew (DA1) - bieg 3"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: wyciag0
+    name: "Wentylator wyciąg (DA2) - Auto"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: wyciag1
+    name: "Wentylator wyciąg (DA2) - bieg 1"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: wyciag2
+    name: "Wentylator wyciąg (DA2) - bieg 2"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: wyciag3
+    name: "Wentylator wyciąg (DA2) - bieg 3"
+    icon: mdi:fan
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+
+interval:
+  # wyjścia 0-10 V idą za trybem; "OFF" = 0 V
+  - interval: 500ms
+    then:
+      - lambda: |-
+          static float byl[2] = {-1, -1};
+          const int tryb = (int) id(rek_tryb).active_index().value_or(4);
+          template_::TemplateNumber *const n[2][4] = {{id(nawiew0), id(nawiew1), id(nawiew2), id(nawiew3)},
+                                                      {id(wyciag0), id(wyciag1), id(wyciag2), id(wyciag3)}};
+          for (int i = 0; i < 2; i++) {
+            float v = tryb >= 0 && tryb < 4 ? n[i][tryb]->state : 0;
+            if (std::isnan(v)) v = 0;
+            if (v == byl[i]) continue;
+            byl[i] = v;
+            if (i) id(da2).set_level(v / 100.0f); else id(da1).set_level(v / 100.0f);
+          }
