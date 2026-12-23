@@ -506,9 +506,11 @@ class Radio43 {
     odswiez();
   }
   int nastepna_stacja_(int krok) {
-    int i = u.stacja;
+    int m = 0;
+    while (m < radio::LICZBA - 1 && radio::KOLEJNOSC[m] != u.stacja) m++;
     for (int n = 0; n < radio::LICZBA; n++) {
-      i = ((i + krok) % radio::LICZBA + radio::LICZBA) % radio::LICZBA;
+      m = ((m + krok) % radio::LICZBA + radio::LICZBA) % radio::LICZBA;
+      const int i = radio::KOLEJNOSC[m];
       if (u.filtr < 0 || radio::STACJE[i].kat == u.filtr) return i;
     }
     return u.stacja;
@@ -557,7 +559,8 @@ class Radio43 {
       przycisk_(kat_, LV_SYMBOL_REFRESH " Odswiez liste", K_ODSWIEZ, 0x2C3846, &lv_font_montserrat_12);
       return;
     }
-    for (int k = -1; k < radio::LICZBA_KAT; k++) {
+    for (int nr = -1; nr < radio::LICZBA_KAT; nr++) {
+      const int k = nr < 0 ? -1 : radio::KOLEJNOSC_KAT[nr];
       const std::string n = k < 0 ? std::string("Wszystkie") : pogoda::bez_ogonkow(radio::KATEGORIE[k]);
       lv_obj_t *b = u_przycisk(kat_, n.c_str(), zdarzenie_, LV_EVENT_CLICKED, K_KAT0 + 1 + k, k == u.filtr ? 0x1E88E5 : 0x2C3846,
                                &lv_font_montserrat_12);
@@ -573,7 +576,7 @@ class Radio43 {
     for (auto &w : w_sd_) w = nullptr;
     zazn_ = -1;
     if (!u.tryb_sd) {
-      for (int i = 0; i < radio::LICZBA; i++)
+      for (int i : radio::KOLEJNOSC)
         if (u.filtr < 0 || radio::STACJE[i].kat == u.filtr) w_st_[i] = wiersz_(kont_, pogoda::bez_ogonkow(radio::STACJE[i].nazwa), K_STACJA0 + i);
       return;
     }

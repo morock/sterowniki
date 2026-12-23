@@ -32,10 +32,12 @@ static const char *const TAG_META = "radio.meta";
 
 enum Zrodlo { Z_ICY = 0, Z_RMF = 1, Z_EUROZET = 2 };
 
-// Kategorie (kolejność = kolejność na liście "Wszystkie")
+// Kategorie: numer jest zapisany w module, więc nowe tylko na końcu; kolejność na ekranie daje KOLEJNOSC_KAT
 inline const char *const KATEGORIE[] = {"Pop", "Rock", "Dance", "Disco polo", "Złote lata",
-                                        "Spokojne", "Informacje", "Regionalne", "Elektronika"};
+                                        "Spokojne", "Informacje", "Regionalne", "Elektronika", "Święta", "Morock"};
 inline constexpr int LICZBA_KAT = sizeof(KATEGORIE) / sizeof(KATEGORIE[0]);
+inline const int KOLEJNOSC_KAT[] = {9, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8};
+static_assert(sizeof(KOLEJNOSC_KAT) / sizeof(int) == LICZBA_KAT);
 
 struct Stacja {
   const char *nazwa;
@@ -117,9 +119,64 @@ inline const Stacja STACJE[] = {
     {"SomaFM DEF CON", "https://ice4.somafm.com/defcon-128-mp3", 8, Z_ICY, ""},
     {"SomaFM Beat Blender", "https://ice4.somafm.com/beatblender-128-mp3", 8, Z_ICY, ""},
     {"SomaFM Groove Salad", "https://ice4.somafm.com/groovesalad-128-mp3", 8, Z_ICY, ""},
+    // Święta: najpierw polskie, potem zagraniczne według popularności (radio-browser.info, 23.12.2026)
+    {"RMF Święta", "https://rs202-krk.rmfstream.pl/rmf_swieta", 9, Z_ICY, ""},
+    {"RMF Top 30 Święta", "https://rs202-krk.rmfstream.pl/rmf_top_30_swieta", 9, Z_ICY, ""},
+    {"RMF Kolędy", "https://rs202-krk.rmfstream.pl/rmf_koledy", 9, Z_ICY, ""},
+    {"Radio ZET na Święta", "https://zt06.cdn.eurozet.pl/ZETSWI.mp3", 9, Z_ICY, ""},
+    {"Chilli ZET Christmas", "https://ch03.cdn.eurozet.pl/CHISWI.mp3", 9, Z_ICY, ""},
+    {"Christmas Hits Radio (NL)", "https://stream06.dotpoint.nl:8006/stream", 9, Z_ICY, ""},
+    {"Regenbogen Christmas Hits (DE)", "https://stream.regenbogen.de/christmas/mp3-128/radiobrowser", 9, Z_ICY, ""},
+    {"Sky Radio Christmas (NL)", "https://29043.live.streamtheworld.com/SRGSTR08.mp3", 9, Z_ICY, ""},
+    {"Heart Xmas (UK)", "http://media-ice.musicradio.com/HeartXmasMP3", 9, Z_ICY, ""},
+    {"Classical Christmas FM", "https://christmasfm.cdnstream1.com/2550_128.mp3", 9, Z_ICY, ""},
+    {"SomaFM Christmas Lounge (US)", "https://ice4.somafm.com/christmas-256-mp3", 9, Z_ICY, ""},
+    {"Antenne Bayern Weihnachten (DE)", "http://mp3channels.webradio.antenne.de/weihnachts-hits", 9, Z_ICY, ""},
+    {"181.FM Christmas Classics (US)", "https://listen.181fm.com/181-xtraditional_128k.mp3", 9, Z_ICY, ""},
+    {"Smooth Christmas (UK)", "https://media-ice.musicradio.com/SmoothXmasMP3", 9, Z_ICY, ""},
+    {"80s80s Christmas (DE)", "http://streams.80s80s.de/christmas/mp3-192/streams.80s80s.de/", 9, Z_ICY, ""},
+    {"Christmas Hits 1 (FR)", "https://hits1christmas-audiomediaradio.radioca.st/christmas", 9, Z_ICY, ""},
+    {"Christmas Soul & Jazz", "https://radio.g-tunes.app/christmas.mp3", 9, Z_ICY, ""},
+    {"Christmas FM (Irlandia)", "https://christmasfm.cdnstream1.com/2547_128.mp3", 9, Z_ICY, ""},
+    {"Christmas Movie Hits", "https://0nlineradio.radioho.st/0r-christmas-movie-hits/mp3-192", 9, Z_ICY, ""},
+    {"Classic FM Christmas (UK)", "https://media-ssl.musicradio.com/ClassicFMXmasMP3", 9, Z_ICY, ""},
+    {"Christmas Piano", "https://stream.epic-piano.com/christmas-piano", 9, Z_ICY, ""},
+    // Morock: od dance i techno przez dubstep i trance do ambientu i klasyki
+    {"Sunshine Live", "http://stream.sunshine-live.de/live/mp3-192/stream.sunshine-live.de/", 10, Z_ICY, ""},
+    {"Melodic House & Techno", "https://stream.technolovers.fm/melodic-house-techno", 10, Z_ICY, ""},
+    {"Dance Wave!", "https://dancewave.online/dance.mp3", 10, Z_ICY, ""},
+    {"Intense Radio Dance", "https://secure.live-streams.nl/main", 10, Z_ICY, ""},
+    {"SLAM! (NL)", "http://stream.slam.nl/slam", 10, Z_ICY, ""},
+    {"Heart Dance (UK)", "https://media-ssl.musicradio.com/HeartDanceMP3", 10, Z_ICY, ""},
+    {"Top 100 DJ Charts", "https://breakz-high.rautemusik.fm/", 10, Z_ICY, ""},
+    {"TechnoBase.FM", "https://listener3.mp3.tb-group.fm/tb.mp3", 10, Z_ICY, ""},
+    {"Sunshine Live Techno", "http://stream.sunshine-live.de/techno/mp3-192/stream.sunshine-live.de/", 10, Z_ICY, ""},
+    {"SomaFM Dub Step Beyond", "https://ice4.somafm.com/dubstep-128-mp3", 10, Z_ICY, ""},
+    {"UK Bass Radio", "https://www.ukbassradio.com/stream", 10, Z_ICY, ""},
+    {"SomaFM DEF CON", "https://ice4.somafm.com/defcon-128-mp3", 10, Z_ICY, ""},
+    {"1.FM Amsterdam Trance", "http://strm112.1.fm/atr_mobile_mp3", 10, Z_ICY, ""},
+    {"RauteMusik Trance", "https://trance-high.rautemusik.fm/", 10, Z_ICY, ""},
+    {"Frisky (progressive)", "http://stream2.friskyradio.com/frisky_mp3_hi", 10, Z_ICY, ""},
+    {"1.FM Deep House", "http://strm112.1.fm/deephouse_mobile_mp3", 10, Z_ICY, ""},
+    {"Ibiza Global Radio", "http://ibizaglobalradio.streaming-pro.com:8024/", 10, Z_ICY, ""},
+    {"Anon.FM (elektronika)", "https://icecast.anon.fm/radio", 10, Z_ICY, ""},
+    {"SomaFM Groove Salad", "https://ice4.somafm.com/groovesalad-128-mp3", 10, Z_ICY, ""},
+    {"1.FM Ambient Psychill", "http://strm112.1.fm/ambientpsy_mobile_mp3", 10, Z_ICY, ""},
+    {"Chillout Piano", "https://stream.epic-piano.com/chillout-piano", 10, Z_ICY, ""},
+    {"Beautiful Instrumentals", "http://s3.voscast.com:10038/", 10, Z_ICY, ""},
+    {"Klassik Radio (DE)", "https://live.streams.klassikradio.de/klassikradio-deutschland/stream/mp3", 10, Z_ICY, ""},
+    {"Classic FM (UK)", "http://media-ice.musicradio.com/ClassicFMMP3", 10, Z_ICY, ""},
 };
 inline constexpr int LICZBA = sizeof(STACJE) / sizeof(STACJE[0]);
-static_assert(LICZBA <= 64, "ulubione zapisywane w 64 bitach");
+// numery stacji w kolejności na ekranie (kategorie wg KOLEJNOSC_KAT)
+inline const std::array<int, LICZBA> KOLEJNOSC = [] {
+  std::array<int, LICZBA> k{};
+  int n = 0;
+  for (int kat : KOLEJNOSC_KAT)
+    for (int i = 0; i < LICZBA; i++)
+      if (STACJE[i].kat == kat) k[n++] = i;
+  return k;
+}();
 
 inline int popraw(int i) {
   if (i < 0) return LICZBA - 1;

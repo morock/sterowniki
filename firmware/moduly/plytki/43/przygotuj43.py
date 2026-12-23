@@ -41,7 +41,7 @@ ZRODLA = ([pathlib.Path(sys.argv[2]).resolve()] if len(sys.argv) > 2
 ZRODLO = ZRODLA[-1]
 
 # wersja warstwy 4,3" (dopisywana do wersji wspólnego programu, np. 0.27-43.01)
-WERSJA_43 = "43.02"
+WERSJA_43 = "43.03"
 
 # piny złącza na czujniki (DHT22 / DS18B20) i miernik baterii (SDA = IO_B, SCL = IO_A)
 IO_A, IO_B = 32, 33
