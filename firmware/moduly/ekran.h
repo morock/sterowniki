@@ -132,7 +132,9 @@ class Ekran {
       bool kolumna = probka_(300, 10, 240, 320), wiersz = probka_(10, 300, 320, 240);
       surowe_ += esphome::str_sprintf(" kol300=%d wiersz300=%d", kolumna, wiersz);
       if (kolumna && !wiersz) wykryty_ = EK_ILI9342;
-      else if (wiersz && !kolumna) wykryty_ = EK_ST7789;
+      // ST7789 zawsze podaje jakiś numer w 04h; pionowy ekran z samymi zerami potrzebuje ustawień ILI9341
+      // (z ustawieniami ST7789 jest biały)
+      else if (wiersz && !kolumna) wykryty_ = id ? EK_ST7789 : EK_ILI9341;
     }
     for (gpio_num_t p : {CLK, MOSI, CS, DC, MISO}) gpio_reset_pin(p);
     gpio_set_pull_mode(MISO, GPIO_PULLDOWN_ONLY);  // IO12 wysoki przy starcie = zle napiecie flash

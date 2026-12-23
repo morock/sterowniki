@@ -94,8 +94,9 @@ esphome:
   - priority: 1100
     then:
       - lambda: 'pogoda::wyswietlacz.rozpoznaj();'
-  # wybór szablonu ekranu - po wczytaniu ustawień (800), przed startem ekranu (400)
-  - priority: 450
+  # wybór szablonu ekranu - po wczytaniu ustawień (800), przed startem ekranu (600 w ESPHome 2026.11;
+  # przy 450 wybór był za późno i każdy ekran startował jako ST7789)
+  - priority: 700
     then:
       - lambda: |-
           pogoda::wyswietlacz.wybierz((int) id(ekran_wybor).active_index().value_or(0), id(ekran_ostatni), ${sterownik_domyslny});
