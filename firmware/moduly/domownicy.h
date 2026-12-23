@@ -120,7 +120,9 @@ class Domownicy {
       strncpy(o.imie, x.c_str(), sizeof(o.imie) - 1);
       if (serwis >= 0) o.serwis = serwis;
     }
-    return zapisz_();
+    const bool ok = zapisz_();
+    wyniki.zmiana(i);  // inne moduły: nowe imię albo osoba usunięta z rankingu
+    return ok;
   }
   bool kasuj_pin(int i) {
     if (!jest(i)) return false;
@@ -383,13 +385,45 @@ inline void Domownicy::gracze_() {
     nvs_close(h);
     return ok;
   };
+  // kopie z innych modułów: "x" + moduł + miejsce; "wm" lista modułów, "wnr" numer własnych zmian
+  static auto klucz_obcy = [](int m, int i) { return "x" + std::to_string(m) + std::to_string(i); };
+  wyniki.czytaj_obcy = [](int m, int i, ObcyWynik &x) {
+    nvs_handle_t h;
+    size_t n = sizeof(x);
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) != ESP_OK) return false;
+    const bool ok = nvs_get_blob(h, klucz_obcy(m, i).c_str(), &x, &n) == ESP_OK && n == sizeof(x);
+    nvs_close(h);
+    return ok;
+  };
+  wyniki.zapisz_obcy = [](int m, int i, const ObcyWynik *x) {
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
+    const bool ok = nvs_set_blob(h, klucz_obcy(m, i).c_str(), x, sizeof(*x)) == ESP_OK && nvs_commit(h) == ESP_OK;
+    nvs_close(h);
+    return ok;
+  };
+  wyniki.zapisz_stan = [] {
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_u32(h, "wnr", wyniki.nr);
+    nvs_set_blob(h, "wm", wyniki.modul, sizeof(wyniki.modul));
+    nvs_commit(h);
+    nvs_close(h);
+  };
   nvs_handle_t h;
   int8_t g = -1;
   if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) == ESP_OK) {
     nvs_get_i8(h, "gracz", &g);
+    nvs_get_u32(h, "wnr", &wyniki.nr);
+    size_t n = sizeof(wyniki.modul);
+    if (nvs_get_blob(h, "wm", wyniki.modul, &n) != ESP_OK || n != sizeof(wyniki.modul)) memset(wyniki.modul, 0, sizeof(wyniki.modul));
+    for (auto &m : wyniki.modul) m[sizeof(m) - 1] = 0;
     nvs_close(h);
   }
   wyniki.gracz = domownicy.jest(g) ? g : -1;
+  if (!wyniki.nr) wyniki.nr = 1;
+  wyniki.do_wyslania = (1 << GRACZY) - 1;  // po starcie: przedstaw swoje i poproś o cudze
+  wyniki.pytaj = true;
 }
 static_assert(GRACZY == OSOB, "wyniki.h: tyle samo graczy, ile osób");
 

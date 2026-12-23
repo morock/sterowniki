@@ -36,7 +36,8 @@ triggers:
 
 ## Gry i rankingi (v0.34)
 Menu → Gry → Zaloguj: ta sama osoba i PIN co w panelu. Gracz zostaje zalogowany do gier, aż naciśnie „Wyloguj”.
-Wyniki leżą w pamięci modułu, każdy moduł ma własny ranking. Usunięcie osoby kasuje jej wyniki.
+Wyniki leżą w pamięci modułu. Od v0.35 moduły z tym samym kluczem synchronizacji mają wspólny ranking (do 5 modułów):
+**osoba musi mieć na każdym z nich to samo imię** (wielkość liter bez znaczenia). Usunięcie osoby kasuje jej wyniki z tego modułu.
 
 | Gra | Punkty |
 |---|---|

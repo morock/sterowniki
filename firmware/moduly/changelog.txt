@@ -3,6 +3,11 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.35 - w budowie (wspólny ranking)
+  - Moduły z tym samym kluczem synchronizacji mają wspólny ranking gier: wyniki osoby o tym samym imieniu sumują się,
+    rekordy i "Moje wyniki" też są wspólne. Moduł, który śpi, zostaje w rankingu z ostatnimi wynikami.
+    Każda gra liczy się raz; pakiety są podpisane. Zalogowany gracz jest osobny na każdym module.
+
 v0.34 - w budowie (profile graczy i rankingi)
   - Gry: logowanie PIN-em z paneli domowników; gracz zostaje zalogowany do gier, aż się wyloguje (także po restarcie).
     Panel domownika i serwis nadal wylogowują się same po powrocie na ekran główny.

@@ -38,6 +38,7 @@
 #include "wiadomosci.h"
 #include "wejscia.h"
 #include "straznik.h"
+#include "wyniki.h"
 
 namespace kolaj {
 
@@ -48,7 +49,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN };
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -281,6 +282,7 @@ class Synchro {
     uint32_t ms = esphome::millis();
     if (gniazdo_ < 0 && !otworz_(ms)) return;
     odbierz_(ms);
+    wyniki_gier_(ms);
     if (ms - ost_obecny_ >= 5000) {
       ost_obecny_ = ms;
       SyncObecny o{};
@@ -512,11 +514,41 @@ class Synchro {
     pol_.id = 0;
     zglos_(ok ? W_ZROBIONE : W_ODRZUCONE);
   }
-  bool podpisz_(const SyncPolecenie &p, uint8_t *podpis) const {
+  bool hmac_(const void *dane, size_t ile, uint8_t *podpis) const {
     const mbedtls_md_info_t *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
     return md && klucz.size() >= 32 &&
-           mbedtls_md_hmac(md, (const uint8_t *) klucz.data(), klucz.size(), (const uint8_t *) &p, offsetof(SyncPolecenie, podpis),
-                           podpis) == 0;
+           mbedtls_md_hmac(md, (const uint8_t *) klucz.data(), klucz.size(), (const uint8_t *) dane, ile, podpis) == 0;
+  }
+  bool podpisz_(const SyncPolecenie &p, uint8_t *podpis) const { return hmac_(&p, offsetof(SyncPolecenie, podpis), podpis); }
+
+  // v0.35: wspólny ranking gier (wyniki.h); bez klucza synchronizacji każdy moduł ma własny
+  void wyniki_gier_(uint32_t ms) {
+    if (klucz.size() < 32 || ms < 20000 || ms - ost_wyn_ < 200) return;  // po starcie chwila na Wi-Fi
+    if (wyniki.pytaj) {
+      ost_wyn_ = ms;
+      wyniki.pytaj = false;
+      const uint8_t x = 0;
+      return wyslij_(S_CHCE_WYN, &x, 1, wszyscy_());
+    }
+    if (!wyniki.do_wyslania) return;
+    ost_wyn_ = ms;
+    const int i = __builtin_ctz(wyniki.do_wyslania);
+    wyniki.do_wyslania &= ~(1 << i);
+    if (i >= GRACZY) return;
+    SyncWynik x;
+    wyniki.paczka(i, nazwa.c_str(), x);
+    if (hmac_(&x, offsetof(SyncWynik, podpis), x.podpis)) wyslij_(S_WYNIK, &x, sizeof(x), wszyscy_());
+  }
+  void wynik_gry_(const SyncNaglowek &h, int ile) {
+    SyncWynik x;
+    if (ile != (int) sizeof(x) || nazwa == h.nazwa) return;
+    memcpy(&x, buf_ + sizeof(SyncNaglowek), sizeof(x));
+    uint8_t p[32], rozne = 0;
+    if (!hmac_(&x, offsetof(SyncWynik, podpis), p)) return;
+    for (int i = 0; i < 32; i++) rozne |= p[i] ^ x.podpis[i];
+    if (rozne || strncmp(x.modul, h.nazwa, sizeof(x.modul)) != 0) return;
+    wyniki.przyjmij(x);
+    if (wyniki.nowe) ESP_LOGI(TAG_S, "Wyniki gier z %s (miejsce %d)", x.modul, x.miejsce + 1);
   }
   void wyslij_polecenie_() {
     pol_ost_ = esphome::millis();
@@ -761,7 +793,7 @@ class Synchro {
       memcpy(&h, buf_, sizeof(h));
       h.nazwa[sizeof(h.nazwa) - 1] = 0;
       int ile = n - (int) sizeof(h);
-      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_WIADOMOSC) continue;
+      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_CHCE_WYN) continue;
       if (h.typ >= S_OBECNY) {
         if (h.wersja != SYNC_WERSJA) continue;
         if (h.typ == S_OBECNY && ile == (int) sizeof(SyncObecny)) obecny_(h, a, ms);
@@ -783,6 +815,10 @@ class Synchro {
             memcpy(&w, buf_ + sizeof(h), sizeof(w));
             wiadomosc(w, h.nazwa);
           }
+        }
+        else if (h.typ == S_WYNIK) wynik_gry_(h, ile);
+        else if (h.typ == S_CHCE_WYN) {
+          if (nazwa != h.nazwa) wyniki.do_wyslania = (1 << GRACZY) - 1;
         }
         else if (h.typ == S_CHCE_CZ) {
           SyncCzujniki x{};
@@ -829,6 +865,7 @@ class Synchro {
   int nast_widz_ = 0;
   uint32_t nr_obecny_ = 0, ost_chce_cz_ = 0;
   uint32_t ost_obecny_ = 0, ost_chce_ = 0, ost_dane_ = 0;
+  uint32_t ost_wyn_ = 0;
   uint32_t sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0;  // przyjmowanie poleceń przez ten moduł
   uint8_t dane_rola_ = M_ROL;
   float bmp_log_ = NAN;  // diagnostyka: ostatnio odebrane ciśnienie z rekuperatora

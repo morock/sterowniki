@@ -70,6 +70,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **21:15–22:00.** 0.33 na PogPraca: gry sprawdzone przez użytkownika, bez restartu, wolny RAM 34 kB (najmniej 12 kB). Wersja uznana za stabilną na CYD 2,8".
   Kompilują się już wszystkie ekrany: 3,5" R (Flash 90,6%) i 7" (23,2%). Próba pilotów na KC868-A16 nr 2: 11 kodów bez pomyłek, 0.6.1 wgrana.
   Od teraz kopie pamięci płytek tylko wtedy, gdy nie ma źródła programu.
+- **22:00–23:00.** Wydanie `v2026.12.23` (CYD 2,8" 0.33), naprawiona publikacja czujników na stronie. 3,5" z radiem i pozostałe CYD: wgrywanie 0.33.
+  0.34: gracze zalogowani PIN-em, punkty, rankingi, podsumowanie Bomby, poziomy Sapera. 0.35: wspólny ranking przez sieć modułów (52 próby na komputerze).
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

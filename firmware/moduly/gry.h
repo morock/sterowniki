@@ -28,12 +28,18 @@ class Gry {
     if (g == G_BOMBA) start_bomba();
     if (g == G_POTWORKI) start_potworki();
     if (g == G_SAPER) start_saper();
-    if (g == G_RANKING) licz_ranking_();
+    if (g == G_RANKING) wyniki.pytaj = true, licz_ranking_();
   }
 
   // co 200 ms
   void tick() {
-    if (gra == G_BRAK || gra == G_RANKING) return;
+    if (gra == G_BRAK) return;
+    if (gra == G_RANKING) {  // przyszły wyniki z innego modułu
+      if (!wyniki.nowe || !plansza || kui.otwarty != E_GRY) return;
+      licz_ranking_();
+      lv_obj_invalidate(plansza);
+      return;
+    }
     if (!wygrana && !przegrana) {
       if (gra == G_BOMBA && millis() - start_ms >= POZIOM[poziom].sek * 1000u) wybuch_();
       if (gra == G_POTWORKI) tick_potworki_();
@@ -447,28 +453,38 @@ class Gry {
   int8_t rank_gra = -1, rank_poziom = -1;  // -1 = wszystkie
   bool rank_moje = false;
   uint8_t rank_ile = 0;
-  Wiersz rank[GRACZY] = {};
+  Wiersz rank[10] = {};  // na ekranie mieści się 6 pierwszych
   uint16_t rank_seria = 0;
 
   void licz_ranking_() {
     GraczDane d;
     rank_ile = 0;
     rank_seria = 0;
+    wyniki.nowe = false;
     if (rank_moje && !wyniki.kto()[0]) rank_moje = false;
     auto wpisz = [&](const char *n, const Wynik &w) {
+      for (int i = 0; i < rank_ile; i++)
+        if (Wyniki::ta_sama(rank[i].nazwa, n)) return Wyniki::dolicz(rank[i].w, w);  // ta sama osoba na innym module
+      if (rank_ile == sizeof(rank) / sizeof(rank[0])) return;
       Wiersz &r = rank[rank_ile++];
       strncpy(r.nazwa, n, sizeof(r.nazwa) - 1);
       r.nazwa[sizeof(r.nazwa) - 1] = 0;
       r.w = w;
     };
     if (rank_moje) {  // wiersze: poziomy jednej gry albo wszystkie gry
+      auto tabela = [&](const GraczDane &d) {
+        if (rank_gra >= 0)
+          for (int p = 0; p < POZIOMOW; p++) wpisz(POZIOM[p].nazwa, Wyniki::suma(d, rank_gra, p));
+        else
+          for (int g = 0; g < GIER; g++) wpisz(NAZWY[g], Wyniki::suma(d, g, rank_poziom));
+        for (int g = 0; g < GIER; g++)
+          if (rank_gra < 0 || g == rank_gra) rank_seria = std::max(rank_seria, d.seria_max[g]);
+      };
       wyniki.dane(wyniki.gracz, d);
-      if (rank_gra >= 0)
-        for (int p = 0; p < POZIOMOW; p++) wpisz(POZIOM[p].nazwa, Wyniki::suma(d, rank_gra, p));
-      else
-        for (int g = 0; g < GIER; g++) wpisz(NAZWY[g], Wyniki::suma(d, g, rank_poziom));
-      for (int g = 0; g < GIER; g++)
-        if (rank_gra < 0 || g == rank_gra) rank_seria = std::max(rank_seria, d.seria_max[g]);
+      tabela(d);
+      wyniki.dla_obcych([&](const char *n, const GraczDane &o) {
+        if (Wyniki::ta_sama(n, wyniki.kto())) tabela(o);
+      });
       return;
     }
     for (int i = 0; i < GRACZY; i++) {
@@ -477,6 +493,10 @@ class Gry {
       const Wynik w = Wyniki::suma(d, rank_gra, rank_poziom);
       if (w.gry) wpisz(wyniki.imie(i), w);
     }
+    wyniki.dla_obcych([&](const char *n, const GraczDane &o) {
+      const Wynik w = Wyniki::suma(o, rank_gra, rank_poziom);
+      if (w.gry) wpisz(n, w);
+    });
     std::sort(rank, rank + rank_ile, [](const Wiersz &a, const Wiersz &b) {
       return a.w.punkty != b.w.punkty ? a.w.punkty > b.w.punkty : a.w.rekord > b.w.rekord;
     });
@@ -523,13 +543,16 @@ class Gry {
     if (!rank_ile) return tekst_(l, x + 4, a.y1 + 8, w - 8, wyniki.kto()[0] ? "Nikt jeszcze nie skonczyl takiej gry" : "Zaloguj sie i zagraj, zeby byc w rankingu", 0xC8D0D8, LV_TEXT_ALIGN_LEFT);
     wiersz(a.y1, rank_moje ? wyniki.kto() : "Gracz", "Punkty", "Rekord", "Czas", "Wygr.", 0x8FD3FF);
     static const uint32_t MEDAL[3] = {0xFFD166, 0xCFD8DC, 0xE0A070};
-    for (int i = 0; i < rank_ile; i++) {
+    const int ile = std::min<int>(rank_ile, 6);
+    for (int i = 0; i < ile; i++) {
       const Wynik &r = rank[i].w;
       const std::string n = rank_moje ? std::string(rank[i].nazwa) : esphome::str_sprintf("%d. %s", i + 1, rank[i].nazwa);
       wiersz(a.y1 + (i + 1) * h, n, std::to_string((unsigned) r.punkty), std::to_string(r.rekord), r.czas ? sek_(r.czas) : "-",
              r.gry > 99 ? esphome::str_sprintf("%d%%", r.wygrane * 100 / r.gry) : esphome::str_sprintf("%d/%d", r.wygrane, r.gry), !rank_moje && i < 3 ? MEDAL[i] : 0xFFFFFF);
     }
-    if (rank_moje) tekst_(l, x + 4, a.y1 + (rank_ile + 1) * h + 2, w - 8, esphome::str_sprintf("Najdluzsza seria wygranych: %d", rank_seria).c_str(), 0xC8D0D8, LV_TEXT_ALIGN_LEFT);
+    std::string t = rank_moje ? esphome::str_sprintf("Najdluzsza seria wygranych: %d", rank_seria) : std::string();
+    if (wyniki.modulow() > 1) t += esphome::str_sprintf("%sModuly razem: %d", rank_moje ? ".  " : "", wyniki.modulow());
+    if (ile < 6 && !t.empty()) tekst_(l, x + 4, a.y1 + (ile + 1) * h + 2, w - 8, t.c_str(), 0xC8D0D8, LV_TEXT_ALIGN_LEFT);
   }
 
   // ---- plansza ----
