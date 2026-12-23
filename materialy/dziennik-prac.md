@@ -60,6 +60,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **18:50–19:30.** Przycisk z panelu domownika przełącza lampę w Home Assistancie (potwierdzone). Ściąga projektu dla przyszłych wątków.
   Napisane, jeszcze bez prób na płytkach: T-Display 0.4.0 (bateria, usypianie, pilot), raport dnia (v0.32),
   ochrona baterii na 3,5" pojemnościowym (35.03), KC868-A16 0.5.0 (radio 433 MHz, wersja na ekranie głównym).
+- **19:30–20:00.** v0.32 z raportem dnia na PogPraca i Mobilna1, 35.03 na 3,5" pojemnościowym: działają bez restartu, ustawienia bez zmian.
+  KC868-A16 nr 2 (.117): wgrana 0.5.0. Obudowa do 3,5" rezystancyjnego: pierwszy projekt z przymiarką, wymiary ze zdjęcia, jeszcze niedrukowana.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
