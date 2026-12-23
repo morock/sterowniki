@@ -3,6 +3,10 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.36 - w budowie (okno aktualizacji)
+  - Podczas aktualizacji na ekranie jest okno "Trwa aktualizacja, nie wyłączaj urządzenia" z paskiem postępu.
+    Wygaszony ekran zostaje ciemny. Okno pokazuje program, który już jest na module, więc zadziała od następnego wgrania.
+
 v0.35 - w budowie (wspólny ranking)
   - Moduły z tym samym kluczem synchronizacji mają wspólny ranking gier: wyniki osoby o tym samym imieniu sumują się,
     rekordy i "Moje wyniki" też są wspólne. Moduł, który śpi, zostaje w rankingu z ostatnimi wynikami.

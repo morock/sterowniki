@@ -72,6 +72,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Od teraz kopie pamięci płytek tylko wtedy, gdy nie ma źródła programu.
 - **22:00–23:00.** Wydanie `v2026.12.23` (CYD 2,8" 0.33), naprawiona publikacja czujników na stronie. 3,5" z radiem i pozostałe CYD: wgrywanie 0.33.
   0.34: gracze zalogowani PIN-em, punkty, rankingi, podsumowanie Bomby, poziomy Sapera. 0.35: wspólny ranking przez sieć modułów (52 próby na komputerze).
+  0.36: okno „Trwa aktualizacja” z paskiem postępu.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.35"
+  wersja: "0.36"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -95,6 +95,7 @@ esphome:
     - bateria.h
     - kociol_ui.h
     - ekrany.h
+    - aktualizacja.h
     - domownicy.h
     - kopia.h
     - urzadzenia.h
@@ -107,6 +108,10 @@ esphome:
     - -DLV_USE_BUTTONMATRIX=1   # klawiatura na ekranie (ekrany.h)
     - -DREK_IP=\"${rek_ip}\"
   on_boot:
+    # okno "Trwa aktualizacja" (aktualizacja.h)
+    - priority: -100
+      then:
+        - lambda: 'esphome::ota::get_global_ota_callback()->add_global_state_listener(&kolaj::sluchacz_akt);'
     # przebudzenie ze snu przy słabej baterii - przed rozpoznaniem ekranu (priorytet 1100)
     - priority: 1150
       then:
