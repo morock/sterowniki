@@ -169,7 +169,7 @@ jobs:
           mkdir -p ~/.esphome-idf build
           export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
           pip install -q "esphome==${ESPHOME_VERSION}"
-          cp firmware/czujniki/* build/
+          cp -r firmware/czujniki/* build/
           # płytka dodana po ostatnim tagu: w kanale stabilnym jeszcze jej nie ma
           if [ ! -f build/bociek-czujniki-${{ matrix.plytka }}.yaml ]; then
             echo "Brak bociek-czujniki-${{ matrix.plytka }}.yaml w tej wersji"; exit 0
