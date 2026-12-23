@@ -31,7 +31,7 @@ Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Pogodynka 7 | .4 | 7" | odbiór, wgrywać przez sieć |
 | Turkus | .111 | CYD 2,8" | 23.12 nie odpowiadał, starsza wersja |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
-| rekuTEST / KC868-A6 / KC868-A16 nr 2 | .108 / .113 / .120 | bez ekranu dotykowego | tylko testy |
+| rekuTEST / KC868-A6 / KC868-A16 nr 2 | .108 / .113 / .117 | bez ekranu dotykowego | tylko testy |
 
 Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary program. Wpisy w Home Assistancie usuwa sam właściciel.
 
