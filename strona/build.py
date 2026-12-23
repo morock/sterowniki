@@ -266,6 +266,7 @@ for jezyk, J in JEZYKI.items():
             "{{lang}}": jezyk,
             "{{tytul}}": html.escape(tytul),
             "{{opis}}": html.escape(opis),
+            "{{adres_strony}}": "https://morock.github.io/sterowniki/" + ("en/" if jezyk == "en" else "") + PLIKI[klucz][0 if jezyk == "pl" else 1],
             "{{menu}}": "\n".join(menu),
             "{{tresc}}": tresc.strip(),
             "{{dalej}}": dalej,
