@@ -2130,8 +2130,7 @@ inline void przebuduj(void *) {
   lv_obj_update_layout(kui.lista);
   lv_obj_scroll_to_y(kui.lista, y, LV_ANIM_OFF);
 }
-// dokąd wraca przycisk "Wroc": ekran podrzędny albo 0 = ekran główny
-inline int poprzedni() {
+inline int poprzedni_() {
   switch (kui.otwarty) {
     case E_USTAWIENIA:
       if (kui.grupa >= 0 && kui.skad == E_USTAWIENIA) return E_USTAWIENIA;
@@ -2150,6 +2149,18 @@ inline int poprzedni() {
     case E_MIASTA: return E_POGODA;
     case E_WPIS: return wpis.co == W_IMIE ? E_SERWIS : wpis.co == W_KLAWISZ ? E_PANEL : wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
     default: return 0;
+  }
+}
+
+// dokąd wraca przycisk "Wroc": ekran podrzędny albo 0 = ekran główny;
+// zalogowany domownik wraca do swojego panelu, a serwis do menu serwisowego
+inline int poprzedni() {
+  const int p = poprzedni_();
+  if (!domownicy.jest(domownicy.osoba) || (p != 0 && p != E_MENU)) return p;
+  switch (kui.otwarty) {
+    case E_HARM: case E_BUDZIKI: case E_GRY: case E_WEBASTO: return E_PANEL;
+    case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MAG: case E_PODLACZ: return domownicy.serwis() ? E_SERWIS : p;
+    default: return p;
   }
 }
 

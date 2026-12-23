@@ -54,6 +54,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **17:25–18:00, awaria KC868-A16.** Trzy minuty po wgraniu 0.4.0 płytka stanęła i nie startuje. Po wyjęciu modułów radiowych
   433 MHz (P2, P7: blokują tryb DOWNLOAD) ESP32 odpowiada po USB, ale pamięć flash nie, także po dwóch pełnych odcięciach zasilania.
   Przyczyna nieznana; 0.4.0 nie jest sprawdzona na płytce i nie trafia dalej.
+- **18:00–18:50.** v0.32 na PogPraca i Mobilna1: panele domowników sprawdzone (PIN, panel 3x3, Harmonogram), bez restartów i różnic
+  w ustawieniach. Pierwsza KC868-A16: przy zwykłym starcie z pamięci flash idą same 0xFF, odłożona. Druga KC868-A16 działa na 0.3.0
+  (OTA ze starego programu), klawisze wymagały kalibracji. Poprawiony powrót z ekranów otwartych z panelu.
 
 **Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

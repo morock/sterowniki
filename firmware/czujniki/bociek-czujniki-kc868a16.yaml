@@ -380,6 +380,8 @@ display:
       if (lcd::klawiatura.kalibruje()) lcd::klawiatura.ekran(w);
       else lcd::menu.ekran(w);
       if (const int s = lcd::klawiatura.do_serwisu(millis())) w[0] = lcd::tekst("Serwis za %d s...", s);
+      // nowa płytka: bez kalibracji klawisze mogą nie działać
+      else if (!lcd::klawiatura.skalibrowana() && !lcd::klawiatura.kalibruje() && millis() / 3000 % 3 == 0) w[3] = "Kalibr: DOWNLOAD 3 s";
       for (int i = 0; i < lcd::WIERSZY; i++) it.print(0, i, w[i].c_str());
 
 esphome:

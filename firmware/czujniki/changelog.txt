@@ -17,6 +17,7 @@ KinCony KC868-A16: 0.4.0 - 2026-12-23  (menu serwisowe)
   - Środek przytrzymany 5 s otwiera menu serwisowe: tryb pracy, wejścia, gramy na impuls, odwrócenie sygnałów,
     widoczność w sieci, kalibracja przycisków, restart. W zwykłych opcjach zostają rzeczy na co dzień.
   - Środek działa po puszczeniu przycisku.
+  - Bez kalibracji przycisków LCD co kilka sekund podpowiada "Kalibr: DOWNLOAD 3 s".
 
 KinCony KC868-A16: 0.3.0 - 2026-12-23  (tryby pracy: rekuperator, kocioł, akwarium, czujniki)
   - "Tryb" w opcjach na LCD albo "Tryb pracy" w panelu WWW i Home Assistancie; po zmianie płytka się restartuje.
