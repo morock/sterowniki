@@ -13,6 +13,9 @@ Rekuperator (ESP32 DevKit, KinCony KC868-A6): 0.2.0 - 2026-12-23  (praca awaryjn
     brak godziny, przekaźniki KC868 bez odpowiedzi. Czujnik nigdy niepodłączony nie jest awarią.
   - Stan przekaźników jest przypominany co 10 s; odłączony BMP po 5 minutach nie pokazuje starego pomiaru.
 
+T-Display: 0.4.1 - 2026-12-23
+  - 0.4.0 restartowała się w kółko: podświetlenie odświeżało ekran, zanim był gotowy. Poprawka sprawdzona na płytce.
+
 T-Display: 0.4.0 - 2026-12-23  (bateria i pilot, jeszcze niesprawdzone na płytce)
   - Strona Bateria: wykres 6, 24 albo 48 godzin, procent, napięcie i ładowarka; strona Nauka: pojemność ogniwa.
   - Usypianie na akumulatorze (domyślnie wyłączone): budzi prawy przycisk, lewy trzymany 3 s usypia od razu.
