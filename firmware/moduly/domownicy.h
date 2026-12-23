@@ -24,6 +24,7 @@
 #include "pamiec.h"
 #include "pogoda.h"
 #include "kociol_ui.h"
+#include "wyniki.h"
 
 namespace kolaj {
 
@@ -64,7 +65,8 @@ class Domownicy {
  public:
   DomUst u{};
   int osoba = -1;    // zalogowana
-  int cel = 0;       // ekran do otwarcia po PIN-ie serwisu, 0 = panel osoby
+  int cel = 0;       // ekran do otwarcia po PIN-ie (serwis, gry), 0 = panel osoby
+  int po_pinie = 0;  // cel dla osoby wybranej z listy
   enum Etap { PIN, NOWY, POWTORZ } etap = PIN;
 
   void wczytaj() {
@@ -79,6 +81,7 @@ class Domownicy {
       memset(&u, 0, sizeof(u));
       u.magic = DOM_MAGIC;
     }
+    gracze_();
   }
   bool jest(int i) const { return i >= 0 && i < OSOB && u.o[i].imie[0]; }
   int serwisant() const {  // osoba z uprawnieniem i ustawionym PIN-em
@@ -107,9 +110,11 @@ class Domownicy {
       nvs_handle_t h;
       if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) == ESP_OK) {
         nvs_erase_key(h, klucz_(i).c_str());
+        nvs_erase_key(h, klucz_(i, 'g').c_str());  // nowa osoba na tym miejscu zaczyna od zera
         nvs_commit(h);
         nvs_close(h);
       }
+      if (wyniki.gracz == i) gracz_zmien(-1);
     } else {
       memset(o.imie, 0, sizeof(o.imie));
       strncpy(o.imie, x.c_str(), sizeof(o.imie) - 1);
@@ -122,6 +127,7 @@ class Domownicy {
     u.o[i].ma_pin = 0;
     memset(u.o[i].skrot, 0, sizeof(u.o[i].skrot));
     if (osoba == i) wyloguj();
+    if (wyniki.gracz == i) gracz_zmien(-1);
     return zapisz_();
   }
   void blokada_zmien() {
@@ -221,6 +227,15 @@ class Domownicy {
     return false;
   }
   void wyloguj() { osoba = -1; }
+  // gracz (wyniki.h) zostaje po powrocie na ekran główny i po restarcie
+  void gracz_zmien(int i) {
+    if (wyniki.gracz == i) return;
+    wyniki.gracz = i;
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return;
+    if (nvs_set_i8(h, "gracz", i) == ESP_OK) nvs_commit(h);
+    nvs_close(h);
+  }
 
   // ---- stan urządzeń z Home Assistanta ----
   void stan(int i, int nr, bool wl) {
@@ -310,7 +325,8 @@ class Domownicy {
   }
 
  private:
-  static std::string klucz_(int i) { return "p" + std::to_string(i); }
+  static std::string klucz_(int i, char c = 'p') { return c + std::to_string(i); }
+  static void gracze_();
   bool zapisz_() {
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
@@ -325,6 +341,7 @@ class Domownicy {
   }
   bool wpusc_() {
     osoba = wybrany_;
+    if (!cel || cel == E_GRY) gracz_zmien(osoba);
     bledy_ = 0;
     bufor_.clear();
     return true;
@@ -347,5 +364,33 @@ class Domownicy {
   lv_obj_t *kaf_[PRZYCISKOW] = {};
 };
 inline Domownicy domownicy;
+
+// tabele wyników obok imion i PIN-ów w pamięci trwałej
+inline void Domownicy::gracze_() {
+  wyniki.imie = [](int i) -> const char * { return domownicy.jest(i) ? domownicy.u.o[i].imie : ""; };
+  wyniki.czytaj = [](int i, GraczDane &d) {
+    nvs_handle_t h;
+    size_t n = sizeof(d);
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) != ESP_OK) return false;
+    const bool ok = nvs_get_blob(h, klucz_(i, 'g').c_str(), &d, &n) == ESP_OK && n == sizeof(d);
+    nvs_close(h);
+    return ok;
+  };
+  wyniki.zapisz = [](int i, const GraczDane &d) {
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
+    const bool ok = nvs_set_blob(h, klucz_(i, 'g').c_str(), &d, sizeof(d)) == ESP_OK && nvs_commit(h) == ESP_OK;
+    nvs_close(h);
+    return ok;
+  };
+  nvs_handle_t h;
+  int8_t g = -1;
+  if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) == ESP_OK) {
+    nvs_get_i8(h, "gracz", &g);
+    nvs_close(h);
+  }
+  wyniki.gracz = domownicy.jest(g) ? g : -1;
+}
+static_assert(GRACZY == OSOB, "wyniki.h: tyle samo graczy, ile osób");
 
 }  // namespace kolaj

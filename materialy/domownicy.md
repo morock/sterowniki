@@ -33,3 +33,13 @@ triggers:
     event_type: esphome.domownik
     event_data: { nr: "1" }
 ```
+
+## Gry i rankingi (v0.34)
+Menu → Gry → Zaloguj: ta sama osoba i PIN co w panelu. Gracz zostaje zalogowany do gier, aż naciśnie „Wyloguj”.
+Wyniki leżą w pamięci modułu, każdy moduł ma własny ranking. Usunięcie osoby kasuje jej wyniki.
+
+| Gra | Punkty |
+|---|---|
+| Bomba | wygrana 100 / 200 / 300 / 500 (poziom) i do drugie tyle za zapas czasu |
+| Potworki | (trafione − błędy) w przeliczeniu na 30 s, razy 3 / 5 / 8 / 13; poziom zależy od tego, jak szybko znikają |
+| Saper | wygrana 100 / 200 / 300 / 500 i do drugie tyle, gdy krócej niż 3 minuty |

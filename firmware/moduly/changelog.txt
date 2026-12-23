@@ -3,6 +3,14 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.34 - w budowie (profile graczy i rankingi)
+  - Gry: logowanie PIN-em z paneli domowników; gracz zostaje zalogowany do gier, aż się wyloguje (także po restarcie).
+    Panel domownika i serwis nadal wylogowują się same po powrocie na ekran główny.
+  - Punkty za Bombę, Potworki i Sapera, zapisywane w module. Gość może grać, ale bez zapisu.
+  - Ranking ogólny, dla gry i dla poziomu; "Moje wyniki" z rekordami, najszybszym czasem i serią wygranych.
+  - Bomba: po grze czas, jaki został do wybuchu, czasy etapów, najszybszy i najwolniejszy etap.
+  - Saper: cztery poziomy (5, 8, 10 i 13 bomb).
+
 v0.33 - 2026-12-23 (gry; wersja stabilna na CYD 2,8")
   - Bomba: poziomy Łatwy (3 zadania, 90 s), Średni (3, 50 s), Trudny (4, 35 s) i Ekstremalny (10, 30 s).
   - Potworki: liczba błędów w grze i na końcu, do tego ile uciekło. Po prawej ustawienia: jak szybko znikają (0,35-1,5 s),

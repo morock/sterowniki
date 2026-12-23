@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.33"
+  wersja: "0.34"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -99,6 +99,7 @@ esphome:
     - kopia.h
     - urzadzenia.h
     - gry.h
+    - wyniki.h
     - webasto.h
     - rek_http.h
     - zrzut.h
@@ -1241,14 +1242,14 @@ script:
           auto otworz = [](int nr) { id(koc_otworz).execute(nr); };
           auto tytul = [](const char *x) { lv_label_set_text(id(koc_tytul), x); };
           if (a >= A_DOM && a < A_GLOWNY0) {  // domownicy.h
-            if (a == A_DOM) { domownicy.wyloguj(); return otworz(E_DOM); }
+            if (a == A_DOM) { domownicy.wyloguj(); domownicy.po_pinie = 0; return otworz(E_DOM); }
             if (a == A_DOM_SERWIS) { if (domownicy.moze_zmieniac()) otworz(E_SERWIS); return; }
             if (a == A_DOM_PIN) { domownicy.zmien_pin(); return otworz(E_PIN); }
-            if (a == A_DOM_WYLOGUJ) { domownicy.wyloguj(); id(wroc).execute(); return; }
+            if (a == A_DOM_WYLOGUJ) { domownicy.wyloguj(); domownicy.gracz_zmien(-1); id(wroc).execute(); return; }
             if (a == A_DOM_BLOKADA) { if (domownicy.serwis()) domownicy.blokada_zmien(); return otworz(E_SERWIS); }
             if (a < A_CYFRA0) {
               if (!domownicy.jest(a - A_DOM_OSOBA0)) return;
-              domownicy.zacznij(a - A_DOM_OSOBA0);
+              domownicy.zacznij(a - A_DOM_OSOBA0, domownicy.po_pinie);
               return otworz(E_PIN);
             }
             if (a < A_PANEL0) {
@@ -1378,6 +1379,9 @@ script:
             case A_GRA_POTWORKI: gry.start(G_POTWORKI); otworz(E_GRY); return;
             case A_GRA_SAPER: gry.start(G_SAPER); otworz(E_GRY); return;
             case A_GRA_WYBOR: gry.start(G_BRAK); otworz(E_GRY); return;
+            case A_GRA_RANKING: gry.start(G_RANKING); otworz(E_GRY); return;
+            case A_GRA_ZALOGUJ: domownicy.wyloguj(); domownicy.po_pinie = E_GRY; otworz(E_DOM); return;
+            case A_GRA_WYLOGUJ: domownicy.gracz_zmien(-1); otworz(E_GRY); return;
             case A_WEBASTO: otworz(E_WEBASTO); return;
             case A_WEBASTO_WL:
               id(webasto_wl).toggle();
