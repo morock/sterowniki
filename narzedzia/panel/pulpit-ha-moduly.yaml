@@ -1,0 +1,97 @@
+views:
+  - type: sections
+    title: Moduły
+    path: moduly
+    icon: mdi:chip
+    max_columns: 2
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Bociek Panel
+            icon: mdi:view-dashboard
+          - type: iframe
+            url: http://ADRES-SERWERA:8080
+            grid_options:
+              columns: full
+              rows: 16
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Moduły ESPHome
+            icon: mdi:chip
+          - type: entities
+            grid_options:
+              columns: full
+            entities:
+              - entity: input_select.moduly_filtr
+                name: Pokaż
+                icon: mdi:filter-variant
+              - entity: input_select.moduly_sortowanie
+                name: Sortuj według
+                icon: mdi:sort
+              - entity: input_text.moduly_szukaj
+                name: Szukaj
+                icon: mdi:magnify
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {%- set ns = namespace(mod=[], on=0, akt=0, slabe=0) -%}
+              {%- set ikony = {'temperature': '🌡️', 'humidity': '💧', 'atmospheric_pressure': '⏲️', 'pressure': '⏲️', 'power': '⚡', 'voltage': '🔋', 'battery': '🔋', 'illuminance': '☀️'} -%}
+              {%- for d in integration_entities('esphome') | map('device_id') | reject('none') | unique -%}
+                {%- set m = namespace(online=false, wifi=none, upd=false, dane=[], ile=0, od=0) -%}
+                {%- set nazwa = device_attr(d, 'name_by_user') or device_attr(d, 'name') or '?' -%}
+                {%- for e in device_entities(d) | sort if states[e] is not none -%}
+                  {%- set s = states(e) -%}
+                  {%- set k = state_attr(e, 'device_class') | string -%}
+                  {%- set m.ile = m.ile + 1 -%}
+                  {%- set m.od = [m.od, as_timestamp(states[e].last_changed, 0)] | max -%}
+                  {%- if s != 'unavailable' -%}{%- set m.online = true -%}{%- endif -%}
+                  {%- if e.startswith('update.') and s == 'on' -%}{%- set m.upd = true -%}{%- endif -%}
+                  {%- if e.startswith('sensor.') and s not in ['unavailable', 'unknown', 'nan'] -%}
+                    {%- if k == 'signal_strength' and m.wifi is none -%}
+                      {%- set m.wifi = s | float(none) -%}
+                    {%- elif k in ikony and m.dane | count < 6 -%}
+                      {%- set opis = (state_attr(e, 'friendly_name') or e) | replace(nazwa, '') | trim -%}
+                      {%- set m.dane = m.dane + [ikony[k] ~ ' ' ~ opis ~ ' <b>' ~ s ~ ' ' ~ (state_attr(e, 'unit_of_measurement') or '') ~ '</b>'] -%}
+                    {%- endif -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- set ns.mod = ns.mod + [{'id': d, 'nazwa': nazwa, 'online': m.online, 'wifi': m.wifi, 'upd': m.upd, 'dane': m.dane, 'ile': m.ile, 'od': m.od, 'off': 0 if m.online else 1, 'sygnal': m.wifi if m.wifi is not none else -999, 'wersja': device_attr(d, 'sw_version') or '', 'miejsce': area_name(d) or 'żżż', 'projekt': [device_attr(d, 'manufacturer'), device_attr(d, 'model')] | select | join(' · ')}] -%}
+                {%- if m.online -%}{%- set ns.on = ns.on + 1 -%}{%- endif -%}
+                {%- if m.upd -%}{%- set ns.akt = ns.akt + 1 -%}{%- endif -%}
+                {%- if m.wifi is not none and m.wifi < -75 -%}{%- set ns.slabe = ns.slabe + 1 -%}{%- endif -%}
+              {%- endfor -%}
+              ## 🟢 {{ ns.on }} działa &nbsp;&nbsp; 🔴 {{ ns.mod | count - ns.on }} niedostępne &nbsp;&nbsp; 🟠 {{ ns.akt }} do aktualizacji &nbsp;&nbsp; 📶 {{ ns.slabe }} słaby zasięg
+
+              {% set filtr = states('input_select.moduly_filtr') | lower -%}
+              {%- set sortuj = states('input_select.moduly_sortowanie') | lower -%}
+              {%- set szukaj = states('input_text.moduly_szukaj') | lower | trim -%}
+              {%- set szukaj = '' if szukaj in ['unknown', 'unavailable'] else szukaj -%}
+              {%- set lista = ns.mod | sort(attribute='nazwa') -%}
+              {%- if 'zasięg' in sortuj -%}{%- set lista = lista | sort(attribute='sygnal', reverse=true) -%}
+              {%- elif 'wersja' in sortuj -%}{%- set lista = lista | sort(attribute='wersja') -%}
+              {%- elif 'pomieszczenie' in sortuj -%}{%- set lista = lista | sort(attribute='miejsce') -%}
+              {%- elif 'zmiana' in sortuj -%}{%- set lista = lista | sort(attribute='od', reverse=true) -%}
+              {%- endif -%}
+              {%- if 'działające' in filtr -%}{%- set lista = lista | selectattr('online') | list -%}
+              {%- elif 'niedostępne' in filtr -%}{%- set lista = lista | rejectattr('online') | list -%}
+              {%- elif 'aktualizacji' in filtr -%}{%- set lista = lista | selectattr('upd') | list -%}
+              {%- elif 'zasięg' in filtr -%}{%- set lista = lista | selectattr('online') | selectattr('sygnal', 'gt', -999) | selectattr('sygnal', 'lt', -75) | list -%}
+              {%- endif -%}
+              {%- set wynik = namespace(n=0) -%}
+              {%- for m in lista | sort(attribute='off') if szukaj in (m.nazwa ~ ' ' ~ m.projekt ~ ' ' ~ m.wersja ~ ' ' ~ m.miejsce) | lower -%}
+              {%- set wynik.n = wynik.n + 1 -%}
+              {%- set typ = 'error' if not m.online else ('warning' if m.upd else 'success') -%}
+              {%- set www = device_attr(m.id, 'configuration_url') -%}
+              <ha-alert alert-type="{{ typ }}" title="{{ m.nazwa }}{{ ' – niedostępny' if not m.online else (' – jest aktualizacja' if m.upd else '') }}">📦 <b>{{ device_attr(m.id, 'sw_version') or 'brak wersji' }}</b> &nbsp; 🔧 {{ m.projekt or '–' }} &nbsp; 📍 {{ area_name(m.id) or 'bez pomieszczenia' }} &nbsp; 🧩 {{ m.ile }} encji
+              {%- if m.wifi is not none %} &nbsp; 📶 <font color="{{ '#43a047' if m.wifi >= -65 else ('#fb8c00' if m.wifi >= -75 else '#e53935') }}"><b>{{ m.wifi | round(0) | int }} dBm</b></font>{% endif %}
+              {%- if not m.online and m.od %} &nbsp; 🕒 od {{ m.od | timestamp_custom('%d.%m %H:%M') }}{% endif %}
+              {%- if www and www.startswith('http') %} &nbsp; 🔗 <a href="{{ www }}" target="_blank">panel modułu</a>{% endif %}
+              {%- if m.dane %}<br>{{ m.dane | join(' &nbsp; ') }}{% endif %}</ha-alert>
+
+              {% endfor %}
+              {%- if wynik.n == 0 %}Żaden moduł nie pasuje do filtra.{% endif %}
