@@ -37,7 +37,8 @@ struct Domownik {
 struct DomUst {
   uint32_t magic;
   uint8_t blokada;  // ustawienia techniczne tylko po PIN-ie serwisu
-  uint8_t rez[3];
+  uint8_t dzieci;   // tryb dla dzieci (v0.39)
+  uint8_t rez[2];
   Domownik o[OSOB];
 };
 struct DomPrzycisk {
@@ -98,6 +99,24 @@ class Domownicy {
       case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MAG: case E_PODLACZ: case E_WPS: case E_KOPIA: case E_URZ: return true;
       default: return false;
     }
+  }
+
+  // tryb dla dzieci: zegar, pogoda, gry i domownicy; reszta po PIN-ie serwisu. Bez serwisu nie działa,
+  // bo nie dałoby się go wyłączyć
+  bool dzieci() const { return u.dzieci && !serwis() && serwisant() >= 0; }
+  static bool dla_dzieci(int ekran) {
+    switch (ekran) {
+      case E_MENU: case E_GRY: case E_POGODA: case E_DOM: case E_PIN: case E_PANEL: return true;
+      default: return false;
+    }
+  }
+  static bool akcja_dla_dzieci(int a) {
+    return (a >= A_GRY && a <= A_GRA_WYLOGUJ) || (a >= A_DOM && a <= A_DOM_WYLOGUJ && a != A_DOM_SERWIS) ||
+           (a >= A_DOM_OSOBA0 && a < A_PANEL_N0) || a == A_MENU || a == A_PROGNOZA || a == A_WSTECZ || a == A_POWROT;
+  }
+  void dzieci_zmien() {
+    u.dzieci = !u.dzieci;
+    zapisz_();
   }
 
   // ---- ustawianie (ekran serwisu, akcje Home Assistanta) ----
@@ -316,6 +335,8 @@ class Domownicy {
     u_menu(l, P, 9);
     if (serwisant() >= 0)
       u_przycisk_szer(l, u.blokada ? "Ustawienia tylko z PIN-em: TAK" : "Ustawienia tylko z PIN-em: NIE", LV_EVENT_CLICKED, A_DOM_BLOKADA, u.blokada ? 0x2E7D32 : 0);
+    if (serwisant() >= 0)
+      u_przycisk_szer(l, u.dzieci ? "Tryb dla dzieci: TAK" : "Tryb dla dzieci: NIE", LV_EVENT_CLICKED, A_DOM_DZIECI, u.dzieci ? 0x2E7D32 : 0);
     u_napis(l, "OSOBY (Skasuj PIN: przytrzymac)", &lv_font_montserrat_12, 0xFFD166);
     for (int i = 0; i < OSOB; i++) {
       lv_obj_t *r = u_rzad(l, 32);
@@ -366,6 +387,7 @@ class Domownicy {
   lv_obj_t *kaf_[PRZYCISKOW] = {};
 };
 inline Domownicy domownicy;
+inline bool tryb_dzieci() { return domownicy.dzieci(); }
 
 // tabele wyników obok imion i PIN-ów w pamięci trwałej
 inline void Domownicy::gracze_() {

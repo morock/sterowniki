@@ -3,6 +3,16 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.39 - w budowie (przypomnienia, koszt tygodnia, tryb dla dzieci)
+  - Ustawienia -> Przypomnienia: śmieci (dzień wcześniej), filtry rekuperatora, popiół i przegląd komina. Okno pojawia
+    się na wszystkich modułach; "Tak" liczy od nowa, "Nie" pyta następnego dnia. Włączyć na jednym module.
+  - Spalanie: koszt ostatnich 7 dni, porównanie z poprzednim tygodniem, a po dwóch tygodniach także przy takiej samej pogodzie.
+  - Domownicy -> serwis -> "Tryb dla dzieci": zostają zegar, pogoda i gry, a na dole podpowiedź, co na siebie włożyć.
+    Resztę otwiera PIN serwisu. Taki moduł nie pokazuje ostrzeżeń i wiadomości domu, tylko własną słabą baterię.
+  - Poprawione ustawienia na module kotła: lista była za krótka i znikały z niej ostatnie grupy (Zasobnik,
+    Ostrzeżenia, Cena węgla, Dzień i noc). Zapisane wartości działały cały czas.
+  - 7": "Obroc ekran" obraca obraz i dotyk o 180 stopni.
+
 v0.38 - w budowie (więcej wolnego RAM)
   - Usunięte niewidoczne napisy po starej Pogodynce i mniejszy limit buforów Wi-Fi. Ekrany bez zmian.
 

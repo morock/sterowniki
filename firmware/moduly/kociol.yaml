@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.38"
+  wersja: "0.39"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -83,6 +83,7 @@ esphome:
     - straznik.h
     - wiadomosci.h
     - raport.h
+    - przypomnienia.h
     - wejscia.h
     - kociol.h
     - akwarium.h
@@ -250,6 +251,7 @@ esphome:
             sync_modul.wiadomosc = [](const SyncWiadomosc &w, const char *kto) { wiadomosci.przyjmij(w, kto, millis()); };
             wiadomosci.odpowiedz = [](const std::string &tekst, uint8_t wynik, const std::string &kto) {
               koc.log(K_INFO, "Odpowiedz: " + std::string(ODP_TXT[wynik]) + " - " + tekst);
+              przyp.odpowiedz(tekst, wynik == ODP_TAK);
               id(wiadomosc_odpowiedz).execute(tekst, std::string(ODP_TXT[wynik]), kto);
             };
             uint8_t rola = (uint8_t) id(rola_modulu).active_index().value_or(M_ODBIOR);
@@ -313,6 +315,12 @@ esphome:
                 RaportUst x{};
                 size_t rozm = sizeof(x);
                 if (nvs_get_blob(h, "ust", &x, &rozm) == ESP_OK && rozm == sizeof(x) && x.magic == Raport::MAGIC) raport.u = x;
+                PogodaDni d{};
+                rozm = sizeof(d);
+                if (nvs_get_blob(h, "dni", &d, &rozm) == ESP_OK && rozm == sizeof(d) && d.magic == PogodaDni::MAGIC) pog_dni = d;
+                PrzypUst p{};
+                rozm = sizeof(p);
+                if (nvs_get_blob(h, "przyp", &p, &rozm) == ESP_OK && rozm == sizeof(p) && p.magic == Przypomnienia::MAGIC) przyp.u = p;
                 nvs_close(h);
               }
             }
@@ -516,6 +524,31 @@ esphome:
               kui.dodaj_poz({"Pokaz raport teraz", nullptr, nullptr, nullptr, nullptr, nullptr, "Pokaz", A_RAPORT});
               kui.dodaj_poz({"Wegiel z nocy, pogoda i do kiedy dosypac, w oknie na wszystkich modulach. Rano wysyla go modul kotla. "
                              "OK na jednym ekranie zamyka okno wszedzie.", nullptr, nullptr, nullptr, "?"});
+            }
+            {
+              static const char *const CO[4] = {"co tydzien", "co 2 tygodnie", "co 3 tygodnie", "co 4 tygodnie"};
+              static const char *const ZA[4] = {"najblizszy", "za tydzien", "za 2 tyg.", "za 3 tyg."};
+              static const UstProste GP = {[] { return (float) przyp.u.godz; }, [](float v) { przyp.u.godz = v; przyp.zmiana = 3; }, 6, 20, 1};
+              static const UstProste SD = {[] { return (float) przyp.u.smieci; }, [](float v) { przyp.ustaw_dzien(v); }, 0, 7, 1, PR_DZIEN};
+              static const UstProste SC = {[] { return (float) (przyp.u.co_tyg - 1); }, [](float v) { przyp.ustaw_co((int) v + 1); }, 0, 3, 1, CO};
+              static const UstProste SZ = {[] { return (float) przyp.przesuniecie(); }, [](float v) { przyp.przesun(std::min<int>(v, przyp.u.co_tyg - 1)); }, 0, 3, 1, ZA};
+              static const UstProste CZ[PR_ILE] = {
+                  {[] { return (float) przyp.u.co[0]; }, [](float v) { przyp.ustaw(0, v); }, 0, PR_OPCJI - 1, 1, PR_DNI_TXT},
+                  {[] { return (float) przyp.u.co[1]; }, [](float v) { przyp.ustaw(1, v); }, 0, PR_OPCJI - 1, 1, PR_DNI_TXT},
+                  {[] { return (float) przyp.u.co[2]; }, [](float v) { przyp.ustaw(2, v); }, 0, PR_OPCJI - 1, 1, PR_DNI_TXT}};
+              static std::string (*const OP[PR_ILE])() = {[] { return "Filtry: " + przyp.opis(0); }, [] { return "Popiol: " + przyp.opis(1); },
+                                                          [] { return "Komin: " + przyp.opis(2); }};
+              kui.dodaj_poz({"PRZYPOMNIENIA", nullptr, nullptr, nullptr, "Przypomnienia"});
+              kui.dodaj_poz({"O godzinie", nullptr, nullptr, nullptr, "%.0f:00", &GP});
+              kui.dodaj_poz({"Smieci: dzien odbioru", nullptr, nullptr, nullptr, nullptr, &SD});
+              kui.dodaj_poz({"Smieci: jak czesto", nullptr, nullptr, nullptr, nullptr, &SC});
+              kui.dodaj_poz({"Smieci: pierwszy odbior", nullptr, nullptr, nullptr, nullptr, &SZ});
+              for (int i = 0; i < PR_ILE; i++) {
+                kui.dodaj_poz({PR_NAZWA[i], nullptr, nullptr, nullptr, nullptr, &CZ[i]});
+                kui.dodaj_poz({PR_NAZWA[i], nullptr, nullptr, nullptr, nullptr, nullptr, "Zrobione", A_PRZYP0 + i, OP[i]});
+              }
+              kui.dodaj_poz({"Okno pojawia sie na wszystkich modulach. Ustaw to na jednym module, ktory jest stale wlaczony. "
+                             "O smieciach przypomina dzien wczesniej.", nullptr, nullptr, nullptr, "?"});
             }
             if (podglad) { id(koc_gotowy) = true; return; }  // reszta ustawień jest w module pieca
             kui.dodaj_poz({"PODAJNIK", nullptr, nullptr, nullptr, "*Podajnik"});
@@ -868,11 +901,46 @@ interval:
               nvs_handle_t h;
               if (pogoda::pamiec.otworz("kolaj_rap", NVS_READWRITE, &h) == ESP_OK) {
                 nvs_set_blob(h, "ust", &raport.u, sizeof(raport.u));
+                if (pog_dni.magic) nvs_set_blob(h, "dni", &pog_dni, sizeof(pog_dni));
                 nvs_commit(h);
                 nvs_close(h);
               }
             }
             raport_czeka = pora;
+            // v0.39: pogoda dnia do porównania kosztu ogrzewania; bez raportu dnia nikt jej rano nie pobiera
+            const int32_t d = koc.s.dzien;
+            if (sync_modul.rola == M_KOCIOL && ok && !koc.nieuzywany() && d > 0 && !pog_dni.jest(d)) {
+              if (internet.jest() && internet.kiedy && millis() - internet.kiedy < 3600000 && !std::isnan(internet.p.min[0]) && !std::isnan(internet.p.max[0])) {
+                pog_dni.magic = PogodaDni::MAGIC;
+                pog_dni.dodaj(d, (internet.p.min[0] + internet.p.max[0]) / 2);
+                raport.zmiana = 5;
+              } else {
+                raport_czeka = true;
+              }
+            }
+          }
+          {  // przypomnienia domowe (przypomnienia.h)
+            struct tm a{};
+            int32_t d = 0;
+            if (ok) {
+              localtime_r(&ts, &a);
+              a.tm_isdst = 0;
+              const int r = a.tm_year + 1900 - (a.tm_mon < 2), er = r / 400, m = (a.tm_mon + 10) % 12;
+              const int yoe = r - er * 400, doy = (153 * m + 2) / 5 + a.tm_mday - 1;
+              d = er * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+            }
+            std::string t;
+            bool pyt = false;
+            int ktore = 0;
+            if (przyp.sprawdz(d, a.tm_hour, t, pyt, ktore) && wiadomosci.nadaj(esp_random() | 1, t, pyt ? WIAD_PYTANIE : WIAD_OK, 240, millis())) przyp.wyslane(ktore);
+            if (przyp.zmiana && --przyp.zmiana == 0) {
+              nvs_handle_t h;
+              if (pogoda::pamiec.otworz("kolaj_rap", NVS_READWRITE, &h) == ESP_OK) {
+                nvs_set_blob(h, "przyp", &przyp.u, sizeof(przyp.u));
+                nvs_commit(h);
+                nvs_close(h);
+              }
+            }
           }
           if (internet.tick(kui.co == V_ZEGAR || id(ekran) == E_POGODA || raport_czeka, !kui.ssid.empty(), uklad.u.lat, uklad.u.lon) && id(ekran) == E_MIASTA)
             lv_async_call(przebuduj, nullptr);
@@ -1217,6 +1285,7 @@ script:
       nr: int
     then:
       - lambda: |-
+          if (kolaj::domownicy.dzieci() && !kolaj::Domownicy::dla_dzieci(nr)) nr = kolaj::E_MENU;
           if (kolaj::domownicy.zamkniete(nr)) {  // ustawienia techniczne: najpierw PIN serwisu
             kolaj::domownicy.zacznij(kolaj::domownicy.serwisant(), nr);
             nr = kolaj::E_PIN;
@@ -1245,6 +1314,7 @@ script:
           using namespace kolaj;
           auto ds = [](int nr) { if (nr >= 0) przejdz([nr] { id(otworz_szczegoly).execute(pogoda::DS_PIERWSZY + nr); }); };
           if (a == A_NIC) return;
+          if (domownicy.dzieci() && !Domownicy::akcja_dla_dzieci(a)) return;  // tryb dla dzieci: tylko zegar, pogoda i gry
           if (a >= A_REK_HTTP0 && a < A_REK_HTTP0 + 5) {
             rek_http.ustaw(a - A_REK_HTTP0);
             return;
@@ -1269,6 +1339,7 @@ script:
             if (a == A_DOM_PIN) { domownicy.zmien_pin(); return otworz(E_PIN); }
             if (a == A_DOM_WYLOGUJ) { domownicy.wyloguj(); domownicy.gracz_zmien(-1); id(wroc).execute(); return; }
             if (a == A_DOM_BLOKADA) { if (domownicy.serwis()) domownicy.blokada_zmien(); return otworz(E_SERWIS); }
+            if (a == A_DOM_DZIECI) { if (domownicy.serwis()) domownicy.dzieci_zmien(); return otworz(E_SERWIS); }
             if (a < A_CYFRA0) {
               if (!domownicy.jest(a - A_DOM_OSOBA0)) return;
               domownicy.zacznij(a - A_DOM_OSOBA0, domownicy.po_pinie);
@@ -1500,6 +1571,7 @@ script:
             }
             case A_TEST: id(test_dzwieku).execute(); odswiez_podrzedna(); return;
             case A_TEST_STOP: id(glosnik).stop(); return;
+            case A_PRZYP0: case A_PRZYP0 + 1: case A_PRZYP0 + 2: przyp.zrobione(a - A_PRZYP0); odswiez_podrzedna(); return tytul("Liczy od dzis");
             case A_RAPORT:
               if (!raport_dane()) return tytul("Najpierw otworz ekran Kociol");
               return tytul(raport_wyslij(koc.teraz) ? "Raport wyslany" : "Nie udalo sie");

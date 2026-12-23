@@ -7,7 +7,7 @@ uruchomieniu tego skryptu. Zmieniane są tylko miejsca zależne od płytki (dok�
 zamiany tekstu; gdy w 2,8" coś się zmieni, skrypt przerywa i mówi, której zamiany
 nie da się zrobić):
   - procesor ESP32-S3 + PSRAM, ustawienia pamięci sprawdzone na Pogodynce 7",
-  - ekran RGB (mipi_rgb) zamiast SPI, bez rozpoznawania sterownika i bez obrotu,
+  - ekran RGB (mipi_rgb) zamiast SPI, bez rozpoznawania sterownika; obrót o 180 stopni w sterowniku ekranu,
   - dotyk GT911 na I2C IO19/IO20 (ta sama magistrala co ekspander PCF8575),
   - podświetlenie IO2 (1 kHz), bez diody RGB, głośnika i czujnika światła,
   - DHT / DS18B20 na IO17 i IO18 (jedyne wolne piny), karta SD: CS10 MOSI11 CLK12 MISO13,
@@ -27,7 +27,7 @@ POG = KOC = MOD
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
 
 # wersja warstwy 7" (dopisywana do wersji wspólnego programu, np. 0.25.7-7.01)
-WERSJA_7 = "7.02"
+WERSJA_7 = "7.03"
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
@@ -52,7 +52,12 @@ def pogodynka_yaml(t):
           "          (void) sz;\n")
     t = z("      - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 270 : 90;'\n"
           "      - lambda: 'pogoda::wyswietlacz.madctl(id(lcd), id(orientacja));'\n",
-          "      - lambda: 'return;'  # 7\": ekran RGB bez obrotu\n", 2)
+          "      # 7\": obraz obraca sterownik ekranu przy kopiowaniu, bez dodatkowej pamięci; dotyk odwraca dotyk_zastosuj\n"
+          "      - lambda: |-\n"
+          "          id(lcd).set_rotation(id(orientacja) ? display::DISPLAY_ROTATION_180_DEGREES : display::DISPLAY_ROTATION_0_DEGREES);\n"
+          "          lv_obj_invalidate(lv_screen_active());\n"
+          "          lv_obj_invalidate(lv_layer_top());\n"
+          "      - script.execute: dotyk_zastosuj\n", 2)
     # duże cyfry 7" gotowe przed budową ekranów LVGL
     t = z("  # przed startem LVGL: obejście alokatora pamięci na ESP32 bez PSRAM (pogoda.h)\n",
           "  # 7\": duże cyfry 72 / 96 z czcionek ESPHome (plytka7_cyfry.h)\n"
@@ -88,7 +93,7 @@ def pogodynka_yaml(t):
                   "      # większe przydziały pamięci (historia, napisy, odpowiedzi z sieci) do PSRAM, żeby w\n"
                   "      # szybkiej pamięci wewnętrznej zmieścił się bufor rysowania LVGL\n"
                   "      CONFIG_SPIRAM_USE_MALLOC: y\n"
-                  "      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: \"4096\"\n"
+                  "      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: \"1024\"\n"
                   "      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: \"49152\"\n"
                   "      CONFIG_ESP32S3_DATA_CACHE_64KB: y\n"
                   "      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y\n", 1)
@@ -124,7 +129,7 @@ def pogodynka_yaml(t):
                   "touchscreen:\n  - platform: gt911\n    id: dotyk\n    display: lcd\n    reset_pin: GPIO38\n", 1)
     # tryb dotyku: GT911 na 7" zawsze bez zamian (lista trybów zostaje, ale nie działa)
     t = z("          int m = (int) id(dotyk_tryb).active_index().value_or(1);\n",
-          "          int m = 0;  // 7\": GT911 bez zamian osi\n")
+          "          int m = id(orientacja) ? 3 : 0;  // 7\": GT911 bez zamian osi, po obrocie o 180 stopni obie odbite\n")
     # brak fotorezystora (IO34 nie istnieje jako ADC na ESP32-S3)
     m = re.search(r"  - platform: adc\n    pin: GPIO34\n    id: swiatlo\n.*?      - delta: 0\.01\n", t, re.S)
     if not m:

@@ -118,6 +118,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
 - **RAM na płytkach bez PSRAM (od v0.38):** ukryte napisy starej Pogodynki są kasowane po starcie, a ich nazwy wskazują na `lbl_n1`
   (kociol.yaml, `on_boot` -105): nowy taki napis dopisz do tej listy. Bufory Wi-Fi najwyżej 12 + 12; na S3 i P4 skrypty `przygotuj` usuwają ten limit.
+- **Lista ustawień (`dodaj_poz`)** ma limit 128 pozycji i pisze błąd w logu, gdy go przekroczy. Do v0.38 było 88 i na kotle znikały ostatnie grupy.
+- **Ekrany 7" obraca** `id(lcd).set_rotation` (nie LVGL), bo LVGL potrzebowałby drugiego bufora w pamięci wewnętrznej.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
 - **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).

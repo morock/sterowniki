@@ -24,6 +24,7 @@
 #include "raport.h"
 
 namespace kolaj {
+inline bool tryb_dzieci();  // domownicy.h
 
 static const char *const MIES_TXT[12] = {"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
                                          "lipca", "sierpnia", "wrzesnia", "pazdziernika", "listopada", "grudnia"};
@@ -667,6 +668,13 @@ inline void dane_zegar(Strona &s) {
     s.kt = 0xC8D0D8;
     s.tekst = bateria_opis();
   }
+  if (tryb_dzieci()) {  // v0.39: zamiast baterii i innych modułów - co na siebie włożyć
+    s.dol = D_TEKST;
+    s.adol = A_PROGNOZA;
+    s.kt = 0xFFD166;
+    s.tekst = internet.jest() ? ubranie(internet.p.teraz, internet.p.max[0], internet.p.kod_dnia[0], internet.p.opad[0]) : std::string("Milego dnia!");
+    if (bateria.slaba()) s.tekst = "Slaba bateria - popros o ladowarke", s.kt = 0xFF5050;
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -991,6 +999,13 @@ inline lv_obj_t *u_kafel_opis(lv_obj_t *r, int w, int h, const std::string &n, c
 #include "domownicy.h"  // panele domowników (używa u_menu)
 namespace kolaj {
 inline void buduj_menu(lv_obj_t *l) {
+  if (domownicy.dzieci()) {
+    static const Przycisk D[2] = {{"Gry", A_GRY, 0x2E7D32}, {"Pogoda", A_PROGNOZA, 0x1E88E5}};
+    lv_obj_t *r = u_rzad(l, 90);
+    for (auto &p : D) lv_obj_set_size(u_przycisk(r, p.t, akcja_cb, LV_EVENT_CLICKED, p.akcja, p.kol, &lv_font_montserrat_20), 149, 90);
+    u_przycisk_szer(l, "Domownicy i serwis (PIN)", LV_EVENT_CLICKED, A_DOM, 0);
+    return;
+  }
   static const Przycisk P[12] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Ekran", A_WYSWIETLACZ, 0}, {"Dzwiek", A_DZWIEK, 0},
                                 {"Info", A_INFO, 0}, {"Dziennik", A_DZIENNIK, 0}, {"Siec Wi-Fi", A_WIFI, 0},
                                 {"Webasto", A_WEBASTO, 0}, {"Gry", A_GRY, 0}, {"Rekuperacja", A_REK_HTTP, 0},
@@ -1312,11 +1327,13 @@ inline void ost_cb(lv_event_t *) {
 }
 // co sekundę; true = okno właśnie się pojawiło (trzeba zapalić ekran)
 inline bool ostrzezenia(bool wlasne, const std::string &opis) {
+  const bool dzieci = domownicy.dzieci();  // dziecko nie potwierdza ostrzeżeń za cały dom; zostaje tylko bateria tego modułu
+  if (dzieci) wlasne = false;
   ostrz.poczatek(esphome::millis());
   if (wlasne) ostrz.dodaj(sync_modul.nazwa, uklad.u.nazwa, opis, 1);
   // "bateria" = bateria tego modułu, tylko tutaj
   if (bateria.slaba()) ostrz.dodaj("bateria", "Bateria", "slaba, " + bateria_proc_txt() + " - podlacz ladowarke", 1);
-  for (int i = 0; i < Synchro::MODULOW; i++) {
+  for (int i = 0; i < Synchro::MODULOW && !dzieci; i++) {
     const auto &m = sync_modul.moduly[i];
     if (sync_modul.obecny(m) && m.alarm) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.opis, 2u << i, m.alarm);
     else if (sync_modul.zamilkl(m)) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.straz.opis(), 2u << i);
@@ -1390,7 +1407,7 @@ inline void wiad_cb(lv_event_t *e) {
 // co sekundę; true = pojawiła się nowa wiadomość (dźwięk, ekran)
 inline bool wiadomosci_okno() {
   wiadomosci.tick(esphome::millis());
-  if (wiadomosci.widoczne.empty() || uklad.u.bez_okna) return wiad_zamknij(), false;
+  if (wiadomosci.widoczne.empty() || uklad.u.bez_okna || domownicy.dzieci()) return wiad_zamknij(), false;
   const auto &w = wiadomosci.widoczne[0];
   if (wiad_okno && wiad_id == w.id) return false;
   wiad_zamknij();
@@ -1977,9 +1994,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     }
     if (!kui.tylko_funkcja) p[n++] = {"Pogoda", A_PROGNOZA, 0};
     if (!kui.tylko_funkcja && bateria.wl) p[n++] = {"Bateria", A_BATERIA, 0};
-#ifndef PLYTKA7  // na 7" obrót jeszcze nie działa (ekran RGB)
     if (!kui.tylko_funkcja) p[n++] = {"Obroc ekran", A_OBROC, 0x1E88E5};
-#endif
     if (n) u_menu(l, p, n, n > 12 ? 30 : 32, F12);
     else u_opis(l, "Ten modul nie ma funkcji - tylko mierzy i pokazuje. Funkcje wybiera sie w Menu -> Ustaw funkcje.");
     if (kui.tylko_funkcja) return;

@@ -20,6 +20,7 @@
 #include "duze_cyfry.h"
 #include "motywy.h"
 #include "synchro.h"
+#include "przypomnienia.h"
 #include "dzwieki.h"
 #include "czujniki.h"
 
@@ -49,9 +50,10 @@ enum Akcja {
   A_WEBASTO,
   A_WEBASTO_WL, A_WEBASTO_TIMER_M, A_WEBASTO_TIMER_P,
   A_WEBASTO_TEMP_M, A_WEBASTO_TEMP_P, A_WEBASTO_ALARM_M, A_WEBASTO_ALARM_P,
+  A_PRZYP0, A_PRZYP_OST = A_PRZYP0 + 2,  // przypomnienia.h: zrobione dzisiaj
   A_UST_REK, A_REK_HIST_CZYSC, A_REK_HTTP, A_REK_HTTP0,
   // niżej każda pozycja to początek grupy numerów
-  A_DOM = A_REK_HTTP0 + 5, A_DOM_SERWIS, A_DOM_PIN, A_DOM_WYLOGUJ, A_DOM_BLOKADA,  // domownicy.h
+  A_DOM = A_REK_HTTP0 + 5, A_DOM_SERWIS, A_DOM_PIN, A_DOM_WYLOGUJ, A_DOM_BLOKADA, A_DOM_DZIECI,  // domownicy.h
   A_DOM_OSOBA0, A_CYFRA0 = A_DOM_OSOBA0 + 6, A_PANEL0 = A_CYFRA0 + 11, A_PANEL_N0 = A_PANEL0 + 9,
   A_DOM_IMIE0 = A_PANEL_N0 + 9, A_DOM_KASUJ0 = A_DOM_IMIE0 + 6,
   A_GLOWNY0 = A_DOM_KASUJ0 + 6, // + co pokazuje ekran główny (Glowny w uklad.h)
@@ -61,7 +63,7 @@ enum Akcja {
   A_BUDZIK0 = A_GLOWNY_CZ0 + 6, A_BUDZIK_WL0 = A_BUDZIK0 + 5,
   A_SIEC0 = A_BUDZIK_WL0 + 5, A_SIEC_USUN0 = A_SIEC0 + 8,
   A_GRUPA0 = A_SIEC_USUN0 + 8,     // + numer nagłówka grupy ustawień
-  A_MIASTO0 = A_GRUPA0 + 96,       // + wynik wyszukiwania
+  A_MIASTO0 = A_GRUPA0 + 128,       // + wynik wyszukiwania
   A_KOP_WSP0 = A_MIASTO0 + 5, A_KOP_WSZ0 = A_KOP_WSP0 + 8,  // + kopia ustawień na karcie
   A_AKW0 = A_KOP_WSZ0 + 8, A_MODUL0 = A_AKW0 + 8  // A_AKW0 + czujnik, A_MODUL0 + miejsce na liście (0 = ten moduł)
 };
@@ -109,8 +111,8 @@ struct KocUI {
   std::function<void()> po_budowie;  // zegar i ikony po przebudowie ekranu głównego
   std::function<void(int)> akcja;
   esphome::number::Number *wpis = nullptr, *pop_wpis = nullptr;
-  static const int POZYCJI = 88;
-  Pozycja poz[POZYCJI] = {};
+  static const int POZYCJI = 128;  // v0.39: kocioł ma ich ponad 100, przy 88 ostatnie grupy znikały z listy
+  Pozycja *poz = nullptr;          // rośnie w miarę dodawania
   int ile_poz = 0;
   int grupa = -1;  // ustawienia: -1 = lista grup, inaczej numer nagłówka grupy
   bool tylko_funkcja = false;  // ustawienia: tylko grupy własnej funkcji
@@ -128,7 +130,16 @@ struct KocUI {
   lv_obj_t *lista = nullptr;
   const char *nazwa_dht = "DHT";
   void dodaj_poz(const Pozycja &p) {
-    if (ile_poz < POZYCJI) poz[ile_poz++] = p;
+    if (ile_poz >= POZYCJI) {
+      ESP_LOGE("kociol", "Za duzo ustawien: %s", p.nazwa);
+      return;
+    }
+    if (ile_poz % 16 == 0) {
+      auto *n = (Pozycja *) realloc((void *) poz, (ile_poz + 16) * sizeof(Pozycja));
+      if (!n) return;
+      poz = n;
+    }
+    poz[ile_poz++] = p;
   }
 
   // strona główna (puste, gdy nie jest wyświetlana)
@@ -1301,6 +1312,12 @@ inline void odswiez_spalanie() {
   } else {
     t += esphome::str_sprintf("Koszt: dzis %.2f zl, miesiac %.0f zl", k.zl(k.dzis_kg()), k.zl(k.miesiac_kg()));
     if (!std::isnan(sr)) t += esphome::str_sprintf("\nsrednio %.2f zl na dobe, ok. %.0f zl na miesiac", k.zl(sr), k.zl(sr) * 30);
+  }
+  if (k.czas_ok && k.jest_dzien(k.s.dzien - 7)) {  // v0.39: tydzień do tygodnia
+    const int32_t d = k.s.dzien;
+    const std::string x = koszt_tygodnia(k.suma_dni(8) - k.dzis_kg_zapisane(), k.jest_dzien(d - 14) ? k.suma_dni(15) - k.suma_dni(8) : NAN, k.zl(1),
+                                         stopniodni(pog_dni, d - 7, 7), stopniodni(pog_dni, d - 14, 7));
+    if (!x.empty()) t += "\n" + x;
   }
   t += esphome::str_sprintf("\nDzien %d:00-%d:00, noc %d:00-%d:00", k.ust.dzien_od, k.ust.dzien_do, k.ust.dzien_do, k.ust.dzien_od);
   u_txt(kui.a[4], t);

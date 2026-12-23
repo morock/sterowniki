@@ -2,6 +2,10 @@ EspTool 7" - wspólny program modułów 2,8" na płytce ESP32-8048S070C (800x480
 Wersja na ekranie: <wersja wspólnego programu>-7.xx (np. 0.25.7-7.01). Zmiany samego programu: changelog.txt w esphome-kociol28.
 ==========================================================================
 
+7.03 - 2026-12-23  (obrót o 180 stopni, jeszcze niesprawdzone na płytce)
+  - Obrót obrazu i dotyku bez dodatkowej pamięci (robi go sterownik ekranu przy kopiowaniu).
+  - Przydziały pamięci od 1 kB (wcześniej od 4 kB) idą do PSRAM, żeby zostało więcej szybkiej pamięci wewnętrznej.
+
 7.02 - 2026-12-21  (obraz bez przesunięcia i bez kresek)
   - Naprawiony obraz: był przesunięty o kilka pikseli w górę (na dole górne kreski napisów z góry ekranu),
     a po lewej skakały krótkie poziome kreski. Przyczyna: CONFIG_LCD_RGB_RESTART_IN_VSYNC - restart obrazu

@@ -14,7 +14,7 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
       Uśpiony moduł nie odbiera wiadomości: pokazać je po przebudzeniu.
 
 ### Obrót ekranu o 180 stopni na module 7" (23.12.2026)
-- [ ] Przycisk „Obroc ekran” na 7" nic nie robił, bo przygotuj7.py wyłącza obrót (ekran RGB); w v0.31
+- [x] (v0.39 / 7.03, czeka na próbę na module) Przycisk „Obroc ekran” na 7" nic nie robił, bo przygotuj7.py wyłącza obrót (ekran RGB); w v0.31
       jest ukryty. Prawdziwy obrót (LVGL `rotation: 0`, set_rotation 180) sprawdzić na module
       w obu położeniach: liczy go procesor, więc mogą wrócić kreski naprawione w 7.02.
 - [ ] 7": wolny wewnętrzny RAM spadł w 5 minut pracy najniżej do 7 kB (v0.30). Znaleźć, co go chwilowo zabiera.
@@ -48,12 +48,12 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
 - [ ] Prognoza węgla z uwzględnieniem mrozu.
 
 ## Dla domowników i nowych osób (23.12.2026)
-- [ ] Tryb dla dzieci: duża godzina, pogoda, podpowiedź „weź czapkę”.
+- [x] (v0.39, czeka na próbę; Domownicy → serwis) Tryb dla dzieci: duża godzina, pogoda, podpowiedź „weź czapkę”.
 - [ ] Wspólna tablica: wiadomości domowe z telefonu na ekrany.
 - [x] Demo na stronie: ekran modułu do poklikania w przeglądarce (demo.html, 23.12.2026).
 
 ## Do zrobienia później (życzenia z 23.12.2026)
-- [ ] Menu serwisowe na KC868-A16: przytrzymanie ŚRODKA przez 5 s. Trafiają tam tryb pracy, przypisanie wejść,
+- [x] (0.4.0, czeka na próbę) Menu serwisowe na KC868-A16: przytrzymanie ŚRODKA przez 5 s. Trafiają tam tryb pracy, przypisanie wejść,
       gramy na impuls, odwrócenie sygnałów, widoczność w sieci, kalibracja i restart. W zwykłych opcjach zostają
       harmonogram, wietrzenie, boost, stan węgla i zakres akwarium.
       Dwa przyciski naraz odpadają: płytka widzi tylko ten o niższym napięciu.
@@ -67,9 +67,9 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
       Atestowana czujka czadu zostaje, moduły tylko powtarzają jej alarm.
 - [ ] Ochrona przed mrozem: ostrzeżenie, gdy w piwnicy albo przy rurach robi się blisko 0°.
 - [x] (napisane 23.12 w v0.32, czeka na próbę) Raport dnia rano na ekranie, np. „W nocy 2,9 kg węgla, na dworze -6°, dosyp do piątku”.
-- [ ] Przypomnienia domowe: śmieci, filtry rekuperatora, popiół, przegląd komina.
+- [x] (v0.39, czeka na próbę) Przypomnienia domowe: śmieci, filtry rekuperatora, popiół, przegląd komina.
 - [ ] Dzwonek do drzwi: przycisk i na wszystkich ekranach „Ktoś dzwoni”.
-- [ ] Koszt ogrzewania w złotych i porównanie z zeszłym tygodniem przy podobnej pogodzie.
+- [x] (v0.39, na ekranie Spalanie) Koszt ogrzewania w złotych i porównanie z zeszłym tygodniem przy podobnej pogodzie.
 - [ ] Podpowiedź wymiany filtrów z godzin pracy i biegów rekuperatora.
 - [x] (v0.35-0.37, w próbach) Wspólna tabela wyników z gier ze wszystkich modułów.
 
@@ -88,7 +88,7 @@ została tylko linijka z napięciem i procentem.
 - [ ] Po wybudzeniu pokazać wiadomości i ostrzeżenia, które przyszły w czasie snu.
 - [ ] Potem jeden program zamiast dwóch: Miernik Wi-Fi jako tryb pracy. Pobrać też zmiany z gałęzi `miernik-006`.
 
-- [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
+- [x] (0.3.0, siec.h) Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki. Do sprawdzenia na każdej płytce.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).
 
 ## Strona i GitHub (planowane na czwartek 24.12.2026)

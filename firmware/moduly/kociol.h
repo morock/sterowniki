@@ -312,6 +312,7 @@ class Kociol {
     return s.dni_nr[i] == d ? s.dni_imp[i] : 0;
   }
   float dzis_kg() const { return kg_dnia(s.dzien) + zalegle_kg_; }
+  float dzis_kg_zapisane() const { return kg_dnia(s.dzien); }  // bez zaległych, jak w suma_dni
   float dzis_noc() const { return noc_dnia(s.dzien); }
   float dzis_dzien() const { return std::max(0.0f, dzis_kg() - dzis_noc()); }
   float suma_noc(int n) const {
