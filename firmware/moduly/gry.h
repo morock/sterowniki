@@ -1,8 +1,12 @@
 #pragma once
+// Gry (Menu -> Gry): Bomba, Potworki, Saper.
+// Plansza to jeden rysowany element, a nie przycisk na każde pole: na 2,8" (bez PSRAM) 49 przycisków z napisami
+// odświeżanych co 200 ms zajmowało i dzieliło pamięć, co kończyło się restartem w trakcie gry.
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <string>
 #include "esp_system.h"
 
 namespace kolaj {
@@ -25,33 +29,14 @@ class Gry {
     if (g == G_SAPER) start_saper();
   }
 
+  // co 200 ms
   void tick() {
-    if (gra == G_BOMBA) {
-      if (!wygrana && !przegrana && millis() - start_ms >= 90000) bomba_eksplozja();
-    } else if (gra == G_POTWORKI) {
-      if (!wygrana && !przegrana && millis() - start_ms >= 30000) {
-        przegrana = true;
-      } else if (!przegrana && millis() >= pot_nastepny) {
-        pot_cel = los(9);
-        pot_nastepny = millis() + 700;
-      }
+    if (gra == G_BRAK) return;
+    if (!wygrana && !przegrana) {
+      if (gra == G_BOMBA && millis() - start_ms >= POZIOM[poziom].sek * 1000u) wybuch_();
+      if (gra == G_POTWORKI) tick_potworki_();
     }
     odswiez();
-  }
-
-  void klik(int i) {
-    if (wygrana || przegrana) return;
-    if (gra == G_BOMBA) klik_bomba(i);
-    if (gra == G_POTWORKI) klik_potworki(i);
-    if (gra == G_SAPER) klik_saper(i);
-    odswiez();
-  }
-
-  void tryb_saper() {
-    if (gra == G_SAPER) {
-      saper_flaga = !saper_flaga;
-      odswiez();
-    }
   }
 
   void odswiez() {
@@ -62,9 +47,9 @@ class Gry {
   }
 
   void buduj(lv_obj_t *l) {
-    status = nullptr;
-    task = nullptr;
-    for (auto &x : komorka) x = nullptr;
+    status = task = plansza = tryb = bomby = nullptr;
+    for (auto &x : bomba_przycisk) x = nullptr;
+    for (auto &x : ust) x = nullptr;
     if (gra == G_BRAK) {
       u_napis(l, "Wybierz gre", &lv_font_montserrat_16, 0xFFFFFF);
       u_przycisk_szer(l, "Bomba - rozbrajanie", LV_EVENT_CLICKED, A_GRA_BOMBA, 0xB23A3A);
@@ -72,255 +57,387 @@ class Gry {
       u_przycisk_szer(l, "Saper - klasyczny", LV_EVENT_CLICKED, A_GRA_SAPER, 0x2E7D32);
       return;
     }
-    status = u_napis(l, "", &lv_font_montserrat_16, 0xFFFFFF);
-    u_przycisk_szer(l, "Wybierz gre", LV_EVENT_CLICKED, A_GRY, 0x1E88E5, &lv_font_montserrat_12);
-    u_przycisk_szer(l, "Od nowa", LV_EVENT_CLICKED, A_GRA_START, 0x2E7D32, &lv_font_montserrat_12);
     if (gra == G_BOMBA) buduj_bomba(l);
     if (gra == G_POTWORKI) buduj_potworki(l);
     if (gra == G_SAPER) buduj_saper(l);
     odswiez();
   }
 
+  // przyciski w grze; ekran nie jest budowany od nowa
+  enum Przycisk : int { P_NOWA, P_TRYB, P_BOMBY, P_TEMPO, P_ILE, P_CZAS, P_POZIOM0, P_BOMBA0 = P_POZIOM0 + 4 };
+  void przycisk(int p) {
+    if (p >= P_BOMBA0) {
+      if (!wygrana && !przegrana) klik_bomba(p - P_BOMBA0);
+    } else if (p >= P_POZIOM0) {
+      poziom = p - P_POZIOM0;
+      start(gra);
+    } else if (p == P_NOWA) start(gra);
+    else if (p == P_TRYB) saper_flaga = !saper_flaga;
+    else if (p == P_BOMBY) saper_pokaz = !saper_pokaz;
+    else {
+      if (p == P_TEMPO) pot_tempo = (pot_tempo + 1) % 5;
+      if (p == P_ILE) pot_ile = pot_ile % 4 + 1;
+      if (p == P_CZAS) pot_czas = (pot_czas + 1) % 4;
+      start(gra);  // zmienione zasady = nowa gra
+    }
+    if (plansza) lv_obj_invalidate(plansza);
+    odswiez();
+  }
+  void pole(int i) {
+    if (wygrana || przegrana) return;
+    if (gra == G_POTWORKI) klik_potworki(i);
+    if (gra == G_SAPER) klik_saper(i);
+    if (plansza) lv_obj_invalidate(plansza);
+    odswiez();
+  }
+
  private:
   static uint32_t los(uint32_t n) { return esp_random() % n; }
 
-  uint32_t start_ms = 0, pot_nastepny = 0;
-  int pot_cel = 0, pot_punkty = 0;
-  int bomba_zadanie = 0, bomba_kabel = 0, bomba_pozycja = 0, bomba_symbol = 0;
-  int bomba_seq[4] = {}, bomba_sym[3] = {};
-  bool saper_flaga = false;
-  uint8_t saper_miny[49] = {}, saper_otwarte[49] = {}, saper_flagi[49] = {};
-  int saper_ile = 0;
-  lv_obj_t *status = nullptr, *task = nullptr, *bomba_przycisk[4] = {}, *komorka[49] = {};
+  // ---- Bomba ----
+  struct Poziom { const char *nazwa; uint8_t zadan, sek; };
+  static constexpr Poziom POZIOM[4] = {{"Latwy", 3, 90}, {"Sredni", 3, 50}, {"Trudny", 4, 35}, {"Ekstremalny", 10, 30}};
+  uint8_t poziom = 0;
+  int bomba_nr = 0, bomba_typ = 0, bomba_pozycja = 0;  // typ: 0 = kabel, 1 = cztery cyfry, 2 = trzy litery
+  uint8_t bomba_kod[4] = {};
 
   void start_bomba() {
-    bomba_zadanie = bomba_pozycja = bomba_symbol = 0;
-    bomba_kabel = los(3);
-    for (int i = 0; i < 4; i++) bomba_seq[i] = los(4);
-    for (int i = 0; i < 3; i++) bomba_sym[i] = los(3);
+    bomba_nr = 0;
+    zadanie_(0);
   }
-
-  void start_potworki() {
-    pot_punkty = 0;
-    pot_cel = los(9);
-    pot_nastepny = millis() + 700;
+  void zadanie_(int typ) {
+    bomba_typ = typ;
+    bomba_pozycja = 0;
+    for (auto &x : bomba_kod) x = los(typ == 1 ? 4 : 3);
   }
-
-  void start_saper() {
-    saper_flaga = false;
-    saper_ile = 0;
-    memset(saper_miny, 0, sizeof(saper_miny));
-    memset(saper_otwarte, 0, sizeof(saper_otwarte));
-    memset(saper_flagi, 0, sizeof(saper_flagi));
-    int ile = 0;
-    while (ile < 8) {
-      int i = los(49);
-      if (!saper_miny[i]) {
-        saper_miny[i] = 1;
-        ile++;
-      }
-    }
-  }
-
   void klik_bomba(int i) {
-    if (bomba_zadanie == 0) {
-      if (i == bomba_kabel) bomba_zadanie = 1;
-      else bomba_eksplozja();
-      return;
-    }
-    if (bomba_zadanie == 1) {
-      if (i == bomba_seq[bomba_pozycja]) {
-        bomba_pozycja++;
-        if (bomba_pozycja == 4) {
-          bomba_zadanie = 2;
-          bomba_pozycja = 0;
-        }
-      } else {
-        bomba_eksplozja();
-      }
-      return;
-    }
-    if (bomba_zadanie == 2) {
-      if (i == bomba_sym[bomba_pozycja]) {
-        bomba_pozycja++;
-        if (bomba_pozycja == 3) {
-          bomba_zadanie = 3;
-          wygrana = true;
-        }
-      } else {
-        bomba_eksplozja();
-      }
-    }
+    if (gra != G_BOMBA) return;
+    if (i != bomba_kod[bomba_pozycja]) return wybuch_();
+    static const uint8_t ILE[3] = {1, 4, 3};
+    if (++bomba_pozycja < ILE[bomba_typ]) return;
+    if (++bomba_nr >= POZIOM[poziom].zadan) wygrana = true;
+    else zadanie_(bomba_nr < 3 ? bomba_nr : (bomba_typ + 1 + (int) los(2)) % 3);  // dalej losowo, nigdy dwa razy to samo
   }
-
-  void bomba_eksplozja() {
+  void wybuch_() {
     przegrana = true;
     if (dzwieki.graj) dzwieki.graj(dzwieki.u.glosnosc, "a:d=8,o=5,b=180:c7,p,c7,p,c7");
   }
 
-  void klik_potworki(int i) {
-    if (i == pot_cel) {
-      pot_punkty++;
-      pot_cel = los(9);
-      pot_nastepny = millis() + 700;
+  // ---- Potworki ----
+  static constexpr uint16_t TEMPO[5] = {700, 500, 350, 1500, 1000};  // ms, pierwsze = domyślne
+  static constexpr uint8_t CZASY[4] = {30, 60, 90, 15};              // s
+  uint8_t pot_tempo = 0, pot_ile = 1, pot_czas = 0;
+  int pot_punkty = 0, pot_bledy = 0, pot_uciekly = 0, pot_zly = -1;
+  uint32_t pot_do[9] = {}, pot_zly_ms = 0;  // do kiedy potworek siedzi w polu, 0 = puste
+
+  void start_potworki() {
+    pot_punkty = pot_bledy = pot_uciekly = 0;
+    pot_zly = -1;
+    for (auto &x : pot_do) x = 0;
+    for (int i = 0; i < pot_ile; i++) nowy_potworek_(-1);
+  }
+  void nowy_potworek_(int poza) {
+    int i;
+    do i = los(9);
+    while (pot_do[i] || i == poza);
+    pot_do[i] = (millis() + TEMPO[pot_tempo]) | 1;
+  }
+  void tick_potworki_() {
+    if (millis() - start_ms >= CZASY[pot_czas] * 1000u) {
+      przegrana = true;  // koniec czasu
+      if (plansza) lv_obj_invalidate(plansza);
+      return;
     }
+    bool zmiana = false;
+    for (int i = 0; i < 9; i++) {
+      if (!pot_do[i] || (int32_t) (millis() - pot_do[i]) < 0) continue;
+      pot_uciekly++;
+      pot_do[i] = 0;
+      nowy_potworek_(i);
+      zmiana = true;
+    }
+    if (pot_zly >= 0 && millis() - pot_zly_ms > 350) pot_zly = -1, zmiana = true;
+    if (zmiana && plansza) lv_obj_invalidate(plansza);
+  }
+  void klik_potworki(int i) {
+    if (i < 0 || i >= 9) return;
+    if (!pot_do[i]) {
+      pot_bledy++;
+      pot_zly = i;
+      pot_zly_ms = millis();
+      return;
+    }
+    pot_punkty++;
+    pot_do[i] = 0;
+    nowy_potworek_(i);
   }
 
+  // ---- Saper ----
+  static const int BOK = 7, POL = BOK * BOK, MIN = 8;
+  bool saper_flaga = false, saper_pokaz = false, saper_rozlozone = false;
+  uint8_t saper_miny[POL] = {}, saper_otwarte[POL] = {}, saper_flagi[POL] = {};
+  int saper_ile = 0, saper_wybuch = -1;
+
+  void start_saper() {
+    saper_flaga = saper_pokaz = saper_rozlozone = false;
+    saper_ile = 0;
+    saper_wybuch = -1;
+    memset(saper_miny, 0, sizeof(saper_miny));
+    memset(saper_otwarte, 0, sizeof(saper_otwarte));
+    memset(saper_flagi, 0, sizeof(saper_flagi));
+  }
+  // miny dopiero po pierwszym odkryciu: nigdy pod nim ani tuż obok
+  void rozloz_(int start) {
+    saper_rozlozone = true;
+    for (int ile = 0; ile < MIN;) {
+      const int i = los(POL);
+      if (saper_miny[i] || (abs(i % BOK - start % BOK) <= 1 && abs(i / BOK - start / BOK) <= 1)) continue;
+      saper_miny[i] = 1;
+      ile++;
+    }
+  }
   void klik_saper(int i) {
+    if (i < 0 || i >= POL || saper_otwarte[i]) return;
     if (saper_flaga) {
       saper_flagi[i] = !saper_flagi[i];
       return;
     }
+    if (saper_flagi[i]) return;  // flaga chroni przed pomyłką
+    if (!saper_rozlozone) rozloz_(i);
     if (saper_miny[i]) {
-      przegrana = true;
-      return;
+      saper_wybuch = i;
+      return wybuch_();
     }
-    saper_reveal(i);
-    if (saper_ile == 49 - 8) wygrana = true;
+    odkryj_(i);
+    if (saper_ile == POL - MIN) wygrana = true;
   }
-
-  int saper_sasiedzi(int i) {
-    int x = i % 7, y = i / 7, n = 0;
-    for (int dy = -1; dy <= 1; dy++)
-      for (int dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        int xx = x + dx, yy = y + dy;
-        if (xx >= 0 && xx < 7 && yy >= 0 && yy < 7 && saper_miny[yy * 7 + xx]) n++;
-      }
+  template<typename F> static void obok_(int i, F f) {
+    const int x = i % BOK, y = i / BOK;
+    for (int yy = std::max(0, y - 1); yy <= std::min(BOK - 1, y + 1); yy++)
+      for (int xx = std::max(0, x - 1); xx <= std::min(BOK - 1, x + 1); xx++)
+        if (yy * BOK + xx != i) f(yy * BOK + xx);
+  }
+  int saper_sasiedzi(int i) const {
+    int n = 0;
+    obok_(i, [&](int j) { n += saper_miny[j]; });
     return n;
   }
-
-  void saper_reveal(int i) {
-    if (i < 0 || i >= 49 || saper_miny[i] || saper_otwarte[i] || saper_flagi[i]) return;
-    saper_otwarte[i] = 1;
-    saper_ile++;
-    if (saper_sasiedzi(i)) return;
-    int x = i % 7, y = i / 7;
-    for (int dy = -1; dy <= 1; dy++)
-      for (int dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        int xx = x + dx, yy = y + dy;
-        if (xx >= 0 && xx < 7 && yy >= 0 && yy < 7) saper_reveal(yy * 7 + xx);
-      }
+  // bez rekurencji: 49 wywołań w głąb nie mieściło się na stosie zadania ekranu
+  void odkryj_(int i) {
+    uint8_t kolejka[POL];
+    int n = 0;
+    auto dodaj = [&](int j) {
+      if (saper_miny[j] || saper_otwarte[j] || saper_flagi[j]) return;
+      saper_otwarte[j] = 1;
+      saper_ile++;
+      kolejka[n++] = j;
+    };
+    dodaj(i);
+    for (int k = 0; k < n; k++)
+      if (!saper_sasiedzi(kolejka[k])) obok_(kolejka[k], dodaj);
   }
-
-  void buduj_bomba(lv_obj_t *l) {
-    task = u_napis(l, "", &lv_font_montserrat_14, 0xFFD166);
-    lv_obj_t *r = u_rzad(l, 44);
-    for (int i = 0; i < 4; i++) {
-      lv_obj_t *b = u_przycisk(r, "", gry_komorka_cb, LV_EVENT_CLICKED, i, i == 0 ? 0xB23A3A : i == 1 ? 0x1E88E5 :
-                               i == 2 ? 0xC9A000 : 0x2E7D32, &lv_font_montserrat_12);
-      lv_obj_set_size(b, 74, 40);
-      bomba_przycisk[i] = b;
-    }
-  }
-
-  void buduj_potworki(lv_obj_t *l) {
-    for (int y = 0; y < 3; y++) {
-      lv_obj_t *r = u_rzad(l, 62);
-      for (int x = 0; x < 3; x++) {
-        int i = y * 3 + x;
-        lv_obj_t *b = u_przycisk(r, "", gry_komorka_cb, LV_EVENT_CLICKED, i, 0x2E7D32, &lv_font_montserrat_20);
-        lv_obj_set_size(b, 62, 58);
-        komorka[i] = b;
-      }
-    }
-  }
-
-  void buduj_saper(lv_obj_t *l) {
-    lv_obj_t *mode = u_przycisk(l, "Tryb: odkryj", gry_tryb_cb, LV_EVENT_CLICKED, 0, 0x1E88E5, &lv_font_montserrat_12);
-    lv_obj_set_width(mode, lv_pct(100));
-    lv_obj_set_height(mode, 28);
-    for (int y = 0; y < 7; y++) {
-      lv_obj_t *r = u_rzad(l, 30);
-      for (int x = 0; x < 7; x++) {
-        int i = y * 7 + x;
-        lv_obj_t *b = u_przycisk(r, "", gry_komorka_cb, LV_EVENT_CLICKED, i, 0x2C3846, &lv_font_montserrat_12);
-        lv_obj_set_size(b, 30, 28);
-        komorka[i] = b;
-      }
-    }
-  }
-
-  void odswiez_bomba() {
-    int pozostalo = 90 - (millis() - start_ms) / 1000;
-    if (wygrana) lv_label_set_text(status, "Rozbrojeno!");
-    else if (przegrana) lv_label_set_text(status, "Bomba! Sprobuj od nowa");
-    else lv_label_set_text(status, esphome::str_sprintf("Bomba: %d s", std::max(0, pozostalo)).c_str());
-    if (!task) return;
-    static const char *const K[3] = {"Czerwony", "Niebieski", "Zolty"};
-    static const char *const N[4] = {"1", "2", "3", "4"};
-    static const char *const S[3] = {"A", "B", "C"};
-    if (bomba_zadanie == 0) {
-      lv_label_set_text(task, esphome::str_sprintf("Zadanie 1: przecinaj %s", K[bomba_kabel]).c_str());
-      for (int i = 0; i < 3; i++) {
-        lv_label_set_text(lv_obj_get_child(bomba_przycisk[i], 0), K[i]);
-        lv_obj_remove_flag(bomba_przycisk[i], LV_OBJ_FLAG_HIDDEN);
-      }
-      lv_obj_add_flag(bomba_przycisk[3], LV_OBJ_FLAG_HIDDEN);
-    } else if (bomba_zadanie == 1) {
-      lv_label_set_text(task, esphome::str_sprintf("Zadanie 2: naciskaj %d %d %d %d", bomba_seq[0] + 1,
-                                                     bomba_seq[1] + 1, bomba_seq[2] + 1, bomba_seq[3] + 1).c_str());
-      for (int i = 0; i < 4; i++) {
-        lv_label_set_text(lv_obj_get_child(bomba_przycisk[i], 0), N[i]);
-        lv_obj_remove_flag(bomba_przycisk[i], LV_OBJ_FLAG_HIDDEN);
-      }
-    } else if (bomba_zadanie == 2) {
-      lv_label_set_text(task, esphome::str_sprintf("Zadanie 3: naciskaj %c %c %c",
-                                                     'A' + bomba_sym[0], 'A' + bomba_sym[1], 'A' + bomba_sym[2]).c_str());
-      for (int i = 0; i < 3; i++) {
-        lv_label_set_text(lv_obj_get_child(bomba_przycisk[i], 0), S[i]);
-        lv_obj_remove_flag(bomba_przycisk[i], LV_OBJ_FLAG_HIDDEN);
-      }
-      lv_obj_add_flag(bomba_przycisk[3], LV_OBJ_FLAG_HIDDEN);
-    } else {
-      lv_label_set_text(task, "Wszystkie zadania wykonane!");
-      for (int i = 0; i < 4; i++) lv_obj_add_flag(bomba_przycisk[i], LV_OBJ_FLAG_HIDDEN);
-    }
-  }
-
-  void odswiez_potworki() {
-    if (przegrana) lv_label_set_text(status, esphome::str_sprintf("Koniec: %d", pot_punkty).c_str());
-    else lv_label_set_text(status, esphome::str_sprintf("Potworki: %d  czas: %d s", pot_punkty,
-                                                        30 - (millis() - start_ms) / 1000).c_str());
-    for (int i = 0; i < 9; i++)
-      if (komorka[i]) lv_label_set_text(lv_obj_get_child(komorka[i], 0), i == pot_cel && !przegrana ? "M" : "");
-  }
-
-  void odswiez_saper() {
-    if (wygrana) lv_label_set_text(status, "Saper: wygrana!");
-    else if (przegrana) lv_label_set_text(status, "Saper: bomba!");
-    else lv_label_set_text(status, esphome::str_sprintf("Saper: %d min", 8 - saper_flagi_ile()).c_str());
-    for (int i = 0; i < 49; i++) {
-      if (!komorka[i]) continue;
-      const char *t = "";
-      if (przegrana && saper_miny[i]) t = "*";
-      else if (saper_flagi[i]) t = "F";
-      else if (saper_otwarte[i]) {
-        int n = saper_sasiedzi(i);
-        static char buf[2] = {};
-        if (n) {
-          buf[0] = '0' + n;
-          t = buf;
-        }
-      }
-      lv_label_set_text(lv_obj_get_child(komorka[i], 0), t);
-    }
-  }
-
-  int saper_flagi_ile() {
+  int saper_flagi_ile() const {
     int n = 0;
     for (uint8_t x : saper_flagi) n += x;
     return n;
   }
 
-  static void gry_komorka_cb(lv_event_t *e) {
-    gry.klik((int) (intptr_t) lv_event_get_user_data(e));
+  // ---- budowa ekranu ----
+  uint32_t start_ms = 0;
+  lv_obj_t *status = nullptr, *task = nullptr, *plansza = nullptr, *tryb = nullptr, *bomby = nullptr;
+  lv_obj_t *bomba_przycisk[4] = {}, *ust[4] = {};
+
+  static void przycisk_cb(lv_event_t *e) { gry.przycisk((int) (intptr_t) lv_event_get_user_data(e)); }
+  static lv_obj_t *przycisk_(lv_obj_t *r, const char *t, int p, uint32_t kolor) {
+    return u_przycisk(r, t, przycisk_cb, LV_EVENT_CLICKED, p, kolor, &lv_font_montserrat_12);
+  }
+  static void szer_(lv_obj_t *b, int h) { lv_obj_set_size(b, lv_pct(100), h); }
+  static void napis_(lv_obj_t *l, const std::string &t) {
+    if (l && t != lv_label_get_text(l)) lv_label_set_text(l, t.c_str());
+  }
+  static void napis_przycisku_(lv_obj_t *b, const std::string &t) {
+    if (b) napis_(lv_obj_get_child(b, 0), t);
+  }
+  static void widac_(lv_obj_t *o, bool tak) {
+    if (!o || lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) != tak) return;
+    if (tak) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+  }
+  // plansza po lewej, zwraca kolumnę na napis i przyciski po prawej
+  lv_obj_t *obok_planszy_(lv_obj_t *l, int w, int h) {
+    lv_obj_t *r = u_rzad(l, h);
+    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_column(r, 6, 0);
+    plansza = u_pole(r, &st_pusty);
+    lv_obj_set_size(plansza, w, h);
+    lv_obj_add_event_cb(plansza, rysuj_cb, LV_EVENT_DRAW_MAIN, nullptr);
+    lv_obj_add_event_cb(plansza, dotyk_cb, LV_EVENT_CLICKED, nullptr);
+    lv_obj_t *k = u_pole(r, &st_pusty);
+    lv_obj_set_size(k, 10, h);
+    lv_obj_set_flex_grow(k, 1);
+    lv_obj_set_flex_flow(k, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(k, 4, 0);
+    status = u_napis(k, "", &lv_font_montserrat_14, 0xFFFFFF);
+    lv_obj_set_width(status, lv_pct(100));
+    lv_label_set_long_mode(status, LV_LABEL_LONG_WRAP);
+    return k;
   }
 
-  static void gry_tryb_cb(lv_event_t *e) {
-    gry.tryb_saper();
-    lv_label_set_text(lv_obj_get_child((lv_obj_t *) lv_event_get_target(e), 0), gry.saper_flaga ? "Tryb: flaga" : "Tryb: odkryj");
+  void buduj_bomba(lv_obj_t *l) {
+    status = u_napis(l, "", &lv_font_montserrat_16, 0xFFFFFF);
+    lv_obj_t *r = u_rzad(l, 32);
+    for (int i = 0; i < 4; i++) {
+      ust[i] = przycisk_(r, POZIOM[i].nazwa, P_POZIOM0 + i, 0x37474F);
+      lv_obj_set_width(ust[i], 10);
+      lv_obj_set_flex_grow(ust[i], i == 3 ? 4 : 3);
+    }
+    task = u_napis(l, "", &lv_font_montserrat_14, 0xFFD166);
+    r = u_rzad(l, 48);
+    static const uint32_t K[4] = {0xB23A3A, 0x1E88E5, 0xC9A000, 0x2E7D32};
+    for (int i = 0; i < 4; i++) {
+      bomba_przycisk[i] = przycisk_(r, "", P_BOMBA0 + i, K[i]);
+      lv_obj_set_size(bomba_przycisk[i], 10, 46);
+      lv_obj_set_flex_grow(bomba_przycisk[i], 1);
+    }
+    r = u_rzad(l, 32);
+    lv_obj_t *b = u_przycisk(r, "Wybierz gre", akcja_cb, LV_EVENT_CLICKED, A_GRA_WYBOR, 0x1E88E5, &lv_font_montserrat_12);
+    lv_obj_set_flex_grow(b, 1);
+    lv_obj_set_flex_grow(przycisk_(r, "Od nowa", P_NOWA, 0x2E7D32), 1);
+  }
+  void buduj_potworki(lv_obj_t *l) {
+    lv_obj_t *k = obok_planszy_(l, 186, 189);
+    for (int i = 0; i < 3; i++) szer_(ust[i] = przycisk_(k, "", P_TEMPO + i, 0x37474F), 23);
+    szer_(przycisk_(k, "Od nowa", P_NOWA, 0x2E7D32), 23);
+    szer_(u_przycisk(k, "Wybierz gre", akcja_cb, LV_EVENT_CLICKED, A_GRA_WYBOR, 0x1E88E5, &lv_font_montserrat_12), 23);
+  }
+  void buduj_saper(lv_obj_t *l) {
+    lv_obj_t *k = obok_planszy_(l, 196, 189);
+    szer_(bomby = przycisk_(k, "Pokaz bomby", P_BOMBY, 0xB23A3A), 30);
+    szer_(tryb = przycisk_(k, "", P_TRYB, 0x37474F), 34);
+    szer_(przycisk_(k, "Od nowa", P_NOWA, 0x2E7D32), 28);
+    szer_(u_przycisk(k, "Wybierz gre", akcja_cb, LV_EVENT_CLICKED, A_GRA_WYBOR, 0x1E88E5, &lv_font_montserrat_12), 28);
+  }
+
+  // ---- odświeżanie: napis zmienia się tylko wtedy, gdy jest inny ----
+  void odswiez_bomba() {
+    const Poziom &p = POZIOM[poziom];
+    const int zostalo = std::max(0, (int) p.sek - (int) ((millis() - start_ms) / 1000));
+    if (wygrana) napis_(status, "Rozbrojeno!");
+    else if (przegrana) napis_(status, "Bomba! Sprobuj od nowa");
+    else napis_(status, esphome::str_sprintf("Bomba: %d s", zostalo));
+    for (int i = 0; i < 4; i++) {
+      const lv_color_t c = barwa(i == poziom ? 0x1E88E5 : 0x37474F);
+      if (ust[i] && !lv_color_eq(lv_obj_get_style_bg_color(ust[i], LV_PART_MAIN), c)) lv_obj_set_style_bg_color(ust[i], c, 0);
+    }
+    static const char *const N[3][4] = {{"Czerwony", "Niebieski", "Zolty", ""}, {"1", "2", "3", "4"}, {"A", "B", "C", ""}};
+    const bool gra_trwa = !wygrana && !przegrana;
+    for (int i = 0; i < 4; i++) {
+      if (gra_trwa) napis_przycisku_(bomba_przycisk[i], N[bomba_typ][i]);
+      widac_(bomba_przycisk[i], gra_trwa && (i < 3 || bomba_typ == 1));
+    }
+    if (wygrana) return napis_(task, "Wszystkie zadania wykonane!");
+    if (przegrana) return napis_(task, esphome::str_sprintf("Wykonane zadania: %d z %d", bomba_nr, p.zadan));
+    std::string t = esphome::str_sprintf("Zadanie %d z %d: ", bomba_nr + 1, p.zadan);
+    if (bomba_typ == 0) t += std::string("przetnij ") + N[0][bomba_kod[0]];
+    else {
+      t += "naciskaj";
+      for (int i = 0; i < (bomba_typ == 1 ? 4 : 3); i++) t += std::string(" ") + N[bomba_typ][bomba_kod[i]];
+    }
+    napis_(task, t);
+  }
+  void odswiez_potworki() {
+    if (przegrana) napis_(status, esphome::str_sprintf("Koniec: %d\nBledy: %d\nUciekly: %d", pot_punkty, pot_bledy, pot_uciekly));
+    else napis_(status, esphome::str_sprintf("Punkty: %d\nBledy: %d\nCzas: %d s", pot_punkty, pot_bledy,
+                                             std::max(0, (int) CZASY[pot_czas] - (int) ((millis() - start_ms) / 1000))));
+    const int t = TEMPO[pot_tempo] / 10;
+    napis_przycisku_(ust[0], t % 10 ? esphome::str_sprintf("Znika: %d,%02d s", t / 100, t % 100) : esphome::str_sprintf("Znika: %d,%d s", t / 100, t / 10 % 10));
+    napis_przycisku_(ust[1], esphome::str_sprintf("Naraz: %d", pot_ile));
+    napis_przycisku_(ust[2], esphome::str_sprintf("Czas: %d s", CZASY[pot_czas]));
+  }
+  void odswiez_saper() {
+    if (wygrana) napis_(status, "Saper: wygrana!");
+    else if (przegrana) napis_(status, "Saper: Bomba!");
+    else napis_(status, esphome::str_sprintf("Bomby: %d", MIN - saper_flagi_ile()));
+    widac_(bomby, przegrana);
+    napis_przycisku_(bomby, saper_pokaz ? "Ukryj bomby" : "Pokaz bomby");
+    widac_(tryb, !przegrana && !wygrana);
+    napis_przycisku_(tryb, saper_flaga ? "Tryb: flaga" : "Tryb: odkryj");
+  }
+
+  // ---- plansza ----
+  int bok_() const { return gra == G_SAPER ? BOK : 3; }
+  static void dotyk_cb(lv_event_t *e) {
+    lv_indev_t *d = lv_indev_active();
+    lv_obj_t *o = lv_event_get_target_obj(e);
+    if (!d) return;
+    lv_point_t p;
+    lv_indev_get_point(d, &p);
+    lv_area_t a;
+    lv_obj_get_coords(o, &a);
+    const int n = gry.bok_(), x = (p.x - a.x1) * n / lv_area_get_width(&a), y = (p.y - a.y1) * n / lv_area_get_height(&a);
+    if (p.x >= a.x1 && p.y >= a.y1 && x < n && y < n) gry.pole(y * n + x);
+  }
+  static void prost_(lv_layer_t *l, int x, int y, int w, int h, uint32_t kolor, int r) {
+    lv_draw_rect_dsc_t d;
+    lv_draw_rect_dsc_init(&d);
+    d.bg_color = lv_color_hex(kolor);
+    d.radius = r;
+    const lv_area_t a = {x, y, x + w - 1, y + h - 1};
+    lv_draw_rect(l, &d, &a);
+  }
+  static void bomba_(lv_layer_t *l, int sx, int sy, int r) {
+    prost_(l, sx - r / 4, sy - r * 5 / 4, r / 2 + 1, r / 2, 0x111111, 0);             // szyjka
+    prost_(l, sx, sy - r * 7 / 4, r * 3 / 4, r / 2, 0xFF9800, LV_RADIUS_CIRCLE);      // iskra
+    prost_(l, sx - r, sy - r, 2 * r, 2 * r, 0x111111, LV_RADIUS_CIRCLE);
+    prost_(l, sx - r * 5 / 8, sy - r * 5 / 8, r / 2, r / 2, 0xFFFFFF, LV_RADIUS_CIRCLE);  // odblask
+  }
+  static void potworek_(lv_layer_t *l, int sx, int sy, int r) {
+    prost_(l, sx - r, sy - r, 2 * r, 2 * r, 0x8BC34A, r * 3 / 4);
+    for (int s = -1; s <= 1; s += 2) {
+      prost_(l, sx + s * r / 2 - r / 4, sy - r / 2, r / 2, r / 2, 0xFFFFFF, LV_RADIUS_CIRCLE);
+      prost_(l, sx + s * r / 2 - r / 8, sy - r * 3 / 8, r / 4, r / 4, 0x111111, LV_RADIUS_CIRCLE);
+    }
+    prost_(l, sx - r / 2, sy + r / 4, r, r / 4, 0x33691E, LV_RADIUS_CIRCLE);
+  }
+  static void rysuj_cb(lv_event_t *e) {
+    lv_area_t a;
+    lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+    gry.rysuj_(lv_event_get_layer(e), a);
+  }
+  void rysuj_(lv_layer_t *l, const lv_area_t &a) {
+    const int n = bok_(), w = lv_area_get_width(&a), h = lv_area_get_height(&a);
+    for (int i = 0; i < n * n; i++) {
+      const int x = a.x1 + i % n * w / n, y = a.y1 + i / n * h / n;
+      const int pw = (i % n + 1) * w / n - i % n * w / n - 2, ph = (i / n + 1) * h / n - i / n * h / n - 2;
+      const int sx = x + pw / 2, sy = y + ph / 2, r = std::min(pw, ph);
+      if (gra == G_POTWORKI) {
+        prost_(l, x, y, pw, ph, i == pot_zly ? 0xB23A3A : 0x2E4A34, r / 8);
+        if (pot_do[i] && !przegrana) potworek_(l, sx, sy, r * 3 / 8);
+        continue;
+      }
+      const bool mina = saper_miny[i] && ((przegrana && (i == saper_wybuch || saper_pokaz)) || wygrana);
+      prost_(l, x, y, pw, ph, i == saper_wybuch ? 0xE53935 : mina ? 0x9AA5B1 : saper_otwarte[i] ? 0x141B22 : 0x455A64, r / 8);
+      if (mina) bomba_(l, sx, sy + r / 12, r / 4);
+      else if (saper_flagi[i]) {
+        prost_(l, sx - r / 6, sy - r / 3, r / 12 + 1, r * 2 / 3, 0xFFFFFF, 0);
+        prost_(l, sx - r / 6 + r / 12 + 1, sy - r / 3, r / 3, r / 4, 0xFF5252, 0);
+      } else if (saper_otwarte[i]) {
+        static const char *const C[9] = {"", "1", "2", "3", "4", "5", "6", "7", "8"};
+        static const uint32_t K[9] = {0, 0x64B5F6, 0x81C784, 0xFF8A80, 0xCE93D8, 0xFFD166, 0x4DD0E1, 0xFFFFFF, 0xB0BEC5};
+        const int s = saper_sasiedzi(i);
+        if (!s) continue;
+        lv_draw_label_dsc_t d;
+        lv_draw_label_dsc_init(&d);
+        d.text = C[s];
+        d.text_static = 1;
+        d.font = &lv_font_montserrat_14;
+        d.color = lv_color_hex(K[s]);
+        d.align = LV_TEXT_ALIGN_CENTER;
+        const int wys = lv_font_get_line_height(d.font);
+        const lv_area_t t = {x, sy - wys / 2, x + pw - 1, sy - wys / 2 + wys - 1};
+        lv_draw_label(l, &d, &t);
+      }
+    }
   }
 };
 

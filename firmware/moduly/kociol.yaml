@@ -27,9 +27,10 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.32"
+  wersja: "0.33"
   program: "Modul 2.8"
   tytul: "Pogoda"
+  dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
   tytul_wersja_x: "70"
   katalog_sd: kociol
   rek_ip: "192.168.1.55"
@@ -258,6 +259,7 @@ esphome:
               static const uint8_t O[3] = {M_KOCIOL, M_AKWARIUM, M_REKUPERACJA};
               uklad.init("${friendly_name}", s == 3 ? G_ZEGAR : s >= 0 && s < 3 ? G_ODCZYT : G_WLASNY, O[s >= 0 && s < 3 ? s : 0],
                          "${pogoda_miasto}", ${pogoda_lat}f, ${pogoda_lon}f);
+              if (strcmp(uklad.u.nazwa, "${dawna_nazwa}") == 0) Uklad::ustaw(uklad.u.nazwa, sizeof(uklad.u.nazwa), pogoda::bez_ogonkow("${friendly_name}"));
               uklad.nazwy_czujnikow();
               Uklad::ustaw(sync_modul.wybrany, sizeof(sync_modul.wybrany), uklad.u.zrodlo);
               kui.io_glosnik = ${io_glosnik};
@@ -1375,7 +1377,7 @@ script:
             case A_GRA_BOMBA: gry.start(G_BOMBA); otworz(E_GRY); return;
             case A_GRA_POTWORKI: gry.start(G_POTWORKI); otworz(E_GRY); return;
             case A_GRA_SAPER: gry.start(G_SAPER); otworz(E_GRY); return;
-            case A_GRA_START: gry.start(gry.gra); otworz(E_GRY); return;
+            case A_GRA_WYBOR: gry.start(G_BRAK); otworz(E_GRY); return;
             case A_WEBASTO: otworz(E_WEBASTO); return;
             case A_WEBASTO_WL:
               id(webasto_wl).toggle();

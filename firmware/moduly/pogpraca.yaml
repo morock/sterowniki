@@ -5,8 +5,10 @@
 #     esphome run pogpraca.yaml --device 192.168.1.106
 substitutions:
   device_name: pogpraca
-  friendly_name: PogPraca
-  tytul: "PogPraca"
+  # imię na ekranie tylko w secrets.yaml (repozytorium jest publiczne); nazwa w sieci zostaje pogpraca
+  friendly_name: !secret nazwa_pogpraca
+  tytul: !secret nazwa_pogpraca
+  dawna_nazwa: "PogPraca"
   tytul_wersja_x: "90"
   nazwa1: "Dom"
   nazwa2: "Zewnatrz"
