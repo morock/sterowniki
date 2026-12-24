@@ -262,11 +262,16 @@ def bateria_h(t):
     t = z("      const int d = zamiana ? scl_ : 23, c = zamiana ? 23 : scl_;\n",
           f"      const int d = zamiana ? scl_ : {BAT_SDA}, c = zamiana ? {BAT_SDA} : scl_;\n")
     t = z("nie odpowiada na IO23 / IO%d", f"nie odpowiada na IO{BAT_SDA} / IO%d")
+    return t
+
+
+def miekkie_i2c_h(t):
+    z = lambda s, n, ile=1: zamien("miekkie_i2c.h", t, s, n, ile)
     t = z('#include "driver/gpio.h"\n', '#include "driver/gpio.h"\n#ifdef PLYTKA43\n#include "esp_private/gpio.h"\n#endif\n')
     # programowe I2C: ESP32-P4 ma inne rejestry GPIO - zwykłe funkcje sterownika (piny tylko dla miernika i czujników)
     stare = re.search(r"  static void wez_\(int p, Pin &z\) \{\n.*?  bool sda\(\) const \{ return GPIO\.in >> sda_ & 1; \}\n", t, re.S)
     if not stare:
-        sys.exit("przygotuj43.py: bateria.h: nie znaleziono wez_ / oddaj_ / poziom_ / sda()")
+        sys.exit("przygotuj43.py: miekkie_i2c.h: nie znaleziono wez_ / oddaj_ / poziom_ / sda()")
     t = t.replace(stare.group(0),
                   "#ifdef PLYTKA43\n"
                   "  static void wez_(int p, Pin &z) {\n"
@@ -329,6 +334,7 @@ ZMIANY = {
     "wejscia.h": wejscia_h,
     "urzadzenia.h": urzadzenia_h,
     "bateria.h": bateria_h,
+    "miekkie_i2c.h": miekkie_i2c_h,
     "ekrany.h": ekrany_h,
     "kociol_ui.h": kociol_ui_h,
     "pogoda.h": pogoda_h,

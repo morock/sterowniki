@@ -138,6 +138,7 @@ ZMIANY = {
     "wejscia.h": P7.wejscia_h,          # wejścia wprost IO17 / IO18
     "urzadzenia.h": P7.urzadzenia_h,
     "bateria.h": lambda t: z35(P43.bateria_h(t)),
+    "miekkie_i2c.h": lambda t: z35(P43.miekkie_i2c_h(t)),
     "ekrany.h": ekrany_h,
     "kociol_ui.h": P43.kociol_ui_h,
     "pogoda.h": lambda t: z35(P43.pogoda_h(t)),
