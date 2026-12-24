@@ -31,7 +31,7 @@ interval:
     then:
       - lambda: |-
           static bool juz = false;
-          if (juz || millis() < 65000) return;
+          if (juz || millis() < 75000) return;
           juz = true;
           id(aw_ekran).execute();
           if (kolaj::aw_minuta(kolaj::aw_nota) || kolaj::aw_nota_nowy_ekran) kolaj::aw_zapisz(kolaj::aw_nota);
