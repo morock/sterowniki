@@ -1783,17 +1783,19 @@ inline void odswiez_podlaczenia() {
 // ---------------------------------------------------------------------
 //  Bateria: wszystkie pomiary, napięcie z 24 h, liczniki i ustawienia
 // ---------------------------------------------------------------------
-inline int bat_punktow() { return kui.bat_okres == 1 ? Bateria::PUNKTOW_3D : kui.bat_okres == 2 ? Bateria::PUNKTOW : Bateria::PUNKTOW_24; }
+inline void bat_widok() {
+  if (kui.otwarty == E_SIECWYK) wyk_widok.wczytaj(zasieg.w, kui.bat_okres, ZAS_ROZL);
+  else wyk_widok.wczytaj(bateria.wykres, kui.bat_okres, 0);
+}
 // punkt wykresu: % albo V baterii, na ekranie sieci dBm; NAN = brak
 inline float bat_punkt(int i) {
-  if (kui.otwarty == E_SIECWYK) return zasieg.dbm(i);
-  if (!bateria.wykres || !bateria.wykres_p) return NAN;
-  const int x = kui.bat_volty ? bateria.wykres[i] : bateria.wykres_p[i];
+  if (kui.otwarty == E_SIECWYK) return Zasieg::dbm(wyk_widok.b[i]);
+  const int x = kui.bat_volty ? wyk_widok.a[i] : wyk_widok.b[i];
   return !x ? NAN : kui.bat_volty ? x / 1000.0f : x - 1;
 }
 inline uint32_t bat_kolor_punktu(int i) {
-  if (kui.otwarty == E_SIECWYK) return zasieg.dbm(i) >= -67 ? 0x60C060 : zasieg.dbm(i) >= -75 ? 0xFFD166 : 0xFF7A59;
-  return bateria_kolor_proc(bateria.wykres_p[i] ? bateria.wykres_p[i] - 1 : NAN);
+  if (kui.otwarty == E_SIECWYK) return bat_punkt(i) >= -67 ? 0x60C060 : bat_punkt(i) >= -75 ? 0xFFD166 : 0xFF7A59;
+  return bateria_kolor_proc(wyk_widok.b[i] ? wyk_widok.b[i] - 1 : NAN);
 }
 // jedna linia pod wykresem: zakres z wybranego okresu
 inline void bat_podpis() {
@@ -1801,7 +1803,8 @@ inline void bat_podpis() {
   const bool siec = kui.otwarty == E_SIECWYK;
   if (!siec && !bateria.jest()) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
   float lo = 1e9f, hi = siec ? -1e9f : -1;
-  for (int i = Bateria::PUNKTOW - bat_punktow(); i < Bateria::PUNKTOW; i++) {
+  bat_widok();
+  for (int i = 0; i < wyk_widok.ile; i++) {
     const float w = bat_punkt(i);
     if (std::isnan(w)) continue;
     lo = std::min(lo, w);
@@ -1817,11 +1820,11 @@ inline void bat_podpis() {
   duzy.odswiez();
 }
 inline void bat_przyciski() {
-  for (int i = 0; i < 4; i++)
-    if (kui.okres[i]) lv_obj_set_style_bg_color(kui.okres[i], barwa((i < 3 ? i == kui.bat_okres : kui.bat_volty) ? 0x1E88E5 : 0x37474F), 0);
+  for (int i = 0; i < 5; i++)
+    if (kui.okres[i]) lv_obj_set_style_bg_color(kui.okres[i], barwa((i < 4 ? i == kui.bat_okres : kui.bat_volty) ? 0x1E88E5 : 0x37474F), 0);
 }
 inline void bat_okres_cb(lv_event_t *e) {
-  if (dane(e) == 3) kui.bat_volty = !kui.bat_volty;
+  if (dane(e) == 4) kui.bat_volty = !kui.bat_volty;
   else kui.bat_okres = dane(e);
   bat_przyciski();
   bat_podpis();
@@ -1833,11 +1836,12 @@ inline void bat_rysuj(lv_event_t *e) {
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
   const bool siec = kui.otwarty == E_SIECWYK, volty = !siec && kui.bat_volty;
   const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + 10, y1 = a.y2 - 20;
-  const int ile = bat_punktow(), od = Bateria::PUNKTOW - ile;
+  bat_widok();
+  const int ile = wyk_widok.ile;
   float lo = siec ? -100 : 0, hi = siec ? -20 : 100;
   if (volty) {
     lo = 1e9f, hi = 0;
-    for (int i = od; i < Bateria::PUNKTOW; i++)
+    for (int i = 0; i < ile; i++)
       if (const float v = bat_punkt(i); !std::isnan(v)) lo = std::min(lo, v), hi = std::max(hi, v);
     if (hi <= 0) lo = 3, hi = 4.2f;
     lo -= 0.02f;
@@ -1851,17 +1855,17 @@ inline void bat_rysuj(lv_event_t *e) {
     const float w = lo + (hi - lo) * i / linii;
     wyk_napis(l, a.x1, y - 7, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf(volty ? "%.2f" : siec ? "%.0f" : "%.0f%%", w).c_str(), 0x8A949E);
   }
-  const float sx = (float) (x1 - x0) / (ile - 1), sy = (y1 - y0) / (hi - lo);
-  if (koc.czas_ok) {  // godziny co 6 h (24 h), a przy 3 i 7 dniach granice dni
+  const float sx = (float) (x1 - x0) / std::max(1, ile - 1), sy = (y1 - y0) / (hi - lo);
+  if (koc.czas_ok) {  // godziny co 6 h (24 h), przy 3 i 7 dniach granice dni, przy 30 poniedziałki
     static const char *const DN[7] = {"nd", "pn", "wt", "sr", "cz", "pt", "sb"};
     int ost = -1;
-    for (int i = od; i < Bateria::PUNKTOW; i++) {
-      const time_t c = koc.teraz - (time_t) (Bateria::PUNKTOW - 1 - i) * 600;
+    for (int i = 0; i < ile; i++) {
+      const time_t c = koc.teraz - (time_t) (ile - 1 - i) * wyk_widok.krok * 600;
       struct tm t;
       localtime_r(&c, &t);
       const int nr = kui.bat_okres ? t.tm_mday : t.tm_hour / 6;
-      if (ost >= 0 && nr != ost) {
-        const int x = x0 + (int) ((i - od) * sx);
+      if (ost >= 0 && nr != ost && (kui.bat_okres < 3 || t.tm_wday == 1)) {
+        const int x = x0 + (int) (i * sx);
         wyk_prost(l, x, y0, x, y1 + 3, 0x2C3642);
         const std::string n = kui.bat_okres ? std::string(TL(DN[t.tm_wday])) + esphome::str_sprintf(" %d", t.tm_mday) : esphome::str_sprintf("%d:00", t.tm_hour);
         wyk_napis(l, std::min(x - 20, (int) a.x2 - 41), y1 + 4, 40, LV_TEXT_ALIGN_CENTER, n.c_str(), 0x8A949E);
@@ -1872,11 +1876,11 @@ inline void bat_rysuj(lv_event_t *e) {
   lv_draw_line_dsc_t d;
   lv_draw_line_dsc_init(&d);
   d.width = 2;
-  // przy 7 dniach punktów jest więcej niż miejsca na ekranie
+  // punktów bywa więcej niż miejsca na ekranie
   const int krok = siec ? 1 : std::max(1, ile / std::max(1, (int) (x1 - x0)));
   bool byl = false, jakis = false;
-  for (int i = od + (ile - 1) % krok; i < Bateria::PUNKTOW; i += krok) {
-    if (siec && zasieg.rozlaczenie(i)) wyk_prost(l, x0 + (int) ((i - od) * sx), y1 - 14, x0 + (int) ((i - od) * sx) + 1, y1 - 1, 0xFF5050);
+  for (int i = ile ? (ile - 1) % krok : 0; i < ile; i += krok) {
+    if (siec && wyk_widok.b[i] >> 7) wyk_prost(l, x0 + (int) (i * sx), y1 - 14, x0 + (int) (i * sx) + 1, y1 - 1, 0xFF5050);
     const float v = bat_punkt(i);
     if (std::isnan(v)) {
       byl = false;
@@ -1885,7 +1889,7 @@ inline void bat_rysuj(lv_event_t *e) {
     jakis = true;
     const uint32_t kolor = bat_kolor_punktu(i);
     d.color = barwa(kolor);
-    d.p2.x = x0 + (int) ((i - od) * sx);
+    d.p2.x = x0 + (int) (i * sx);
     d.p2.y = y1 - (int) ((v - lo) * sy);
     if (byl) lv_draw_line(l, &d);
     else wyk_prost(l, d.p2.x - 1, d.p2.y - 1, d.p2.x + 1, d.p2.y + 1, kolor);
@@ -2000,11 +2004,11 @@ inline void buduj_batwykres(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
   if (odsw_rzad()) lv_obj_add_flag(odsw_rzad(), LV_OBJ_FLAG_HIDDEN);  // cały ekran dla wykresu
   lv_obj_t *r = u_rzad(l, 28);
-  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_LEFT " Wroc", akcja_cb, LV_EVENT_CLICKED, A_WSTECZ, 0x1E88E5, F12), 72, 28);
-  static const char *const T[4] = {"24 h", "3 dni", "7 dni", "Volty"};
-  for (int i = 0; i < (kui.otwarty == E_SIECWYK ? 3 : 4); i++) {
+  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_LEFT " Wroc", akcja_cb, LV_EVENT_CLICKED, A_WSTECZ, 0x1E88E5, F12), 62, 28);
+  static const char *const T[5] = {"24 h", "3 dni", "7 dni", "30 dni", "Volty"};
+  for (int i = 0; i < (kui.otwarty == E_SIECWYK ? 4 : 5); i++) {
     kui.okres[i] = u_przycisk(r, T[i], bat_okres_cb, LV_EVENT_CLICKED, i, 0, F12);
-    lv_obj_set_size(kui.okres[i], 53, 28);
+    lv_obj_set_size(kui.okres[i], 44, 28);
   }
   bat_przyciski();
   lv_obj_t *w = kui.wykres = u_pole(l, &st_karta);
@@ -2018,7 +2022,7 @@ inline void buduj_batwykres(lv_obj_t *l) {
 inline void odswiez_batwykres() {
   bat_podpis();
   static uint32_t ost = 0;
-  const uint32_t n = bateria.punktow + zasieg.punktow;
+  const uint32_t n = bateria.wykres.zmian + zasieg.w.zmian;
   if (!kui.wykres || n == ost) return;
   ost = n;
   lv_obj_invalidate(kui.wykres);
@@ -2051,6 +2055,9 @@ inline void buduj_siecwyk(lv_obj_t *l) {
 }
 inline void odswiez_siecwyk() {
   odswiez_batwykres();
+  static uint32_t ost = 0;  // wnioski czytają 7 dni z pamięci: tylko po otwarciu i po nowym punkcie
+  if (!kui.a[1] || (*lv_label_get_text(kui.a[1]) && ost == zasieg.w.zmian)) return;
+  ost = zasieg.w.zmian;
   u_txt(kui.a[1], wnioski_txt());
 }
 // wiersz "nazwa  -  wartość  +"

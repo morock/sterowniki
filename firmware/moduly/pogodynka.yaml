@@ -1107,6 +1107,7 @@ script:
     then:
       - lambda: |-
           id(ekran) = 4;
+          pogoda::dziennik.strona = 0;
           ESP_LOGI("ekran", "Dziennik (wolny RAM %u kB)", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
       - script.execute: odswiez_dziennik
       - lvgl.page.show: { id: strona_dziennik, animation: FADE_IN, time: 150ms }
@@ -1122,8 +1123,8 @@ script:
           if (szer < 100) szer = 280;
           lv_label_set_text(l, pogoda::dziennik.na_ekran(t.timestamp, t.is_valid(), 60, lv_obj_get_style_text_font(l, LV_PART_MAIN), szer).c_str());
           id(dziennik_pokazany) = pogoda::dziennik.zmiana();
-          std::string g = str_sprintf("%d wpisow, ", pogoda::dziennik.ile());
-          g += pogoda::sd.ok() ? TL("zapis na SD") : TL("bez karty SD");
+          std::string g = str_sprintf("%d/%d  ", pogoda::dziennik.strona + 1, pogoda::dziennik.stron());
+          g += pogoda::sd.ok() ? "SD" : TL("bez karty SD");
           lv_label_set_text(id(lbl_dz_stan), g.c_str());
 
   - id: sprawdz_sd
@@ -1176,7 +1177,7 @@ script:
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
           int s = pogoda::sz.czujnik;
-          lv_obj_t *B[5] = {id(okres0), id(okres1), id(okres2), id(okres3), id(okres4)};
+          lv_obj_t *B[6] = {id(okres0), id(okres1), id(okres2), id(okres3), id(okres4), id(okres5)};
           pogoda::odswiez_szczegoly(t.timestamp, t.is_valid(), T[s]->state, H[s] ? H[s]->state : NAN,
                                     id(lbl_sz_tytul), id(lbl_sz_teraz), id(lbl_sz_info), B);
 
@@ -2159,7 +2160,7 @@ lvgl:
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 0 }] }
                     - button:
                         id: okres1
-                        flex_grow: 1
+                        flex_grow: 2
                         height: 26
                         styles: btn_okres
                         checked: { bg_color: 0x1E88E5 }
@@ -2189,6 +2190,14 @@ lvgl:
                         checked: { bg_color: 0x1E88E5 }
                         widgets: [label: { align: CENTER, text: "7d" }]
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 4 }] }
+                    - button:
+                        id: okres5
+                        flex_grow: 1
+                        height: 26
+                        styles: btn_okres
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "30d" }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 5 }] }
               # --- wykres + tabela (kliknięcie = temperatura <-> wilgotność) ---
               - obj:
                   width: 100%
@@ -2725,6 +2734,24 @@ lvgl:
                         on_click: { then: [script.execute: wroc] }
                     - label: { flex_grow: 1, text: "Dziennik", text_font: montserrat_16, text_color: 0xFFFFFF }
                     - label: { id: lbl_dz_stan, text: "", text_font: montserrat_12, text_color: 0x8A949E }
+                    - button:
+                        width: 34
+                        height: 28
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "\uF053" }]
+                        on_click:
+                          then:
+                            - lambda: 'pogoda::dziennik.strona--; lv_obj_scroll_to_y(lv_obj_get_parent(id(lbl_dziennik)), 0, LV_ANIM_OFF);'
+                            - script.execute: odswiez_dziennik
+                    - button:
+                        width: 34
+                        height: 28
+                        styles: btn_szary
+                        widgets: [label: { align: CENTER, text: "\uF054" }]
+                        on_click:
+                          then:
+                            - lambda: 'pogoda::dziennik.strona++; lv_obj_scroll_to_y(lv_obj_get_parent(id(lbl_dziennik)), 0, LV_ANIM_OFF);'
+                            - script.execute: odswiez_dziennik
               - obj:
                   width: 100%
                   flex_grow: 1

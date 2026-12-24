@@ -29,11 +29,7 @@ struct Wpis {
 class Strony {
  public:
   static const int WPISOW = 8;  // na stronie
-#ifdef CONFIG_SPIRAM
-  static const int STRON = 8;
-#else
-  static const int STRON = 4;
-#endif
+  static const int STRON = 16;  // v0.52: 128 wpisów; wcześniej 4 strony, a z PSRAM 8
   static const time_t NIEZNANY = 1;
   struct Strona {
     uint32_t znak, nr, ile, rez;
@@ -47,6 +43,10 @@ class Strony {
     if (!b_) return nullptr;
     // najnowsza strona z poprzedniego uruchomienia jest dopisywana dalej
     if (auto *x = (Strona *) malloc(sizeof(Strona))) {
+      for (int i = 0; i < 8; i++) {  // strony sprzed v0.52 leżą pod innymi numerami
+        if (!czytaj_(i, *x, false) || (int) (x->nr % STRON) == i || (x->nr % 4 != (uint32_t) i && x->nr % 8 != (uint32_t) i)) continue;
+        if (pisz_(*x)) usun_(i);
+      }
       for (int i = 0; i < STRON; i++) {
         if (!czytaj_(i, *x)) continue;
         zastane_ = true;
@@ -140,7 +140,7 @@ class Strony {
 
  private:
   static const uint32_t ZNAK = 0x445A4E31;  // "DZN1"
-  static void ustaw_(uint8_t &maska, int i, bool tak) { maska = (maska & ~(1 << i)) | tak << i; }
+  static void ustaw_(uint16_t &maska, int i, bool tak) { maska = (maska & ~(1 << i)) | tak << i; }
   static bool do_sd_(const Strona &s) {
     for (uint32_t i = 0; i < s.ile; i++)
       if (!s.w[i].na_sd && s.w[i].czas != NIEZNANY) return true;
@@ -151,7 +151,7 @@ class Strony {
       if (!s.w[i].czas) s.w[i].czas = start + s.w[i].ms / 1000;
   }
   // strony z maski: odczyt, f, zapis; false = przerwane
-  template<typename F> bool zapisane_(uint8_t &maska, F f) {
+  template<typename F> bool zapisane_(uint16_t &maska, F f) {
     ustaw_(maska, b_->nr % STRON, false);  // bieżącą zajmuje się wołający
     if (!maska) return true;
     auto *x = (Strona *) malloc(sizeof(Strona));
@@ -169,13 +169,20 @@ class Strony {
   }
   struct Klucz { char k[4]; };
   static Klucz klucz_(int i) { return {{'s', char('0' + i), 0, 0}}; }
-  static bool czytaj_(int i, Strona &s) {
+  static void usun_(int i) {
+    nvs_handle_t h;
+    if (pamiec.otworz("pogoda_dz", NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_erase_key(h, klucz_(i).k);
+    nvs_commit(h);
+    nvs_close(h);
+  }
+  static bool czytaj_(int i, Strona &s, bool na_miejscu = true) {
     nvs_handle_t h;
     if (pamiec.otworz("pogoda_dz", NVS_READONLY, &h) != ESP_OK) return false;
     size_t ile = 0;
     bool ok = nvs_get_blob(h, klucz_(i).k, nullptr, &ile) == ESP_OK && ile == sizeof(s) && nvs_get_blob(h, klucz_(i).k, &s, &ile) == ESP_OK;
     nvs_close(h);
-    if (!ok || s.znak != ZNAK || s.ile > WPISOW || (int) (s.nr % STRON) != i) return false;
+    if (!ok || s.znak != ZNAK || s.ile > WPISOW || (na_miejscu && (int) (s.nr % STRON) != i)) return false;
     for (auto &w : s.w) w.tekst[sizeof(w.tekst) - 1] = 0;
     return true;
   }
@@ -202,7 +209,7 @@ class Strony {
   }
   Strona *b_ = nullptr;
   bool brudna_ = false, zastane_ = false;
-  uint8_t bez_sd_ = 0, bez_czasu_ = 0;  // zapisane strony do uzupełnienia
+  uint16_t bez_sd_ = 0, bez_czasu_ = 0;  // zapisane strony do uzupełnienia
   uint32_t ost_zapis_ = 0;
 };
 

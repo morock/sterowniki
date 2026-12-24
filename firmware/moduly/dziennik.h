@@ -242,10 +242,12 @@ static const uint32_t KAT_KOLOR[5] = {0xFFFFFF, 0x9BE38F, 0xFFD166, 0xFF6B6B, 0x
 class Dziennik {
  public:
 #ifdef CONFIG_SPIRAM
-  static const int NA_EKRANIE = 60;
+  static const int NA_EKRANIE = 64;
 #else
-  static const int NA_EKRANIE = 24;  // bez PSRAM: cały tekst jest naraz w RAM
+  static const int NA_EKRANIE = 24;  // bez PSRAM: cały tekst jest naraz w RAM, starsze są na dalszych stronach
 #endif
+  int strona = 0;  // na ekranie: 0 = najnowsze
+  int stron() { return std::max(1, (ile() + NA_EKRANIE - 1) / NA_EKRANIE); }
 
   void dodaj(Kat k, const std::string &t, time_t teraz) {
     if (!wpisz_(k, t.c_str(), teraz, esphome::millis(), false)) return;
@@ -333,12 +335,15 @@ class Dziennik {
   // łamie sam LVGL, gubi znacznik koloru i psuje wszystkie następne wpisy.
   std::string na_ekran(time_t teraz, bool czas_ok, int max_wpisow, const lv_font_t *czcionka, int szer) {
     std::string s;
-    max_wpisow = std::min(max_wpisow, ile());
-    if (!max_wpisow) return TL("Brak wpisow");
+    strona = std::max(0, std::min(strona, stron() - 1));
+    int pomin = strona * NA_EKRANIE;
+    max_wpisow = std::min({max_wpisow, (int) NA_EKRANIE, ile() - pomin});
+    if (max_wpisow <= 0) return TL("Brak wpisow");
     s.reserve(max_wpisow * 64);
     time_t start = czas_ok ? teraz - (time_t) (esphome::millis() / 1000) : 0;
     int n = 0;
     strony_.od_najnowszych([&](const Wpis &w, bool z_teraz) {
+      if (pomin-- > 0) return true;
       time_t c = w.czas ? w.czas : (czas_ok && z_teraz ? start + w.ms / 1000 : 0);
       char t[20];
       if (c == Strony::NIEZNANY || (!c && !z_teraz)) {
@@ -360,7 +365,7 @@ class Dziennik {
   }
 
   uint32_t zmiana() const { return zmiana_; }
-  int ile() { return std::min(strony_.ile(), (int) NA_EKRANIE); }
+  int ile() { return strony_.ile(); }
 
  private:
   static int szer_(const lv_font_t *f, const std::string &t) {

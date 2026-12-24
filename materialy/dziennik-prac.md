@@ -149,7 +149,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   v0.51: na Mobilna1 wracają angielski i sterownik kotła; "Dom z daleka" wznawia połączenie https (emulator: 0,1 s zamiast 2,5 s, ok. 5 kB RAM mniej).
   Poprawiony zwykły podział pamięci: moduły bez programu awaryjnego przez chwilę się nie kompilowały. Instrukcje do nowości: `materialy/instrukcje/nowosci-0.51.md`.
   Pakiet diagnostyczny na karcie SD (bez haseł, nazwy zamazane). Zamazywanie sprawdzone testem, na module jeszcze nie.
-  Program awaryjny uruchomił się pierwszy raz na prawdziwej płytce (Mobilna1).
+  Program awaryjny uruchomił się pierwszy raz na prawdziwej płytce (Mobilna1). Przycisk "Tryb awaryjny" i powrót też działają.
+  v0.52: wykresy baterii i Wi-Fi oraz historia czujników z 30 dni, dziennik ze 128 wpisami; wykresy zeszły z RAM do flasha. Sprawdzone testami na komputerze, na module jeszcze nie.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

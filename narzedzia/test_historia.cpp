@@ -1,4 +1,4 @@
-// Test historii 7 dni (firmware/moduly/historia.h) - historia w RAM (pełna) i we flashu (zwarta) dają te same wyniki, przejścia
+// Test historii 7 i 30 dni (firmware/moduly/historia.h) - historia w RAM (pełna) i we flashu (zwarta) dają te same wyniki, przejścia
 // między nimi niczego nie gubią:
 //   g++ -std=c++17 -Wall -DBEZ_EKRANU=1 -I narzedzia/zaslepki -I firmware/czujniki/bez_ekranu -I firmware/moduly
 //       narzedzia/test_historia.cpp -o test_historia && ./test_historia
@@ -18,14 +18,15 @@ static std::unique_ptr<Historia> start(bool zwarta) {  // jak po restarcie modu�
   h->init();
   return h;
 }
+static const int TYDZIEN = 5;  // okresy do 7 dni
 static bool rowne(float a, float b, float o) { return std::fabs(a - b) <= o; }
 static bool te_same(const Historia &a, const Historia &b, time_t t, bool minuty = true) {
   for (int s = 0; s < CZUJNIKI; s++)
-    for (int o = 0; o < OKRESOW + 24; o++) {
+    for (int o = 0; o < TYDZIEN + 24; o++) {
       const uint32_t g = t / 3600;
-      const Zakres z = zakres(std::min(o, OKRESOW - 1), t);
-      const Wynik x = o < OKRESOW ? a.zapytaj(s, z.start, z.koniec) : a.zapytaj(s, g - o * 6, g - o * 6 + 1);
-      const Wynik y = o < OKRESOW ? b.zapytaj(s, z.start, z.koniec) : b.zapytaj(s, g - o * 6, g - o * 6 + 1);
+      const Zakres z = zakres(std::min(o, TYDZIEN - 1), t);
+      const Wynik x = o < TYDZIEN ? a.zapytaj(s, z.start, z.koniec) : a.zapytaj(s, g - o * 6, g - o * 6 + 1);
+      const Wynik y = o < TYDZIEN ? b.zapytaj(s, z.start, z.koniec) : b.zapytaj(s, g - o * 6, g - o * 6 + 1);
       if (x.t_ok != y.t_ok || x.h_ok != y.h_ok || x.tmin != y.tmin || x.tmax != y.tmax || x.hmin != y.hmin || x.hmax != y.hmax ||
           x.kiedy_tmin != y.kiedy_tmin || x.kiedy_hmax != y.kiedy_hmax || x.od != y.od || !rowne(x.tavg, y.tavg, 0.02f) || !rowne(x.havg, y.havg, 0.02f)) {
         printf("czujnik %d okres %d: %.2f/%.2f/%.3f i %.2f/%.2f/%.3f\n", s, o, x.tmin, x.tmax, x.tavg, y.tmin, y.tmax, y.tavg);
@@ -144,7 +145,57 @@ int main() {
       x->zwolnij_nieuzywane();
     }
     printf("   doba: %d zapisow, %d odczytow\n", nvs_zapisow, nvs_odczytow);
-    ma(nvs_zapisow <= 75 && nvs_odczytow < 200, "malo zapisow i odczytow flasha");
+    ma(nvs_zapisow <= 90 && nvs_odczytow < 200, "malo zapisow i odczytow flasha");
+  }
+  {  // 30 dni: 40 dni pomiarów porównane z policzonymi wprost, z restartami; potem przejście z zapisu 0.51
+    nvs_dane.clear();
+    esphome::zegar = 0;
+    t = 1801000000 / 3600 * 3600;
+    std::vector<std::pair<time_t, float>> wsz;
+    auto x = start(true);
+    auto dni = [&](int ile) {
+      for (int i = 0; i < ile * 288; i++, t += 300, esphome::zegar += 300000) {
+        const float v = lroundf((10 + 8 * sinf(t / 200000.0f) + 5 * sinf(t / 13000.0f)) * 10) / 10.0f;
+        x->dodaj(0, v, 100 - v, t), wsz.push_back({t, v});
+        if (i % 1000 == 999) x->zapisz(), x = start(true);
+      }
+    };
+    auto dobrze = [&]() {
+      const Zakres z = zakres(5, t - 1);
+      const Wynik w = x->zapytaj(0, z.start, z.koniec);
+      float mn = 1e9, mx = -1e9, suma = 0;
+      time_t kmn = 0, kmx = 0, od = 0;
+      int n = 0;
+      for (auto [c, v] : wsz) {
+        if (c < (time_t) z.start * 3600) continue;
+        if (!od) od = c;
+        if (v < mn) mn = v, kmn = c;
+        if (v > mx) mx = v, kmx = c;
+        suma += v, n++;
+      }
+      int32_t lo, hi;
+      static int32_t a[125], b[125];
+      const bool jest = x->wykres(0, z, false, a, b, lo, hi);
+      int puste = 0;
+      for (int i = 0; i < z.punkty; i++) puste += a[i] == LV_CHART_POINT_NONE;
+      printf("   %.1f %.1f, %.1f %.1f, %.2f %.2f, wykres %d %d, pustych %d\n", w.tmin, mn, w.tmax, mx, w.tavg, suma / n, (int) lo, (int) hi, puste);
+      return jest && fabsf(w.tmin - mn) < 0.05f && fabsf(w.tmax - mx) < 0.05f && std::abs(w.kiedy_tmin - kmn) <= 120 && std::abs(w.kiedy_tmax - kmx) <= 120 &&
+             fabsf(w.tavg - suma / n) < 0.1f && fabsf(w.hmin - 100 + mx) < 0.06f && w.od == od && lo == lroundf(mn * 10) && hi == lroundf(mx * 10) && !puste;
+    };
+    dni(40);
+    ma(dobrze(), "30 dni: min, max, srednia, minuty i wykres jak policzone wprost");
+    ma(nvs_dane["pogoda_hist"].size() == 4 && nvs_dane["pogoda_hist"]["T0"].size() == sizeof(Miesiac), "zapis miesieczny " + std::to_string(sizeof(Miesiac)) + " B");
+    x->zapisz();
+    nvs_dane["pogoda_hist"].erase("T0"), nvs_dane["pogoda_hist"].erase("W0");
+    wsz.erase(wsz.begin(), wsz.end() - 166 * 12);
+    x = start(true);
+    x->dodaj(0, wsz.back().second, 100 - wsz.back().second, t - 300), x->zapisz();
+    const Zakres z = zakres(5, t - 1);
+    ma(nvs_dane["pogoda_hist"].count("T0") && x->zapytaj(0, z.start, z.koniec).t_ok, "po aktualizacji miesiac zaczyna od zapisanych 7 dni");
+    dni(35);
+    ma(dobrze(), "i dalej rosnie");
+    x->wyczysc();
+    ma(!nvs_dane["pogoda_hist"].count("T0") && !x->zapytaj(0, z.start, z.koniec).t_ok, "czyszczenie obejmuje miesiac");
   }
   puts("Wszystko dobrze");
 }

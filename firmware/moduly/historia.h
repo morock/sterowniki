@@ -12,7 +12,9 @@
 //  Płytka nie ma PSRAM, więc RAM jest cenny - dłuższa historia jest w CSV na karcie SD.
 //  Do flash (NVS) zapis raz na godzinę i przed restartem.
 //
-//  Okresy: Dziś (od północy), Wczoraj, 24h, 3 dni, 7 dni.
+//  v0.52: starsze niż 7 dni zostają jako odcinki po 6 godzin (Miesiac, 1,2 KB na wielkość), tylko we flashu.
+//
+//  Okresy: Dziś (od północy), Wczoraj, 24h, 3 dni, 7 dni, 30 dni.
 // =====================================================================
 #pragma once
 #include <algorithm>
@@ -38,8 +40,8 @@ namespace pogoda {
 
 static const char *const TAG_H = "historia";
 static const int GODZIN = 168;  // 7 dni
-static const int OKRESOW = 5;
-static const char *const OKRESY_TXT[OKRESOW] = {"Dzis", "Wczoraj", "24h", "3d", "7d"};
+static const int OKRESOW = 6;
+static const char *const OKRESY_TXT[OKRESOW] = {"Dzis", "Wczoraj", "24h", "3d", "7d", "30d"};
 
 struct Kubel {
   uint32_t godzina;  // czas/3600; 0 = pusty
@@ -57,6 +59,13 @@ struct Zwarte {
     int16_t sr;             // średnia x100
     uint8_t m_min, m_max, n;  // n = 0: brak pomiarów
   } p[GODZIN];
+};
+
+// v0.52: odcinki po 6 godzin (UTC) z 31 dni; minuty min/max podzielone przez 2, n = liczba próbek / 6
+struct Miesiac {
+  static const int ILE = 124;
+  uint32_t ost;  // najnowszy odcinek (czas / 21600); starsze niż ost - 123 nie istnieją
+  Zwarte::Pol p[ILE];
 };
 
 struct Wynik {
@@ -108,6 +117,7 @@ inline Zakres zakres(int okres, time_t teraz) {
     }
     case 2: z.start = gn - 23; z.godzin = 24; z.koniec = gn + 1; z.punkty = 24; break;
     case 3: z.start = gn - 71; z.godzin = 72; z.koniec = gn + 1; z.punkty = 72; break;
+    case 5: z.start = (gn / 6 + 1) * 6 - 720; z.godzin = 720; z.koniec = gn + 1; z.punkty = 120; break;
     default: z.start = gn - 167; z.godzin = 168; z.koniec = gn + 1; z.punkty = 84; break;
   }
   return z;
@@ -252,6 +262,8 @@ class Historia {
     const bool ok = pamiec.otworz("pogoda_hist", NVS_READWRITE, &h) == ESP_OK;
     for (int s = 0; s < CZUJNIKI; s++) {
       if (fl_[s] && ok) nvs_erase_key(h, klucz_('t', s).k), nvs_erase_key(h, klucz_('w', s).k);
+      if (ok) nvs_erase_key(h, klucz_('T', s).k), nvs_erase_key(h, klucz_('W', s).k);
+      zwin_ost_[s][0] = zwin_ost_[s][1] = 0;
       wyzeruj_(s);
     }
     if (ok) nvs_commit(h), nvs_close(h);
@@ -262,8 +274,21 @@ class Historia {
   // Statystyki z godzin [start, koniec)
   Wynik zapytaj(int s, uint32_t start, uint32_t koniec) const {
     if (!gotowe_ || s < 0 || s >= CZUJNIKI || !jest_(s)) return {};
-    if (koniec - start > (uint32_t) GODZIN) start = koniec - GODZIN;
     Suma x;
+    if (koniec - start > (uint32_t) GODZIN) {
+      const uint32_t od = koniec - GODZIN;
+      const uint32_t p = (od / 6 + 1) * 6;  // od tej godziny liczą się dokładne, wcześniej odcinki
+      bool ma = false;
+      if (auto *m = (Miesiac *) malloc(sizeof(Miesiac))) {
+        for (char co : {'T', 'W'})
+          if (miesiac_(s, co, *m)) {
+            for (uint32_t b = start / 6; b * 6 < p; b++) dolicz_odcinek_(x, *m, b, co);
+            ma = true;
+          }
+        free(m);
+      }
+      start = ma ? p : od;
+    }
     for (uint32_t g = start; g < koniec; g++) dolicz_(x, wez_(s, g), g);
     return wynik_(x);
   }
@@ -288,6 +313,9 @@ class Historia {
   bool wykres(int s, const Zakres &z, bool wilg, int32_t *mins, int32_t *maxs, int32_t &lo, int32_t &hi) const {
     bool jest = false;
     int na_punkt = std::max(1, z.godzin / z.punkty);
+    Miesiac *m = nullptr;
+    const uint32_t dokladne = z.koniec > (uint32_t) GODZIN ? z.koniec - GODZIN : 0;
+    if (z.godzin > GODZIN && jest_(s) && (m = (Miesiac *) malloc(sizeof(Miesiac))) && !miesiac_(s, wilg ? 'W' : 'T', *m)) free(m), m = nullptr;
     for (int p = 0; p < z.punkty; p++) {
       int32_t mn = INT32_MAX, mx = INT32_MIN;
       for (int j = 0; j < na_punkt; j++) {
@@ -298,6 +326,8 @@ class Historia {
         if (!wilg && k.n_t) { mn = std::min<int32_t>(mn, k.tmin); mx = std::max<int32_t>(mx, k.tmax); }
         if (wilg && k.n_h) { mn = std::min<int32_t>(mn, k.hmin); mx = std::max<int32_t>(mx, k.hmax); }
       }
+      if (m && z.start + p * na_punkt < dokladne)
+        if (const auto *o = odcinek_(*m, (z.start + p * na_punkt) / 6)) mn = std::min<int32_t>(mn, o->min), mx = std::max<int32_t>(mx, o->max);
       if (mn == INT32_MAX) {
         mins[p] = maxs[p] = LV_CHART_POINT_NONE;
       } else {
@@ -309,6 +339,7 @@ class Historia {
         jest = true;
       }
     }
+    free(m);
     return jest;
   }
 
@@ -431,6 +462,7 @@ class Historia {
       const bool zapisane = nvs_set_blob(h, klucz_(co, s).k, z, sizeof(Zwarte)) == ESP_OK;
       if (zapisane) {
         if (co == 't') zaznacz_(s, *z);
+        zwin_(h, s, co, *z);
         ost_[s] = z->ost > ost_[s] || ost_[s] - z->ost >= (uint32_t) GODZIN ? z->ost : ost_[s];
       }
       ok &= zapisane;
@@ -439,6 +471,66 @@ class Historia {
     }
     if (ok) brudna_[s] = false, zal_[s] = {};
     return ok;
+  }
+
+  // ---- v0.52: 30 dni w odcinkach po 6 godzin ----
+  static const Zwarte::Pol *odcinek_(const Miesiac &m, uint32_t b) {
+    return b <= m.ost && m.ost - b < (uint32_t) Miesiac::ILE && m.p[b % Miesiac::ILE].n ? &m.p[b % Miesiac::ILE] : nullptr;
+  }
+  static bool miesiac_(int s, char co, Miesiac &m) {
+    nvs_handle_t h;
+    if (pamiec.otworz("pogoda_hist", NVS_READONLY, &h) != ESP_OK) return false;
+    const bool ok = blob_(h, klucz_(co, s), &m, sizeof(m));
+    nvs_close(h);
+    return ok;
+  }
+  static void dolicz_odcinek_(Suma &x, const Miesiac &m, uint32_t b, char co) {
+    const auto *p = odcinek_(m, b);
+    if (!p) return;
+    const uint32_t baza = b * 21600, n = p->n * 6;
+    const int32_t suma = lroundf(p->sr * (float) n / 10);
+    if (co == 'T') {
+      if (!x.tn || p->min < x.tmin) x.tmin = p->min, x.k_tmin = baza + p->m_min * 120;
+      if (!x.tn || p->max > x.tmax) x.tmax = p->max, x.k_tmax = baza + p->m_max * 120;
+      x.ts += suma, x.tn += n;
+    } else {
+      if (!x.hn || p->min < x.hmin) x.hmin = p->min, x.k_hmin = baza + p->m_min * 120;
+      if (!x.hn || p->max > x.hmax) x.hmax = p->max, x.k_hmax = baza + p->m_max * 120;
+      x.hs += suma, x.hn += n;
+    }
+    if (!x.od || baza < x.od) x.od = baza;
+  }
+  // Zamknięte odcinki z zapisu godzinowego przechodzą do miesięcznego (za pierwszym razem całe 7 dni).
+  void zwin_(nvs_handle_t h, int s, char co, const Zwarte &z) {
+    const uint32_t teraz = z.ost / 6;
+    uint32_t &ost = zwin_ost_[s][co == 'w'];
+    if (!teraz || ost == teraz - 1 || pamiec.ciasno()) return;
+    auto *m = (Miesiac *) malloc(sizeof(Miesiac));
+    if (!m) return;  // następnym razem
+    const Klucz k = klucz_(co - 32, s);
+    // zegar cofnięty o ponad tydzień: od nowa
+    if (!blob_(h, k, m, sizeof(*m)) || (m->ost >= teraz && m->ost - teraz > 28)) memset(m, 0, sizeof(*m));
+    bool nowe = false;
+    for (uint32_t b = std::max(m->ost + 1, teraz > 28 ? teraz - 28 : 0); b < teraz; b++) {
+      if (b - m->ost >= (uint32_t) Miesiac::ILE) memset(m->p, 0, sizeof(m->p));
+      else for (uint32_t i = m->ost + 1; i <= b; i++) m->p[i % Miesiac::ILE] = {};
+      m->ost = b;
+      nowe = true;
+      Zwarte::Pol o = {};
+      float suma = 0;
+      uint32_t n = 0;
+      for (int j = 0; j < 6; j++) {
+        const auto *p = pole_(&z, b * 6 + j);
+        if (!p) continue;
+        if (!n || p->min < o.min) o.min = p->min, o.m_min = (j * 60 + p->m_min) / 2;
+        if (!n || p->max > o.max) o.max = p->max, o.m_max = (j * 60 + p->m_max) / 2;
+        suma += (float) p->sr * p->n;
+        n += p->n;
+      }
+      if (n) o.sr = lroundf(suma / n), o.n = std::max<uint32_t>(1, n / 6), m->p[b % Miesiac::ILE] = o;
+    }
+    if (!nowe || nvs_set_blob(h, k.k, m, sizeof(*m)) == ESP_OK) ost = teraz - 1;
+    free(m);
   }
 
   struct Klucz { char k[4]; };
@@ -608,6 +700,7 @@ class Historia {
   uint32_t ost_[CZUJNIKI] = {};
   uint8_t sa_[CZUJNIKI][GODZIN / 8] = {};  // które godziny mają temperaturę
   Kubel zal_[CZUJNIKI] = {};
+  uint32_t zwin_ost_[CZUJNIKI][2] = {};    // ostatni odcinek w zapisie miesięcznym
   struct Dzis {
     uint32_t od = 0, do_g = 0;  // policzone godziny [od, do_g)
     Suma x;
@@ -773,7 +866,7 @@ inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h
   }
   Zakres z = zakres(sz.okres, teraz);
   Wynik w = historia.zapytaj(sz.czujnik, z.start, z.koniec);
-  bool z_godz = sz.okres <= 2;  // dla 3d / 7d pokazujemy datę
+  bool z_godz = sz.okres <= 2;  // dla 3, 7 i 30 dni pokazujemy datę
   auto v = [](bool ok, float x, const char *f) { return ok ? esphome::str_sprintf(f, x) : std::string("--"); };
   lv_label_set_text(sz.tab[1][1], v(w.t_ok, w.tmax, "%.1f°").c_str());
   lv_label_set_text(sz.tab[2][1], w.t_ok ? kiedy_krotko(w.kiedy_tmax, teraz, z_godz).c_str() : "");

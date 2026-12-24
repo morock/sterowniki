@@ -34,26 +34,26 @@ int main() {
     ma(s.ile() == 0 && czytaj(s).empty() && !s.zastane(), "pusty");
     for (int i = 1; i <= 20; i++) pisz(s, std::to_string(i));
     ma(czytaj(s) == kolejno(20, 20) && s.ile() == 20, "20 wpisow od najnowszego");
-    for (int i = 21; i <= 100; i++) pisz(s, std::to_string(i));
-    ma(s.ile() == 28 && czytaj(s) == kolejno(100, 28), "zostaja ostatnie strony");
+    for (int i = 21; i <= 300; i++) pisz(s, std::to_string(i));
+    ma(s.ile() == 124 && czytaj(s) == kolejno(300, 124), "zostaja ostatnie strony");
     s.zapisz();
   }
   {
     Strony s;
-    ma(s.ile() == 28 && s.zastane() && czytaj(s) == kolejno(100, 28), "po restarcie to samo");
-    pisz(s, "101");
-    ma(czytaj(s) == kolejno(101, 29), "dopisuje dalej na tej samej stronie");
+    ma(s.ile() == 124 && s.zastane() && czytaj(s) == kolejno(300, 124), "po restarcie to samo");
+    pisz(s, "301");
+    ma(czytaj(s) == kolejno(301, 125), "dopisuje dalej na tej samej stronie");
   }
   {
     Strony s;
-    ma(czytaj(s) == kolejno(100, 28), "bez zapisu ginie tylko koncowka");
+    ma(czytaj(s) == kolejno(300, 124), "bez zapisu ginie tylko koncowka");
     esphome::zegar = 5000;
-    pisz(s, "101");
+    pisz(s, "301");
     s.zapisz_po(3600000);
-    ma(czytaj(*std::make_unique<Strony>()) == kolejno(100, 28), "nie zapisuje po kazdym wpisie");
+    ma(czytaj(*std::make_unique<Strony>()) == kolejno(300, 124), "nie zapisuje po kazdym wpisie");
     esphome::zegar += 3600000;
     s.zapisz_po(3600000);
-    ma(czytaj(*std::make_unique<Strony>()) == kolejno(101, 29), "zapis po godzinie");
+    ma(czytaj(*std::make_unique<Strony>()) == kolejno(301, 125), "zapis po godzinie");
   }
   {  // zegar nieznany po starcie: 12 wpisów, czyli też na zapisanej stronie
     nvs_dane.clear();
@@ -94,6 +94,22 @@ int main() {
     int zle = 0, ile = 0;
     b.od_najnowszych([&](const Wpis &w, bool teraz) { return ile++, zle += w.czas > 1 || (!w.czas && teraz), true; });
     ma(ile == 10 && !zle, "nie dostaja zmyslonej godziny");
+  }
+  for (int stare : {4, 8}) {  // zapis sprzed v0.52: 4 albo 8 stron
+    nvs_dane.clear();
+    for (uint32_t nr = 30 - stare; nr < 30; nr++) {
+      Strony::Strona x{};
+      x.znak = 0x445A4E31, x.nr = nr, x.ile = nr == 29 ? 3 : 8;
+      for (uint32_t i = 0; i < x.ile; i++) x.w[i].czas = 1800000000, strcpy(x.w[i].tekst, std::to_string(nr * 8 + i).c_str());
+      nvs_dane["pogoda_dz"][std::string("s") + char('0' + nr % stare)] = std::string((const char *) &x, sizeof(x));
+    }
+    Strony s;
+    const int ile = (stare - 1) * 8 + 3;
+    ma(czytaj(s) == kolejno(29 * 8 + 2, ile) && s.ile() == ile && (int) nvs_dane["pogoda_dz"].size() == stare, "stary dziennik przechodzi w calosci");
+    pisz(s, "235");
+    s.zapisz();
+    Strony n;
+    ma(czytaj(n) == kolejno(235, ile + 1), "i jest pisany dalej");
   }
   {  // flash nie przyjmuje zapisu, potem śmieci we flashu
     nvs_zepsute = true;

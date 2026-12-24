@@ -3,6 +3,12 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.52 - w budowie (Mobilna1)
+  - Wykres baterii i zasięgu Wi-Fi z 30 dni (24 h, 3, 7, 30 dni). Zostają po restarcie. Przy 30 dniach pionowe linie to poniedziałki.
+  - Historia czujników z 30 dni: nowy przycisk 30d (min, max, średnia, wykres co 6 godzin). Zaczyna od zapisanych 7 dni i rośnie.
+  - Dziennik: 128 ostatnich wpisów zamiast ok. 28, na stronach (strzałki u góry).
+  - Wykresy są w pamięci flash, a w RAM tylko dzisiejszy dzień: ok. 3,4 kB RAM mniej na stałe. Stare zapisy przenoszą się same.
+
 v0.51 - w budowie (Mobilna1)
   - Pakiet diagnostyczny: Ustawienia, KARTA SD, "Pakiet diagnostyczny" zapisuje na karcie pakiet.txt z wersją, pamięcią,
     startami, zasięgiem, baterią, ustawieniami i dziennikiem. Bez haseł i adresów, nazwy zastępuje ***.

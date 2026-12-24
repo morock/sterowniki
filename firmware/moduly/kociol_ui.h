@@ -465,7 +465,7 @@ inline void wyk_zwolnij();
 inline void usun_podrzedna(lv_obj_t *lista) {
   duzy.zamknij();
   if (!kui.otwarty) return;
-  if (kui.wykres) wyk_zwolnij();
+  if (kui.wykres) wyk_zwolnij(), wyk_widok.zwolnij();
   kui.otwarty = 0;
   for (auto &o : kui.a) o = nullptr;
   for (auto &o : kui.zal) o = nullptr;

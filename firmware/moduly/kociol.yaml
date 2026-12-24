@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.51"
+  wersja: "0.52"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -1101,7 +1101,6 @@ interval:
               if (slaba) id(komunikat).execute(str_sprintf("Bateria %.2f V - usypiam", bateria.v));
             } else if (usypia > 3) {
               csv("sen");
-              bateria.zapisz_wykres(ts);
               #ifdef CONFIG_IDF_TARGET_ESP32
               for (uint8_t k : {0x28, 0x10}) {  // ekran: wyłącz obraz, uśpij sterownik
                 gpio_set_level(GPIO_NUM_2, 0);
