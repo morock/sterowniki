@@ -125,7 +125,7 @@ Zawieszka na ścianę jako krzyżyk (wieszanie w każdej pozycji), osłona zawie
 ## Guan Lab: rozwiązania na miarę w tym samym programie (24.12.2026, na przyszłość)
 Kierunek z gałęzi `marketing` (`materialy/marketing/`): Bociek zostaje darmowy i otwarty (GPL), Guan Lab 鹳 to marka. Na razie bez firmy i płatnych zleceń,
 najpierw użytkownicy. Zasada: żadnych osobnych programów na klienta, tylko plik ustawień i nowa rola w programie wspólnym. Kolejność według pożytku także w domu:
-- [ ] **Pakiet diagnostyczny:** jeden przycisk zapisuje na SD albo stronę modułu wersję, płytkę, czas pracy, przyczyny restartów, RAM, Wi-Fi, dziennik
+- [x] (v0.51, na SD; bez wykresów, czeka na próbę) **Pakiet diagnostyczny:** jeden przycisk zapisuje na SD albo stronę modułu wersję, płytkę, czas pracy, przyczyny restartów, RAM, Wi-Fi, dziennik
       i wykresy, **bez haseł, kluczy, imion i nazw sieci**. Użytkownik sam go wysyła. Od 0.43 dziennik przetrwa restart, więc podstawa jest.
 - [ ] **Rejestrator:** rola „tylko zapis”: wybrane czujniki i wejścia, własny odstęp, CSV na SD, wykres, alarm progu. Większość już jest (historia, SD, wejścia).
 - [x] **Angielski na ekranie** (v0.47): Ustawienia, Ekran, „Jezyk / Language”. Opis w `projekt.md`.

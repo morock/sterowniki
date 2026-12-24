@@ -291,6 +291,9 @@ class Dziennik {
     });
   }
 
+  template<typename F> void kazdy(F f) {  // od najnowszych; v0.51: pakiet.h
+    strony_.od_najnowszych([&](const Wpis &w, bool) { return f(w), true; });
+  }
   void zapisz() { strony_.zapisz(); }              // przed restartem
   void co_minute() { strony_.zapisz_po(3600000); }
 

@@ -45,6 +45,12 @@ Potrzebny jest miernik INA219 albo INA3221. Na płytkach, które mierzą samo na
 - **Ładowarka:** podłącz ją, a moduł sam zapisze jej prąd, napięcie i moc.
 - **Historia cykli:** ostatnie ładowania i rozładowania, przetrwają restart i sen.
 
+## Pakiet diagnostyczny
+
+Gdy prosisz o pomoc: *Ustawienia → KARTA SD → Pakiet diagnostyczny → Zapisz*. Na karcie, w katalogu modułu, powstanie `pakiet.txt`
+z wersją, pamięcią, startami, zasięgiem, baterią, ustawieniami i dziennikiem. Haseł i adresów w nim nie ma, a nazwy zastępuje `***`.
+Mimo to przejrzyj plik przed wysłaniem. Moduł sam nigdzie go nie wysyła.
+
 ## Gdy coś nie działa
 
 | Objaw | Co zrobić |

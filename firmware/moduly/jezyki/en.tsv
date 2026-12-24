@@ -1313,3 +1313,8 @@ Wejdz	Enter
 Osobny maly program: diagnostyka, testy plytki i wgrywanie. Wraca sam po 15 minutach.	A separate small program: diagnostics, board tests and upload. Returns by itself after 15 minutes.
 Przejscie do trybu awaryjnego	Entering recovery mode
 Brak programu awaryjnego	No recovery program
+Pakiet diagnostyczny	Diagnostic file
+Plik pakiet.txt do wyslania, gdy prosisz o pomoc. Bez hasel, a nazwy zastepuje ***. Przejrzyj go przed wyslaniem.	File pakiet.txt to send when you ask for help. No passwords, names are replaced by ***. Check it before sending.
+Pakiet diagnostyczny zapisany na karcie SD	Diagnostic file saved on the SD card
+Pakiet diagnostyczny: blad zapisu	Diagnostic file: write error
+Zapisano pakiet.txt	pakiet.txt saved

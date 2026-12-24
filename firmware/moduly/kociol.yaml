@@ -121,6 +121,8 @@ esphome:
     - aktualizacja.h
     - domownicy.h
     - kopia.h
+    - zamaz.h
+    - pakiet.h
     - urzadzenia.h
     - gry.h
     - wyniki.h
@@ -540,6 +542,8 @@ esphome:
             kui.dodaj_poz({"Dziennik i pomiary (CSV do Excela) w katalogu modulu. Karta FAT32, mozna ja wkladac i wyjmowac w czasie pracy.", nullptr, nullptr, nullptr, "?"});
             kui.dodaj_poz({"Kopia ustawien", nullptr, nullptr, nullptr, nullptr, nullptr, "Zapisz", A_KOPIA_ZAPISZ});
             kui.dodaj_poz({"Wczytaj ustawienia", nullptr, nullptr, nullptr, nullptr, nullptr, "Wybierz", A_KOPIA});
+            kui.dodaj_poz({"Pakiet diagnostyczny", nullptr, nullptr, nullptr, nullptr, nullptr, "Zapisz", A_PAKIET});
+            kui.dodaj_poz({"Plik pakiet.txt do wyslania, gdy prosisz o pomoc. Bez hasel, a nazwy zastepuje ***. Przejrzyj go przed wyslaniem.", nullptr, nullptr, nullptr, "?"});
             kui.dodaj_poz({"MODUL", nullptr, nullptr, nullptr, "Modul"});
             kui.dodaj_poz({"Wersja", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return "v${wersja}"; }});
             kui.dodaj_poz({"Czas pracy", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, [] { return pogoda::czas_trwania(millis() / 1000); }});
@@ -1754,6 +1758,11 @@ script:
               const bool ok = kopia_zapisz();
               koc.log(ok ? K_OK : K_UWAGA, ok ? TL("Ustawienia zapisane na karcie SD") : TL("Kopia ustawien: blad zapisu"));
               return tytul(ok ? TL("Zapisano kopie") : pogoda::sd.ok() ? TL("Blad zapisu") : TL("Brak karty SD"));
+            }
+            case A_PAKIET: {
+              const bool ok = pakiet_zapisz();
+              koc.log(ok ? K_OK : K_UWAGA, ok ? TL("Pakiet diagnostyczny zapisany na karcie SD") : TL("Pakiet diagnostyczny: blad zapisu"));
+              return tytul(ok ? TL("Zapisano pakiet.txt") : pogoda::sd.ok() ? TL("Blad zapisu") : TL("Brak karty SD"));
             }
             case A_TEST: id(test_dzwieku).execute(); odswiez_podrzedna(); return;
             case A_TEST_STOP: id(glosnik).stop(); return;

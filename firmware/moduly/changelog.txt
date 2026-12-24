@@ -4,6 +4,8 @@ Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowan
 ==========================================================================
 
 v0.51 - w budowie (Mobilna1)
+  - Pakiet diagnostyczny: Ustawienia, KARTA SD, "Pakiet diagnostyczny" zapisuje na karcie pakiet.txt z wersją, pamięcią,
+    startami, zasięgiem, baterią, ustawieniami i dziennikiem. Bez haseł i adresów, nazwy zastępuje ***.
   - Mobilna1: wrócił angielski i sterownik kotła, bo program główny ma teraz 2,5 MB miejsca.
   - Dom z daleka: moduł wznawia poprzednie połączenie z serwerem. W emulatorze 0,1 s zamiast 2,5 s
     i ok. 5 kB RAM mniej. Serwer, który nie pamięta połączenia, dostaje zwykłe pełne łączenie.

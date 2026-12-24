@@ -129,6 +129,10 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   `jezyki_plik` (`jezyk_pl.yaml` / `jezyk_en.yaml`), `zdalny_plik` (`zdalny.yaml` / `zdalny_brak.yaml`). Dyrektywy `#ifdef` w lambdzie YAML muszą być wcięte razem z kodem.
   Nowy sterujący kod kotła dopisywać do `piec.yaml`, a pusty odpowiednik skryptu do `piec_brak.yaml`.
 - **Program awaryjny (v0.50, `firmware/awaryjny`, opis w `README.md`):** `podzial_plik: podzial_awaryjny.yaml` = program główny 2560 kB w `ota_0` (0x110000) i program awaryjny 1024 kB w `factory` (0x10000), NVS bez zmian. Nota o startach w NVS `kolaj_awar` (`awaryjny_wspolny.h`). Do wgrania głównego moduł musi najpierw przejść w tryb awaryjny (akcja `tryb_awaryjny`). ESPHome liczy procent flash względem pierwszej partycji (1 MB), więc pokazuje ponad 100 %: patrzeć na bajty, limit 2 621 440. `allow_partition_access` tylko w programie awaryjnym, bo w głównym wyłączyłby samoczynne przejście po 5 nieudanych startach. Nigdy na module kotła. `printf` nano (jeszcze ok. 36 kB) odrzucony: nie zna `%zu`, a ESPHome używa go w komunikatach.
+- **„dangerous relocation: l32r: literal target out of range” przy łączeniu (24.12):** `main.cpp` jest już tak duży, że funkcje z szablonów (np. `std::stable_sort` na napisach)
+  leżą za daleko od swoich stałych. Unikać ciężkich szablonów w plikach .h; gdy wróci przy zwykłym kodzie, spróbować flagi `-mtext-section-literals` (niesprawdzona).
+- **Pakiet diagnostyczny (v0.51, `pakiet.h`):** plik `pakiet.txt` na SD. Każdy wiersz z tekstem użytkownika przechodzi przez `zamaz.h` (nazwy, adresy, cudzysłowy).
+  Nowe pole z nazwą własną dopisać do `pakiet_nazwy()`; haseł, kluczy i adresu webhooka nie czytać tam wcale. Test: `narzedzia/test_zamaz.cpp`.
 - **Dom z daleka (v0.49, `zdalny.h`):** moduł sam pyta Home Assistanta przez https (własny webhook na moduł, integracja `narzedzia/ha/custom_components/bociek_dom`).
   Adres jest jak hasło: nie logować go. Nie łączyć razem z pogodą (RAM). Testy: `narzedzia/test_zdalny.cpp` i `narzedzia/ha/test_bociek_dom.py`.
   v0.51: sesja TLS jest wznawiana (`client_session`); po błędzie albo zmianie serwera zapominana.
