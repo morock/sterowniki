@@ -143,6 +143,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   v0.49 (gałąź `v0.49`): moduły, które nie prowadzą kotła, nie mają na razie jego sterownika ani angielskiego (73 kB flash i ok. 4 kB RAM mniej); oba wracają jedną linią w pliku modułu.
   "Dom z daleka": moduł noszony ze sobą pokazuje przez internet z telefonu wybrane odczyty z Home Assistanta i ma kilka przycisków (integracja `narzedzia/ha/custom_components/bociek_dom`).
   Integracja sprawdzona na prawdziwym Home Assistancie w teście, czytanie odpowiedzi na komputerze; prawdziwe połączenie https z modułu jeszcze nie.
+  v0.50 (gałąź `awaryjny`): program awaryjny z ekranem (powód, naprawa, stan, testy) i podział pamięci z 2,5 MB na program główny zamiast 1,75 MB.
+  Przećwiczone w emulatorze: zmiana podziału przez sieć, przerwane wgrywanie, zepsuta wersja, brak prądu, wgranie przez stronę; ustawienia zostają. Pierwsza prawdziwa próba na Mobilna1.
+  0.49 na Mobilna1 i Turkusie bez błędów; "Dom z daleka" połączył się przez https z prawdziwej płytki, najmniej wolnego RAM 33 kB.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
