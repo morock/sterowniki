@@ -125,6 +125,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   v0.47 (gałąź `v0.47`, jeszcze nie na modułach): ekran także po angielsku, wybór w Ustawieniach (Ekran, „Jezyk / Language”). Około 1400 napisów w tabeli
   we flashu: na 2,8" i 3,5" rezystancyjnym +41 kB flasha, +144 B RAM. Gry po angielsku obejrzane w symulatorze, reszta ekranów do obejrzenia na module.
   Turkus: 0.45 na 0.46 przez Wi-Fi o 15:13, 5 minut bez restartu i błędów, 23 ustawienia bez zmian, najmniej wolnego RAM 71 kB.
+  Obudowa KC868-A6 wersja 3, po przymiarce wydruku przez właściciela: pokrywa niższa o 4,5 mm (całość ok. 20 mm), ekranik na wierzchu, w pokrywie tylko otwór na jego złącze,
+  klapka na baterię CR1220, ścianki pokrywy odsunięte o 1 mm od złączy we/wy i zasilania, otwory na 4 kondensatory. Jeszcze bez wydruku.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
