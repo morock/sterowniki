@@ -42,7 +42,7 @@ ZRODLA = ([pathlib.Path(sys.argv[2]).resolve()] if len(sys.argv) > 2
 ZRODLO = ZRODLA[-1]
 
 # wersja warstwy 4,3" (dopisywana do wersji wspólnego programu, np. 0.27-43.01)
-WERSJA_43 = "43.05"
+WERSJA_43 = "43.06"
 
 # piny złącza na czujniki (DHT22 / DS18B20) i miernik baterii (SDA = IO_B, SCL = IO_A)
 IO_A, IO_B = 32, 33
@@ -71,7 +71,7 @@ def pogodynka_yaml(t):
     # plytka43.h jako pierwszy (makra przeliczające ekran), cyfry 4,3" zaraz po duze_cyfry.h
     t = z("  includes:\n    - ekran.h\n", "  includes:\n    - plytka43.h\n    - ekran.h\n")
     t = z("    - duze_cyfry.h\n", "    - duze_cyfry.h\n    - plytka43_cyfry.h\n")
-    t = z("  build_flags:\n", "  build_flags:\n    - -DPLYTKA43\n")
+    t = z("  build_flags:\n", "  build_flags:\n    - -DPLYTKA43\n    - -Wl,--wrap=ppa_register_client\n")  # skrzynka43.h: obrót ekranu bez PPA
     # bez sekwencji startowej SPI (ekran DSI ma własną w modelu JC4880P443)
     t = z("          id(lcd).set_init_sequence(sz.init, sz.dlugosc);\n"
           "          id(lcd).set_model(pogoda::EK_TXT[pogoda::wyswietlacz.uzyty()]);\n",

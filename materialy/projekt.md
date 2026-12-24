@@ -143,7 +143,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   dzielnik 2 x 100 k z BAT+ na wolny IO35 (tryb `ina219: "2"`), do zrobienia i sprawdzenia.
 - **4,3" zawiesza się czasem wkrótce po starcie** (task_wdt, 0.32 i 0.39): główna pętla czeka bez końca, ekran wykluczony. Od 43.05 `skrzynka43.h`
   wypisuje na USB stosy zadań ("SKRZYNKA"). C6 zaktualizowany do 3.1.0 nie pomógł
-  (24.12 znów restart z przyczyną „watchdog”), więc różnica wersji esp-hosted nie była jedynym powodem. Potrzebny zapis USB ze "SKRZYNKA".
+  (24.12 znów restart z przyczyną „watchdog”), więc nie w nim był powód. Zapis "SKRZYNKA" z 24.12 (5:00 i 6:19, ten sam ślad): `loopTask` stoi w `ppa_do_operation`,
+  czyli obrót ekranu 90° przez PPA w sterowniku LVGL nie dostaje końca pracy. Od 43.06 obraca procesor (`--wrap=ppa_register_client`), do sprawdzenia na płytce.
 - **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
 - **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. INA219 na IO33 (SDA) / IO32 (SCL), VCC z 3,3 V, nie z 5 V na złączach UART (podciągnięcia SDA/SCL).

@@ -2,6 +2,11 @@ EspTool 4,3" - wspólny program modułów 2,8" na płytce Guition JC4880P443C-I-
 Wersja na ekranie: <wersja wspólnego programu>-43.xx (np. 0.27-43.01). Zmiany samego programu: changelog.txt wspólnego programu.
 ==========================================================================
 
+43.06 - 2026-12-24  (poprawka zawieszeń, jeszcze niesprawdzona na płytce)
+  - Obrazu nie obraca już układ PPA, tylko procesor. "SKRZYNKA" pokazała dwa razy (5:00 i 6:19) to samo miejsce:
+    główna pętla czekała bez końca, aż PPA skończy obracać fragment ekranu.
+  - "SKRZYNKA" zostaje, na wypadek gdyby zawieszenia miały jeszcze inną przyczynę.
+
 43.05 - 2026-12-24  (do szukania zawieszenia)
   - Czarna skrzynka: gdy program stoi ponad 6 s, na USB trafia lista zadań z adresami ("SKRZYNKA").
 

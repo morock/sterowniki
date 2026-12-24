@@ -78,3 +78,11 @@ class Skrzynka43 {
 inline Skrzynka43 skrzynka43;
 
 }  // namespace kolaj
+
+// v43.06: sterownik LVGL z ESPHome czeka na układ PPA bez limitu czasu, a ten czasem nie zgłasza końca obracania.
+// Gdy rejestracja PPA się nie uda, ESPHome sam przechodzi na obracanie procesorem - i o to tu chodzi (--wrap w przygotuj43.py).
+#include "driver/ppa.h"
+extern "C" esp_err_t __wrap_ppa_register_client(const ppa_client_config_t *, ppa_client_handle_t *klient) {
+  *klient = nullptr;
+  return ESP_ERR_NOT_SUPPORTED;
+}

@@ -98,6 +98,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **24.12, przed południem.** 0.45 (gałąź `v0.45`): moduły z 0.44 odrzucały nowy pakiet z wynikami (filtr typów w `synchro.h`), naprawione.
   Nowy test `narzedzia/test_ranking.cpp` prowadzi pakiety prawdziwym kodem odbioru: 0.44 przechodzi 6 z 30 prób, 0.45 wszystkie.
   Każda gra ma pięć poziomów. Jeszcze bez próby na płytce.
+  4,3": znaleziony powód zawieszeń, główna pętla czekała bez końca na układ PPA obracający obraz. 43.06 obraca procesorem, do sprawdzenia na płytce.
+  A16 nr 2: 0.6.3 wgrana przez Wi-Fi, 5 min bez dodatkowego restartu, wyjścia bez zmian; lista pilotów do obejrzenia na LCD.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
