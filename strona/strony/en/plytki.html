@@ -25,7 +25,7 @@
           <tr><td><a class="spis-nazwa" href="#plytka-d1r1"><img src="{{root}}img/d1r1.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 R1</a></td><td>ESP8266</td><td class="pam">4 MB / none</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-d1r1">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1r1">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-d1mini-oled"><img src="{{root}}img/d1mini-oled.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 mini with OLED Shield</a></td><td>ESP8266</td><td class="pam">4 MB / none</td><td>0.66" OLED</td><td>Weather and sensors</td><td><span class="status test">testing</span></td><td><a href="#plytka-d1mini-oled">Details ↓</a></td><td>soon</td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-s2mini"><img src="{{root}}img/s2mini.webp" alt="" width="56" height="42" loading="lazy">Wemos S2 Mini</a></td><td>ESP32-S2</td><td class="pam">4 MB / 2 MB</td><td>–</td><td>Weather and sensors</td><td><span class="status test">testing</span></td><td><a href="#pin-s2mini">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=s2mini">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-c3oled"><img src="{{root}}img/c3oled.webp" alt="" width="56" height="42" loading="lazy">ESP32-C3 with 0.42" screen</a></td><td>ESP32-C3</td><td class="pam">4 MB / none</td><td>0.42" OLED</td><td>Weather and sensors</td><td><span class="status test">testing</span></td><td><a href="#pin-c3oled">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=c3oled">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-c3oled"><img src="{{root}}img/c3oled.webp" alt="" width="56" height="42" loading="lazy">ESP32-C3 with 0.42" screen</a></td><td>ESP32-C3</td><td class="pam">4 MB / none</td><td>0.42" OLED</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-c3oled">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=c3oled">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-tdisplay"><img src="{{root}}img/t-display.webp" alt="" width="56" height="42" loading="lazy">LilyGO T-Display</a></td><td>ESP32</td><td class="pam">16 MB / none</td><td>1.14" colour</td><td>Sensors with screen, Wi-Fi meter</td><td><span class="status test">testing</span></td><td><a href="#pin-tdisplay">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=tdisplay">Install →</a></td></tr>
           <tr><td><a class="spis-nazwa" href="#plytka-relay"><img src="{{root}}img/relay-x4.webp" alt="" width="56" height="42" loading="lazy">4-relay board</a></td><td>ESP8266</td><td class="pam">–</td><td>–</td><td>–</td><td><span class="status plan">in preparation</span></td><td>–</td><td>soon</td></tr>
       </tbody>
@@ -151,7 +151,7 @@
   <div class="grid2 boards soon">
     <article class="board" id="plytka-c3oled">
       <img class="board-img" src="{{root}}img/c3oled.webp" alt="ESP32-C3 board with a 0.42 inch OLED screen, USB-C socket and RST and BOO buttons" width="1200" height="900" loading="lazy">
-      <div class="board-top"><h3 class="h3">ESP32-C3 with 0.42" screen</h3><span class="status test">testing</span></div>
+      <div class="board-top"><h3 class="h3">ESP32-C3 with 0.42" screen</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP32-C3 (RISC-V), 72×40 OLED, USB-C</p>
       <p>The smallest board in the project, with a built-in tiny screen and a button. The screen shows in turn the clock, temperature, Wi-Fi and input states.</p>
       <p class="board-apps">Apps: <b>Weather and sensors with a tiny screen</b></p>
@@ -590,7 +590,7 @@
     <summary>Display boards compared</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>ESP32-C3 0.42" <span class="status test">testing</span></th><th>LilyGO T-Display 1.14" <span class="status test">testing</span></th><th>CYD 2.8"</th><th>ESP32-3248S035R 3.5" <span class="status test">testing</span></th><th>JC3248W535C 3.5"</th><th>JC4880P443C 4.3" <span class="status test">testing</span></th><th>ESP32-8048S070 7" <span class="status test">testing</span></th></tr></thead>
+        <thead><tr><th></th><th>ESP32-C3 0.42" <span class="status ok">works</span></th><th>LilyGO T-Display 1.14" <span class="status test">testing</span></th><th>CYD 2.8"</th><th>ESP32-3248S035R 3.5" <span class="status test">testing</span></th><th>JC3248W535C 3.5"</th><th>JC4880P443C 4.3" <span class="status test">testing</span></th><th>ESP32-8048S070 7" <span class="status test">testing</span></th></tr></thead>
         <tbody>
           <tr><td>Processor</td><td>ESP32-C3, 1×160 MHz (RISC-V)</td><td>ESP32, 2×240 MHz</td><td>ESP32, 2×240 MHz</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td><td>ESP32-S3, 2×240 MHz</td></tr>
           <tr><td>PSRAM / Flash</td><td>none / 4 MB (in chip)</td><td>none / 16 MB</td><td>none / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td><td>8 MB / 16 MB</td></tr>
