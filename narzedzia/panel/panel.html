@@ -88,7 +88,7 @@ const NAZWY = { aktualne: "aktualny", do_aktualizacji: "do aktualizacji", nowsze
                 nieznany: "nie wiadomo", inne: "inne ESPHome", prywatny: "prywatny" };
 const KANALY = { publiczny: "program ze strony", dom: "program domowy", prywatny: "program prywatny",
                  nieznany: "nie wiadomo, skąd program", inne: "" };
-const ROLE = { kociol: "Kocioł", ekran: "Moduł", akwarium: "Akwarium", rekuperacja: "Rekuperacja" };
+const ROLE = { kociol: "Kocioł", ekran: "Moduł", czujniki: "Czujniki", akwarium: "Akwarium", rekuperacja: "Rekuperacja" };
 let dane = { moduly: [] }, widok = "moduly";
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

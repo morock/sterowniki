@@ -32,6 +32,25 @@ class Siec(unittest.TestCase):
         self.assertEqual((d["rola"], d["alarm"], d["opis"], d["wlasna_nazwa"], d["ekran"], d["czujnikow"]), ("kociol", True, "Mało węgla", "Piec", "Kociol", 4))
         self.assertIsNone(x.dla("192.0.2.1", 200))
 
+    def test_bez_ekranu(self):
+        stare = p.pamiec, dict(p.moduly), dict(p.siec.stan)
+        p.pamiec = Pamiec(None)
+        p.moduly.clear(), p.siec.stan.clear()
+        try:
+            for i, projekt in enumerate(("bociek.czujniki", "bociek.moduly")):
+                m = {"host": f"m{i}.local.", "ip": f"192.0.2.{i}", "esphome": {"project_name": projekt}, "bociek": {}, "online": True,
+                     "widziany": time.time(), "port_www": 80, "uslugi": []}
+                p.moduly[m["host"]] = m
+                kto = f"m{i}".encode()
+                p.siec.przyjmij(pakiet(21, struct.pack("<BB42s", 1, 0, b""), kto), m["ip"])
+                p.siec.przyjmij(pakiet(29, struct.pack("<B3x20s", 1, b"Czujniki"), kto), m["ip"])
+            d = {o["projekt"]: o["siec"] for o in p.spis()}
+            self.assertEqual((d["bociek.czujniki"]["rola"], d["bociek.czujniki"]["ekran"]), ("czujniki", None))
+            self.assertEqual((d["bociek.moduly"]["rola"], d["bociek.moduly"]["ekran"]), ("ekran", "Czujniki"))
+        finally:
+            p.pamiec = stare[0]
+            p.moduly.clear(), p.moduly.update(stare[1]), p.siec.stan.clear(), p.siec.stan.update(stare[2])
+
     def test_smieci(self):
         x = s.SiecModulow()
         for zle in (b"", b"abc", pakiet(21, OBECNY, magic=1), pakiet(21, OBECNY, wersja=9), pakiet(21, OBECNY, dlugosc=3), pakiet(21, b"x"),

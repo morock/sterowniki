@@ -278,6 +278,10 @@ def spis():
             o["online"] = True
             o["widziany"] = max(o["widziany"], s["kiedy"])
         o["siec"] = {k: s.get(k) for k in ("rola", "alarm", "opis", "wlasna_nazwa", "wlasny_opis", "ekran", "czujnikow")} if s else None
+        if s and o["projekt"] == "bociek.czujniki":   # płytka bez ekranu ogłasza się tak samo jak moduł z ekranem
+            o["siec"]["ekran"] = None
+            if s["rola"] == "ekran":
+                o["siec"]["rola"] = "czujniki"
     for k, z in pamiec.znane.items():
         if k not in sa:
             lista.append(dict(z, klucz=k, online=False, siec=None, zadanie=None, mozna_aktualizowac=False))
