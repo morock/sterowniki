@@ -85,6 +85,7 @@ def pogodynka_yaml(t):
     t = w(r"\npsram:\n  mode: hex\n.*?  logs:\n    gt911: INFO\n", "\npsram:\n  mode: octal\n  speed: 80MHz\n\nlogger:\n  logs:\n")
     # ekran, dotyk, podświetlenie, przycisk
     t = z("  - platform: ledc\n    pin: GPIO23\n    id: backlight_pwm\n", "  - platform: ledc\n    pin: GPIO1\n    id: backlight_pwm\n")
+    t = z("\nexternal_components:\n  - source: { type: local, path: skladniki }\n    components: [mipi_dsi]\n", "")  # tylko 4,3"
     t = w(r"\ndisplay:\n  - platform: mipi_dsi\n.*?    reset_pin: GPIO3\n",
           "\nspi:\n  - id: spi_lcd\n    type: quad\n    interface: spi2   # spi3 = karta SD (dziennik.h)\n"
           "    clk_pin: GPIO47\n    data_pins: [GPIO21, GPIO48, GPIO40, GPIO39]\n"
@@ -114,6 +115,7 @@ def ekran_h(t):
 
 def kociol_yaml(t):
     t = z35(P43.kociol_yaml(t))
+    t = zamien("kociol.yaml", t, "    - skrzynka43.h\n", "")  # tylko 4,3"
     t = zamien("kociol.yaml", t, "  sda: GPIO7\n  scl: GPIO8\n", "  sda: GPIO4\n  scl: GPIO8\n")
     return zamien("kociol.yaml", t, "na plytce (kodek ES8311, zlacze SPK)", "na plytce (wzmacniacz I2S, zlacze glosnika)")
 
