@@ -122,6 +122,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Druk 3D: obudówka Wemosa D1 mini z OLED (40,1 x 31,6 x 18,3 mm) i podstawka z regulacją kąta pod ekrany 2,8" i 3,5" (śruba M3 x 25). Doszły obudowy NodeMCU v3 i Wemosa D1 R1. Kreator obudowy z 10 projektami jest na stronie (menu „Obudowy”), wszystko z dopiskiem „jeszcze nietestowana w praktyce”.
   T-Display: Miernik 0.04 zamieniony na czujniki 0.4.1 (po USB): 5 minut bez restartów, 18 modułów w sieci. Wcześniej ekran nie wstawał, ruszył po resecie przez USB; przyczyna nieznana, mógł po prostu spać.
   4,3" 43.07: miernik baterii na złączu nr 9 (IO26 / IO27), czeka na przylutowanie INA219.
+  Turkus: 0.45 na 0.46 przez Wi-Fi o 15:13, 5 minut bez restartu i błędów, 23 ustawienia bez zmian, najmniej wolnego RAM 71 kB.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
