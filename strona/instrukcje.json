@@ -162,6 +162,10 @@
      "en": "Touch lands in the wrong place: hold BOOT for about 3 seconds and release to switch to the next of 8 touch modes. Repeat until it is right"
     },
     {
+     "pl": "Moduł na powerbanku wyłącza się po zgaszeniu ekranu: powerbank odcina prąd przy małym poborze. Zostaw ekran włączony albo użyj powerbanku z trybem małego prądu",
+     "en": "On a power bank the module switches off when the screen goes dark: the power bank cuts out at low current. Keep the screen on or use a power bank with a low-current mode"
+    },
+    {
      "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",
      "en": "A sensor shows “--”: check that DATA is on the right pin and the supply is 3.3 V, then restart the module"
     }
@@ -256,6 +260,10 @@
     {
      "pl": "Karta SD niewidoczna: sformatuj ją w FAT32, exFAT nie działa",
      "en": "SD card not found: format it as FAT32, exFAT does not work"
+    },
+    {
+     "pl": "Moduł na powerbanku wyłącza się po zgaszeniu ekranu: powerbank odcina prąd przy małym poborze. Zostaw ekran włączony albo użyj powerbanku z trybem małego prądu",
+     "en": "On a power bank the module switches off when the screen goes dark: the power bank cuts out at low current. Keep the screen on or use a power bank with a low-current mode"
     },
     {
      "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",

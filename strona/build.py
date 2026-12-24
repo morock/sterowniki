@@ -331,7 +331,15 @@ def instrukcje_html(j):
                 sys.exit(f"build.py: instrukcje.json: {i}: nie ma programu {m['aplikacja']} w katalog.json")
             adr = f'{{{{link:instalacja}}}}?plytka={i}&amp;aplikacja={m["aplikacja"]}'
             wgr = [T["wgr0"].replace("{i}", adr)] + pary(m["wgranie"]) + ([] if m["wgranie"] else [T["wgr2"]]) + [T["wgr1"]]
-        n = sum(i in o["plytki"] for o in ob["obudowy"])
+        obudowy = [o for o in ob["obudowy"] if i in o["plytki"]]
+        ok, nie, wym = ("Wydrukowana i sprawdzona", "Jeszcze nietestowana w praktyce", "Wymiary") if j == "pl" else ("Printed and checked", "Not tested in practice yet", "Size")
+        obud = "".join(
+            f'<div class="instr-ob"><img src="{{{{root}}}}{o["img"]}" alt="{html.escape(o[j])}" loading="lazy" width="640" height="480"><div>'
+            f'<b>{html.escape(o[j])}</b><p>{ok if o["sprawdzona"] else nie}'
+            + (f'. {wym}: {o["wymiary"] if j == "pl" else o["wymiary"].replace(",", ".")}' if o.get("wymiary") else "") + "</p>"
+            + (f'<p>{html.escape(o["uwaga_" + j])}</p>' if o.get("uwaga_" + j) else "")
+            + '<p class="instr-stl">' + " ".join(f'<a href="{{{{root}}}}{f}" download>{f.split("/")[-1]}</a>' for f in o["pliki"]) + "</p></div></div>"
+            for o in obudowy)
         tab = "".join(f'<tr><td>{html.escape(x["gdzie"])}</td><td>{html.escape(x[j])}</td></tr>' for x in m["podlacz"])
         out.append(f"""<article class="instr" id="{i}">
 <div class="instr-gora"><img src="{zdj(m)}" alt="{nazwa(m)}" loading="lazy" width="640" height="480"><div><h2>{nazwa(m)}</h2><p>{model(m)}</p>
@@ -343,7 +351,7 @@ def instrukcje_html(j):
 <h3>{T["pod"]}</h3><p>{T["wyl"]} <a href="{{{{link:plytki}}}}">{T["rys"]}</a></p>
 <div class="table-wrap"><table><thead><tr><th>{T["gdzie"]}</th><th>{T["co"]}</th></tr></thead><tbody>{tab}</tbody></table></div>{lista(pary(m["uwagi"]))}
 <h3>{T["obs"]}</h3>{lista(pary(m["obsluga"]))}
-<h3>{T["ob"]}</h3>{lista([T["ob1"].replace("{n}", str(n)).replace("{k}", "{{link:obudowy}}?plytka=" + i), T["ob2"]])}
+<h3>{T["ob"]}</h3>{lista([T["ob1"].replace("{n}", str(len(obudowy))).replace("{k}", "{{link:obudowy}}?plytka=" + i), T["ob2"]])}<div class="instr-obudowy">{obud}</div>
 <h3>{T["pr"]}</h3>{lista(pary(m["problemy"]) + [T["pr0"]])}
 </article>""")
     return "\n".join(out)

@@ -547,6 +547,12 @@ a.photo:hover img{filter:brightness(1.08)}
 .instr li { margin-bottom: .45em; }
 .instr td:first-child { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; width: 32%; }
 .instr td:nth-child(2) { font-family: inherit; white-space: normal; }
+@media (min-width: 720px) { .instr-obudowy { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; } }
+.instr-ob { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+.instr-ob img { width: 130px; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; background: var(--line); flex: none; }
+.instr-ob p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); }
+.instr-ob > div { min-width: 0; }
+.instr-stl a { display: inline-block; margin: 0 12px 4px 0; overflow-wrap: anywhere; }
 @media print {
   header, footer, .dalej, .page-head, #wybor-instrukcji, .instr-druk { display: none !important; }
   body, .instr, .instr * { background: #fff !important; color: #000 !important; }
