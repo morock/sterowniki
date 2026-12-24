@@ -29,7 +29,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | pog-st7789 | .195 | CYD 2,8" | rekuperacja z ekspanderem PCF8575 |
 | Rybki | .216 | CYD 2,8" | akwarium |
 | Pogodynka 7 | .4 | 7" | odbiór, wgrywać przez sieć |
-| Turkus | .111 | CYD 2,8" | 23.12 nie odpowiadał, starsza wersja |
+| Turkus | .111 | CYD 2,8" | odbiór, własny klucz API (`esphome-turkus` na stacjonarce); 24.12 zlecone 0.45 |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
 | C3 OLED / S2 Mini / ESP8266 | .65 / .66 / .103 | małe płytki | czujniki, w sieci modułów; ESP8266 od 24.12 (wcześniej własny program rekuperatora) |
 | Wemos D1 mini z OLED | .101 | ESP8266, OLED 64x48 | czujniki, od 24.12 wspólny program (wcześniej własny `rekuperacja_wemos_oled`) |
