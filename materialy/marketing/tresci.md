@@ -4,6 +4,7 @@ Strona: https://morock.github.io/sterowniki/
 Instalacja 2,8": https://morock.github.io/sterowniki/instalacja.html?plytka=cyd28&aplikacja=modul28
 
 ## Profile
+Marka jest szersza niż dom: aktualne opisy kont to teksty A i B w `plan-pracy.md` (poniższe opisy dotyczą samego Boćka).
 **Nazwa (FB i YT):** `Guan Lab 鹳 – Bociek, sterowniki dla domu`. Guan Lab to marka, Bociek to nazwa sterowników. Przed założeniem sprawdzić, czy wolna.
 **Zdanie o nazwie:** „鹳 (guàn) to po chińsku bocian. To ukłon w stronę ludzi, dzięki którym te moduły są tanie.”
 
