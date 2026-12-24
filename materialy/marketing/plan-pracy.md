@@ -21,9 +21,21 @@ Nazwa w adresach: `guanlabbociek` (tam gdzie wolno z kropką: `guanlab.bociek`).
 
 **Tekst A (krótki):**
 > Szyte na miarę. Elektronika i oprogramowanie dla domu i nie tylko. Projekt Bociek: darmowy i otwarty. 鹳
+> https://morock.github.io/guanlab/
 
 **Tekst B (długi):**
 > Guan Lab to elektronika i oprogramowanie szyte na miarę. Bociek to nasz darmowy, otwarty projekt sterowników na ESP32 i ESP8266. Pokazuję budowę, naprawy i przywracanie starych urządzeń do życia, także to, co jeszcze nie działa. Chińska technologia, polskie oprogramowanie.
+> Strona: https://morock.github.io/guanlab/
+
+### Gdzie wkleić link
+| Profil | Miejsce |
+|---|---|
+| GitHub | Settings → Public profile → **URL** |
+| YouTube | Studio → Dostosowywanie → **Linki** i opis kanału |
+| Facebook (strona) | Informacje → **Strona internetowa** |
+| Instagram | Edytuj profil → **Linki** |
+| TikTok | opis profilu (klikalny link nie zawsze jest dostępny) |
+| Discord (później) | opis serwera i `#regulamin` |
 
 ## Etap 3: nowa strona (1 wieczór)
 Szkielet leży w `nowa-strona/` (bez instalatora, bez formularzy i śledzenia).
