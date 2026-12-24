@@ -114,7 +114,9 @@ najpierw użytkownicy. Zasada: żadnych osobnych programów na klienta, tylko pl
 - [ ] **Pakiet diagnostyczny:** jeden przycisk zapisuje na SD albo stronę modułu wersję, płytkę, czas pracy, przyczyny restartów, RAM, Wi-Fi, dziennik
       i wykresy, **bez haseł, kluczy, imion i nazw sieci**. Użytkownik sam go wysyła. Od 0.43 dziennik przetrwa restart, więc podstawa jest.
 - [ ] **Rejestrator:** rola „tylko zapis”: wybrane czujniki i wejścia, własny odstęp, CSV na SD, wykres, alarm progu. Większość już jest (historia, SD, wejścia).
-- [ ] **Interfejs po angielsku:** napisy w jednej tablicy z wyborem języka przy kompilacji (na 2,8" wolne jest tylko ok. 9% flasha). Duża praca, przydatna każdemu za granicą.
+- [ ] **Inne języki interfejsu: angielski i chiński** (życzenie właściciela): napisy w jednej tablicy z wyborem języka przy kompilacji (na 2,8" wolne jest tylko
+      ok. 9% flasha). Najpierw angielski. Chiński potrzebuje osobnej czcionki, najlepiej tylko ze znakami użytymi w napisach; zacząć od 7" i 4,3",
+      a tłumaczenie dać do sprawdzenia osobie znającej język. Duża praca.
 - [ ] **Nazwa i logo:** plik ustawień z nazwą, kolorem i obrazkiem startowym; informacja o projekcie i licencji zostaje na ekranie Info.
 - [ ] **Stare urządzenia:** nauka pilotów 433 MHz jest na A16; dalej podczerwień, potem podsłuch UART / RS485 (Modbus) z zapisem na SD.
       Tylko własny sprzęt albo za pisemną zgodą właściciela. Kodów pilotów do bram i zamków nie odtwarzać.
