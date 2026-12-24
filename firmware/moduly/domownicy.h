@@ -441,8 +441,9 @@ inline void Domownicy::gracze_() {
   wyniki.czytaj = [](int i, GraczDane &d) {
     nvs_handle_t h;
     size_t n = sizeof(d);
+    memset(&d, 0, sizeof(d));  // krótszy zapis z v0.34-0.43 = nowe pola puste
     if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) != ESP_OK) return false;
-    const bool ok = nvs_get_blob(h, klucz_(i, 'g').c_str(), &d, &n) == ESP_OK && n == sizeof(d);
+    const bool ok = nvs_get_blob(h, klucz_(i, 'g').c_str(), &d, &n) == ESP_OK && (n == sizeof(d) || n == GRACZ_STARE);
     nvs_close(h);
     return ok;
   };
@@ -458,8 +459,9 @@ inline void Domownicy::gracze_() {
   wyniki.czytaj_obcy = [](int m, int i, ObcyWynik &x) {
     nvs_handle_t h;
     size_t n = sizeof(x);
+    memset(&x, 0, sizeof(x));
     if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) != ESP_OK) return false;
-    const bool ok = nvs_get_blob(h, klucz_obcy(m, i).c_str(), &x, &n) == ESP_OK && n == sizeof(x);
+    const bool ok = nvs_get_blob(h, klucz_obcy(m, i).c_str(), &x, &n) == ESP_OK && (n == sizeof(x) || n == OBCY_STARE);
     nvs_close(h);
     return ok;
   };

@@ -3,6 +3,15 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.44 - w budowie (gry: poziom Koszmarny i Memory)
+  - Bomba, nowy poziom "Koszmarny": 15 zadań w 42 s. Jedno z nich, w losowym miejscu, to działanie z matematyki
+    (dodawanie, odejmowanie albo mnożenie, za każdym razem inne) z czterema wynikami do wyboru. Wygrana 800 punktów i do drugie tyle za zapas czasu.
+  - Nowa gra "Memory": cztery kolory zapalają się po kolei, trzeba je powtórzyć, w każdej rundzie dochodzi jeden. Po 10 kolorach
+    można zabrać 1250 punktów albo grać dalej: +125 za każdy następny, ale pomyłka zabiera wszystko. Najwięcej 30 kolorów.
+  - Menu gier: cztery duże kafelki. Ranking ma teraz 14 wyników: Bomba 5 poziomów, Potworki i Saper po 4, Memory 1.
+  - Dotychczasowe wyniki zostają. Moduły z v0.35-0.43 nadal widzą wspólny ranking, tylko bez Memory i Koszmarnego.
+    Po powrocie do starszej wersji wyniki osób, które zagrały na 0.44, będą na tym module puste.
+
 v0.43 - w budowie (historia i dziennik we flashu)
   - Historia 7 dni zostaje w pamięci flash. W RAM jest tylko bieżąca godzina; reszta jest wczytywana na chwilę do wykresu i po 3 s zwalniana.
     Oszczędza to 1,7 kB na każdy DS18B20 i 3,4 kB na każdy DHT. Przełącznik: Ustawienia -> RAM -> "Historia 7 dni we flashu"

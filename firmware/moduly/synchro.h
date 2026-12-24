@@ -51,7 +51,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2 };
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -553,16 +553,26 @@ class Synchro {
     if (i >= GRACZY) return;
     SyncWynik x;
     wyniki.paczka(i, nazwa.c_str(), x);
-    if (hmac_(&x, offsetof(SyncWynik, podpis), x.podpis)) wyslij_(S_WYNIK, &x, sizeof(x), wszyscy_());
+    if (hmac_(&x, offsetof(SyncWynik, podpis), x.podpis)) wyslij_(S_WYNIK2, &x, sizeof(x), wszyscy_());
+    SyncWynikStary s;  // dla modułów do v0.43
+    Wyniki::na_stary(x, s);
+    if (hmac_(&s, offsetof(SyncWynikStary, podpis), s.podpis)) wyslij_(S_WYNIK, &s, sizeof(s), wszyscy_());
   }
   void wynik_gry_(const SyncNaglowek &h, int ile) {
     SyncWynik x;
-    if (ile != (int) sizeof(x) || nazwa == h.nazwa) return;
-    memcpy(&x, buf_ + sizeof(SyncNaglowek), sizeof(x));
-    uint8_t p[32], rozne = 0;
-    if (!hmac_(&x, offsetof(SyncWynik, podpis), p)) return;
-    for (int i = 0; i < 32; i++) rozne |= p[i] ^ x.podpis[i];
-    if (rozne || strncmp(x.modul, h.nazwa, sizeof(x.modul)) != 0) return;
+    if (nazwa == h.nazwa) return;
+    if (h.typ == S_WYNIK) {  // moduł do v0.43
+      SyncWynikStary s;
+      if (ile != (int) sizeof(s)) return;
+      memcpy(&s, buf_ + sizeof(SyncNaglowek), sizeof(s));
+      if (s.pelny || !podpis_ok_(&s, offsetof(SyncWynikStary, podpis), s.podpis)) return;
+      Wyniki::ze_starego(s, x);
+    } else {
+      if (ile != (int) sizeof(x)) return;
+      memcpy(&x, buf_ + sizeof(SyncNaglowek), sizeof(x));
+      if (!podpis_ok_(&x, offsetof(SyncWynik, podpis), x.podpis)) return;
+    }
+    if (strncmp(x.modul, h.nazwa, sizeof(x.modul)) != 0) return;
     wyniki.przyjmij(x);
     if (wyniki.nowe) ESP_LOGI(TAG_S, "Wyniki gier z %s (miejsce %d)", x.modul, x.miejsce + 1);
   }
@@ -903,7 +913,7 @@ class Synchro {
             wiadomosc(w, h.nazwa);
           }
         }
-        else if (h.typ == S_WYNIK) wynik_gry_(h, ile);
+        else if (h.typ == S_WYNIK || h.typ == S_WYNIK2) wynik_gry_(h, ile);
         else if (h.typ == S_CHCE_WYN) {
           if (nazwa != h.nazwa) wyniki.do_wyslania = (1 << GRACZY) - 1;
         }

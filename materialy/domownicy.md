@@ -48,11 +48,12 @@ Menu → Gry → Zaloguj: ta sama osoba i PIN co w panelu. Gracz zostaje zalogow
 Wyniki leżą w pamięci modułu. Od v0.35 moduły z tym samym kluczem synchronizacji mają wspólny ranking (do 5 modułów):
 **osoba musi mieć na każdym z nich to samo imię** (wielkość liter bez znaczenia). Usunięcie osoby kasuje jej wyniki z tego modułu.
 
-Od v0.37 punkty w rankingu to **suma najlepszych wyników z każdej gry i każdego poziomu** (3 gry × 4 poziomy). Liczba
+Od v0.37 punkty w rankingu to **suma najlepszych wyników z każdej gry i każdego poziomu** (od v0.44: Bomba 5 poziomów, Potworki i Saper po 4, Memory 1). Liczba
 rozegranych partii nic nie dodaje, a poziom bez żadnej partii to 0.
 
 | Gra | Punkty |
 |---|---|
-| Bomba | wygrana 100 / 200 / 300 / 500 (poziom) i do drugie tyle za zapas czasu |
+| Bomba | wygrana 100 / 200 / 300 / 500 / 800 (poziom) i do drugie tyle za zapas czasu |
 | Potworki | (trafione − błędy) w przeliczeniu na 30 s, razy 3 / 5 / 8 / 13; poziom zależy od tego, jak szybko znikają |
 | Saper | wygrana 100 / 200 / 300 / 500 i do drugie tyle, gdy krócej niż 3 minuty |
+| Memory | po 10 kolorach 1250, za każdy następny +125 (do 30 kolorów); pomyłka = 0 |

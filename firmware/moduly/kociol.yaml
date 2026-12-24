@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.43"
+  wersja: "0.44"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -1535,6 +1535,7 @@ script:
             case A_GRA_BOMBA: gry.start(G_BOMBA); otworz(E_GRY); return;
             case A_GRA_POTWORKI: gry.start(G_POTWORKI); otworz(E_GRY); return;
             case A_GRA_SAPER: gry.start(G_SAPER); otworz(E_GRY); return;
+            case A_GRA_MEMORY: gry.start(G_MEMORY); otworz(E_GRY); return;
             case A_GRA_WYBOR: gry.start(G_BRAK); otworz(E_GRY); return;
             case A_GRA_RANKING: gry.start(G_RANKING); otworz(E_GRY); return;
             case A_GRA_ZALOGUJ: domownicy.wyloguj(); domownicy.po_pinie = E_GRY; otworz(E_DOM); return;

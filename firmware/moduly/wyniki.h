@@ -8,6 +8,7 @@
 // a moduł, który śpi albo jest wyłączony, zostaje w rankingu z ostatnimi wynikami. Pakiety są podpisane kluczem modułów.
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <ctime>
@@ -16,7 +17,8 @@
 
 namespace kolaj {
 
-static const int GIER = 3, POZIOMOW = 4, GRACZY = 6;  // GRACZY = OSOB z domownicy.h
+static const int GIER = 4, POZIOMOW = 5, GRACZY = 6;  // GRACZY = OSOB z domownicy.h
+static const int W_MEMORY = 3;  // Memory ma jeden wynik, bez poziomów; poziom 4 (Koszmarny) ma tylko Bomba
 struct Wynik {
   uint32_t punkty;                // suma
   uint16_t rekord, gry, wygrane;  // Potworki: wygrane = gry bez błędu
@@ -24,9 +26,19 @@ struct Wynik {
 };
 struct GraczDane {
   uint32_t magic;
-  Wynik w[GIER][POZIOMOW];
-  uint16_t seria[GIER], seria_max[GIER];  // wygrane z rzędu
+  Wynik w[3][4];
+  uint16_t seria[3], seria_max[3];  // wygrane z rzędu
+  // v0.44, zawsze na końcu: starszy zapis to początek nowego
+  Wynik koszmar, memory;
+  uint16_t seria_mem, seria_max_mem;
+  static bool jest(int g, int p) { return g == W_MEMORY ? p == 0 : p < 4 || g == 0; }
+  Wynik &pole(int g, int p) { return g == W_MEMORY ? memory : p == 4 ? koszmar : w[g][p]; }
+  const Wynik &pole(int g, int p) const { return const_cast<GraczDane *>(this)->pole(g, p); }
+  uint16_t &ser(int g) { return g == W_MEMORY ? seria_mem : seria[g]; }
+  uint16_t &ser_max(int g) { return g == W_MEMORY ? seria_max_mem : seria_max[g]; }
 };
+static const size_t GRACZ_STARE = offsetof(GraczDane, koszmar);  // rozmiar do v0.43
+static_assert(GRACZ_STARE == 160, "zapis z v0.34-0.43 musi pasowac");
 struct ObcyWynik {  // kopia tabeli z innego modułu
   uint32_t nr;
   char imie[16];
@@ -38,6 +50,14 @@ struct SyncWynik {
   uint8_t miejsce, rez[3];
   uint8_t podpis[32];
 };
+static const size_t OBCY_STARE = offsetof(ObcyWynik, d) + GRACZ_STARE;
+struct SyncWynikStary {  // pakiet do v0.43; nowsze wysyłają go dalej, żeby starsze moduły widziały dawne gry i poziomy
+  uint8_t o[OBCY_STARE];
+  char modul[24];
+  uint8_t miejsce, pelny, rez[2];  // pelny = nadawca wysłał też S_WYNIK2
+  uint8_t podpis[32];
+};
+static_assert(sizeof(SyncWynikStary) == 240, "pakiet z v0.35-0.43 musi pasowac");
 static const uint32_t WYN_MAGIC = 0x57594E31;  // "WYN1"
 
 class Wyniki {
@@ -71,6 +91,19 @@ class Wyniki {
     strncpy(x.modul, moja_nazwa, sizeof(x.modul) - 1);
     dane(i, x.o.d);
     if (imie && Wyniki::suma(x.o.d, -1, -1).gry) strncpy(x.o.imie, imie(i), sizeof(x.o.imie) - 1);
+  }
+  static void na_stary(const SyncWynik &x, SyncWynikStary &s) {
+    memset(&s, 0, sizeof(s));
+    memcpy(s.o, &x.o, sizeof(s.o));
+    memcpy(s.modul, x.modul, sizeof(s.modul));
+    s.miejsce = x.miejsce;
+    s.pelny = 1;
+  }
+  static void ze_starego(const SyncWynikStary &s, SyncWynik &x) {
+    memset(&x, 0, sizeof(x));
+    memcpy(&x.o, s.o, sizeof(s.o));
+    memcpy(x.modul, s.modul, sizeof(x.modul));
+    x.miejsce = s.miejsce;
   }
   // pakiet z dobrym podpisem
   void przyjmij(SyncWynik &x) {
@@ -123,43 +156,52 @@ class Wyniki {
     memset(&d, 0, sizeof(d));
     d.magic = WYN_MAGIC;
   }
-  // koniec gry: g 0-2, p = poziom 0-3, czas w 0,1 s (0 = bez rekordu czasu)
+  // koniec gry: g 0-3, p = poziom 0-4, czas w 0,1 s (0 = bez rekordu czasu)
   void dodaj(int g, int p, int punkty, bool wygrana, uint32_t czas) {
     ost = {};
     ost.punkty = punkty = std::min(std::max(punkty, 0), 65535);
     if (!kto()[0] || !zapisz) return;
     GraczDane d;
     dane(gracz, d);
-    Wynik &w = d.w[g][p];
+    Wynik &w = d.pole(g, p);
     w.punkty += punkty;
     Wynik razem = w;  // rekord liczony ze wszystkich modułów
     dla_obcych([&](const char *n, const GraczDane &o) {
-      if (ta_sama(n, kto())) dolicz(razem, o.w[g][p]);
+      if (ta_sama(n, kto())) dolicz(razem, o.pole(g, p));
     });
     if (w.gry < 65535) w.gry++;
     ost.rekord = razem.rekord && punkty > razem.rekord;  // pierwszy wynik to jeszcze nie rekord
     if (punkty > w.rekord) w.rekord = punkty;
     if (wygrana) {
       if (w.wygrane < 65535) w.wygrane++;
-      if (d.seria[g] < 65535) d.seria[g]++;
-      d.seria_max[g] = std::max(d.seria_max[g], d.seria[g]);
+      if (d.ser(g) < 65535) d.ser(g)++;
+      d.ser_max(g) = std::max(d.ser_max(g), d.ser(g));
       if (czas) {
         czas = std::min<uint32_t>(czas, 65535);
         ost.najszybciej = razem.czas && czas < razem.czas;
         if (!w.czas || czas < w.czas) w.czas = czas;
       }
-    } else d.seria[g] = 0;
+    } else d.ser(g) = 0;
     ost.zapisane = zapisz(gracz, d);
     if (ost.zapisane) zmiana(gracz);
+  }
+  // czy pole (i, k) należy do rankingu gry g i poziomu p (-1 = wszystkie); Memory nie ma poziomów
+  static bool liczy(int g, int p, int i, int k) {
+    if (!GraczDane::jest(i, k) || (g >= 0 && i != g)) return false;
+    return p < 0 || (i == W_MEMORY ? g == W_MEMORY : k == p);
+  }
+  static int pol(int g, int p) {
+    int n = 0;
+    for (int i = 0; i < GIER; i++)
+      for (int k = 0; k < POZIOMOW; k++) n += liczy(g, p, i, k);
+    return n;
   }
   // suma dla gry i poziomu; -1 = wszystkie
   static Wynik suma(const GraczDane &d, int g, int p) {
     Wynik s{};
     for (int i = 0; i < GIER; i++)
-      for (int k = 0; k < POZIOMOW; k++) {
-        if ((g >= 0 && i != g) || (p >= 0 && k != p)) continue;
-        dolicz(s, d.w[i][k]);
-      }
+      for (int k = 0; k < POZIOMOW; k++)
+        if (liczy(g, p, i, k)) dolicz(s, d.pole(i, k));
     return s;
   }
 };

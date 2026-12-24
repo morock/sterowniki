@@ -92,6 +92,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **24.12, 4:15–4:45.** 0.43 na PogPraca i Mobilna1: wgrana po USB, kontrola 310 s bez restartów i błędów, potem 3 udane aktualizacje przez Wi-Fi.
   Na PogPraca historia (39 godzin) przetrwała restart i aktualizacje. Wygląd ekranów jeszcze niesprawdzony. 4,3": zawieszenie ok. 4:06 mimo nowego C6,
   zapis USB czeka na następne.
+- **24.12, rano.** 0.44 (gałąź `v0.44`) z pomysłów testera: poziom Koszmarny w Bombie i gra Memory. Sprawdzone na komputerze
+  z biblioteką ekranu, jeszcze bez próby na płytce.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
