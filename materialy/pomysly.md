@@ -33,17 +33,10 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
       Bateria naładowana do końca: 4,14 V (zmierzył właściciel). Sprawdzić też, przy ilu woltach odcina sama płytka.
 - [ ] 4,3": najpierw ustalić układ ładowania i pomiar baterii.
 
-### Oszczędzanie baterii (24.12.2026, zbieranie pomysłów)
-Tylko moduły z wykrytą baterią i tylko bez ładowarki. Życzenie właściciela: przygaszenie po 20 min, tryb oszczędzania po godzinie nieużywania.
-- [ ] Ustalone z właścicielem 24.12, domyślnie z baterią: 20 min przygaszenie, 40 min ekran zgaszony i oszczędne Wi-Fi (ostrzeżenie zapala ekran),
-      1 h głęboki sen (jest w `bateria.h`: budzi dotyk, dziś tylko przy słabej baterii). Każdy czas do zmiany albo wyłączenia w Ustawieniach.
-- [ ] Bez wykrytej baterii: bez głębokiego snu, dłużej do przygaszenia i zgaszenia (propozycja: 60 i 120 min).
-- [ ] Turkus: wyjątek, traktować jak z baterią, choć jej nie wykrywa. Nie odróżni wtedy ładowarki od baterii, więc zaśnie też na ładowarce.
-      W Ustawieniach przełącznik „Bateria: wykryj sama / jest / nie ma”.
-- [ ] Nie usypiać głęboko: moduł z licznikiem kotła lub innym liczeniem wejść, trwająca aktualizacja. Budzik budzi moduł przed czasem.
-- [ ] Pierwszy dotyk tylko budzi, niczego nie naciska. Podłączenie ładowarki wraca do zwykłej pracy.
-- [ ] Najpierw pomiar poboru (INA219 / INA3221 na PogPraca i Mobilna1): pełny ekran, przygaszony, zgaszony, oszczędne Wi-Fi, głęboki sen.
-- [ ] 3,5" rezystancyjny i 4,3" nie mierzą baterii, więc nie wykryją jej ani ładowarki: do czasu pomiaru bez tej funkcji.
+### Oszczędzanie baterii (24.12.2026, zrobione w v0.46, do sprawdzenia na modułach)
+- [ ] Próba na PogPraca, Mobilna1 i Turkusie: czasy, dotyk, budzik, ładowarka, ostrzeżenie przy zgaszonym ekranie i oszczędnym Wi-Fi.
+- [ ] Odczytać średni pobór (Ustawienia -> Oszczedzanie -> Pobor pradu) i zdecydować, czy warto też zwalniać procesor.
+- [ ] 3,5" rezystancyjny i 4,3" nie mierzą baterii: można ustawić „Bateria w module: jest”, ale ładowarki nie zobaczą. 4,3" i 7" nie umieją zasypiać.
 
 ### Radio sterowane z innych modułów (24.12.2026, na razie tylko w planach)
 Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.

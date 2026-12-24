@@ -111,7 +111,7 @@ struct KocUI {
   std::function<void()> po_budowie;  // zegar i ikony po przebudowie ekranu głównego
   std::function<void(int)> akcja;
   esphome::number::Number *wpis = nullptr, *pop_wpis = nullptr;
-  static const int POZYCJI = 128;  // v0.39: kocioł ma ich ponad 100, przy 88 ostatnie grupy znikały z listy
+  static const int POZYCJI = 144;  // v0.39: kocioł ma ich ponad 100, przy 88 ostatnie grupy znikały z listy
   Pozycja *poz = nullptr;          // rośnie w miarę dodawania
   int ile_poz = 0;
   int grupa = -1;  // ustawienia: -1 = lista grup, inaczej numer nagłówka grupy

@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.45"
+  wersja: "0.46"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -48,6 +48,8 @@ substitutions:
   ina_scl: "22"
   # ochrona baterii: poniżej tylu V na ogniwo moduł się usypia, budzi go dotknięcie ekranu; 0 = wyłączona (tylko CYD 2,8")
   bat_sen: "0"
+  # oszczędzanie baterii (oszczedzanie.h) przy pierwszym starcie: 0 = wykryj miernikiem, 1 = moduł ma baterię, 2 = nie ma; potem w ustawieniach
+  bateria_jest: "0"
   # oszczędzanie RAM wyłączone na początku (bity z oszcz.h, np. 16 = strona WWW zawsze włączona); potem Ustawienia -> RAM
   ram_wyl: "0"
   # miasto do pogody z internetu przy pierwszym starcie (potem wyszukiwarka na ekranie); puste = Warszawa.
@@ -95,6 +97,7 @@ esphome:
     - uklad.h
     - internet.h
     - wps.h
+    - oszczedzanie.h
     - bateria.h
     - kociol_ui.h
     - ekrany.h
@@ -172,6 +175,8 @@ esphome:
               id(tryb_awaryjny).on_safe_shutdown();
               global_preferences->sync();
               kolaj::sen_start();
+            } else if (kolaj::bat_sen.sam) {
+              kolaj::sen_ciemno();
             }
     # sieci Wi-Fi wpisane na ekranie - przed startem Wi-Fi (priorytet 250)
     - priority: 300
@@ -341,6 +346,24 @@ esphome:
             bateria.prog = (float) ${bat_sen};  // usypianie zna piny CYD 2,8" i 3,5" JC3248W535
             #endif
             bateria.log = koc.log;
+            {  // oszczędzanie baterii i ekranu (oszczedzanie.h)
+              nvs_handle_t h;
+              OszUst x{};
+              size_t rozm = sizeof(x);
+              if (pogoda::pamiec.otworz("kolaj_osz", NVS_READONLY, &h) == ESP_OK) {
+                nvs_get_blob(h, "ust", &x, &rozm);
+                nvs_close(h);
+              }
+              if (x.magic == Oszczedzanie::MAGIC) oszczedzanie.u = x, oszczedzanie.popraw();
+              else oszczedzanie.domyslne(${bateria_jest}, GASNIE_MIN[uklad.u.gasnie % 5]);
+              pogoda::gasi_sam = true;
+              if (bat_sen.sam) {  // obudził się sam: ekran zostaje ciemny (podświetlenie trzyma jeszcze sen_start)
+                auto c = id(backlight).turn_off();
+                c.set_transition_length(0);
+                c.perform();
+                oszczedzanie.zacznij_kontrole(millis());
+              }
+            }
             domownicy.wczytaj();
             {  // raport dnia (raport.h)
               nvs_handle_t h;
@@ -402,12 +425,35 @@ esphome:
             kui.dodaj_poz({"Jasnosc w ciemnosci", id(jasnosc_min), nullptr, nullptr, "%.0f %%"});
             kui.dodaj_poz({"Czujnik swiatla", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
               return str_sprintf("%.2f V,  ekran %.0f %%", id(swiatlo).state, id(backlight).remote_values.is_on() ? id(backlight).remote_values.get_brightness() * 100 : 0.0f); }});
-            {
-              static const UstProste GA = {[] { return (float) (uklad.u.gasnie % 5); }, [](float v) { uklad.u.gasnie = v; uklad.zmien(); }, 0, 4, 1, GASNIE_TXT};
-              static const UstProste GB = {[] { return (float) (uklad.u.gasnie_bat % 5); }, [](float v) { uklad.u.gasnie_bat = v; uklad.zmien(); }, 0, 4, 1, GASNIE_BAT_TXT};
-              kui.dodaj_poz({"Ekran gasnie sam", nullptr, nullptr, id(wygaszanie)});
-              kui.dodaj_poz({"Gasnie po", nullptr, nullptr, nullptr, nullptr, &GA});
-              if (bateria.wl) kui.dodaj_poz({"Na baterii po", nullptr, nullptr, nullptr, nullptr, &GB});
+            kui.dodaj_poz({"Ekran gasnie sam", nullptr, nullptr, id(wygaszanie)});
+            {  // v0.46: oszczedzanie.h
+              #define OSZ_POZ(pole, max, opcje) {[] { return (float) oszczedzanie.u.pole; }, [](float v) { oszczedzanie.u.pole = v; id(osz_zapis) = 3; }, 0, max, 1, opcje}
+              static const UstProste SD = OSZ_POZ(s_dim, OSZ_CZASOW - 1, OSZ_TXT), SO = OSZ_POZ(s_off, OSZ_CZASOW - 1, OSZ_TXT),
+                                     BD = OSZ_POZ(b_dim, OSZ_CZASOW - 1, OSZ_TXT), BO = OSZ_POZ(b_off, OSZ_CZASOW - 1, OSZ_TXT),
+                                     BS = OSZ_POZ(b_sen, OSZ_CZASOW - 1, OSZ_TXT), BK = OSZ_POZ(kontrola, OSZ_CZASOW - 1, OSZ_TXT),
+                                     BB = OSZ_POZ(bateria, 2, OSZ_BAT_TXT), BW = OSZ_POZ(wifi, 1, NIE_TAK);
+              #undef OSZ_POZ
+              static const UstProste BJ = {[] { return (float) oszczedzanie.u.jasnosc; },
+                                           [](float v) { oszczedzanie.u.jasnosc = v; id(osz_zapis) = 3; }, 1, 50, 1};
+              kui.dodaj_poz({"OSZCZEDZANIE", nullptr, nullptr, nullptr, "Oszczedzanie"});
+              kui.dodaj_poz({"Bateria w module", nullptr, nullptr, nullptr, nullptr, &BB});
+              kui.dodaj_poz({"Bateria: przygasa po", nullptr, nullptr, nullptr, nullptr, &BD});
+              kui.dodaj_poz({"Bateria: gasnie po", nullptr, nullptr, nullptr, nullptr, &BO});
+              if (SEN_UMIE && rola == M_ODBIOR) {
+                kui.dodaj_poz({"Bateria: zasypia po", nullptr, nullptr, nullptr, nullptr, &BS});
+                kui.dodaj_poz({"We snie sprawdza co", nullptr, nullptr, nullptr, nullptr, &BK});
+              }
+              if (SEN_UMIE) kui.dodaj_poz({"Oszczedne Wi-Fi", nullptr, nullptr, nullptr, nullptr, &BW});
+              kui.dodaj_poz({"Zasilacz: przygasa po", nullptr, nullptr, nullptr, nullptr, &SD});
+              kui.dodaj_poz({"Zasilacz: gasnie po", nullptr, nullptr, nullptr, nullptr, &SO});
+              kui.dodaj_poz({"Jasnosc przygaszonego", nullptr, nullptr, nullptr, "%.0f %%", &BJ});
+              if (bateria.wl && !bateria.adc)
+                kui.dodaj_poz({"Pobor pradu", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+                  std::string t;
+                  for (int i = 0; i < 4; i++) t += (i ? " / " : "") + (bat_pobor.n[i] ? str_sprintf("%.0f", bat_pobor.ma[i]) : std::string("-"));
+                  return t + " mA"; }});
+              kui.dodaj_poz({"Dotkniecie budzi ekran i nic nie naciska. Uspiony modul znika z sieci i nie pokazuje ostrzezen; budzi go dotkniecie (kilkanascie sekund) "
+                             "albo budzik. Pobor: pelny / przygaszony / zgaszony / sen. Czasy dzialaja, gdy \"Ekran gasnie sam\" jest wlaczone.", nullptr, nullptr, nullptr, "?"});
             }
             kui.dodaj_poz({"DOTYK, OBROT, DIODA", nullptr, nullptr, nullptr, "Dotyk, dioda"});
             #ifndef PLYTKA7  // 7": bez obrotu
@@ -847,6 +893,9 @@ globals:
   - id: koc_gotowy
     type: bool
     initial_value: "false"
+  - id: osz_zapis   # za ile sekund zapisać ustawienia oszczędzania baterii
+    type: int
+    initial_value: "0"
 
 interval:
   - interval: 200ms
@@ -886,11 +935,74 @@ interval:
           if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
           uklad.tick();
           bateria.tick(ts, ok);
-          {  // v0.29: ochrona baterii - zapis na kartę, uśpienie
+          {  // ochrona baterii (v0.29) i oszczędzanie (v0.46, oszczedzanie.h): zapis na kartę, przygaszanie, uśpienie
             static bool sen_opisany = false;
             if (!sen_opisany) {
               sen_opisany = true;
-              if (bat_sen.spi) koc.log(K_INFO, str_sprintf("Bateria: sen %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad));
+              if (bat_sen.oszcz) {
+                koc.log(K_INFO, "Obudzony ze snu" + (bat_sen.nap > 0 ? str_sprintf(", %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad) : std::string()));
+                bat_sen.oszcz = bat_sen.sam = 0;
+              } else if (bat_sen.spi) {
+                koc.log(K_INFO, str_sprintf("Bateria: sen %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad));
+              }
+              #ifdef SEN_TRZYMA
+              gpio_hold_dis(SEN_PODSWIETLENIE);  // trzymane od snu, gdy moduł obudził się sam
+              #endif
+            }
+            const uint32_t ms = millis(), bezczynny = lv_display_get_inactive_time(nullptr);
+            const int byl = oszczedzanie.stan();
+            const bool swieci = id(backlight).remote_values.is_on();
+            const bool z_niej = bateria.adc ? bateria.z_baterii() : bateria.sr_i > 15;
+            const bool na_bat = oszczedzanie.na_baterii(bateria.jest() && bateria.ogniw(), z_niej);
+            const time_t budzik = ok ? uklad.nastepny(0, ts) : 0;
+            bool jest_budzik = false;
+            for (const auto &b : uklad.u.bud) jest_budzik |= b.wl;
+            const bool wolno = !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
+            oszczedzanie.umie_spac = SEN_UMIE && sync_modul.rola == M_ODBIOR;
+            if (bud_okno || (byl >= 2 && swieci)) oszczedzanie.pokaz(ms);  // zapalił go dotyk, ostrzeżenie, budzik albo Home Assistant
+            const int st = oszczedzanie.tick(ms, bezczynny, na_bat, id(wygaszanie).state, bateria.oszczedza(), wolno);
+            pogoda::przygaszony = st == 1 ? oszczedzanie.u.jasnosc : 0;
+            if (st != byl) {
+              if (st >= 2) {
+                auto c = id(backlight).turn_off();
+                c.set_transition_length(2000);
+                c.perform();
+              } else {
+                if (byl >= 2 && !swieci) {  // np. podłączona ładowarka
+                  auto c = id(backlight).turn_on();
+                  c.set_transition_length(0);
+                  c.perform();
+                  id(jasnosc_ost) = -1;
+                }
+                id(jasnosc_teraz).execute();
+              }
+            }
+            #ifdef SEN_TRZYMA
+            {  // zgaszony ekran na baterii: Wi-Fi odzywa się rzadziej, pętla programu zwalnia
+              static bool oszczedne = false;
+              static wifi_ps_type_t bylo_ps = WIFI_PS_MIN_MODEM;
+              const bool ma_byc = st == 2 && oszczedzanie.bat() && oszczedzanie.u.wifi && !oszczedzanie.kontrola();
+              if (ma_byc != oszczedne) {
+                if (ma_byc) esp_wifi_get_ps(&bylo_ps);
+                esp_wifi_set_ps(ma_byc ? WIFI_PS_MAX_MODEM : bylo_ps);
+                App.set_loop_interval(ma_byc ? 50 : 16);
+                oszczedne = ma_byc;
+              }
+            }
+            #endif
+            {  // pobór prądu: po 90 s w tym samym stopniu, bo średnia jest z minuty
+              static int st_byl = -1;
+              static uint32_t st_od = 0;
+              if (st != st_byl) st_byl = st, st_od = ms;
+              if (oszczedzanie.bat() && z_niej && !bateria.adc && st < 3 && ms - st_od > 90000 && ms / 1000 % 10 == 0) pobor_dodaj(st, bateria.sr_i);
+            }
+            if (id(osz_zapis) && --id(osz_zapis) == 0) {
+              nvs_handle_t h;
+              if (pogoda::pamiec.otworz("kolaj_osz", NVS_READWRITE, &h) == ESP_OK) {
+                nvs_set_blob(h, "ust", &oszczedzanie.u, sizeof(oszczedzanie.u));
+                nvs_commit(h);
+                nvs_close(h);
+              }
             }
             auto csv = [&](const char *stan) {
               if (!ok || !bateria.jest()) return;
@@ -906,14 +1018,15 @@ interval:
             static uint32_t csv_ms = 0;
             if (bateria.prog > 2 && millis() - csv_ms >= 60000) {
               csv_ms = millis();
-              csv(bateria.laduje() ? "ladowanie" : bateria.z_baterii() ? "bateria" : "ladowarka");
+              csv(bateria.laduje() ? "ladowanie" : !bateria.z_baterii() ? "ladowarka" : st == 1 ? "bateria, przygaszony" : st >= 2 ? "bateria, zgaszony" : "bateria");
             }
             static int usypia = 0;
-            const bool pora = bateria.pora_spac(lv_display_get_inactive_time(nullptr)) && !uklad.dzwoni();
+            const bool slaba = bateria.pora_spac(bezczynny) && !uklad.dzwoni();
+            const bool pora = slaba || st == 3;
             if (!pora) usypia = 0;
             else if (++usypia == 1) {
-              koc.log(K_ALARM, str_sprintf("Bateria %.2f V - modul usypia, budzi dotkniecie", bateria.v));
-              id(komunikat).execute(str_sprintf("Bateria %.2f V - usypiam", bateria.v));
+              koc.log(slaba ? K_ALARM : K_INFO, slaba ? str_sprintf("Bateria %.2f V - modul usypia, budzi dotkniecie", bateria.v) : std::string("Nieuzywany - modul zasypia, budzi dotkniecie"));
+              if (slaba) id(komunikat).execute(str_sprintf("Bateria %.2f V - usypiam", bateria.v));
             } else if (usypia > 3) {
               csv("sen");
               bateria.zapisz_wykres(ts);
@@ -929,17 +1042,12 @@ interval:
               App.run_powerdown_hooks();
               pogoda::sd.odmontuj();
               bateria.przed_snem();
+              if (!slaba) {
+                bat_sen.oszcz = 1;
+                bat_sen.pobudka = osz_pobudka(ts, budzik);
+                if (const int co = OSZ_MIN[oszczedzanie.u.kontrola]) bat_sen.kontrola = (uint32_t) ::time(nullptr) + co * 60;
+              }
               sen_start();
-            }
-          }
-          {  // ekran gaśnie po wybranym czasie, na baterii może szybciej
-            uint32_t po = GASNIE_MIN[uklad.u.gasnie % 5];
-            if (bateria.jest() && (bateria.adc ? bateria.z_baterii() : bateria.sr_i > 15) && uklad.u.gasnie_bat % 5) po = std::min<uint32_t>(po, GASNIE_BAT_MIN[uklad.u.gasnie_bat % 5]);
-            if (bateria.oszczedza()) po = 1;
-            if ((id(wygaszanie).state || bateria.oszczedza()) && id(backlight).remote_values.is_on() && !bud_okno && lv_display_get_inactive_time(nullptr) > po * 60000) {
-              auto c = id(backlight).turn_off();
-              c.set_transition_length(2000);
-              c.perform();
             }
           }
           if (wps.tick() && wps.stan() == Wps::UDANE) {
@@ -1003,6 +1111,7 @@ interval:
           // budzik: ekran się zapala i zasłania wszystko, melodia gra aż do wyłączenia
           if (ok && uklad.budz(ts)) {
             koc.log(K_INFO, "Budzik dzwoni");
+            pogoda::przygaszony = 0;
             bud_pokaz();
             auto c = id(backlight).turn_on();
             c.set_transition_length(0);
@@ -1107,7 +1216,12 @@ interval:
           const bool wiad = wiadomosci_okno(), cicho = ok && dzwieki.u.cisza && dzwieki.cisza(ts);
           if (wiad && !cicho && dzwieki.u.wl && dzwieki.graj) dzwieki.graj(dzwieki.u.glosnosc, "w:d=16,o=5,b=140:e,g,8c6");
           // duże okno; w ciszy nocnej pojawia się, ale nie zapala ekranu
-          if ((okno || wiad) && !cicho) {
+          static uint32_t maska_byla = 0;  // v0.46: zgaszony na baterii pokazuje nowe ostrzeżenie także wtedy, gdy duże okno jest wyłączone
+          const bool nowe = (ostrz.maska & ~maska_byla) && oszczedzanie.stan() >= 2 && (oszczedzanie.bat() || oszczedzanie.kontrola());
+          maska_byla = ostrz.maska;
+          if ((okno || wiad || nowe) && !cicho) {
+            oszczedzanie.pokaz(millis());
+            pogoda::przygaszony = 0;
             auto c = id(backlight).turn_on();
             c.set_transition_length(0);
             c.perform();

@@ -3,6 +3,17 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.46 - w budowie (oszczędzanie baterii i ekranu)
+  - Moduł na baterii: po 20 min ekran przygaszony, po 40 min zgaszony i oszczędne Wi-Fi, po godzinie głęboki sen.
+    Bez baterii i na ładowarce: przygaszony po godzinie, zgaszony po dwóch, bez snu. Kto miał własne "Gaśnie po", temu na zasilaczu zostaje.
+  - Ustawienia -> Oszczedzanie: bateria (wykryj / jest / nie ma), wszystkie czasy, jasność przygaszonego ekranu, Wi-Fi i średni pobór prądu
+    w każdym stopniu. Zastępuje "Gasnie po" i "Na baterii po". Główny wyłącznik to nadal "Ekran gasnie sam" (Ustawienia -> Ekran).
+  - Dotknięcie przygaszonego albo zgaszonego ekranu tylko go rozjaśnia. Nowe ostrzeżenie, wiadomość i budzik zapalają go na co najmniej 5 minut.
+  - Uśpiony moduł znika z sieci i nie pokazuje ostrzeżeń. Budzi go dotknięcie, podłączenie ładowarki (sprawdza co 10 min, tylko z miernikiem)
+    i budzik (kilka-kilkanaście minut wcześniej, bo zegar we śnie jest mniej dokładny). "We snie sprawdza co": sam się budzi z ciemnym ekranem,
+    przez 90 s słucha ostrzeżeń i śpi dalej; na początku wyłączone.
+  - Nie zasypia: moduł z kotłem, akwarium albo rekuperacją, włączone Webasto, budzik za mniej niż 15 minut, 7" i 4,3".
+
 v0.45 - w budowie (gry: pięć poziomów wszędzie, naprawiony wspólny ranking)
   - Poprawka: moduły z 0.44 odrzucały nawzajem swoje wyniki gier, więc rankingi się rozjeżdżały. Żaden wynik nie zginął -
     po wgraniu 0.45 na oba moduły tabele wyrównują się same.

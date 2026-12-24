@@ -29,7 +29,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | pog-st7789 | .195 | CYD 2,8" | rekuperacja z ekspanderem PCF8575 |
 | Rybki | .216 | CYD 2,8" | akwarium |
 | Pogodynka 7 | .4 | 7" | odbiór, wgrywać przez sieć |
-| Turkus | .111 | CYD 2,8" | odbiór, własny klucz API (`esphome-turkus` na stacjonarce); 24.12 zlecone 0.45 |
+| Turkus | .111 | CYD 2,8" | **testowy** od 24.12, odbiór; bateria bez miernika (`bateria_jest: "1"`), więc zasypia też na ładowarce; własny klucz API (`esphome-turkus` na stacjonarce) |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
 | C3 OLED / S2 Mini / ESP8266 | .65 / .66 / .103 | małe płytki | czujniki, w sieci modułów; ESP8266 od 24.12 (wcześniej własny program rekuperatora) |
 | Wemos D1 mini z OLED | .101 | ESP8266, OLED 64x48 | czujniki, od 24.12 wspólny program (wcześniej własny `rekuperacja_wemos_oled`) |
@@ -97,7 +97,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 
 ## 6. Zasady
 
-- Testy tylko na PogPraca i Mobilna1, potem zbiorczo na resztę. Ekrany i dotyk sprawdza właściciel.
+- Testy tylko na PogPraca, Mobilna1 i Turkus, potem zbiorczo na resztę. Ekrany i dotyk sprawdza właściciel.
 - Przed wgraniem zapisać ustawienia, po wgraniu porównać i sprawdzić kilka minut bez restartu.
 - Wrócić do pytania o zgodę, gdy płytka zacznie naprawdę sterować rekuperatorem, Webasto albo kotłem.
 - Pierwsze wgranie na obcą płytkę: kopia pamięci, chyba że właściciel powie inaczej.
@@ -117,6 +117,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
 - **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
   Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
+- **Oszczędzanie baterii (v0.46, `oszczedzanie.h`):** po godzinie bez dotykania moduł na baterii śpi i nie ma go w sieci. Przed wgrywaniem przez Wi-Fi
+  dotknąć ekranu albo podłączyć ładowarkę. Logikę sprawdza `narzedzia/test_oszczedzanie.cpp`.
 - **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa na CYD 2,8"; na 3,5" JC3248W535 napisane, niesprawdzone. Na 3,5" JC3248W535 układ ładowania ma na schemacie
   wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.

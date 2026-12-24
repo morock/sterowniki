@@ -103,6 +103,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   43.06 od 10:27 na płytce, pierwsze 6 min czyste, zapis USB trwa.
   A16 nr 2: 0.6.3 wgrana przez Wi-Fi, 5 min bez dodatkowego restartu, wyjścia bez zmian, lista pilotów została (użytkownik sprawdził na LCD).
   Wemos D1 mini z OLED (.101): wspólny program czujników z ekranem 64x48, 5 min bez restartu. Strona: spis wyświetlaczy i procesorów ESP.
+- **24.12, ok. południa.** Turkus: 0.33 -> 0.45 przez Wi-Fi, 7 min bez restartu, wolny RAM min. 68 kB, wyniki gier przychodzą; dołączył do modułów testowych.
+  0.46 (gałąź `v0.46`): oszczędzanie baterii w trzech stopniach, 35 prób na komputerze. Jeszcze bez próby na płytce.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

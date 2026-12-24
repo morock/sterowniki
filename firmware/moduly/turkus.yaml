@@ -9,6 +9,7 @@ substitutions:
   nazwa1: "Dom"
   nazwa2: "Zewnatrz"
   rola: "Odbior"
+  bateria_jest: "1"   # bateria bez miernika: domyślne czasy jak na baterii (v0.46)
 
 packages:
   kociol: !include kociol.yaml

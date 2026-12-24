@@ -30,10 +30,8 @@ namespace kolaj {
 enum Glowny : uint8_t { G_ZEGAR, G_ODCZYT, G_WLASNY };
 enum PrawaZegara : uint8_t { Z_AUTO, Z_CZUJNIKI, Z_POGODA, Z_MODULY, Z_BUDZIKI, Z_ILE };
 static const char *const PRAWA_TXT[Z_ILE] = {"auto", "czujniki", "pogoda", "moduly", "budziki"};
-// po ilu minutach bez dotykania gaśnie ekran; na baterii 0 = tak samo
-static const uint8_t GASNIE_MIN[5] = {60, 30, 10, 5, 2}, GASNIE_BAT_MIN[5] = {0, 10, 5, 2, 1};
-static const char *const GASNIE_TXT[5] = {"1 godz.", "30 min", "10 min", "5 min", "2 min"};
-static const char *const GASNIE_BAT_TXT[5] = {"tak samo", "10 min", "5 min", "2 min", "1 min"};
+// do v0.45: po ilu minutach bez dotykania gaśnie ekran; teraz tylko do przejęcia starego ustawienia (oszczedzanie.h)
+static const uint8_t GASNIE_MIN[5] = {60, 30, 10, 5, 2};
 static const int BUDZIKOW = 5, MELODII = 4, SIECI = 3;
 
 struct Budzik {
@@ -51,7 +49,7 @@ struct EkrUst {
   char cz[pogoda::CZUJNIKI][12];  // własne nazwy czujników, puste = domyślne
   // v0.20 (zawsze dopisywać na końcu - starsze ustawienia wczytują się bez tego pola)
   char zrodlo[24];                // nazwa sieciowa modułu wybranego do odczytu
-  uint8_t gasnie, gasnie_bat;     // v0.23: po jakim czasie gaśnie ekran (numery w GASNIE_MIN / GASNIE_BAT_MIN)
+  uint8_t gasnie, gasnie_bat;     // v0.23: po jakim czasie gaśnie ekran (do v0.45, od v0.46 oszczedzanie.h)
   uint8_t klik, bez_okna;         // dźwięk dotknięcia; bez dużego okna ostrzeżeń
 };
 struct SiecWifi {
@@ -177,6 +175,7 @@ class Uklad {
     return n < ile ? t[n] : 0;
   }
   bool dzwoni() const { return od_ != 0; }
+  bool drzemie() const { return drzemka_ != 0; }
   int drzemka_min() const { return u.drzemka ? u.drzemka : 10; }
   void drzemka(time_t teraz) {
     od_ = 0;

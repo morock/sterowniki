@@ -612,7 +612,8 @@ script:
   - id: dotyk_budzi
     then:
       - lambda: |-
-          if (id(backlight).remote_values.is_on()) return;
+          if (id(backlight).remote_values.is_on() && !pogoda::przygaszony) return;  // przygaszony (v0.46) tak samo
+          pogoda::przygaszony = 0;
           for (lv_indev_t *d = lv_indev_get_next(nullptr); d != nullptr; d = lv_indev_get_next(d)) lv_indev_wait_release(d);
           auto c = id(backlight).turn_on();
           c.set_transition_length(0);
@@ -739,6 +740,7 @@ script:
           if (std::isnan(cel)) cel = 100;
           // czujnik światła bywa zasłonięty obudową - automat nie schodzi poniżej 30 %
           if (id(auto_jasnosc).state) cel = std::max(cel, std::min(30.0f, id(jasnosc).state));
+          if (pogoda::przygaszony) cel = std::min<float>(cel, pogoda::przygaszony);
           if (id(jasnosc_ost) >= 0 && fabsf(cel - id(jasnosc_ost)) < 2.0f) return;
           bool pierwszy = id(jasnosc_ost) < 0;
           id(jasnosc_ost) = cel;
@@ -1873,7 +1875,7 @@ lvgl:
       then:
         - if:
             condition:
-              lambda: 'return id(wygaszanie).state && id(backlight).remote_values.is_on();'
+              lambda: 'return !pogoda::gasi_sam && id(wygaszanie).state && id(backlight).remote_values.is_on();'
             then:
               - light.turn_off: { id: backlight, transition_length: 2s }
   style_definitions:

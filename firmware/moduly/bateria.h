@@ -46,6 +46,8 @@
 #include "kociol.h"
 #include "pamiec.h"
 
+#include "oszczedzanie.h"
+
 namespace kolaj {
 
 // Programowa magistrala I2C na pinach pożyczanych na czas jednego odczytu
@@ -171,11 +173,50 @@ struct BatSen {
   uint8_t sda, scl, adres, trzy, kanal, odwrotnie;
   float mnoznik;
   float prad, nap;            // zmierzone pod koniec snu: mA, V
+  // v0.46: sen z oszczędności (oszczedzanie.h); czasy w sekundach od 1970, 0 = nie dotyczy
+  uint8_t oszcz;              // 1 = bateria jest w porządku, moduł spał, bo nikt go nie używał
+  uint8_t sam;                // 1 = obudził się sam, sprawdzić ostrzeżenia przy ciemnym ekranie
+  uint32_t od, pobudka, kontrola;
 };
 static RTC_DATA_ATTR BatSen bat_sen;
+// średni pobór prądu w każdym stopniu oszczędzania, mA (zostaje po śnie, znika po odłączeniu zasilania)
+struct BatPobor {
+  float ma[4];
+  uint32_t n[4];
+};
+static RTC_DATA_ATTR BatPobor bat_pobor;
+inline void pobor_dodaj(int st, float ma) {
+  if (st < 0 || st > 3 || std::isnan(ma)) return;
+  auto &n = bat_pobor.n[st];
+  if (n < 600) n++;
+  bat_pobor.ma[st] += (ma - bat_pobor.ma[st]) / n;
+}
+inline uint64_t sen_us() {  // na ile zasnąć
+  if (!bat_sen.oszcz) return 600ULL * 1000000ULL;
+  return osz_drzemka(::time(nullptr), bat_sen.pobudka, bat_sen.kontrola, bat_sen.adres != 0) * 1000000ULL;
+}
+// Sen z oszczędności, po przebudzeniu przez zegar: true = pora wstać (budzik albo sprawdzenie ostrzeżeń).
+inline bool sen_pora() {
+  const uint32_t t = ::time(nullptr);
+  if (bat_sen.pobudka && t + 5 >= bat_sen.pobudka) return true;
+  if (bat_sen.kontrola && t + 5 >= bat_sen.kontrola) return bat_sen.sam = 1, true;
+  return false;
+}
 #ifdef CONFIG_IDF_TARGET_ESP32
-// piny CYD 2,8": dotyk IO36, podświetlenie IO21 (w kociol.yaml jeszcze DC ekranu IO2)
+// piny CYD 2,8": dotyk IO36, podświetlenie IO21 (w kociol.yaml jeszcze DC ekranu IO2); 3,5" rezystancyjny ma podświetlenie na IO27
+#ifdef PLYTKA35R
+static const gpio_num_t SEN_DOTYK = GPIO_NUM_36, SEN_PODSWIETLENIE = GPIO_NUM_27;
+#else
 static const gpio_num_t SEN_DOTYK = GPIO_NUM_36, SEN_PODSWIETLENIE = GPIO_NUM_21;
+#endif
+#define SEN_TRZYMA
+static const bool SEN_UMIE = true;
+inline void sen_ciemno() {  // moduł obudził się sam: podświetlenie zostaje zgaszone do decyzji w kociol.yaml
+  gpio_reset_pin(SEN_PODSWIETLENIE);
+  gpio_set_direction(SEN_PODSWIETLENIE, GPIO_MODE_OUTPUT);
+  gpio_set_level(SEN_PODSWIETLENIE, 0);
+  gpio_hold_en(SEN_PODSWIETLENIE);
+}
 
 // Głęboki sen: budzi dotknięcie ekranu, a co 10 minut zegar (tylko sprawdzenie, czy ładuje).
 inline void sen_start() {
@@ -190,7 +231,7 @@ inline void sen_start() {
   for (int k = 0; k < 100 && !gpio_get_level(SEN_DOTYK); k++) esphome::delay(20);
   esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
   esp_sleep_enable_ext0_wakeup(SEN_DOTYK, 0);
-  esp_sleep_enable_timer_wakeup(600ULL * 1000000ULL);
+  esp_sleep_enable_timer_wakeup(sen_us());
   esp_deep_sleep_start();
 }
 
@@ -203,7 +244,12 @@ inline bool sen_sprawdz() {
     bat_sen = {};
     return false;
   }
-  if (!bat_sen.spi || !bat_sen.adres) return false;
+  if (!bat_sen.spi) return false;
+  if (bat_sen.oszcz) {
+    if (powod == ESP_SLEEP_WAKEUP_EXT0 || sen_pora()) return bat_sen.spi = 0, false;
+    if (!bat_sen.adres) return true;
+  }
+  if (!bat_sen.adres) return false;
   uint16_t a = 0, b = 0;
   bool ok;
   {
@@ -212,9 +258,14 @@ inline bool sen_sprawdz() {
     ok = m.czytaj(bat_sen.adres, bat_sen.trzy ? 2 + 2 * bat_sen.kanal : 2, a) &&
          m.czytaj(bat_sen.adres, bat_sen.trzy ? 1 + 2 * bat_sen.kanal : 1, b);
   }
-  if (!ok) return false;  // bez pomiaru normalny start
+  if (!ok) return bat_sen.oszcz;  // bez pomiaru normalny start, a przy zwykłym oszczędzaniu dalszy sen
   bat_sen.nap = (bat_sen.trzy ? (int16_t) a * 0.001f : (a >> 3) * 0.004f) * bat_sen.mnoznik;
   bat_sen.prad = (int16_t) b * (bat_sen.trzy ? 0.05f : 0.1f) * (bat_sen.odwrotnie ? -1 : 1);
+  if (bat_sen.oszcz) {
+    if (bat_sen.prad < -15) return bat_sen.spi = 0, false;                // podłączona ładowarka
+    pobor_dodaj(3, bat_sen.prad);
+    return true;
+  }
   if (bat_sen.prad < -15) return false;                                   // ładuje się
   if (powod == ESP_SLEEP_WAKEUP_EXT0 && bat_sen.nap >= 3.1f) return false;   // dotyk i jest jeszcze z czego
   return true;
@@ -223,6 +274,14 @@ inline bool sen_sprawdz() {
 // 3,5" JC3248W535 (ESP32-S3, v0.32): podświetlenie IO1, dotyk zgłasza się na IO3, przycisk BOOT IO0,
 // bateria przez dzielnik na IO5. Prądu nie znamy: ładowarkę poznajemy po napięciu, które skacze w górę.
 static const gpio_num_t SEN_DOTYK = GPIO_NUM_3, SEN_BOOT = GPIO_NUM_0, SEN_PODSWIETLENIE = GPIO_NUM_1;
+#define SEN_TRZYMA
+static const bool SEN_UMIE = true;
+inline void sen_ciemno() {  // moduł obudził się sam: podświetlenie zostaje zgaszone do decyzji w kociol.yaml
+  gpio_reset_pin(SEN_PODSWIETLENIE);
+  gpio_set_direction(SEN_PODSWIETLENIE, GPIO_MODE_OUTPUT);
+  gpio_set_level(SEN_PODSWIETLENIE, 0);
+  gpio_hold_en(SEN_PODSWIETLENIE);
+}
 
 inline void sen_start() {
   gpio_hold_dis(SEN_PODSWIETLENIE);
@@ -245,7 +304,7 @@ inline void sen_start() {
   esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
   esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);  // podciąganie pinów w czasie snu
   if (piny) esp_sleep_enable_ext1_wakeup(piny, ESP_EXT1_WAKEUP_ANY_LOW);
-  esp_sleep_enable_timer_wakeup(600ULL * 1000000ULL);
+  esp_sleep_enable_timer_wakeup(sen_us());
   esp_deep_sleep_start();
 }
 
@@ -287,16 +346,23 @@ inline bool sen_sprawdz() {
   }
   for (gpio_num_t p : {SEN_DOTYK, SEN_BOOT}) rtc_gpio_deinit(p);
   if (!bat_sen.spi) return false;
+  if (bat_sen.oszcz && (powod == ESP_SLEEP_WAKEUP_EXT1 || sen_pora())) return bat_sen.spi = 0, false;
   const float x = sen_adc() * SEN_DZIELNIK * bat_sen.mnoznik;
-  if (std::isnan(x)) return false;  // bez pomiaru normalny start
+  if (std::isnan(x)) return bat_sen.oszcz;  // bez pomiaru normalny start, a przy zwykłym oszczędzaniu dalszy sen
   const float przed = bat_sen.nap;   // z poprzedniego pomiaru w czasie snu, 0 = pierwszy
   bat_sen.nap = x;
-  if (przed > 0 && x > przed + 0.15f) return false;                 // ładowarka: w spoczynku ogniwo tyle nie rośnie
+  if (przed > 0 && x > przed + 0.15f) {                              // ładowarka: w spoczynku ogniwo tyle nie rośnie
+    if (bat_sen.oszcz) bat_sen.spi = 0;
+    return false;
+  }
+  if (bat_sen.oszcz) return true;
   if (x > 3.8f) return false;                                        // naładowana albo wymieniona
   return !(powod == ESP_SLEEP_WAKEUP_EXT1 && x >= 3.1f);             // dotyk i jest jeszcze z czego
 }
 #else
 // 7" (ESP32-S3) i 4,3" (ESP32-P4) mają inne piny i inne budzenie: bez usypiania
+static const bool SEN_UMIE = false;
+inline void sen_ciemno() {}
 inline void sen_start() {}
 inline bool sen_sprawdz() { return false; }
 #endif
@@ -354,8 +420,8 @@ class Bateria {
   }
   // przed snem: miejsce miernika do pamięci RTC, INA3221 na długą średnią
   void przed_snem() {
-    bat_sen = {1, (uint8_t) sda, (uint8_t) scl, adres, trzy, (uint8_t) kanal, u.odwrotnie, mnoznik(), 0, 0};
-    if (!trzy) return;
+    bat_sen = {1, (uint8_t) sda, (uint8_t) scl, adres, trzy, (uint8_t) kanal, u.odwrotnie, mnoznik(), 0, 0, 0, 0, (uint32_t) ::time(nullptr), 0, 0};
+    if (!trzy || !adres) return;
     MiekkieI2C m(sda, scl);
     m.pisz(adres, 0, 0x7F27);
   }
