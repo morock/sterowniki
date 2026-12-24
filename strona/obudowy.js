@@ -5,15 +5,15 @@
   var lang = document.documentElement.lang === 'en' ? 'en' : 'pl', root = box.dataset.root || '';
   var T = {
     pl: { bateria: 'Akumulator', glosnik: 'Głośnik', i2c: 'Czujniki I²C', przekaznik: 'Moduł przekaźników',
-          sciana: 'Na ścianę', biurko: 'Na biurko', szyna: 'Na szynę DIN', pasuje: 'Pasujące obudowy',
+          sciana: 'Na ścianę', biurko: 'Na biurko', mobilna: 'Mobilna, light', szyna: 'Na szynę DIN', pasuje: 'Pasujące obudowy',
           brak: 'Do tego zestawu nie ma jeszcze gotowej obudowy.', zestaw: 'Twój zestaw', bez: 'bez dodatków',
           test: 'Jeszcze nietestowana w praktyce', wym: 'Wymiary', ok: 'Wydrukowana i sprawdzona', lic: 'Licencja', brakuje: 'Nie mieści', inny: 'Jest za to wersja' },
     en: { bateria: 'Battery', glosnik: 'Speaker', i2c: 'I²C sensors', przekaznik: 'Relay module',
-          sciana: 'On a wall', biurko: 'On a desk', szyna: 'On a DIN rail', pasuje: 'Matching cases',
+          sciana: 'On a wall', biurko: 'On a desk', mobilna: 'Portable, light', szyna: 'On a DIN rail', pasuje: 'Matching cases',
           brak: 'There is no ready case for this set yet.', zestaw: 'Your set', bez: 'no extras',
           test: 'Not tested in practice yet', wym: 'Size', ok: 'Printed and checked', lic: 'Licence', brakuje: 'Does not fit', inny: 'Available for' }
   }[lang];
-  var DODATKI = ['bateria', 'glosnik', 'i2c', 'przekaznik'], MONTAZ = ['sciana', 'biurko', 'szyna'];
+  var DODATKI = ['bateria', 'glosnik', 'i2c', 'przekaznik'], MONTAZ = ['sciana', 'biurko', 'mobilna', 'szyna'];
   var plytki, obudowy, plytka, montaz = 'sciana', dodatki = {};
 
   function el(znacznik, tekst, klasa) {
