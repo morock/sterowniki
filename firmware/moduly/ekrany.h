@@ -838,7 +838,7 @@ inline void utworz_rekuperacje(lv_obj_t *s) {
   static const uint32_t K[6] = {0x8FD3FF, 0x8FD3FF, 0xFF9F80, 0xFF9F80, 0x9BE38F, 0xC8A2FF};
   static const int KOL[6] = {0, 1, 0, 1, 2, 2}, RZAD[6] = {0, 0, 1, 1, 0, 1};
   for (int i = 0; i < 6; i++) {
-    const int akcja = i < REK_PUNKTOW ? A_AKW0 + i : i == 4 ? A_AKW_WYKRES : A_NIC;
+    const int akcja = i < REK_PUNKTOW ? A_AKW0 + i : i == 4 ? A_AKW_WYKRES : A_AKW0 + REK_CIS;
     lv_obj_t *k = u_kafel(s, 4 + KOL[i] * 105, 31 + RZAD[i] * 67, 101, 63, akcja);
     kui.rk_n[i] = u_napis_xy(k, 0, -7, N[i], F12, K[i]);
     kui.rk_w[i] = u_napis_xy(k, 0, 6, "--", &pogoda::cyfry_28, 0xFFFFFF);

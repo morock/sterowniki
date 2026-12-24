@@ -2,7 +2,7 @@
 #pragma once
 #include <cstdint>
 namespace kolaj {
-inline constexpr unsigned EN_ILE = 1544;
+inline constexpr unsigned EN_ILE = 1545;
 inline constexpr uint32_t EN_SKROT[EN_ILE] = {
   0x002CB530, 0x006F4633, 0x007288EE, 0x00C919D6, 0x010E4F0D, 0x014CD42C, 0x015BF7BA, 0x01D3232B, 0x01F22948, 0x01FD8FF5, 0x020AB345, 0x028236BE,
   0x0287432A, 0x02BA927C, 0x0339A456, 0x03C8E3FF, 0x044A811A, 0x04836717, 0x048C8F93, 0x04952D4E, 0x050BD5CD, 0x05684F26, 0x05894C02, 0x058AF613,
@@ -107,32 +107,32 @@ inline constexpr uint32_t EN_SKROT[EN_ILE] = {
   0xC1019C76, 0xC1207AC5, 0xC18E62E6, 0xC1C4BC4E, 0xC1E96839, 0xC243D59D, 0xC2562280, 0xC290F4B0, 0xC2A5C399, 0xC2E969CC, 0xC318DEC0, 0xC34CEA8D,
   0xC377FE53, 0xC38A5157, 0xC38CE2BB, 0xC3B28AB1, 0xC3DC710F, 0xC4253B6B, 0xC4B8D6DF, 0xC4C58D7D, 0xC50D54C1, 0xC524D784, 0xC54734C0, 0xC55F2933,
   0xC590C11F, 0xC5F86608, 0xC6761B94, 0xC67AAB31, 0xC6814A10, 0xC6860484, 0xC6CADCA4, 0xC80AB282, 0xC81ADAC4, 0xC820F954, 0xC83A558D, 0xC83FD91E,
-  0xC8671854, 0xC877A685, 0xC8E5256D, 0xC9533DA7, 0xC9C23DE7, 0xC9FEB386, 0xCA2C1B93, 0xCA69A6A4, 0xCA7FC669, 0xCA8EA187, 0xCAE1F4E2, 0xCB178177,
-  0xCB961802, 0xCB964EF5, 0xCBD4A6FD, 0xCBE07541, 0xCBE1D1D5, 0xCC07C4CB, 0xCC32D435, 0xCC43E1A3, 0xCC5FF1F8, 0xCCC8B339, 0xCD12626B, 0xCD396E18,
-  0xCD4B5844, 0xCD5DE6D7, 0xCDDE346E, 0xCE1DD921, 0xCE2C329A, 0xCE72979B, 0xCE959506, 0xCED7AE2A, 0xCF3C7C35, 0xCFDBFC15, 0xD03D5097, 0xD09B0EBC,
-  0xD09ED1D0, 0xD0A34F1E, 0xD0B8DBF7, 0xD1121858, 0xD1178E6C, 0xD11CF7C7, 0xD1AFABEF, 0xD2408C64, 0xD247A50D, 0xD260170F, 0xD28A9D7E, 0xD2ABF6DE,
-  0xD2C2F4C9, 0xD2C621AD, 0xD2CB6CA5, 0xD2F9C00D, 0xD31AAC41, 0xD31B776B, 0xD358D807, 0xD36D1F99, 0xD38C3636, 0xD39E9D8A, 0xD3BA48DD, 0xD3EC97D3,
-  0xD436623B, 0xD44056E9, 0xD46C5578, 0xD47D88BE, 0xD4E0910C, 0xD50EB991, 0xD5139525, 0xD535B790, 0xD55C0166, 0xD55F5A99, 0xD5B66485, 0xD5F3DE29,
-  0xD5FFF5A5, 0xD60D1908, 0xD61F4114, 0xD6B4E29B, 0xD7124DAB, 0xD718F1CF, 0xD7201D0E, 0xD74508D7, 0xD74A01B9, 0xD773B6F3, 0xD7A3A0F8, 0xD7D4A2C3,
-  0xD7EAF6EA, 0xD838E33B, 0xD8488495, 0xD85266B6, 0xD856E40F, 0xD8917A79, 0xD95FC29A, 0xD97DC68C, 0xD9B703F4, 0xD9D69AE5, 0xD9E91846, 0xD9EC9480,
-  0xDA1CBD06, 0xDA64BA5C, 0xDA87B957, 0xDA96C96B, 0xDAA9FF45, 0xDAABACAE, 0xDAE79560, 0xDB17E437, 0xDB1B127E, 0xDB8CD43C, 0xDB9F96E9, 0xDBB7A93B,
-  0xDBEEECCA, 0xDC21EAF9, 0xDC3F95C9, 0xDC96E4AB, 0xDCCBFB3F, 0xDCEF1A11, 0xDD63AB21, 0xDDCED282, 0xDDD05218, 0xDE01F906, 0xDE0A59A0, 0xDE0E0225,
-  0xDE2308D2, 0xDE297BD0, 0xDE6B3F72, 0xDED41D50, 0xDEDC8890, 0xDF4D9E46, 0xE02B33EE, 0xE05DD1DA, 0xE09D46F5, 0xE0C7FBEC, 0xE0F9B435, 0xE10C9028,
-  0xE1234A86, 0xE13C43F9, 0xE1440FF3, 0xE15BAF43, 0xE1694629, 0xE1C940D6, 0xE234EFFF, 0xE24ECE96, 0xE2529F65, 0xE2534F1A, 0xE25728C3, 0xE267D08E,
-  0xE27C1731, 0xE2C18BD0, 0xE2D28060, 0xE2E896A0, 0xE322C3F2, 0xE32E8562, 0xE33B9CB8, 0xE34DC426, 0xE37575F1, 0xE38F6BEF, 0xE3978313, 0xE3CEDBF4,
-  0xE42E86F5, 0xE4354FCB, 0xE45634B4, 0xE469CCEB, 0xE475FEB0, 0xE479A449, 0xE4AB8597, 0xE4BFE0E4, 0xE4F11CD4, 0xE5BE36EA, 0xE5C9B504, 0xE5F03E7C,
-  0xE5F3CB96, 0xE633F86D, 0xE6615696, 0xE67EABFF, 0xE6D1BD1B, 0xE7084169, 0xE71C8075, 0xE72B43DB, 0xE779D083, 0xE794C901, 0xE8090B21, 0xE81E0A27,
-  0xE8371F00, 0xE8499099, 0xE852ED7F, 0xE897CD0A, 0xE8AA2D8D, 0xE8B0F372, 0xE8FF3961, 0xE96D0A92, 0xE97C4559, 0xE97CCBC8, 0xE9CBABB9, 0xE9DB1B2E,
-  0xE9F900AC, 0xE9FCE184, 0xEA1BA86E, 0xEA5C3E2C, 0xEA64293B, 0xEA7716FA, 0xEA7E31EF, 0xEA88201C, 0xEAAA412A, 0xEAD8831A, 0xEB3E96AF, 0xEBAE53D7,
-  0xEBC3569A, 0xEBEABB8C, 0xEC28EE71, 0xEC3A3D49, 0xECAEE77D, 0xECE79A04, 0xECF36F37, 0xED0D4DEB, 0xED2A0257, 0xED50FFD7, 0xEDA87978, 0xEDB40716,
-  0xEEB4E221, 0xEF9C8B2D, 0xF0280905, 0xF0B5DFCF, 0xF0F2FD0F, 0xF105C7B5, 0xF116F1A9, 0xF135F58E, 0xF164E807, 0xF1823E1C, 0xF1BA02B1, 0xF211071E,
-  0xF215E61D, 0xF24F157E, 0xF255F2B9, 0xF25E58CE, 0xF285CCBD, 0xF2A474EC, 0xF3389602, 0xF36FAD4A, 0xF3C64292, 0xF3F4E5AA, 0xF4133F1A, 0xF434605D,
-  0xF44E504D, 0xF44F8D68, 0xF4CC2107, 0xF5067F13, 0xF5276589, 0xF552D45C, 0xF57CF028, 0xF599931B, 0xF5BF1B5B, 0xF5F9D502, 0xF5FFC472, 0xF62946A3,
-  0xF63CAFEC, 0xF647A35D, 0xF6752A78, 0xF6B1B435, 0xF6CBFE84, 0xF6CCF5DC, 0xF6EB893C, 0xF7077A5C, 0xF7296C4F, 0xF789EF1B, 0xF7AB19BD, 0xF7C5F187,
-  0xF7E49B23, 0xF7EB353C, 0xF7FBB9BD, 0xF808F372, 0xF844FC76, 0xF85E7A3E, 0xF8AF62CA, 0xF8FFB6F3, 0xF90D8D1F, 0xF93BBCA6, 0xFA06E9C0, 0xFA352B54,
-  0xFA6996C7, 0xFABD2C4A, 0xFACF2DCB, 0xFADDD7B2, 0xFB1CC438, 0xFB2DF242, 0xFB3997BE, 0xFB53D5C0, 0xFB7DCEEF, 0xFB8B7438, 0xFBA90F24, 0xFBC506FD,
-  0xFBD55477, 0xFBDEB94D, 0xFBFACFD2, 0xFC0A882A, 0xFC47482F, 0xFC940D3B, 0xFCC1A7A4, 0xFCEE7D44, 0xFD8D7F56, 0xFD9A4122, 0xFDCB36F7, 0xFDDD4258,
-  0xFDEEEF83, 0xFDFD9EC7, 0xFE28CE29, 0xFEB71F16, 0xFEB8F790, 0xFEC37D8A, 0xFEF1B67A, 0xFF5732FC,
+  0xC8671854, 0xC877A685, 0xC8E5256D, 0xC93741F7, 0xC9533DA7, 0xC9C23DE7, 0xC9FEB386, 0xCA2C1B93, 0xCA69A6A4, 0xCA7FC669, 0xCA8EA187, 0xCAE1F4E2,
+  0xCB178177, 0xCB961802, 0xCB964EF5, 0xCBD4A6FD, 0xCBE07541, 0xCBE1D1D5, 0xCC07C4CB, 0xCC32D435, 0xCC43E1A3, 0xCC5FF1F8, 0xCCC8B339, 0xCD12626B,
+  0xCD396E18, 0xCD4B5844, 0xCD5DE6D7, 0xCDDE346E, 0xCE1DD921, 0xCE2C329A, 0xCE72979B, 0xCE959506, 0xCED7AE2A, 0xCF3C7C35, 0xCFDBFC15, 0xD03D5097,
+  0xD09B0EBC, 0xD09ED1D0, 0xD0A34F1E, 0xD0B8DBF7, 0xD1121858, 0xD1178E6C, 0xD11CF7C7, 0xD1AFABEF, 0xD2408C64, 0xD247A50D, 0xD260170F, 0xD28A9D7E,
+  0xD2ABF6DE, 0xD2C2F4C9, 0xD2C621AD, 0xD2CB6CA5, 0xD2F9C00D, 0xD31AAC41, 0xD31B776B, 0xD358D807, 0xD36D1F99, 0xD38C3636, 0xD39E9D8A, 0xD3BA48DD,
+  0xD3EC97D3, 0xD436623B, 0xD44056E9, 0xD46C5578, 0xD47D88BE, 0xD4E0910C, 0xD50EB991, 0xD5139525, 0xD535B790, 0xD55C0166, 0xD55F5A99, 0xD5B66485,
+  0xD5F3DE29, 0xD5FFF5A5, 0xD60D1908, 0xD61F4114, 0xD6B4E29B, 0xD7124DAB, 0xD718F1CF, 0xD7201D0E, 0xD74508D7, 0xD74A01B9, 0xD773B6F3, 0xD7A3A0F8,
+  0xD7D4A2C3, 0xD7EAF6EA, 0xD838E33B, 0xD8488495, 0xD85266B6, 0xD856E40F, 0xD8917A79, 0xD95FC29A, 0xD97DC68C, 0xD9B703F4, 0xD9D69AE5, 0xD9E91846,
+  0xD9EC9480, 0xDA1CBD06, 0xDA64BA5C, 0xDA87B957, 0xDA96C96B, 0xDAA9FF45, 0xDAABACAE, 0xDAE79560, 0xDB17E437, 0xDB1B127E, 0xDB8CD43C, 0xDB9F96E9,
+  0xDBB7A93B, 0xDBEEECCA, 0xDC21EAF9, 0xDC3F95C9, 0xDC96E4AB, 0xDCCBFB3F, 0xDCEF1A11, 0xDD63AB21, 0xDDCED282, 0xDDD05218, 0xDE01F906, 0xDE0A59A0,
+  0xDE0E0225, 0xDE2308D2, 0xDE297BD0, 0xDE6B3F72, 0xDED41D50, 0xDEDC8890, 0xDF4D9E46, 0xE02B33EE, 0xE05DD1DA, 0xE09D46F5, 0xE0C7FBEC, 0xE0F9B435,
+  0xE10C9028, 0xE1234A86, 0xE13C43F9, 0xE1440FF3, 0xE15BAF43, 0xE1694629, 0xE1C940D6, 0xE234EFFF, 0xE24ECE96, 0xE2529F65, 0xE2534F1A, 0xE25728C3,
+  0xE267D08E, 0xE27C1731, 0xE2C18BD0, 0xE2D28060, 0xE2E896A0, 0xE322C3F2, 0xE32E8562, 0xE33B9CB8, 0xE34DC426, 0xE37575F1, 0xE38F6BEF, 0xE3978313,
+  0xE3CEDBF4, 0xE42E86F5, 0xE4354FCB, 0xE45634B4, 0xE469CCEB, 0xE475FEB0, 0xE479A449, 0xE4AB8597, 0xE4BFE0E4, 0xE4F11CD4, 0xE5BE36EA, 0xE5C9B504,
+  0xE5F03E7C, 0xE5F3CB96, 0xE633F86D, 0xE6615696, 0xE67EABFF, 0xE6D1BD1B, 0xE7084169, 0xE71C8075, 0xE72B43DB, 0xE779D083, 0xE794C901, 0xE8090B21,
+  0xE81E0A27, 0xE8371F00, 0xE8499099, 0xE852ED7F, 0xE897CD0A, 0xE8AA2D8D, 0xE8B0F372, 0xE8FF3961, 0xE96D0A92, 0xE97C4559, 0xE97CCBC8, 0xE9CBABB9,
+  0xE9DB1B2E, 0xE9F900AC, 0xE9FCE184, 0xEA1BA86E, 0xEA5C3E2C, 0xEA64293B, 0xEA7716FA, 0xEA7E31EF, 0xEA88201C, 0xEAAA412A, 0xEAD8831A, 0xEB3E96AF,
+  0xEBAE53D7, 0xEBC3569A, 0xEBEABB8C, 0xEC28EE71, 0xEC3A3D49, 0xECAEE77D, 0xECE79A04, 0xECF36F37, 0xED0D4DEB, 0xED2A0257, 0xED50FFD7, 0xEDA87978,
+  0xEDB40716, 0xEEB4E221, 0xEF9C8B2D, 0xF0280905, 0xF0B5DFCF, 0xF0F2FD0F, 0xF105C7B5, 0xF116F1A9, 0xF135F58E, 0xF164E807, 0xF1823E1C, 0xF1BA02B1,
+  0xF211071E, 0xF215E61D, 0xF24F157E, 0xF255F2B9, 0xF25E58CE, 0xF285CCBD, 0xF2A474EC, 0xF3389602, 0xF36FAD4A, 0xF3C64292, 0xF3F4E5AA, 0xF4133F1A,
+  0xF434605D, 0xF44E504D, 0xF44F8D68, 0xF4CC2107, 0xF5067F13, 0xF5276589, 0xF552D45C, 0xF57CF028, 0xF599931B, 0xF5BF1B5B, 0xF5F9D502, 0xF5FFC472,
+  0xF62946A3, 0xF63CAFEC, 0xF647A35D, 0xF6752A78, 0xF6B1B435, 0xF6CBFE84, 0xF6CCF5DC, 0xF6EB893C, 0xF7077A5C, 0xF7296C4F, 0xF789EF1B, 0xF7AB19BD,
+  0xF7C5F187, 0xF7E49B23, 0xF7EB353C, 0xF7FBB9BD, 0xF808F372, 0xF844FC76, 0xF85E7A3E, 0xF8AF62CA, 0xF8FFB6F3, 0xF90D8D1F, 0xF93BBCA6, 0xFA06E9C0,
+  0xFA352B54, 0xFA6996C7, 0xFABD2C4A, 0xFACF2DCB, 0xFADDD7B2, 0xFB1CC438, 0xFB2DF242, 0xFB3997BE, 0xFB53D5C0, 0xFB7DCEEF, 0xFB8B7438, 0xFBA90F24,
+  0xFBC506FD, 0xFBD55477, 0xFBDEB94D, 0xFBFACFD2, 0xFC0A882A, 0xFC47482F, 0xFC940D3B, 0xFCC1A7A4, 0xFCEE7D44, 0xFD8D7F56, 0xFD9A4122, 0xFDCB36F7,
+  0xFDDD4258, 0xFDEEEF83, 0xFDFD9EC7, 0xFE28CE29, 0xFEB71F16, 0xFEB8F790, 0xFEC37D8A, 0xFEF1B67A, 0xFF5732FC,
 };
 inline constexpr uint16_t EN_GDZIE[EN_ILE] = {
   0, 10, 79, 87, 92, 99, 129, 161, 178, 185, 189, 200, 219, 232, 241, 251, 256, 271, 275, 285, 308, 320, 369, 405,
@@ -186,20 +186,20 @@ inline constexpr uint16_t EN_GDZIE[EN_ILE] = {
   21621, 21630, 21650, 21673, 21697, 21709, 21721, 21881, 21915, 21943, 21956, 21964, 22005, 22039, 22049, 22067, 22258, 22282, 22323, 22330, 22346, 22357, 22375, 22387,
   22392, 22406, 22416, 22432, 22442, 22447, 22484, 22509, 22520, 22561, 22572, 22597, 22602, 22619, 22650, 22664, 22675, 22679, 22686, 22699, 22712, 22719, 22746, 22750,
   22761, 22782, 22799, 22803, 22815, 22826, 22832, 22846, 22853, 22867, 22878, 22900, 22913, 22925, 22932, 22960, 22965, 22984, 22993, 23017, 23059, 23080, 23102, 23127,
-  23136, 23151, 23161, 6318, 23258, 23263, 23271, 23330, 23338, 23350, 23362, 23415, 23421, 23431, 23442, 23454, 23478, 23486, 23503, 23511, 23529, 23540, 23562, 23588,
-  23594, 23611, 23628, 23647, 23759, 23778, 23806, 21281, 23854, 23875, 23883, 23896, 23904, 20065, 23912, 23952, 23979, 23984, 23992, 23999, 24007, 24029, 24036, 24049,
-  24064, 24069, 24081, 14807, 24089, 24094, 24106, 24143, 24180, 24189, 24214, 24224, 24235, 24245, 24262, 24496, 24508, 24513, 24523, 24543, 24575, 24590, 24603, 24620,
-  24644, 24652, 24661, 24670, 24677, 24684, 24693, 24717, 24724, 24821, 24829, 24881, 24885, 24906, 24970, 24984, 25004, 25009, 25037, 25053, 25062, 25071, 25083, 25107,
-  25116, 25127, 25140, 25145, 25156, 25172, 25185, 25213, 25220, 25228, 25239, 25245, 25268, 25295, 24081, 25309, 25325, 25339, 25348, 25353, 25377, 25213, 25392, 25400,
-  25410, 25435, 25449, 25460, 25477, 25486, 25502, 25521, 25527, 25554, 25579, 25614, 25632, 25640, 25652, 25696, 25707, 25735, 25750, 25765, 25771, 25780, 25808, 25833,
-  25841, 25873, 25885, 25903, 25940, 25972, 25984, 25996, 26001, 13552, 26016, 26059, 26072, 26094, 26108, 26170, 26186, 26209, 26220, 26235, 26249, 26257, 26266, 25521,
-  26271, 26282, 26291, 26303, 26319, 26344, 26358, 26381, 26400, 26416, 26427, 26440, 26445, 26452, 26551, 26570, 26580, 26597, 26610, 26642, 26665, 26671, 26684, 26697,
-  26729, 26742, 26770, 26783, 26811, 26827, 26847, 26852, 12132, 26871, 26877, 26887, 26903, 26934, 26940, 26949, 26961, 26977, 26984, 27001, 27008, 27017, 27032, 27060,
-  27068, 27074, 27081, 27093, 27105, 27132, 27170, 27195, 27218, 27248, 27267, 27280, 27289, 27296, 27312, 27337, 27348, 27358, 6747, 27374, 27394, 27406, 27413, 27441,
-  27454, 27485, 27533, 27551, 27569, 27583, 27798, 27829, 27838, 27891, 27925, 27938, 27958, 27965, 25477, 28002, 28013, 28024, 28033, 28051, 28063, 28077, 28167, 28174,
-  28186, 28228, 28235, 28240, 28257, 28269, 28285, 28299, 28308, 28313, 28319, 28329, 28341, 28348, 28354, 28390, 28421, 5331, 28456, 4053, 28470, 28481, 28497, 28506,
-  28524, 28547, 20713, 28555, 28560, 28608, 241, 28649, 28658, 28749, 28765, 28781, 28802, 28809, 28827, 28835, 28857, 28863, 28873, 28886, 28896, 28913, 28934, 29011,
-  28802, 29023, 29030, 29043, 29051, 29146, 29156, 29182,
+  23136, 23151, 23161, 6318, 23258, 23263, 23271, 23330, 23338, 23350, 23362, 23415, 23421, 23431, 23442, 23454, 23478, 23502, 23510, 23527, 23535, 23553, 23564, 23586,
+  23612, 23618, 23635, 23652, 23671, 23783, 23802, 23830, 21281, 23878, 23899, 23907, 23920, 23928, 20065, 23936, 23976, 24003, 24008, 24016, 24023, 24031, 24053, 24060,
+  24073, 24088, 24093, 24105, 14807, 24113, 24118, 24130, 24167, 24204, 24213, 24238, 24248, 24259, 24269, 24286, 24520, 24532, 24537, 24547, 24567, 24599, 24614, 24627,
+  24644, 24668, 24676, 24685, 24694, 24701, 24708, 24717, 24741, 24748, 24845, 24853, 24905, 24909, 24930, 24994, 25008, 25028, 25033, 25061, 25077, 25086, 25095, 25107,
+  25131, 25140, 25151, 25164, 25169, 25180, 25196, 25209, 25237, 25244, 25252, 25263, 25269, 25292, 25319, 24105, 25333, 25349, 25363, 25372, 25377, 25401, 25237, 25416,
+  25424, 25434, 25459, 25473, 25484, 25501, 25510, 25526, 25545, 25551, 25578, 25603, 25638, 25656, 25664, 25676, 25720, 25731, 25759, 25774, 25789, 25795, 25804, 25832,
+  25857, 25865, 25897, 25909, 25927, 25964, 25996, 26008, 26020, 26025, 13552, 26040, 26083, 26096, 26118, 26132, 26194, 26210, 26233, 26244, 26259, 26273, 26281, 26290,
+  25545, 26295, 26306, 26315, 26327, 26343, 26368, 26382, 26405, 26424, 26440, 26451, 26464, 26469, 26476, 26575, 26594, 26604, 26621, 26634, 26666, 26689, 26695, 26708,
+  26721, 26753, 26766, 26794, 26807, 26835, 26851, 26871, 26876, 12132, 26895, 26901, 26911, 26927, 26958, 26964, 26973, 26985, 27001, 27008, 27025, 27032, 27041, 27056,
+  27084, 27092, 27098, 27105, 27117, 27129, 27156, 27194, 27219, 27242, 27272, 27291, 27304, 27313, 27320, 27336, 27361, 27372, 27382, 6747, 27398, 27418, 27430, 27437,
+  27465, 27478, 27509, 27557, 27575, 27593, 27607, 27822, 27853, 27862, 27915, 27949, 27962, 27982, 27989, 25501, 28026, 28037, 28048, 28057, 28075, 28087, 28101, 28191,
+  28198, 28210, 28252, 28259, 28264, 28281, 28293, 28309, 28323, 28332, 28337, 28343, 28353, 28365, 28372, 28378, 28414, 28445, 5331, 28480, 4053, 28494, 28505, 28521,
+  28530, 28548, 28571, 20713, 28579, 28584, 28632, 241, 28673, 28682, 28773, 28789, 28805, 28826, 28833, 28851, 28859, 28881, 28887, 28897, 28910, 28920, 28937, 28958,
+  29035, 28826, 29047, 29054, 29067, 29075, 29170, 29180, 29206,
 };
 inline constexpr char EN_TEKST[] =
   "Aquarium:\000For DHT22: compare with a good thermometer and enter the difference.\000Extreme\000Easy\0005 days\000no card\012microSD, FAT32 format\000PIN cleared from Home"
@@ -358,44 +358,44 @@ inline constexpr char EN_TEKST[] =
   "west: %d.\000left\000\012Without network: \000Firmware\000Command saved in module\000IO16/IO17: PCF8575 input expander 0x%02X\012\000for %.1f days, until\000Extract humidity fro"
   "m\000Home refused the request\000December\000Warning volume\000\012Full in \000This module has no function - it only measures and displays. Choose one in Menu -> Set fu"
   "nction.\000Room\000Shuffle\000Fire may be out: feeder runs but water is %.1f and cooling\000(today)\000pump %.1f h\000Write error\000Boiler %s: burned %s (night %s), feede"
-  "r %s, %u feeds\000ALARM\000   Pump: \000RST button\000Sensor name\000INA219 0x%02X (battery)\000Playing\000Feeder idle over\000 (left \000%u MB, %u MB free\000Sending...\0004: XY, mir"
-  "ror X and Y\000looking for the module...\000Sound\000Log every minute\000Do not power off\000Chimney inspection\000The window appears on all modules. Set this on one mo"
-  "dule that is always on. Waste is announced the day before.\000Average %.0f dBm: \000Feeder not starting, water \000Measuring starts when you mark the hopper em"
-  "pty\0007: swap XY, mirror Y\000Uptime:\000as yesterday\000no card\000+%d pts\000no speaker\012a sensor uses the SPEAK port\000\012now in settings: %.2f g/s\000Dark\000ends in\000Saved \000h"
-  "istory\000No connection to home\000RELAYS\000hopper level\000display asleep\000weak\000(with IO23)\000RGB LED\000Free\000Repeat PIN:\000Cost: today %.2f PLN, month %.0f PLN\000\012Last d"
-  "ay %.0f dB better than before\000\357\200\214 Sent\000Connected, restarting...\000Reminders\000Alarm: off\000Message: \000Connected (hold)\000A touch wakes the screen and presses n"
-  "othing. A sleeping module leaves the network and shows no warnings; a touch (10-20 seconds) or an alarm wakes it. Draw: full / dimmed / off / asleep. "
-  "The times work when \042Screen turns off\042 is on.\000rising tone\000cut \000   today \000No recovery program\000New battery: learn again (hold)\000Downloading...\000(night %.1"
-  "f)\000SD card: present\000No data for this period\000overdue\000Capacity\000\012emptied\000Delete\000water \000Function\000Looking up the track...\000memory\000No sensors found. Connect "
-  "DHT22 or DS18B20 to IO22 and IO27; the module checks every 10 seconds.\000battery\000Devices: saved list removed, module searches itself\000log\000Saved, restarti"
-  "ng...\000PCF8575 expander: no response\012connect: SDA to IO16, SCL to IO17\000Status signal\000Use this capacity: \000Mint\000Playing from Home Assistant\000Device search"
-  ": \000tomorrow\000Battery:\000Touch: mode\000%.2f V,  screen %.0f %%\000Flue gas\000screen 50%\000Command from\000None\000Add refill\000Voltage %.3f V\012\000hopper empty\000Full power test"
-  " (3 minutes)\000Monday\000ASH BIN\000Last start\000never\000Entering recovery mode\000Longest winning streak: %d\000Cycle history\000CPU and program\000, hum. %.0f%%\000, since \000Op"
-  "en\000\012for the same weather: \000connect sensor\000modules\000free port\000Searching for sensors...\000Screen driver\000Status LED\000Battery capacity\000Saturday\000\012Boiler power:"
-  " \000%u of %u kB (%u%%)\000Saved\0008: swap XY, mirror X and Y\000IO%d: DS18B20, count: %d\000\012Cell and wire resistance %.2f ohm\000, %u feeds\012since \000no date\000saved to S"
-  "D\000\012Current: avg %.0f / min %.0f / max %.0f mA\000Idle today\000Panel %d: button %d - error\000Capacity saved\000in the evening\000month\000Network:\000This is the current "
-  "network\000REFILLS  (Delete - hold)\000Summary\000Test stopped: charger connected\000Conclusions\000\012sleep: %.1f mA, \000\012Last day %.0f dB weaker than before\000\012Disconnec"
-  "tions: %d (red marks)\000Module note\000Bad address\000July\000not responding\000\012Today\012Yesterday\0127 days\01230 days\012This month\000Display only\000PCF8574/8575 expander\000every "
-  "4 weeks\000The boiler runs different firmware - install the same version\000Refill removed \000SD card check: no card\000, mirror X\000module offline\000*Heating pump\000S"
-  "D CARD\000power on\000open\000, mirror Y\000New PIN:\000\357\201\261 WARNING\000Power test done\000Settings need a PIN: YES\000People, admin\000No other modules found\000Unplug the charger\000"
-  "Woke from sleep\000\357\200\241 Rotate\000Silver night\000low,\000Filter\000A separate small program: diagnostics, board tests and upload. Returns by itself after 15 minutes."
-  "\000HOPPER AND ASH BIN\000Min today\000Waste: how often\000HEATING COST\000Emptied without weighing (hold)\000connected, almost idle\000Bomb!\000Daily report\000DAILY REPORT\000. I"
-  "t may rain, take an umbrella\000  of %.0f kg\000weakest %.0f, best %.0f dBm\000fast beeping\000\012if it ran out now: %.1f %s\000No saved cycles\000Asleep, check every\000(on"
-  ")\000on its screen only\000: end\000Data age \000Connect to home\000MEASURING - waiting for feeder\000Water\000%.0f PLN\000back online\000->  %.1f g/feed\000%.1f C\000Night brightness"
-  "\000\012pump \000Humidity\000BH1750 (light)\000Home from afar: bad address\000Tune\012%d\000Ash: \000solve \000Scanning...\000Yesterday, \000this is not a cell voltage\000I2C SDA IO%d, SCL "
-  "IO%d: %s (battery)\012\000No MP3 files on the card\000min %.2f V, max %.2f V\000Settings saved to the SD card\000. Take an umbrella\000Pump today: \000Pressure\000night \000SD c"
-  "ard removed\000image only, no backlight\000SD error: \000Nightmare\000battery, dimmed\000Measurement stopped\000Explodes in\000, coal\000Home Assistant disconnected\000Heating p"
-  "ump\000SD card removed or write error\000\012average %.2f PLN a day, about %.0f PLN a month\000Cell %.2f V (x%d)\000\012  average of %d:\000program error\000The SPEAK port ta"
-  "kes an 8 ohm, 1-2 W speaker (the amplifier is on the board) or a passive buzzer. The module cannot tell if one is connected - listen to the test. Star"
-  "t at 10 % volume. The alarm has its own volume.\000Hits: %d\012Misses: %d\012Time: %d s\000Day from\000Battery %.2f V - module goes to sleep, touch to wake\000\012Charger:"
-  " %.0f mA, %.2f V, %.1f W\000Low on coal:\000%u kB, lowest %u kB\000dimmed\000Insert a microSD card with MP3 files\000Yesterday,\000Mint night\000last fed\000AVERAGE BURN RATE"
-  "\000Webasto: ON\000, weak signal\000Touch misses\077 Hold the BOOT button on the board for 2 seconds to switch to the next mode.\000Points\000Measuring: \000\012each digit is"
-  " one input: 0 = on, 1 = off\000ICING!\000time\000Home from afar: \000ash weighed\000speaker playing\000Last charge: \000low (on)\000day \000March\000very good\000next sensor\000Intake\000Bo"
-  "ard\000Share people with other modules: NO\000Round %d%s\012Your turn:\012%d of %d\000saved, not in range (hold: remove)\000connect DHT22\000No SD card\000Temperature \302\260C\000%.2"
-  "f PLN\000Refill coal today\0007-day history in flash\000Sat Sun\000more\000Ash weighed: %.1f kg from %.0f kg coal = %.1f%%\000Calibration: %.0f g in %.1f s = %.2f g/s\000l"
-  "og only\000P00-P17: expander. IO16 / IO17 / IO35: directly on the board; IO16 / IO17 after a restart.\000address deleted\000Searches itself\000Devices: write erro"
-  "r\000Friday\000 0x%02X (battery)\000\012Next: \000Restart from settings\000storm\000battery: \000Backup saved\000Password:\000\012Your best time:\000Icing: exhaust below\000LED: red = no Wi"
-  "-Fi, yellow = no Home Assistant, purple = no sensor reading.\000screen 100%\000Wiring\000Touch: mode \000Rings: \000Advice: move the module a metre or turn it; the s"
-  "ignal is borderline and drops the connection.\000Water max\000non-stop data, worst case\000 (off)\000"
+  "r %s, %u feeds\000ALARM\000   Pump: \000RST button\000Sensor name\000  (waiting for history)\000INA219 0x%02X (battery)\000Playing\000Feeder idle over\000 (left \000%u MB, %u MB fr"
+  "ee\000Sending...\0004: XY, mirror X and Y\000looking for the module...\000Sound\000Log every minute\000Do not power off\000Chimney inspection\000The window appears on all mod"
+  "ules. Set this on one module that is always on. Waste is announced the day before.\000Average %.0f dBm: \000Feeder not starting, water \000Measuring starts whe"
+  "n you mark the hopper empty\0007: swap XY, mirror Y\000Uptime:\000as yesterday\000no card\000+%d pts\000no speaker\012a sensor uses the SPEAK port\000\012now in settings: %.2f g"
+  "/s\000Dark\000ends in\000Saved \000history\000No connection to home\000RELAYS\000hopper level\000display asleep\000weak\000(with IO23)\000RGB LED\000Free\000Repeat PIN:\000Cost: today %.2f PLN"
+  ", month %.0f PLN\000\012Last day %.0f dB better than before\000\357\200\214 Sent\000Connected, restarting...\000Reminders\000Alarm: off\000Message: \000Connected (hold)\000A touch wakes "
+  "the screen and presses nothing. A sleeping module leaves the network and shows no warnings; a touch (10-20 seconds) or an alarm wakes it. Draw: full /"
+  " dimmed / off / asleep. The times work when \042Screen turns off\042 is on.\000rising tone\000cut \000   today \000No recovery program\000New battery: learn again (hold)\000D"
+  "ownloading...\000(night %.1f)\000SD card: present\000No data for this period\000overdue\000Capacity\000\012emptied\000Delete\000water \000Function\000Looking up the track...\000memory\000No"
+  " sensors found. Connect DHT22 or DS18B20 to IO22 and IO27; the module checks every 10 seconds.\000battery\000Devices: saved list removed, module searches it"
+  "self\000log\000Saved, restarting...\000PCF8575 expander: no response\012connect: SDA to IO16, SCL to IO17\000Status signal\000Use this capacity: \000Mint\000Playing from Home"
+  " Assistant\000Device search: \000tomorrow\000Battery:\000Touch: mode\000%.2f V,  screen %.0f %%\000Flue gas\000screen 50%\000Command from\000None\000Add refill\000Voltage %.3f V\012\000hopp"
+  "er empty\000Full power test (3 minutes)\000Monday\000ASH BIN\000Last start\000never\000Entering recovery mode\000Longest winning streak: %d\000Cycle history\000CPU and program\000,"
+  " hum. %.0f%%\000, since \000Open\000\012for the same weather: \000connect sensor\000modules\000free port\000Searching for sensors...\000Screen driver\000Status LED\000Battery capacity"
+  "\000Saturday\000\012Boiler power: \000%u of %u kB (%u%%)\000Saved\0008: swap XY, mirror X and Y\000IO%d: DS18B20, count: %d\000\012Cell and wire resistance %.2f ohm\000, %u feeds\012s"
+  "ince \000no date\000saved to SD\000\012Current: avg %.0f / min %.0f / max %.0f mA\000Idle today\000Panel %d: button %d - error\000Capacity saved\000in the evening\000month\000Netwo"
+  "rk:\000This is the current network\000REFILLS  (Delete - hold)\000Summary\000Test stopped: charger connected\000Conclusions\000\012sleep: %.1f mA, \000\012Last day %.0f dB weake"
+  "r than before\000\012Disconnections: %d (red marks)\000Module note\000Bad address\000July\000not responding\000\012Today\012Yesterday\0127 days\01230 days\012This month\000Display only\000PCF8"
+  "574/8575 expander\000every 4 weeks\000The boiler runs different firmware - install the same version\000Refill removed \000SD card check: no card\000, mirror X\000module"
+  " offline\000*Heating pump\000SD CARD\000power on\000open\000, mirror Y\000New PIN:\000\357\201\261 WARNING\000Power test done\000Settings need a PIN: YES\000People, admin\000No other modules f"
+  "ound\000Unplug the charger\000Woke from sleep\000\357\200\241 Rotate\000Silver night\000low,\000Filter\000A separate small program: diagnostics, board tests and upload. Returns by "
+  "itself after 15 minutes.\000HOPPER AND ASH BIN\000Min today\000Waste: how often\000HEATING COST\000Emptied without weighing (hold)\000connected, almost idle\000Bomb!\000Daily"
+  " report\000DAILY REPORT\000. It may rain, take an umbrella\000  of %.0f kg\000weakest %.0f, best %.0f dBm\000fast beeping\000\012if it ran out now: %.1f %s\000No saved cycles"
+  "\000Asleep, check every\000(on)\000on its screen only\000: end\000Data age \000Connect to home\000MEASURING - waiting for feeder\000Water\000%.0f PLN\000back online\000->  %.1f g/feed"
+  "\000%.1f C\000Night brightness\000\012pump \000Humidity\000BH1750 (light)\000Home from afar: bad address\000Tune\012%d\000Ash: \000solve \000Scanning...\000Yesterday, \000this is not a cell vo"
+  "ltage\000I2C SDA IO%d, SCL IO%d: %s (battery)\012\000No MP3 files on the card\000min %.2f V, max %.2f V\000Settings saved to the SD card\000. Take an umbrella\000Pump toda"
+  "y: \000Pressure\000night \000SD card removed\000image only, no backlight\000SD error: \000Nightmare\000battery, dimmed\000Measurement stopped\000Explodes in\000, coal\000Home Assistan"
+  "t disconnected\000Heating pump\000SD card removed or write error\000\012average %.2f PLN a day, about %.0f PLN a month\000Cell %.2f V (x%d)\000\012  average of %d:\000program"
+  " error\000The SPEAK port takes an 8 ohm, 1-2 W speaker (the amplifier is on the board) or a passive buzzer. The module cannot tell if one is connected - "
+  "listen to the test. Start at 10 % volume. The alarm has its own volume.\000Hits: %d\012Misses: %d\012Time: %d s\000Day from\000Battery %.2f V - module goes to sleep,"
+  " touch to wake\000\012Charger: %.0f mA, %.2f V, %.1f W\000Low on coal:\000%u kB, lowest %u kB\000dimmed\000Insert a microSD card with MP3 files\000Yesterday,\000Mint night\000la"
+  "st fed\000AVERAGE BURN RATE\000Webasto: ON\000, weak signal\000Touch misses\077 Hold the BOOT button on the board for 2 seconds to switch to the next mode.\000Points\000Me"
+  "asuring: \000\012each digit is one input: 0 = on, 1 = off\000ICING!\000time\000Home from afar: \000ash weighed\000speaker playing\000Last charge: \000low (on)\000day \000March\000very go"
+  "od\000next sensor\000Intake\000Board\000Share people with other modules: NO\000Round %d%s\012Your turn:\012%d of %d\000saved, not in range (hold: remove)\000connect DHT22\000No SD "
+  "card\000Temperature \302\260C\000%.2f PLN\000Refill coal today\0007-day history in flash\000Sat Sun\000more\000Ash weighed: %.1f kg from %.0f kg coal = %.1f%%\000Calibration: %.0f "
+  "g in %.1f s = %.2f g/s\000log only\000P00-P17: expander. IO16 / IO17 / IO35: directly on the board; IO16 / IO17 after a restart.\000address deleted\000Searches it"
+  "self\000Devices: write error\000Friday\000 0x%02X (battery)\000\012Next: \000Restart from settings\000storm\000battery: \000Backup saved\000Password:\000\012Your best time:\000Icing: exhaus"
+  "t below\000LED: red = no Wi-Fi, yellow = no Home Assistant, purple = no sensor reading.\000screen 100%\000Wiring\000Touch: mode \000Rings: \000Advice: move the module a"
+  " metre or turn it; the signal is borderline and drops the connection.\000Water max\000non-stop data, worst case\000 (off)\000"
   ;
 }  // namespace kolaj

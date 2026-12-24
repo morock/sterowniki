@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.54"
+  wersja: "0.55"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -1999,8 +1999,8 @@ script:
               else przejdz([nr] { id(otworz_szczegoly).execute(nr); });
               return;
             }
-            if (i > 3) return;
-            if (kui.co == V_REKUPERACJA && sync_modul.rola == M_REKUPERACJA && std::isnan(punkt(i).t)) { kui.skad = 0; otworz(E_PODLACZ); return; }
+            if (i > (kui.co == V_REKUPERACJA ? REK_CIS : 3)) return;
+            if (i < REK_PUNKTOW && kui.co == V_REKUPERACJA && sync_modul.rola == M_REKUPERACJA && std::isnan(punkt(i).t)) { kui.skad = 0; otworz(E_PODLACZ); return; }
             if (!punkt(i).jest) {  // kafelek powietrza: szczegóły DHT, gdy to czujnik tego modułu
               return;
             }

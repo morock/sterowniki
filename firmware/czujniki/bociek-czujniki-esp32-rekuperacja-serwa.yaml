@@ -2,7 +2,7 @@
 # bociek-czujniki-esp32-rekuperacja.yaml plus serwa_pca.yaml, te same piny.
 # PCA9685 na magistrali BMP: SDA GPIO16, SCL GPIO17, VCC = 3V3, serwa (V+) z osobnych 5 V.
 substitutions:
-  wersja: "0.3.0"
+  wersja: "0.3.1"
   build_id: czujniki-esp32-rekuperacja-serwa
   plytka: esp32-rekuperacja-serwa
 

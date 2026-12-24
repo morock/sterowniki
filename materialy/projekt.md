@@ -8,7 +8,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 |---|---|---|---|
 | Wspólny program modułów z ekranem | `firmware/moduly` | 0.33 stabilna na CYD 2,8", na innych ekranach testowa | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
 | Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 (S2 Mini 0.3.1, T-Display 0.4.1) | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
-| Rekuperator bez ekranu | `firmware/czujniki` | 0.2.0, z serwami 0.3.0 | ESP32 DevKit, KC868-A6 |
+| Rekuperator bez ekranu | `firmware/czujniki` | 0.2.2, z serwami 0.3.1 | ESP32 DevKit, KC868-A6 |
 | KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.6.1 na nr 2: radio 433 MHz odbiera piloty; zapamiętywanie na LCD do sprawdzenia | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
 | Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |
@@ -147,6 +147,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
   zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).
 - **Wykresy z 30 dni (v0.52, `trwaly.h`):** bateria i zasięg Wi-Fi w NVS `kolaj_wyk`, każdy dzień UTC osobno (`bateria0`..`bateria30`, `wifi0`..`wifi30`), zapis co godzinę i przed restartem albo snem. W RAM tylko dzisiejszy dzień; ekran czyta przez `wyk_widok`, zwalniany w `usun_podrzedna`. Zapis z v0.48–0.51 (7 dni razem) przenosi się sam; po powrocie do starszej wersji wykres zaczyna od zera. Na module z NVS 20 kB bez drugiej partycji zostaje tylko bieżący dzień (kopii na SD już nie ma). Bajt zasięgu: 7 bitów = −dBm, 127 = bez sieci, najstarszy bit = rozłączenie, 0 = brak danych. Test: `narzedzia/test_trwaly.cpp`.
+- **Historia rekuperatora bez ekranu (`rek_siec.h`):** 5 wierszy po 168 godzin (4 temperatury x100, ciśnienie hPa x10 jako punkt 4), każdy w osobnym zapisie `HIST_KLUCZ + i`, raz na godzinę i w `on_shutdown`. Test: `narzedzia/test_rek_historia.cpp`.
 - **Historia 30 dni i dziennik 128 wpisów (v0.52):** `historia.h` zwija zamknięte 6 godzin do NVS `T0`..`W5` (1,2 kB na wielkość), tylko przy historii we flashu (Ustawienia -> RAM); dokładne godziny zostają z 7 dni. `strony.h` ma 16 stron; strony spod starych numerów są przenoszone przy starcie.
 - **Wykres na cały ekran (`duzy.h`):** przenosi ten sam obiekt LVGL; przed skasowaniem strony wołać `duzy.zamknij()`. Obiekt z `flex_grow` przed przeniesieniem wymaga `lv_obj_update_layout`, inaczej zostaje mu stara wysokość.
 - **`l32r: literal target out of range` przy linkowaniu (Xtensa):** program w jednym pliku `main.cpp` przerósł zasięg stałych. Pomaga `-Wa,--text-section-literals` w `build_flags` (ESPHome przepuszcza tylko `-D` i `-W`, więc `-m…` ginie bez słowa) (jest na 7" i 3,5" pojemn.; na P4 tej opcji nie ma, na 2,8" i 3,5" rezyst. na razie niepotrzebna).

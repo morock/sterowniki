@@ -21,7 +21,7 @@
 substitutions:
   device_name: rekuperator-kc868
   friendly_name: Rekuperator KC868
-  wersja: "0.2.1"
+  wersja: "0.2.2"
   build_id: czujniki-kc868a6
   plytka: kc868a6
   kanal: publiczny

@@ -8,6 +8,10 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.55 - w budowie
+  - Poprawka: kafelek ciśnienia rekuperatora otwiera wykres z 24 godzin, 3 i 7 dni. Rekuperator bez ekranu musi mieć nowy
+    program (ESP32 i KC868-A6 0.2.2, KC868-A16 0.6.4); starszy nie zapisuje ciśnienia i wykres czeka na dane.
+
 v0.54 - w budowie (Mobilna1)
   - Menu -> Pilot do radia: stacja, głośność, graj i pauza na module z radiem (4,3" albo 3,5"), przez Home Assistanta.
     Moduł potrzebuje w HA zgody na wykonywanie akcji. Na module z radiem nic się nie zmienia.

@@ -19,6 +19,7 @@
 #include <cstring>
 #include <ctime>
 #include <functional>
+#include <memory>
 #include <string>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
@@ -136,7 +137,9 @@ static_assert(sizeof(RekDane) == 140, "RekDane");
 // ---- czujniki tego modułu (numer źródła punktu) ----
 static const int ZRODEL = 10;
 static const char *const ZRODLO_TXT[ZRODEL] = {"-", "DHT 1", "DHT 2", "DHT 3", "DHT 4", "DS 1", "DS 2", "DS 3", "DS 4", "BMP"};
-static const char *const PUNKT_TXT[REK_PUNKTOW] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut"};
+static const char *const PUNKT_TXT[REK_PUNKTOW + 1] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut", "Cisnienie"};
+// v0.2.2: ciśnienie z BMP ma własny wykres: punkt REK_PUNKTOW, wiersz ZRODEL w historii, hPa x10 (temperatury x100)
+static const int WIERSZY = ZRODEL + 1;
 static const char *const TRYB_TXT[5] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF"};
 inline const char *tryb_txt(int t) { return t < 0 ? "-- wyl --" : t <= 4 ? TRYB_TXT[t] : "?"; }
 inline std::string hhmm(int m) { return esphome::str_sprintf("%02d:%02d", (m / 60) % 24, m % 60); }
@@ -187,6 +190,16 @@ struct AwarUst {
 };
 static const uint32_t AWAR_MAGIC = 0x41574131;  // "AWA1"
 
+// v0.2.2: historia wykresów we flashu, osobno dla każdego czujnika; zapis co godzinę i przy wyłączaniu
+struct HistZapis {
+  uint32_t magic, godz;  // godz = ostatnia godzina w tym zapisie (od 1970, UTC)
+  int32_t dzien;         // dzień min / max
+  float tmin, tmax;
+  int16_t t[AKW_GODZ];
+};
+static const uint32_t HIST_MAGIC = 0x48495331;  // "HIS1"
+static const uint32_t HIST_KLUCZ = 0x52454C00;  // + numer wiersza
+
 class Rekuperator {
  public:
   RekDane d{};
@@ -233,7 +246,8 @@ class Rekuperator {
     d.sprawnosc = NAN;
     for (auto &r : hist_)
       for (auto &v : r) v = AKW_BRAK;
-    for (int i = 0; i < ZRODEL; i++) tmin_[i] = tmax_[i] = NAN;
+    for (int i = 0; i < WIERSZY; i++) tmin_[i] = tmax_[i] = NAN;
+    wczytaj_historie_();
     nowa_sol_();
     gotowe_ = true;
     ESP_LOGI(TAG, "Start: %s, tryb %s, sterowanie z sieci %s", nazwa.c_str(), tryb_txt(d.u.tryb),
@@ -252,6 +266,22 @@ class Rekuperator {
     else if (d.boost) k.tryb = przed_boost_;
     pref_.save(&k);
     pref_aw_.save(&aw);
+  }
+  // co godzinę i przy wyłączaniu (YAML: on_shutdown): po restarcie i aktualizacji wykresy zostają
+  void zapisz_historie() {
+    if (!gotowe_ || !godz_) return;
+    auto x = std::make_unique<HistZapis>();
+    for (int i = 1; i < WIERSZY; i++) {
+      if (!hist_nowa_[i]) continue;
+      x->magic = HIST_MAGIC;
+      x->godz = godz_;
+      x->dzien = dzien_;
+      x->tmin = tmin_[i];
+      x->tmax = tmax_[i];
+      memcpy(x->t, hist_[i], sizeof(x->t));
+      if (esphome::global_preferences->make_preference<HistZapis>(HIST_KLUCZ + i).save(x.get())) hist_nowa_[i] = false;
+    }
+    esphome::global_preferences->sync();
   }
   void ustaw_zrodlo(int punkt, int z) {
     if (punkt < 0 || punkt >= REK_PUNKTOW || z < 0 || z >= ZRODEL) return;
@@ -388,13 +418,15 @@ class Rekuperator {
         zmiana_ = true;
         return true;
       case P_REK_HIST: {  // wykres od nowa: historia i min / max dziś czujnika tego punktu
-        if (ts >= REK_PUNKTOW) return false;
-        const int z = d.u.zrodlo[ts];
-        if (z <= 0 || z >= ZRODEL) return false;
+        if (ts > REK_PUNKTOW) return false;
+        const int z = wiersz_(ts);
+        if (z <= 0) return false;
         for (auto &x : hist_[z]) x = AKW_BRAK;
         suma_[z] = 0;
         ile_[z] = 0;
         tmin_[z] = tmax_[z] = NAN;
+        hist_nowa_[z] = true;
+        zapisz_historie();
         loguj_(std::string("Wykres wyczyszczony: ") + PUNKT_TXT[ts] + " (" + kto + ")");
         return true;
       }
@@ -607,36 +639,69 @@ class Rekuperator {
     }
   }
 
-  // średnie godzinowe (x100) każdego źródła przez 7 dni i min / max dziś
+  // wiersz historii dla punktu; 0 = punkt bez czujnika
+  int wiersz_(int punkt) const {
+    if (punkt == REK_PUNKTOW) return ZRODEL;
+    const int z = d.u.zrodlo[punkt];
+    return z > 0 && z < ZRODEL ? z : 0;
+  }
+  // zapisy mogą się różnić godziną (czujnik odłączony): starszy dostaje przerwę do najnowszej godziny
+  void wczytaj_historie_() {
+    auto x = std::make_unique<HistZapis>();
+    uint32_t g[WIERSZY] = {};
+    int ile = 0;
+    for (int i = 1; i < WIERSZY; i++) {
+      if (!esphome::global_preferences->make_preference<HistZapis>(HIST_KLUCZ + i).load(x.get()) || x->magic != HIST_MAGIC || !x->godz) continue;
+      memcpy(hist_[i], x->t, sizeof(x->t));
+      g[i] = x->godz;
+      if (x->godz >= godz_) godz_ = x->godz, dzien_ = x->dzien;
+      tmin_[i] = x->tmin;
+      tmax_[i] = x->tmax;
+      ile++;
+    }
+    for (int i = 1; i < WIERSZY; i++) {
+      if (!g[i] || g[i] == godz_) continue;
+      przerwa_(i, g[i], godz_);
+      tmin_[i] = tmax_[i] = NAN;  // nie wiadomo, czy z tego samego dnia
+    }
+    if (ile) ESP_LOGI(TAG, "Wczytano wykresy z pamieci: %d", ile);
+  }
+  void przerwa_(int wiersz, uint32_t od, uint32_t g) {  // godziny po "od" do g włącznie: brak danych
+    for (uint32_t x = od + 1; x <= g && x <= od + AKW_GODZ; x++) hist_[wiersz][x % AKW_GODZ] = AKW_BRAK;
+  }
+
+  // średnie godzinowe (temperatury x100, ciśnienie x10) przez 7 dni i min / max dziś
   void historia_(const float *t, time_t teraz) {
     const uint32_t g = teraz / 3600;
     struct tm a;
     localtime_r(&teraz, &a);
     if (a.tm_yday != dzien_) {
       dzien_ = a.tm_yday;
-      for (int i = 0; i < ZRODEL; i++) tmin_[i] = tmax_[i] = NAN;
+      for (int i = 0; i < WIERSZY; i++) tmin_[i] = tmax_[i] = NAN;
     }
     if (g != godz_) {
+      if (g > godz_) zapisz_historie();  // pełna godzina
       if (godz_ && g > godz_)
-        for (uint32_t x = godz_ + 1; x <= g && x <= godz_ + AKW_GODZ; x++)
-          for (auto &r : hist_) r[x % AKW_GODZ] = AKW_BRAK;
+        for (int i = 0; i < WIERSZY; i++) przerwa_(i, godz_, g);
       godz_ = g;
-      for (int i = 0; i < ZRODEL; i++) suma_[i] = 0, ile_[i] = 0;
+      for (int i = 0; i < WIERSZY; i++) suma_[i] = 0, ile_[i] = 0;
     }
-    for (int i = 1; i < ZRODEL; i++) {
-      if (std::isnan(t[i])) continue;
-      if (std::isnan(tmin_[i]) || t[i] < tmin_[i]) tmin_[i] = t[i];
-      if (std::isnan(tmax_[i]) || t[i] > tmax_[i]) tmax_[i] = t[i];
+    for (int i = 1; i < WIERSZY; i++) {
+      const float v = i < ZRODEL ? t[i] : bmp_p;
+      if (std::isnan(v) || (i == ZRODEL && (v < 300 || v > 1200))) continue;
+      if (std::isnan(tmin_[i]) || v < tmin_[i]) tmin_[i] = v;
+      if (std::isnan(tmax_[i]) || v > tmax_[i]) tmax_[i] = v;
       if (licznik_ % 10) continue;  // próbka co 10 s
-      suma_[i] += t[i];
+      suma_[i] += v;
       ile_[i]++;
-      hist_[i][g % AKW_GODZ] = (int16_t) lroundf(suma_[i] / ile_[i] * 100);
+      hist_[i][g % AKW_GODZ] = (int16_t) lroundf(suma_[i] / ile_[i] * (i < ZRODEL ? 100 : 10));
+      hist_nowa_[i] = true;
     }
   }
   void historia_wykresu_(int punkt, AkwHist &x) const {
     x.ost = godzina_lokalna(teraz_);
     x.czujnik = punkt;
-    const int z = d.u.zrodlo[punkt];
+    const int z = wiersz_(punkt);
     const uint32_t ge = teraz_ / 3600;
     for (int i = 0; i < AKW_GODZ; i++) {
       uint32_t g = ge - (AKW_GODZ - 1 - i);
@@ -793,7 +858,7 @@ class Rekuperator {
         const int cz = (int8_t) buf_[sizeof(SyncNaglowek)];
         widz_(a, ms);
         wyslij_rek_(a);
-        if (cz < 0 || cz >= REK_PUNKTOW || !czas_ok_) continue;
+        if (cz < 0 || cz > REK_PUNKTOW || !czas_ok_) continue;
         static_assert(sizeof(SyncNaglowek) % 4 == 0, "wyrownanie");
         AkwHist &x = *(AkwHist *) (buf_ + sizeof(SyncNaglowek));
         historia_wykresu_(cz, x);
@@ -823,9 +888,10 @@ class Rekuperator {
   time_t teraz_ = 0;
   uint32_t licznik_ = 0;
   int zapis_za_ = 0, harm_ost_ = -2, przed_ = 0, przed_boost_ = 0, boost_n_ = 0;
-  int16_t hist_[ZRODEL][AKW_GODZ];
-  float suma_[ZRODEL] = {}, tmin_[ZRODEL], tmax_[ZRODEL];
-  uint16_t ile_[ZRODEL] = {};
+  int16_t hist_[WIERSZY][AKW_GODZ];
+  bool hist_nowa_[WIERSZY] = {};  // zmiany, których nie ma jeszcze we flashu
+  float suma_[WIERSZY] = {}, tmin_[WIERSZY], tmax_[WIERSZY];
+  uint16_t ile_[WIERSZY] = {};
   uint32_t godz_ = 0;
   int dzien_ = -1;
   int gniazdo_ = -1;

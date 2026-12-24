@@ -31,6 +31,7 @@ namespace kolaj {
 static const int HARM_N = 6;
 static const int TRYB_OFF = 4;
 static const int REK_PUNKTOW = 4;
+static const int REK_CIS = REK_PUNKTOW;  // punkt "ciśnienie" na wykresie (rekuperator bez ekranu od 0.2.2), wartości x10
 enum PunktRek { PR_CZERPNIA, PR_NAWIEW, PR_WYCIAG, PR_WYRZUT };
 static const char *const PUNKT_TXT[REK_PUNKTOW] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut"};
 // skąd pomiar: brak, DHT na IO22 / IO27, DS1..DS4 (numer - 1 = numer czujnika w historii)
@@ -210,6 +211,7 @@ class Rekuperator {
 
   // numer czujnika w historii dla punktu; -1 = brak
   int czujnik(int punkt) const {
+    if (punkt >= REK_PUNKTOW) return -1;
     int z = d.u.zrodlo[punkt];
     return z > 0 && z < ZRODEL ? z - 1 : -1;
   }

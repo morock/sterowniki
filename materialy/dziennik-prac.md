@@ -157,6 +157,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Portal (gałąź `portal`): serwer kont 0.1.0 z panelem użytkownika, administratora i statystykami, portal domowy 0.4.0 łączy się z nim kodem. Sprawdzone na jednym komputerze, nic nie jest wystawione.
   Próba portalu na SERV: konta 0.2.1 i portal domowy 0.5.1, 16 z 16 modułów na koncie, bez błędów. Doszły aktualizacje zlecane z konta po zgodzie włączanej w domu (bez kotła i rekuperacji); prawdziwego wgrania z konta jeszcze nie było.
   Strona główna odświeżona (PL i EN): mocne strony, prosty początek z jedną płytką, ekrany trybu awaryjnego i nowości w testach.
+  Zgłoszenie: brak wykresu ciśnienia i znikające wykresy rekuperatora. Przyczyna: kafelek ciśnienia nie miał wykresu, a 7 dni temperatur było tylko w RAM. Poprawka w 0.55 i rekuperatorach 0.2.2 / 0.3.1 / 0.6.4, sprawdzona testem i kompilacją, na płytce jeszcze nie.
+  Strona i instrukcje: ekrany domowników, PIN-u, własnych przycisków, gier, rankingu i wykresów (PL i EN).
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

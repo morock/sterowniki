@@ -729,6 +729,9 @@ esphome:
                 id(rek_tryb).make_call().set_index(tryb).perform();
             };
             r.init((int) id(rek_tryb).active_index().value_or(0));
+  on_shutdown:
+    then:
+      - lambda: rek_siec::rek.zapisz_historie();
   includes:
     - ostrzezenia.h
     - rek_siec.h

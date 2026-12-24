@@ -7,7 +7,7 @@
 substitutions:
   device_name: rekutest
   friendly_name: rekuTEST
-  wersja: "0.3.0-test1"
+  wersja: "0.3.1-test1"
   build_id: rekutest
   kanal: dom
 
