@@ -105,6 +105,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Wemos D1 mini z OLED (.101): wspólny program czujników z ekranem 64x48, 5 min bez restartu. Strona: spis wyświetlaczy i procesorów ESP.
 - **24.12, ok. południa.** Turkus: 0.33 -> 0.45 przez Wi-Fi, 7 min bez restartu, wolny RAM min. 68 kB, wyniki gier przychodzą; dołączył do modułów testowych.
   0.46 (gałąź `v0.46`): oszczędzanie baterii w trzech stopniach, 35 prób na komputerze. Jeszcze bez próby na płytce.
+  Pomiar 0.46 na 2,8": gry zajmują ok. 16 kB Flash (0,9 % miejsca na program) i 1,1 kB RAM tylko w czasie gry.
+  Obudowa do KC868-A6 (projekt 3D, bez wydruku): tył i pokrywa na 6 wkrętów M3x12, komora na przewody 230 V, zawieszki krzyżyki.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
