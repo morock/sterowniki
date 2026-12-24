@@ -4,38 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guan Lab 鹳 – sterowniki i oprogramowanie na miarę</title>
-<meta name="description" content="Sterowniki i oprogramowanie szyte na miarę, przywracanie starych urządzeń do życia, projekt Bociek. Strona w budowie.">
+<meta name="description" content="Elektronika i oprogramowanie szyte na miarę, przywracanie starych urządzeń do życia, projekt Bociek. Strona w budowie.">
 <meta property="og:title" content="Guan Lab 鹳 – szyte dla Ciebie">
-<meta property="og:image" content="podglad.png">
+<meta property="og:image" content="https://morock.github.io/guanlab/podglad.png">
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <style>
-body{margin:0;background:radial-gradient(1200px 500px at 85% -10%,#16301f 0%,transparent 60%) #0e1113;color:#e9edf0;font:17px/1.6 system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:40px 20px;text-align:center}
-img{width:200px;height:200px}
-h1{font-size:clamp(40px,9vw,68px);margin:12px 0 0}
-h1 span,h2,a{color:#63d391}
-.budowa{display:inline-block;border:1px dashed #63d391;border-radius:12px;padding:10px 18px;margin:20px 0}
-.karty{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;text-align:left;margin:28px 0}
-.karta{background:#171b1f;border:1px solid #2a3137;border-radius:14px;padding:4px 18px}
-h2{font-size:19px}
-.szary{color:#9ba6af;font-size:15px}
+*{box-sizing:border-box}
+body{margin:0;background:#0e1113;color:#e9edf0;font:17px/1.65 Inter,"Segoe UI",system-ui,sans-serif}
+.w{max-width:1076px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid #2a3137}
+header .w{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px}
+.logo img{width:36px;height:36px}
+em.z,.logo span,nav a:hover{color:#63d391;font-style:normal}
+nav a{color:#e9edf0;text-decoration:none;margin-left:22px;font-size:15px}
+.budowa{border:1px dashed #63d391;background:#14231c;border-radius:12px;padding:14px 18px;margin-top:18px;font-size:15px}
+.hero{background:radial-gradient(1200px 500px at 85% -10%,#16301f 0%,transparent 60%)}
+.hero .w{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center;padding-top:56px;padding-bottom:56px}
+.male{font-size:13px;font-weight:700;letter-spacing:.08em;color:#9ba6af}
+h1{font-size:clamp(34px,5vw,48px);line-height:1.15;margin:8px 0 16px}
+h2{font-size:30px;margin:40px 0 18px}
+.lead,.szary{color:#9ba6af}
+.btn{display:inline-block;background:#63d391;color:#0b1a11;border:1.5px solid #63d391;border-radius:9px;padding:12px 22px;font-weight:700;text-decoration:none;margin:4px 8px 4px 0}
+.btn.p{background:transparent;color:#e9edf0;border-color:#e9edf0}
+figure{margin:0;background:#171b1f;border:5px solid #262d36;border-radius:18px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:13px;color:#9ba6af;padding:8px 14px}
+.siatka{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.siatka figure img{height:230px;object-fit:cover}
+.karta{background:#171b1f;border:1px solid #2a3137;border-radius:14px;padding:4px 20px}
+.karta h3{color:#63d391;font-size:19px}
+.karty{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+a{color:#63d391}
+footer{border-top:1px solid #2a3137;margin-top:48px!important;padding-top:24px!important;padding-bottom:24px!important;text-align:center;font-size:15px}
+@media(max-width:800px){.hero .w{grid-template-columns:1fr;padding-top:32px}nav a{margin:0 16px 0 0}}
 </style>
 </head>
 <body>
-<main>
-  <img src="ikona.svg" alt="Bocian na tle słońca">
-  <h1>Guan <span>Lab</span></h1>
-  <p>Szyte na miarę. Szyte dla Ciebie. Elektronika i oprogramowanie, które się dostosowują.</p>
-  <p class="budowa">🚧 <strong>Strona w budowie.</strong> Zaglądaj wkrótce.</p>
-  <div class="karty">
-    <div class="karta"><h2>Bociek – dla domu</h2><p>Darmowe, otwarte oprogramowanie na ESP32 i ESP8266. <a href="https://morock.github.io/sterowniki/">Zobacz projekt</a></p></div>
-    <div class="karta"><h2>Na zamówienie</h2><p>Dedykowane oprogramowanie i moduły, wdrożenie, obsługa i konserwacja. <em>W przygotowaniu.</em></p></div>
-    <div class="karta"><h2>Drugie życie urządzeń</h2><p>Nowy sterownik tam, gdzie oryginału nie da się już dostać. Analiza i inżynieria wsteczna. <em>W przygotowaniu.</em></p></div>
-    <div class="karta"><h2>Diagnostyka i dane</h2><p>Moduły diagnostyczne, rejestratory, transmisja danych. <em>W przygotowaniu.</em></p></div>
+<header><div class="w">
+  <div class="logo"><img src="ikona.svg" alt=""><div>Guan <span>Lab</span></div></div>
+  <nav><a href="#zdjecia">Zdjęcia</a><a href="#co">Co robimy</a><a href="https://morock.github.io/sterowniki/">Bociek</a></nav>
+</div></header>
+<div class="w"><div class="budowa"><strong class="z" style="color:#63d391">Strona w budowie.</strong> Dopiero ją układamy. Zaglądaj!</div></div>
+<div class="hero"><div class="w">
+  <div>
+    <div class="male">SZYTE NA MIARĘ · SZYTE DLA CIEBIE · Z POLSKI</div>
+    <h1>Elektronika, która dopasowuje się do Ciebie.</h1>
+    <p class="lead">Sterowniki i oprogramowanie na popularne moduły ESP32 i ESP8266. Zaczęło się od domu: temperatura, rekuperacja, kocioł. Dalej: rozwiązania na zamówienie i drugie życie starych urządzeń.</p>
+    <a class="btn" href="https://morock.github.io/sterowniki/">Poznaj Boćka</a><a class="btn p" href="#co">Co robimy</a>
   </div>
-  <p>Chińska technologia, polskie oprogramowanie. 鹳 (guàn) to po chińsku bocian.</p>
-  <p class="szary">Custom electronics and software, bringing old devices back to life. Site under construction.</p>
-  <p class="szary">Kontakt: wkrótce.</p>
+  <figure><img src="rekuperacja-ekran.webp" width="1120" height="745" alt="Moduł z ekranem dotykowym pokazuje pracę rekuperatora"><figcaption>Prawdziwe zdjęcie z warsztatu: moduł rekuperacji.</figcaption></figure>
+</div></div>
+<main class="w">
+  <h2 id="zdjecia">Tak to wygląda naprawdę</h2>
+  <div class="siatka">
+    <figure><img src="pogodynka7-ekran.webp" alt="Pogodynka na ekranie 7 cali"><figcaption>Pogodynka 7"</figcaption></figure>
+    <figure><img src="radio-zegar.webp" alt="Zegar z radiem internetowym"><figcaption>Zegar z radiem internetowym</figcaption></figure>
+    <figure><img src="kc868a16.webp" alt="Płytka sterownika z wejściami i wyjściami"><figcaption>Sterownik z wejściami i wyjściami</figcaption></figure>
+  </div>
+  <h2 id="co">Co robimy</h2>
+  <div class="siatka karty">
+    <div class="karta"><h3>Bociek – dla domu</h3><p>Darmowe, otwarte oprogramowanie. <a href="https://morock.github.io/sterowniki/">Zobacz projekt</a></p></div>
+    <div class="karta"><h3>Na zamówienie</h3><p>Dedykowane oprogramowanie i moduły, wdrożenie i obsługa. <em>W przygotowaniu.</em></p></div>
+    <div class="karta"><h3>Drugie życie urządzeń</h3><p>Nowy sterownik tam, gdzie oryginału nie da się już dostać. <em>W przygotowaniu.</em></p></div>
+    <div class="karta"><h3>Diagnostyka i dane</h3><p>Moduły diagnostyczne, rejestratory, transmisja danych. <em>W przygotowaniu.</em></p></div>
+  </div>
 </main>
+<footer class="w">Chińska technologia, polskie oprogramowanie. 鹳 (guàn) to po chińsku bocian.<br><span class="szary">Custom electronics and software. Site under construction. · Kontakt: wkrótce.</span></footer>
 </body>
 </html>
