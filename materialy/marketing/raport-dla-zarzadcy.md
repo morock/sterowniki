@@ -26,3 +26,7 @@ Na tej gałęzi zmieniona też `strona/bociek.svg`, czeka na decyzję o przenies
 - Logo ma jasnozielone słoneczko. Nowa ikona `strona/bociek.svg` czeka na gałęzi `marketing`; autor nie zdecydował o publikacji na stronie Boćka.
 - Profil GitHub autora ma link do Guan Lab. YouTube, Facebook i reszta jeszcze niezałożone.
 - Autor obiecał lepsze zdjęcia; przypominać w wątku.
+
+## Ustalenia z rana 24.12
+- Nazwa projektu dla ludzi: **Bociek**. Guan Lab 鹳 to pracownia w tle. „Gniazdo” jako propozycja nazwy portalu (niesprawdzona, czy wolna).
+- Kolejność: najpierw społeczność polska, potem angielska, Chiny ewentualnie na końcu.
