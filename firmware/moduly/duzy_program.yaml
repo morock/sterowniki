@@ -1,0 +1,5 @@
+# Potrzebne tylko modułom z podziałem pamięci "awaryjny" i pełnym programem (skladniki/duzy_program).
+external_components:
+  - source: { type: local, path: skladniki }
+    components: [duzy_program]
+duzy_program:

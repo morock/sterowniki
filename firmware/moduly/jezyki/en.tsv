@@ -1322,3 +1322,58 @@ Zapisano pakiet.txt	pakiet.txt saved
 Wolne na program	Free for app
 Wolny EEPROM	Free EEPROM
 %u z %u kB (%u%%)	%u of %u kB (%u%%)
+Pilot do radia	Radio remote
+Inne radio	Other radio
+Nie widze radia w Home Assistancie. Sprawdz, czy modul z radiem jest wlaczony.	No radio found in Home Assistant. Check that the radio module is on.
+gra	playing
+gra (stacja wybrana gdzie indziej)	playing (station chosen elsewhere)
+zatrzymane	stopped
+Wpisz te pojemnosc: 	Use this capacity: 
+Pojemnosc wpisana	Capacity saved
+Pelny test poboru (3 minuty)	Full power test (3 minutes)
+Testu jeszcze nie bylo.	No test yet.
+Zacznij test	Start test
+Teraz nie mozna	Not possible now
+Test przerwany	Test stopped
+Test poboru gotowy	Power test done
+Modul po kolei wylacza i wlacza swoje czesci i mierzy prad z baterii. Ekran zgasnie, dioda zaswieci, glosnik cicho zagra. Na koncu modul zasnie na 20 sekund i sam wstanie. Bez ladowarki, dotkniecie przerywa.	The module switches its parts off and on and measures battery current. Screen goes dark, LED lights, speaker plays quietly. Then it sleeps 20 seconds and wakes. No charger; a touch stops it.
+ekran 100%	screen 100%
+ekran 50%	screen 50%
+ekran 10%	screen 10%
+wyswietlacz uspiony	display asleep
+Wi-Fi wysyla	Wi-Fi sending
+procesor zajety	CPU busy
+karta SD	SD card
+dioda	LED
+glosnik	speaker
+karta SD wylaczona	SD card off
+lekki sen	light sleep
+gleboki sen	deep sleep
+CALY MODUL, czas na pelnej baterii	WHOLE MODULE, time on full battery
+bez ekranu i Wi-Fi	no screen, no Wi-Fi
+CZESCI, ile dokladaja	PARTS, what each adds
+podswietlenie 100%	backlight 100%
+podswietlenie 50%	backlight 50%
+podswietlenie 10%	backlight 10%
+diody za ekranem, pelna jasnosc	LEDs behind the screen, full
+sterownik ekranu	display driver
+sam obraz, bez podswietlenia	image only, no backlight
+Wi-Fi, gdy wysyla	Wi-Fi when sending
+dane bez przerwy, najgorszy przypadek	non-stop data, worst case
+Wi-Fi zwykle	Wi-Fi normal
+polaczone, prawie nic nie wysyla	connected, almost idle
+Wi-Fi oszczedne	Wi-Fi saving
+odzywa sie rzadziej	wakes less often
+procesor i program	CPU and program
+zwykla praca, bez ekranu i Wi-Fi	normal work, no screen or Wi-Fi
+procesor zajety w pelni	CPU fully busy
+tyle dochodzi, gdy licza oba rdzenie	extra when both cores work
+karta SD, gdy zapisuje	SD card writing
+karta SD bez zapisu	SD card idle
+roznica po odlaczeniu karty w programie, zasilanie zostaje	change after unmounting, power stays on
+dioda RGB	RGB LED
+wszystkie trzy kolory naraz	all three colours at once
+glosnik, gdy gra	speaker playing
+wzmacniacz z cicha melodia	amplifier with a quiet tune
+reszta plytki	rest of the board
+zostaje w glebokim snie, tylko razem: stabilizator 3,3 V, USB CH340, wzmacniacz, uklad dotyku, INA z dioda, karta SD	left in deep sleep, only together: 3.3 V regulator, USB CH340, amplifier, touch chip, INA with LED, SD card

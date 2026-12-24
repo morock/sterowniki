@@ -1,0 +1,65 @@
+# Pilot do radia (pilot.h): Menu -> Radio. Steruje odtwarzaczem "Radio" większego modułu przez Home Assistanta.
+# HA musi pozwalać temu modułowi na akcje (Urządzenia -> ESPHome -> trybik modułu).
+substitutions:
+  # encja|nazwa; Home Assistant nadaje nazwę z device_name albo friendly_name, więc są obie. Nieistniejące nie odpowiadają.
+  pilot_radia: "media_player.panel43_radio|4,3 cala;media_player.panel_4_3_radio|4,3 cala;media_player.panel35_radio|3,5 cala;media_player.panel_3_5_radio|3,5 cala"
+
+esphome:
+  build_flags:
+    - -DPILOT_RADIA
+  on_boot:
+    - priority: -90
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            std::string s = "${pilot_radia}";
+            while (!s.empty()) {
+              const size_t k = s.find(';'), p = s.find('|');
+              Pilot::Gracz x;
+              x.encja = s.substr(0, p);
+              x.nazwa = s.substr(p + 1, k == std::string::npos ? k : k - p - 1);
+              pilot.g.push_back(x);
+              s = k == std::string::npos ? std::string() : s.substr(k + 1);
+            }
+            pilot.wyslij = [](int co, const std::string &encja, const char *url, float glos) {
+              if (co == 0) id(pilot_graj).execute(encja, url);
+              if (co == 1) id(pilot_pauza).execute(encja);
+              if (co == 2) id(pilot_glos).execute(encja, str_sprintf("%.2f", glos));
+            };
+            pilot.start();
+            for (int i = 0; i < (int) pilot.g.size(); i++) {
+              api::global_api_server->subscribe_home_assistant_state(pilot.g[i].encja, optional<std::string>{}, [i](StringRef v) { pilot.stan(i, std::string(v.c_str(), v.size())); });
+              api::global_api_server->subscribe_home_assistant_state(pilot.g[i].encja, std::string("volume_level"), [i](StringRef v) { pilot.glosnosc(i, std::string(v.c_str(), v.size())); });
+            }
+
+script:
+  - id: pilot_graj
+    mode: restart
+    parameters: { encja: string, url: string }
+    then:
+      - homeassistant.action:
+          action: media_player.play_media
+          data:
+            entity_id: !lambda 'return encja;'
+            media_content_id: !lambda 'return url;'
+            media_content_type: music
+          # moduł gra MP3 sam, bez przerabiania dźwięku na serwerze HA
+          data_template:
+            extra: "{{ {'bypass_proxy': true} }}"
+  - id: pilot_pauza
+    mode: restart
+    parameters: { encja: string }
+    then:
+      - homeassistant.action:
+          action: media_player.media_pause
+          data:
+            entity_id: !lambda 'return encja;'
+  - id: pilot_glos
+    mode: restart
+    parameters: { encja: string, glos: string }
+    then:
+      - homeassistant.action:
+          action: media_player.volume_set
+          data:
+            entity_id: !lambda 'return encja;'
+            volume_level: !lambda 'return glos;'

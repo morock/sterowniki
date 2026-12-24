@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.53"
+  wersja: "0.54"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -111,13 +111,17 @@ esphome:
     - uklad.h
     - internet.h
     - zdalny.h
+    - radio_stacje.h
     - wps.h
     - oszczedzanie.h
     - ogniwo.h
+    - pobor.h
     - trwaly.h
     - miekkie_i2c.h
     - bateria.h
+    - pobor_praca.h
     - kociol_ui.h
+    - pilot.h
     - ekrany.h
     - aktualizacja.h
     - domownicy.h
@@ -358,6 +362,9 @@ esphome:
             bateria.prog = (float) ${bat_sen};  // usypianie zna piny CYD 2,8" i 3,5" JC3248W535
             #endif
             bateria.log = koc.log;
+            #ifdef PELNY_POBOR
+            pobor_wczytaj();
+            #endif
             {  // oszczędzanie baterii i ekranu (oszczedzanie.h)
               nvs_handle_t h;
               OszUst x{};
@@ -941,11 +948,23 @@ interval:
           if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
           uklad.tick();
           bateria.tick(ts, ok);
-          zasieg.tick(ts, ok, millis(), wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN, !bateria.test.trwa());
+          zasieg.tick(ts, ok, millis(), wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN, !bateria.test.trwa() && !pobor.trwa());
           {  // ochrona baterii (v0.29) i oszczędzanie (v0.46, oszczedzanie.h): zapis na kartę, przygaszanie, uśpienie
             static bool sen_opisany = false;
             if (!sen_opisany) {
               sen_opisany = true;
+              #ifdef PELNY_POBOR
+              if (bat_sen.test) {  // moduł właśnie wstał z krótkiego snu na końcu pełnego testu poboru
+                bat_sen.test = 0;
+                pobor.w.ma[P_GLEBOKI] = bat_sen.prad;
+                pobor.w.czas = ::time(nullptr);
+                pobor_zapisz();
+                std::string t;
+                for (float x : pobor.w.ma) t += std::isnan(x) ? std::string(" -") : str_sprintf(" %.1f", x);
+                koc.log(K_INFO, "Pelny test poboru, mA:" + t);
+                id(koc_otworz).execute(E_POBOR);
+              }
+              #endif
               if (bat_sen.oszcz) {
                 koc.log(K_INFO, TL("Obudzony ze snu") + (bat_sen.nap > 0 ? str_sprintf(", %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad) : std::string()));
                 bat_sen.oszcz = bat_sen.sam = 0;
@@ -966,7 +985,7 @@ interval:
             for (const auto &b : uklad.u.bud) jest_budzik |= b.wl;
             const bool wolno = !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
             oszczedzanie.umie_spac = SEN_UMIE && sync_modul.rola == M_ODBIOR;
-            if (bud_okno || (byl >= 2 && swieci)) oszczedzanie.pokaz(ms);  // zapalił go dotyk, ostrzeżenie, budzik albo Home Assistant
+            if (bud_okno || pobor.trwa() || (byl >= 2 && swieci)) oszczedzanie.pokaz(ms);  // zapalił go dotyk, ostrzeżenie, budzik albo Home Assistant
             const int st = oszczedzanie.tick(ms, bezczynny, na_bat, id(wygaszanie).state, bateria.oszczedza(), wolno);
             pogoda::przygaszony = st == 1 ? oszczedzanie.u.jasnosc : 0;
             if (st != byl) {
@@ -1050,6 +1069,91 @@ interval:
                 id(komunikat).execute(t);
               }
             }
+            #ifdef PELNY_POBOR
+            {  // v0.54: pełny test poboru (pobor.h, pobor_praca.h)
+              static int etap = -1;
+              static wifi_ps_type_t ps = WIFI_PS_MIN_MODEM;
+              auto swiec = [](float ile) {
+                auto c = ile > 0 ? id(backlight).turn_on() : id(backlight).turn_off();
+                if (ile > 0) c.set_brightness(ile);
+                c.set_transition_length(0);
+                c.perform();
+              };
+              auto lcd_kod = [](uint8_t k) {
+                gpio_set_level(GPIO_NUM_2, 0);
+                id(lcd).enable();
+                id(lcd).write_byte(k);
+                id(lcd).disable();
+              };
+              auto swieci_dioda = [](bool wl) {
+                auto c = wl ? id(dioda).turn_on() : id(dioda).turn_off();
+                if (wl) c.set_rgb(1, 1, 1), c.set_brightness(1);
+                c.perform();
+              };
+              if (pobor.trwa() && etap >= 0) swieci_dioda(pobor.etap == P_DIODA);  // stan sieci chciałby ją zapalić
+              float prad = bateria.i;
+              if (pobor.etap == P_KARTA && etap == P_KARTA) {
+                const float x = pobor_karta();
+                if (!std::isnan(x)) prad = x;
+              }
+              const auto wynik = pobor.tick(ms, bezczynny, prad, pogoda::sd.ok());
+              const int e = pobor.etap;
+              if (e != etap) {
+                if (etap < 0) esp_wifi_get_ps(&ps);
+                pobor_pracuj(e == P_NADAJE ? 1 : e == P_PROCESOR ? 2 : 0);
+                if (etap == P_KARTA) remove(pobor_plik());
+                if (etap == P_GLOSNIK) id(glosnik).stop();
+                if (e == P_EKRAN100) swiec(1);
+                if (e == P_EKRAN50) swiec(0.5f);
+                if (e == P_EKRAN10) swiec(0.1f);
+                if (e == P_CIEMNY) swiec(0);
+                if (e == P_LCD) lcd_kod(0x28), lcd_kod(0x10);
+                if (e == P_OSZCZEDNE) esp_wifi_set_ps(WIFI_PS_MAX_MODEM);
+                if (e == P_BEZ_WIFI) wifi::global_wifi_component->disable();
+                if (e == P_DIODA) swieci_dioda(true);
+                if (e == P_GLOSNIK) {
+                  swieci_dioda(false);
+                  dzwieki.graj(30, "pobor:d=1,o=5,b=60:c,e,g,c,e,g");
+                }
+                if (e == P_BEZ_KARTY) pogoda::sd.odmontuj();
+                if (e == P_LEKKI) {
+                  App.feed_wdt();
+                  pobor.wpisz(millis(), bateria.lekki_sen());
+                  App.feed_wdt();
+                  pobor_zapisz();
+                  if (bateria.trzy) {  // INA219 ma za krótką średnią, żeby pamiętać prąd ze snu
+                    App.run_safe_shutdown_hooks();
+                    App.run_powerdown_hooks();
+                    pogoda::sd.odmontuj();
+                    bateria.przed_snem();
+                    bat_sen.test = 1;
+                    sen_start();
+                  }
+                  pobor.etap = -1;
+                  pobor.w.czas = ok ? ts : 1;
+                  pobor_zapisz();
+                  id(komunikat).execute(TL("Test poboru gotowy"));
+                }
+                if (pobor.etap < 0) {  // koniec albo przerwany: wszystko z powrotem
+                  if (etap >= P_LCD) lcd_kod(0x11), delay(120), lcd_kod(0x29);
+                  if (etap >= P_BEZ_KARTY) id(sprawdz_sd).execute();
+                  if (etap >= P_BEZ_WIFI) wifi::global_wifi_component->enable();
+                  esp_wifi_set_ps(ps);
+                  id(dioda_ost) = 0xFFFFFFFF;
+                  id(dioda_odswiez).execute();
+                  swiec(id(jasnosc).state > 0 ? id(jasnosc).state / 100 : 1);
+                  id(jasnosc_ost) = -1;
+                  id(jasnosc_teraz).execute();
+                }
+                etap = pobor.etap;
+              }
+              if (wynik == PelnyTest::DOTYK || wynik == PelnyTest::LADOWARKA) {
+                pobor.w = {};
+                pobor_wczytaj();  // zostaje poprzedni wynik
+                id(komunikat).execute(wynik == PelnyTest::DOTYK ? TL("Test przerwany") : TL("Test przerwany: podlaczona ladowarka"));
+              }
+            }
+            #endif
             #ifdef SEN_TRZYMA
             {  // zgaszony ekran na baterii: Wi-Fi odzywa się rzadziej, pętla programu zwalnia
               static bool oszczedne = false;
@@ -1067,7 +1171,7 @@ interval:
               static int st_byl = -1;
               static uint32_t st_od = 0;
               if (st != st_byl) st_byl = st, st_od = ms;
-              if (oszczedzanie.bat() && z_niej && !bateria.adc && !bateria.test.trwa() && st < 3 && ms - st_od > 90000 && ms / 1000 % 10 == 0) pobor_dodaj(st, bateria.sr_i);
+              if (oszczedzanie.bat() && z_niej && !bateria.adc && !bateria.test.trwa() && !pobor.trwa() && st < 3 && ms - st_od > 90000 && ms / 1000 % 10 == 0) pobor_dodaj(st, bateria.sr_i);
             }
             if (id(osz_zapis) && --id(osz_zapis) == 0) {
               nvs_handle_t h;
@@ -1500,6 +1604,12 @@ script:
           auto ds = [](int nr) { if (nr >= 0) przejdz([nr] { id(otworz_szczegoly).execute(pogoda::DS_PIERWSZY + nr); }); };
           if (a == A_NIC) return;
           if (domownicy.dzieci() && !Domownicy::akcja_dla_dzieci(a)) return;  // tryb dla dzieci: tylko zegar, pogoda i gry
+          #ifdef PILOT_RADIA
+          if (a >= A_PILOT0 && a <= A_PILOT_OST) {
+            pilot.klik(a - A_PILOT0);
+            return;
+          }
+          #endif
           if (a >= A_ZDALNY0 && a < A_ZDALNY0 + ZdalneDane::PRZYCISKOW) {
             if (!zdalny.nacisnij(a - A_ZDALNY0)) id(komunikat).execute(TL("Chwile, jeszcze lacze..."));
             odswiez_podrzedna();
@@ -1669,6 +1779,7 @@ script:
             case A_GRA_WYLOGUJ: domownicy.gracz_zmien(-1); otworz(E_GRY); return;
             case A_WEBASTO: otworz(E_WEBASTO); return;
             case A_ZDALNY: otworz(E_ZDALNY); return;
+            case A_PILOT: otworz(E_PILOT); return;
             case A_ZDALNY_ZAPOMNIJ:
               if (zdalny.ustaw("")) koc.log(K_UWAGA, TL("Dom z daleka: adres skasowany"));
               odswiez_podrzedna();
@@ -1791,9 +1902,26 @@ script:
               bateria.zmien();
               odswiez_podrzedna();
               return;
+            case A_BAT_WPISZ:
+              if (!bateria.nauka.poznana()) return;
+              bateria.u.pojemnosc = std::min(20000, std::max(100, (int) lroundf(bateria.nauka.z.poj)));
+              bateria.zmien();
+              otworz(E_BATERIA);
+              return tytul(TL("Pojemnosc wpisana"));
             case A_BAT_NOWA: bateria.nowa_bateria(); return tytul(TL("Uczy sie od nowa"));
+            #ifdef PELNY_POBOR
+            case A_POBOR: otworz(E_POBOR); return;
+            case A_POBOR_START:
+              if (pobor.trwa() || bateria.test.trwa()) return;
+              if (!bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
+              if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
+              if (uklad.dzwoni() || uklad.drzemie() || webasto.wl) return tytul(TL("Teraz nie mozna"));
+              pobor.start(millis());
+              odswiez_podrzedna();
+              return;
+            #endif
             case A_BAT_TEST:
-              if (bateria.test.trwa()) return;
+              if (bateria.test.trwa() || pobor.trwa()) return;
               if (bateria.adc || !bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
               if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
               bateria.test.start(millis());

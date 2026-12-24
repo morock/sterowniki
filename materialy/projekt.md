@@ -138,6 +138,12 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   v0.51: sesja TLS jest wznawiana (`client_session`); po błędzie albo zmianie serwera zapominana.
 - **Oszczędzanie baterii (v0.46, `oszczedzanie.h`):** po godzinie bez dotykania moduł na baterii śpi i nie ma go w sieci. Przed wgrywaniem przez Wi-Fi
   dotknąć ekranu albo podłączyć ładowarkę. Logikę sprawdza `narzedzia/test_oszczedzanie.cpp`.
+- **Pilot do radia (v0.54, `pilot.h`, `pilot.yaml`):** tylko moduły z pakietem `pilot.yaml`. Steruje `media_player` innego modułu akcjami Home Assistanta (moduł musi mieć w HA zgodę na akcje).
+  Zatrzymuje przez `media_pause`, bo po `media_stop` radio samo wznawia po 20 s. Stacje wspólne z radiem: `radio_stacje.h`.
+- **Pełny test poboru (v0.54, `pobor.h`, `pobor_praca.h`):** etapy po 9 s, potem lekki sen i 20 s głębokiego. Prąd ze snu pamięta średnia INA3221 (ok. 7 s); INA219 ma za krótką, więc bez głębokiego snu.
+  Karta SD i INA mają wspólny IO23, dlatego zapis i pomiar idą po kolei w pętli programu.
+- **Pułapka `l32r: literal target out of range`:** `main.cpp` jest za duży, stałe leżą za daleko od kodu. Na Mobilna1 rozwiązuje to `duzy_program.yaml` (składnik `skladniki/duzy_program`, flaga tylko dla C++).
+  Nie dawać `-Wa,--text-section-literals` w `build_flags`: zmienia też asembler ESP-IDF.
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
   zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).
 - **Wykresy z 30 dni (v0.52, `trwaly.h`):** bateria i zasięg Wi-Fi w NVS `kolaj_wyk`, każdy dzień UTC osobno (`bateria0`..`bateria30`, `wifi0`..`wifi30`), zapis co godzinę i przed restartem albo snem. W RAM tylko dzisiejszy dzień; ekran czyta przez `wyk_widok`, zwalniany w `usun_podrzedna`. Zapis z v0.48–0.51 (7 dni razem) przenosi się sam; po powrocie do starszej wersji wykres zaczyna od zera. Na module z NVS 20 kB bez drugiej partycji zostaje tylko bieżący dzień (kopii na SD już nie ma). Bajt zasięgu: 7 bitów = −dBm, 127 = bez sieci, najstarszy bit = rozłączenie, 0 = brak danych. Test: `narzedzia/test_trwaly.cpp`.

@@ -51,6 +51,7 @@
 #include "oszczedzanie.h"
 #include "ogniwo.h"
 #include "trwaly.h"
+#include "pobor.h"
 
 namespace kolaj {
 
@@ -64,6 +65,7 @@ struct BatSen {
   uint8_t oszcz;              // 1 = bateria jest w porządku, moduł spał, bo nikt go nie używał
   uint8_t sam;                // 1 = obudził się sam, sprawdzić ostrzeżenia przy ciemnym ekranie
   uint32_t od, pobudka, kontrola;
+  uint8_t test;               // v0.54: krótki sen na końcu pełnego testu poboru (pobor.h)
 };
 static RTC_DATA_ATTR BatSen bat_sen;
 // średni pobór prądu w każdym stopniu oszczędzania, mA (zostaje po śnie, znika po odłączeniu zasilania)
@@ -80,6 +82,7 @@ inline void pobor_dodaj(int st, float ma) {
   bat_pobor.ma[st] += (ma - bat_pobor.ma[st]) / n;
 }
 inline uint64_t sen_us() {  // na ile zasnąć
+  if (bat_sen.test) return PelnyTest::SEN_S * 1000000ULL;
   if (!bat_sen.oszcz) return 600ULL * 1000000ULL;
   return osz_drzemka(::time(nullptr), bat_sen.pobudka, bat_sen.kontrola, bat_sen.adres != 0) * 1000000ULL;
 }
@@ -98,6 +101,7 @@ static const gpio_num_t SEN_DOTYK = GPIO_NUM_36, SEN_PODSWIETLENIE = GPIO_NUM_27
 static const gpio_num_t SEN_DOTYK = GPIO_NUM_36, SEN_PODSWIETLENIE = GPIO_NUM_21;
 #endif
 #define SEN_TRZYMA
+#define PELNY_POBOR  // v0.54: pełny test poboru; INA jest tylko na płytkach z tym układem
 static const bool SEN_UMIE = true;
 inline void sen_ciemno() {  // moduł obudził się sam: podświetlenie zostaje zgaszone do decyzji w kociol.yaml
   gpio_reset_pin(SEN_PODSWIETLENIE);
@@ -145,6 +149,10 @@ inline bool sen_sprawdz() {
     MiekkieI2C m(bat_sen.sda, bat_sen.scl);
     ok = m.czytaj(bat_sen.adres, bat_sen.trzy ? 2 + 2 * bat_sen.kanal : 2, a) &&
          m.czytaj(bat_sen.adres, bat_sen.trzy ? 1 + 2 * bat_sen.kanal : 1, b);
+  }
+  if (bat_sen.test) {  // koniec pełnego testu poboru: zwykły start, wynik dopisze kociol.yaml
+    bat_sen.prad = !ok || powod == ESP_SLEEP_WAKEUP_EXT0 ? NAN : (int16_t) b * (bat_sen.trzy ? 0.05f : 0.1f) * (bat_sen.odwrotnie ? -1 : 1);
+    return bat_sen.spi = 0, false;
   }
   if (!ok) return bat_sen.oszcz;  // bez pomiaru normalny start, a przy zwykłym oszczędzaniu dalszy sen
   bat_sen.nap = (bat_sen.trzy ? (int16_t) a * 0.001f : (a >> 3) * 0.004f) * bat_sen.mnoznik;
@@ -310,6 +318,34 @@ class Bateria {
     MiekkieI2C m(sda, scl);
     m.pisz(adres, 0, 0x7F27);
   }
+#ifdef PELNY_POBOR
+  // prąd w tej chwili, mA; NAN = miernik nie odpowiada
+  float prad_teraz() {
+    uint16_t b = 0;
+    MiekkieI2C m(sda, scl);
+    if (!adres || !m.czytaj(adres, trzy ? 1 + 2 * kanal : 1, b)) return NAN;
+    return (int16_t) b * (trzy ? 0.05f : 0.1f) * (u.odwrotnie ? -1 : 1);
+  }
+  // Lekki sen (Wi-Fi już wyłączone): miernik trzyma średnią ze snu, czytamy ją zaraz po obudzeniu.
+  float lekki_sen() {
+    if (trzy) {
+      MiekkieI2C m(sda, scl);
+      m.pisz(adres, 0, 0x7F27);  // średnia z ok. 7 s
+    }
+    gpio_hold_en(SEN_PODSWIETLENIE);
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+    esp_sleep_enable_timer_wakeup((trzy ? 16 : 3) * 1000000ULL);
+    const bool ok = esp_light_sleep_start() == ESP_OK;
+    const float x = ok ? prad_teraz() : NAN;
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+    gpio_hold_dis(SEN_PODSWIETLENIE);
+    if (trzy) {
+      MiekkieI2C m(sda, scl);
+      m.pisz(adres, 0, 0x7727);  // jak w szukaj_()
+    }
+    return x;
+  }
+#endif
   bool slaba() const { return jest() && proc < 15 && !laduje(); }
   const char *uklad() const { return adc ? "ADC" : trzy ? "INA3221" : "INA219"; }
   // ogniw w szeregu wg napięcia; 0 = to nie wygląda na baterię (np. 5 V za przetwornicą)

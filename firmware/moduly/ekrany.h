@@ -22,6 +22,7 @@
 #include "gry.h"
 #include "webasto.h"
 #include "zdalny.h"
+#include "pilot.h"
 #include "rek_http.h"
 #include "raport.h"
 
@@ -1052,6 +1053,9 @@ inline void buduj_menu(lv_obj_t *l) {
     if (i % 2 == 0) g = u_rzad(l, 34);
     lv_obj_set_size(u_przycisk(g, P[i].t, akcja_cb, LV_EVENT_CLICKED, P[i].akcja, P[i].kol, &lv_font_montserrat_16), i == ILE - 1 && i % 2 == 0 ? 302 : 149, 34);
   }
+  #ifdef PILOT_RADIA
+  u_przycisk_szer(l, "Pilot do radia", LV_EVENT_CLICKED, A_PILOT, 0x2E7D32);
+  #endif
   if (zdalny.jest()) u_przycisk_szer(l, "Dom z daleka", LV_EVENT_CLICKED, A_ZDALNY, 0x1E88E5);
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
@@ -1924,8 +1928,13 @@ inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej:
   if (bateria.adc) return;
   k = u_karta(l, "Poznana bateria", 0x8AB4F8);
   kui.a[5] = u_opis(k, "", 0xE0E6EC);
+  if (bateria.nauka.poznana() && fabsf(bateria.nauka.z.poj - bateria.u.pojemnosc) >= 1)
+    u_przycisk_szer(l, (std::string(TL("Wpisz te pojemnosc: ")) + esphome::str_sprintf("%.0f mAh", bateria.nauka.z.poj)).c_str(), LV_EVENT_CLICKED, A_BAT_WPISZ, 0x2E7D32, F12);
   u_przycisk_szer(l, "Test baterii (1 minuta)", LV_EVENT_CLICKED, A_BAT_TEST, 0x1E88E5, F12);
   kui.a[6] = u_opis(l, "", 0xE0E6EC);
+  #ifdef PELNY_POBOR
+  u_przycisk_szer(l, "Pelny test poboru (3 minuty)", LV_EVENT_CLICKED, A_POBOR, 0x1E88E5, F12);
+  #endif
 }
 // v0.48: co moduł zmierzył sam (ogniwo.h)
 inline std::string bateria_poznana() {
@@ -1952,6 +1961,19 @@ inline std::string bateria_test_txt() {
   if (bat_pobor.n[3] && bat_pobor.ma[3] > 0.5f) t += esphome::str_sprintf("\nsen: %.1f mA, ", bat_pobor.ma[3]) + bateria_czas((int) (bateria.pojemnosc() / bat_pobor.ma[3] * 60));
   return t;
 }
+#ifdef PELNY_POBOR
+inline std::string pobor_txt() {
+  if (pobor.trwa())
+    return std::string(TL("Mierze: ")) + TL(POBOR_TXT[pobor.etap]) + esphome::str_sprintf(", %d s", pobor.zostalo_s(esphome::millis()));
+  return pobor.w.czas ? std::string(TL("Test ")) + koc_data(pobor.w.czas) + "\n\n" + pobor.opis(bateria.pojemnosc(), bateria_czas) : std::string(TL("Testu jeszcze nie bylo."));
+}
+inline void buduj_pobor(lv_obj_t *l) {
+  u_opis(l, "Modul po kolei wylacza i wlacza swoje czesci i mierzy prad z baterii. Ekran zgasnie, dioda zaswieci, glosnik cicho zagra. "
+            "Na koncu modul zasnie na 20 sekund i sam wstanie. Bez ladowarki, dotkniecie przerywa.");
+  u_przycisk_szer(l, "Zacznij test", LV_EVENT_CLICKED, A_POBOR_START, 0x2E7D32);
+  kui.a[0] = u_opis(l, pobor_txt().c_str(), 0xE0E6EC);
+}
+#endif
 // ostatnie ładowanie, ostatnia praca z baterii i średnie z zapisanych cykli
 inline std::string bateria_podsumowanie() {
   std::string t;
@@ -2230,6 +2252,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_GRY: gry.buduj(lista); return TL("Gry");
     case E_WEBASTO: webasto.buduj(lista); return "Webasto";
     case E_ZDALNY: buduj_zdalny(lista); return TL("Dom z daleka");
+    #ifdef PILOT_RADIA
+    case E_PILOT: pilot.buduj(lista); return TL("Pilot do radia");
+    #endif
     case E_REK_HTTP: rek_http.buduj(lista); return TL("Rekuperacja");
     case E_FUNKCJA: buduj_funkcje(lista); return TL("Funkcja modulu");
     case E_CZUJNIKI: buduj_czujniki(lista); return TL("Czujniki");
@@ -2246,6 +2271,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_MIASTA: buduj_miasta(lista); return TL("Wyniki");
     case E_PODLACZ: buduj_podlaczenia(lista); return TL("Podlaczenia");
     case E_BATERIA: buduj_baterie(lista); return TL("Bateria");
+    #ifdef PELNY_POBOR
+    case E_POBOR: buduj_pobor(lista); return TL("Pobor pradu");
+    #endif
     case E_BATUST: buduj_batust(lista); return TL("Bateria - ustawienia");
     case E_BATCYKLE: buduj_batcykle(lista); return TL("Bateria - cykle");
     case E_BATWYKRES: buduj_batwykres(lista); return TL("Bateria - wykres");
@@ -2295,6 +2323,9 @@ inline void odswiez_podrzedna() {
     case E_MIASTA: odswiez_miasta(); break;
     case E_PODLACZ: odswiez_podlaczenia(); break;
     case E_BATERIA: odswiez_baterie(); break;
+    #ifdef PELNY_POBOR
+    case E_POBOR: u_txt(kui.a[0], pobor_txt()); break;
+    #endif
     case E_BATUST: odswiez_batust(); break;
     case E_BATCYKLE: odswiez_batcykle(); break;
     case E_BATWYKRES: odswiez_batwykres(); break;
@@ -2321,6 +2352,7 @@ inline int poprzedni_() {
       if (kui.grupa >= 0 && kui.skad == E_MAG) return E_MAG;
       return kui.tylko_funkcja ? E_FUNKCJA : E_MENU;
     case E_FUNKCJA: case E_MODULY: case E_BUDZIKI: case E_GRY: case E_DOM: case E_ZDALNY: return E_MENU;
+    case E_PILOT: return E_MENU;
     case E_WIFI: return domownicy.serwis() ? E_MENU : E_USTAWIENIA;  // E_MENU: serwis wraca do siebie (poprzedni)
     case E_WEBASTO: case E_REK_HTTP: return domownicy.jest(domownicy.osoba) ? E_MENU : E_FUNKCJA;
     case E_PIN: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;
@@ -2329,7 +2361,7 @@ inline int poprzedni_() {
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: return E_WIFI;
     case E_SIECWYK: return kui.skad == E_WIFI ? E_WIFI : 0;
-    case E_BATCYKLE: case E_BATUST: return E_BATERIA;
+    case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;

@@ -38,9 +38,13 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
 - [ ] Odczytać średni pobór (Ustawienia -> Oszczedzanie -> Pobor pradu) i zdecydować, czy warto też zwalniać procesor.
 - [ ] 3,5" rezystancyjny i 4,3" nie mierzą baterii: można ustawić „Bateria w module: jest”, ale ładowarki nie zobaczą. 4,3" i 7" nie umieją zasypiać.
 
+### Panel ze statystykami (24.12.2026, użytkownik pyta: ile osób pobrało jakie oprogramowanie, ile urządzeń pracuje i z jaką wersją)
+- [ ] Najpierw pobrania z wydań GitHub, z podziałem na wersje i płytki (GitHub liczy je sam; pobrań z GitHub Pages nie liczy).
+- [ ] Zgłaszanie się modułów razem z portalem: raz dziennie losowy numer, typ płytki i wersja, bez danych osobowych, tylko za zgodą właściciela. Potrzebny mały serwer.
+
 ### Radio sterowane z innych modułów (24.12.2026, użytkownik chce: następne po trybie awaryjnym 1.1)
 Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.
-- [ ] Pilot na Mobilna1: lista stacji, start/stop, głośność, co teraz gra. Polecenia idą siecią modułów; mały moduł tylko steruje, nie gra. Odbiornik w `radio43.h`, więc 4,3" / 3,5" też trzeba zaktualizować.
+- [ ] Pilot na Mobilna1 (v0.54, `pilot.h`): napisany, steruje przez Home Assistanta, więc 4,3" / 3,5" zostają bez zmian. Do sprawdzenia na module.
 - [ ] Najpierw w pełni sprawne radio na 4,3": stabilna praca przez wiele godzin, stacje, MP3 z karty, głośność, budzik z radiem.
 - [ ] Pilot na innych modułach przez sieć modułów (`synchro.h`): graj / stop, stacja, głośność, co teraz gra.
       7" jako duży pilot z listą stacji. Głośnika i pinów na nim nie trzeba.

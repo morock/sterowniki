@@ -8,6 +8,13 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.54 - w budowie (Mobilna1)
+  - Menu -> Pilot do radia: stacja, głośność, graj i pauza na module z radiem (4,3" albo 3,5"), przez Home Assistanta.
+    Moduł potrzebuje w HA zgody na wykonywanie akcji. Na module z radiem nic się nie zmienia.
+  - Bateria -> Pełny test poboru (3 minuty): ile mA bierze ekran, Wi-Fi, procesor, karta SD, dioda, głośnik, lekki i głęboki sen.
+    Moduł sam zasypia na 20 s i wraca z wynikiem. Tylko z INA3221; z INA219 bez głębokiego snu.
+  - Zmierzoną pojemność baterii można wpisać do ustawień jednym przyciskiem.
+
 v0.53 - w budowie (Mobilna1)
   - Info pokazuje wolne miejsce na program i w EEPROM (ustawienia i wykresy).
   - Log: kiedy i na którym ekranie wolny RAM spada poniżej 45 kB.
