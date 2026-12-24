@@ -212,6 +212,9 @@ esp32:
       CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM: "8"
       # bufory szyfrowania przydzielane tylko na czas potrzeby (aktualizacja ze strony)
       CONFIG_MBEDTLS_DYNAMIC_BUFFER: y
+      # v0.50: ok. 50 kB flash mniej; awaria nie wypisuje treści asercji (adres i restart zostają)
+      CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_ENABLE: n
+      CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT: y
     advanced:
       # karta SD: ESPHome domyślnie wycina te komponenty z kompilacji
       include_builtin_idf_components: [fatfs, sdmmc, esp_driver_sdspi, esp_driver_sdmmc, wear_levelling]

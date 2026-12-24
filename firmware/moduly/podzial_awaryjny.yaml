@@ -1,0 +1,73 @@
+# Podział z programem awaryjnym (v0.50): 2,5 MB na program główny, 1 MB na awaryjny (../awaryjny/README.md).
+# Moduł musi mieć najpierw wgrany program awaryjny i zmieniony podział. Nie dla modułu kotła.
+esphome:
+  build_flags:
+    - -DZ_AWARYJNYM
+  on_boot:
+    # jak najwcześniej: zapis zostaje także wtedy, gdy dalej coś się zawiesi
+    - priority: 1050
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            aw_czytaj(aw_nota);
+            aw_nowy_start(aw_nota, esp_reset_reason(), "${wersja}");
+            aw_zapisz(aw_nota);
+  on_shutdown:
+    - lambda: |-
+        if (!kolaj::aw_nota.zdrowy) {  // zwykły restart albo sen przed upływem minuty to nie awaria
+          kolaj::aw_nota.zdrowy = 1;
+          kolaj::aw_zapisz(kolaj::aw_nota);
+        }
+
+esp32:
+  partitions: podzial_awaryjny.csv
+
+# po 5 nieudanych startach ESPHome sam przechodzi do programu awaryjnego
+safe_mode:
+  num_attempts: 5
+
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          static bool juz = false;
+          if (juz || millis() < 65000) return;
+          juz = true;
+          id(aw_ekran).execute();
+          if (kolaj::aw_minuta(kolaj::aw_nota) || kolaj::aw_nota_nowy_ekran) kolaj::aw_zapisz(kolaj::aw_nota);
+
+script:
+  - id: aw_ekran
+    then:
+      - lambda: |-
+          auto &n = kolaj::aw_nota;
+          const uint8_t e = pogoda::wyswietlacz.uzyty(), o = id(orientacja) ? 1 : 0, d = id(dotyk_tryb).active_index().value_or(1);
+          kolaj::aw_nota_nowy_ekran = n.ekran != e || n.obrot != o || n.dotyk != d;
+          n.ekran = e, n.obrot = o, n.dotyk = d;
+  - id: tryb_awaryjny_start
+    parameters:
+      powod: int
+    then:
+      - script.execute: aw_ekran
+      - lambda: |-
+          using namespace kolaj;
+          koc.log(K_UWAGA, TL("Przejscie do trybu awaryjnego"));
+          if (!aw_przejdz((AwPowod) powod)) {
+            koc.log(K_ALARM, TL("Brak programu awaryjnego"));
+            id(komunikat).execute(TL("Brak programu awaryjnego"));
+          }
+
+api:
+  actions:
+    # przed wgraniem nowego programu: moduł czeka na niego 15 minut, potem wraca sam
+    - action: tryb_awaryjny
+      then:
+        - script.execute: { id: tryb_awaryjny_start, powod: 2 }
+
+button:
+  - platform: template
+    name: "Tryb awaryjny"
+    icon: mdi:lifebuoy
+    entity_category: config
+    on_press:
+      - script.execute: { id: tryb_awaryjny_start, powod: 1 }

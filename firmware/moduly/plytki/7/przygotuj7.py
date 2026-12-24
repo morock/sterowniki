@@ -238,7 +238,7 @@ ZMIANY = {
 def main():
     CEL.mkdir(parents=True, exist_ok=True)
     pliki = {}
-    for p in [MOD / "pogodynka.yaml", MOD / "kociol.yaml", *MOD.glob("piec*.yaml"), *MOD.glob("jezyk_*.yaml"), *MOD.glob("zdalny*.yaml"), *sorted(MOD.glob("*.h"))]:
+    for p in [MOD / "pogodynka.yaml", MOD / "kociol.yaml", *MOD.glob("piec*.yaml"), *MOD.glob("jezyk_*.yaml"), *MOD.glob("zdalny*.yaml"), *MOD.glob("podzial*.*"), *sorted(MOD.glob("*.h"))]:
         pliki[p.name] = p.read_text(encoding="utf-8")
     for nazwa, f in ZMIANY.items():
         pliki[nazwa] = f(pliki[nazwa])

@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.49"
+  wersja: "0.50"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -44,6 +44,8 @@ substitutions:
   jezyki_plik: jezyk_pl.yaml
   # zdalny.yaml = "dom z daleka" dla modułów noszonych ze sobą (https, ok. 75 kB flash), zdalny_brak.yaml = bez niego
   zdalny_plik: zdalny_brak.yaml
+  # podzial_awaryjny.yaml = jeden duży program i mały awaryjny, podzial_zwykly.yaml = dwa jednakowe miejsca
+  podzial_plik: podzial_zwykly.yaml
   # rola przy pierwszym starcie (potem z ustawień): Kociol = liczy węgiel, Odbior = pokazuje inne moduły,
   # Akwarium = temperatury wody z DS18B20 i ostrzeżenia, Rekuperacja = biegi, harmonogram, wietrzenie
   rola: "Kociol"
@@ -87,12 +89,14 @@ packages:
   piec: !include ${kociol_plik}
   jezyki: !include ${jezyki_plik}
   z_daleka: !include ${zdalny_plik}
+  podzial: !include ${podzial_plik}
 
 esphome:
   project:
     name: esptool.kociol28
     version: ${wersja}
   includes:
+    - awaryjny_wspolny.h
     - ostrzezenia.h
     - straznik.h
     - wiadomosci.h
@@ -544,6 +548,10 @@ esphome:
             kui.dodaj_poz({"Wroc do domyslnego hasla", nullptr, nullptr, nullptr, "!", nullptr, "Usun", A_HASLO});
             kui.dodaj_poz({"Historia pomiarow", nullptr, nullptr, nullptr, "!", nullptr, "Wyczysc", A_HISTORIA});
             kui.dodaj_poz({"Uruchom ponownie", nullptr, nullptr, nullptr, "!", nullptr, "Restart", A_RESTART});
+            #ifdef Z_AWARYJNYM
+            kui.dodaj_poz({"Tryb awaryjny", nullptr, nullptr, nullptr, "!", nullptr, "Wejdz", A_AWARYJNY});
+            kui.dodaj_poz({"Osobny maly program: diagnostyka, testy plytki i wgrywanie. Wraca sam po 15 minutach.", nullptr, nullptr, nullptr, "?"});
+            #endif
             kui.dodaj_poz({"Czerwone przyciski dzialaja po przytrzymaniu. Wyczysc kasuje wykresy czujnikow tego modulu; liczniki pieca zostaja.", nullptr, nullptr, nullptr, "?"});
             // v0.42: oszczędzanie pamięci (oszcz.h); każdą pozycję można wyłączyć
             #define RAM_POZ(co) {[] { return (float) pogoda::oszcz.ma(pogoda::co); }, [](float v) { pogoda::oszcz.ustaw(pogoda::co, v > 0.5f); }, 0, 1, 1, NIE_TAK}
@@ -1883,6 +1891,9 @@ script:
             case A_SPALANIE: id(koc_otworz).execute(E_SPALANIE); return;
             case A_LICZNIKI: id(koc_otworz).execute(E_LICZNIKI); return;
             case A_MODULY: id(koc_otworz).execute(E_MODULY); return;
+            #ifdef Z_AWARYJNYM
+            case A_AWARYJNY: id(tryb_awaryjny_start).execute(AW_NA_PROSBE); return;
+            #endif
             case A_INFO: przejdz([] { id(otworz_info).execute(); }); return;
             case A_DZIENNIK:  // przycisk na ekranie Info
               przejdz([] { pogoda::info_usun(id(info_lista)); id(otworz_dziennik).execute(); });

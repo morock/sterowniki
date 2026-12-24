@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu Mobilna1. Nazwa taka sama jak w ../moduly/mobilna1.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: mobilna1
+  friendly_name: Mobilna1
+packages:
+  awaryjny: !include awaryjny.yaml

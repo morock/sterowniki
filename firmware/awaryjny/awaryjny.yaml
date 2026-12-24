@@ -1,0 +1,88 @@
+# =====================================================================
+#  EspTool - program awaryjny (zajmuje miejsce "awaryjny", 1 MB; podział: ../moduly/podzial_awaryjny.csv)
+#
+#  Uruchamia się sam, gdy program główny nie działa, albo z menu. Mówi dlaczego, co dalej i jak wgrać
+#  program; ma diagnostykę i testy płytki. Opis i pierwsze wgranie: README.md.
+#  Moduł podaje: device_name i friendly_name (te same co w programie głównym).
+# =====================================================================
+substitutions:
+  wersja_awaryjna: "1.0"
+  sprzet_plik: awaryjny_cyd.yaml
+  haslo_www: !secret web_password
+
+packages:
+  sprzet: !include ${sprzet_plik}
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  project:
+    name: esptool.awaryjny
+    version: ${wersja_awaryjna}
+  includes:
+    - ../moduly/awaryjny_wspolny.h
+    - czcionki.h
+    - plotno.h
+    - awaryjny.h
+    - awaryjny_system.h
+    - awaryjny_strona.h
+  build_flags:
+    - -DUSE_WEBSERVER_AUTH
+    - -DUSE_WEBSERVER_AUTH_DIGEST
+  on_boot:
+    - priority: 700
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            awaryjny.modul = "${friendly_name}";
+            aw_zbierz_fakty();
+            ESP_LOGW("awaryjny", "%s / %s", awaryjny.tytul(), awaryjny.plan().c_str());
+    # serwer musi znać hasło przed startem, a formularz ma być pod adresem "/"
+    - priority: 260
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            auto *w = web_server_base::global_web_server_base;
+            w->set_auth_username("admin");
+            w->set_auth_password("${haslo_www}");
+            w->add_handler(new StronaAwaryjna());
+            w->init();
+
+logger:
+  level: INFO
+
+globals:
+  - id: sekundy
+    type: uint32_t
+    initial_value: "0"
+
+web_server_base:
+  id: serwer
+
+ota:
+  # allow_partition_access: jednorazowa zmiana podziału pamięci przez Wi-Fi
+  - platform: esphome
+    id: ota_komputer
+    password: !secret ota_password
+    allow_partition_access: true
+    on_begin: { then: [lambda: 'kolaj::aw_wgrywanie(0);'] }
+    on_progress: { then: [lambda: 'kolaj::aw_wgrywanie((int) x);'] }
+    on_end: { then: [lambda: 'kolaj::aw_wgrywanie(100);'] }
+    on_error: { then: [lambda: 'kolaj::aw_wgrywanie(-1);'] }
+  - platform: web_server
+    on_begin: { then: [lambda: 'kolaj::aw_wgrywanie(0);'] }
+    on_progress: { then: [lambda: 'kolaj::aw_wgrywanie((int) x);'] }
+    on_end: { then: [lambda: 'kolaj::aw_wgrywanie(100);'] }
+    on_error: { then: [lambda: 'kolaj::aw_wgrywanie(-1);'] }
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          id(sekundy)++;
+          aw_stan_sieci();
+          awaryjny.ram_kb = esp_get_free_heap_size() / 1024;
+          if (awaryjny.strona == AS_DIAG) awaryjny.brudny = true;
+          if (awaryjny.sekunda()) aw_uruchom_glowny(true);
+          if (id(sekundy) % 30 == 0) ESP_LOGI("awaryjny", "%s / %s / RAM %u kB", awaryjny.tytul(), awaryjny.plan().c_str(), (unsigned) awaryjny.ram_kb);

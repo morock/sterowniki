@@ -1308,3 +1308,8 @@ wylaczony	off
 poza domem	away
 zawsze	always
 tylko na ekranie	on its screen only
+Tryb awaryjny	Recovery mode
+Wejdz	Enter
+Osobny maly program: diagnostyka, testy plytki i wgrywanie. Wraca sam po 15 minutach.	A separate small program: diagnostics, board tests and upload. Returns by itself after 15 minutes.
+Przejscie do trybu awaryjnego	Entering recovery mode
+Brak programu awaryjnego	No recovery program

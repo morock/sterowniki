@@ -359,7 +359,7 @@ def main():
     CEL.mkdir(parents=True, exist_ok=True)
     pliki = {}
     for z in ZRODLA:
-        for p in [z / "pogodynka.yaml", z / "kociol.yaml", *z.glob("piec*.yaml"), *z.glob("jezyk_*.yaml"), *z.glob("zdalny*.yaml"), *sorted(z.glob("*.h"))]:
+        for p in [z / "pogodynka.yaml", z / "kociol.yaml", *z.glob("piec*.yaml"), *z.glob("jezyk_*.yaml"), *z.glob("zdalny*.yaml"), *z.glob("podzial*.*"), *sorted(z.glob("*.h"))]:
             if p.exists():
                 pliki[p.name] = p.read_text(encoding="utf-8-sig")
     if "kociol.yaml" not in pliki or "pogodynka.yaml" not in pliki:

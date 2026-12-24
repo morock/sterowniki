@@ -1,0 +1,135 @@
+// =====================================================================
+//  EspTool - wspólna część programu głównego i awaryjnego (firmware/awaryjny)
+//
+//  Podział pamięci 4 MB: program awaryjny ("factory", 1 MB) i jeden duży program główny ("ota_0", 2,5 MB).
+//  Program główny zostawia w NVS notatkę: jaka to wersja, jak kończyły się ostatnie starty i po co wchodzi
+//  w tryb awaryjny. Program awaryjny z niej, ze stanu partycji i z sumy kontrolnej ustala powód.
+// =====================================================================
+#pragma once
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+namespace kolaj {
+
+enum AwPowod : uint8_t {
+  AW_BRAK_WPISU,   // nikt nie prosił: ustala to program awaryjny
+  AW_NA_PROSBE,    // przycisk na ekranie albo w Home Assistancie
+  AW_AKTUALIZACJA, // ktoś chce wgrać nowy program
+  AW_USZKODZONY,   // programu nie ma albo suma kontrolna się nie zgadza
+  AW_PIERWSZY,     // nowa wersja nie przetrwała pierwszej minuty
+  AW_PETLA,        // kilka nieudanych startów z rzędu
+};
+
+struct AwNota {
+  static constexpr uint32_t MAGIC = 0x4157'0001;
+  static constexpr int STARTOW = 8;
+  uint32_t magic;
+  uint8_t powod;             // AwPowod, wpisuje program główny tuż przed przejściem
+  uint8_t proby;             // ile razy program awaryjny sam spróbował wrócić
+  uint8_t zdrowy;            // 1 = program główny przepracował minutę od ostatniego startu
+  uint8_t ile;               // zapisanych startów, najnowszy na początku
+  uint8_t starty[STARTOW];   // esp_reset_reason() | 0x80, gdy poprzednia praca skończyła się przed upływem minuty
+  char wersja[24];
+  uint8_t ekran, obrot, dotyk;  // ustawienia ekranu programu głównego: Sterownik (0 = nie wiadomo), 0/1, tryb dotyku
+};
+
+// Co wiadomo o module, gdy startuje program awaryjny
+struct AwFakty {
+  bool program_ok;       // suma kontrolna programu głównego się zgadza
+  bool cofniety;         // bootloader uznał pierwszy start nowej wersji za nieudany
+  bool brak_pradu;       // ostatnie uruchomienie: włączenie zasilania albo spadek napięcia
+};
+
+inline AwPowod aw_ustal(const AwNota &n, const AwFakty &f) {
+  if (!f.program_ok) return AW_USZKODZONY;
+  if (n.powod == AW_NA_PROSBE || n.powod == AW_AKTUALIZACJA) return (AwPowod) n.powod;
+  return f.cofniety ? AW_PIERWSZY : AW_PETLA;
+}
+// Po ilu sekundach program awaryjny sam uruchomi program główny; 0 = czeka na człowieka.
+// Po próbach nieudanych czeka coraz dłużej, a po trzech już nie próbuje.
+inline uint32_t aw_powrot_za(AwPowod p, const AwNota &n, const AwFakty &f) {
+  switch (p) {
+    case AW_USZKODZONY: return 0;
+    case AW_NA_PROSBE: case AW_AKTUALIZACJA: return 15 * 60;
+    default: break;
+  }
+  if (n.proby >= 3) return 0;
+  if (p == AW_PIERWSZY && f.brak_pradu && n.proby == 0) return 30;  // program dobry, tylko zabrakło prądu
+  return n.proby == 0 ? 120 : n.proby == 1 ? 600 : 1800;
+}
+inline void aw_nowy_start(AwNota &n, uint8_t powod_restartu, const char *wersja) {
+  if (n.magic != AwNota::MAGIC) {
+    memset(&n, 0, sizeof(n));
+    n.magic = AwNota::MAGIC;
+    n.zdrowy = n.obrot = n.dotyk = 1;
+  }
+  memmove(n.starty + 1, n.starty, AwNota::STARTOW - 1);
+  n.starty[0] = (powod_restartu & 0x7F) | (n.zdrowy ? 0 : 0x80);
+  if (n.ile < AwNota::STARTOW) n.ile++;
+  n.zdrowy = 0;
+  snprintf(n.wersja, sizeof(n.wersja), "%s", wersja);
+}
+// true = trzeba zapisać
+inline bool aw_minuta(AwNota &n) {
+  const bool zmiana = !n.zdrowy || n.proby || n.powod;
+  n.zdrowy = 1;
+  n.proby = n.powod = 0;
+  return zmiana;
+}
+
+}  // namespace kolaj
+
+#ifdef ESP_PLATFORM
+#include "esp_ota_ops.h"
+#include "esp_partition.h"
+#include "esp_system.h"
+#include "nvs.h"
+#include "esphome/core/application.h"
+
+namespace kolaj {
+inline bool aw_czytaj(AwNota &n) {
+  nvs_handle_t h;
+  size_t r = sizeof(n);
+  bool ok = false;
+  if (nvs_open("kolaj_awar", NVS_READONLY, &h) == ESP_OK) {
+    ok = nvs_get_blob(h, "nota", &n, &r) == ESP_OK && r == sizeof(n) && n.magic == AwNota::MAGIC;
+    nvs_close(h);
+  }
+  if (!ok) memset(&n, 0, sizeof(n)), n.obrot = n.dotyk = 1;
+  n.wersja[sizeof(n.wersja) - 1] = 0;
+  if (n.ile > AwNota::STARTOW) n.ile = 0;
+  return ok;
+}
+inline bool aw_zapisz(AwNota &n) {
+  n.magic = AwNota::MAGIC;
+  nvs_handle_t h;
+  if (nvs_open("kolaj_awar", NVS_READWRITE, &h) != ESP_OK) return false;
+  const bool ok = nvs_set_blob(h, "nota", &n, sizeof(n)) == ESP_OK && nvs_commit(h) == ESP_OK;
+  nvs_close(h);
+  return ok;
+}
+inline const esp_partition_t *aw_partycja(bool awaryjna) {
+  return esp_partition_find_first(ESP_PARTITION_TYPE_APP, awaryjna ? ESP_PARTITION_SUBTYPE_APP_FACTORY : ESP_PARTITION_SUBTYPE_APP_OTA_0, nullptr);
+}
+// ---- program główny ----
+inline AwNota aw_nota{};
+inline bool aw_nota_nowy_ekran = false;
+// false = nie ma programu awaryjnego (zwykły podział pamięci albo pusta partycja)
+inline bool aw_przejdz(AwPowod powod) {
+  const esp_partition_t *p = aw_partycja(true);
+  esp_app_desc_t d;
+  if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return false;
+  aw_nota.powod = powod;
+  aw_nota.zdrowy = 1;
+  aw_zapisz(aw_nota);
+  if (esp_ota_set_boot_partition(p) != ESP_OK) {
+    aw_nota.powod = 0;
+    aw_zapisz(aw_nota);
+    return false;
+  }
+  esphome::App.safe_reboot();
+  return true;
+}
+}  // namespace kolaj
+#endif

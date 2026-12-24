@@ -1,0 +1,3 @@
+# Zwykły podział pamięci (v0.50): dwa jednakowe miejsca na program, nieudana wersja sama się cofa
+esphome:
+  build_flags: []

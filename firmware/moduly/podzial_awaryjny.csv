@@ -1,0 +1,6 @@
+# Podział pamięci 4 MB z programem awaryjnym. NVS leży tam, gdzie w zwykłym podziale, więc ustawienia i historia zostają.
+otadata,  data, ota,     0x9000,   0x2000
+phy_init, data, phy,     0xb000,   0x1000
+awaryjny, app,  factory, 0x10000,  0x100000
+app0,     app,  ota_0,   0x110000, 0x280000
+nvs,      data, nvs,     0x390000, 0x70000
