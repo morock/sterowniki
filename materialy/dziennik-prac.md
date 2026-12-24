@@ -109,6 +109,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Obudowa do KC868-A6 (projekt 3D, bez wydruku): tył i pokrywa na 6 wkrętów M3x12, komora na przewody 230 V, zawieszki krzyżyki.
   Wersja 2 na prośbę właściciela: niska (ok. 25 mm), o połowę mniej plastiku, odsłonięte zaciski, I2C, listwy przy ESP i bateria, 2 przyciski, 4 krzyżyki co 80 mm.
   Zaciski przekaźników są w niej odkryte, więc tylko do 24 V: zasilanie rekuperatora (przekaźnik 6) przez osobny stycznik w swojej obudowie.
+  Cztery małe obudówki na zatrzask (C3 OLED, S2 Mini, T-Display, ESP32 DevKit), wymiary ze zdjęć, jeszcze przed wydrukiem.
+  Kreator obudowy z 6 obudowami na gałęzi `kreator-obudow`; na stronę po przymiarce.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
