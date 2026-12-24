@@ -10,28 +10,52 @@
     <div>
       <p class="eyebrow">Darmowy · otwarty · z Polski</p>
       <h1>Bociek czuwa nad Twoim domem.</h1>
-      <p class="lead">Darmowe oprogramowanie na popularne moduły ESP32 i ESP8266: od płytki bez ekranu za kilkanaście
-        złotych po moduły z ekranem dotykowym. Mierzy temperaturę i wilgotność, pilnuje rekuperacji i kotła,
-        gra radio internetowe, liczy, zapisuje i ostrzega. Obsługa z ekranu, telefonu albo Home Assistanta.</p>
+      <p class="lead">Darmowy program na tanie płytki ESP32 i ESP8266. Pilnuje temperatury, kotła i rekuperacji, pokazuje pogodę,
+        gra radio i ostrzega, gdy coś jest nie tak. Bez abonamentu i bez zakładania konta. Obsługa z ekranu, telefonu albo Home Assistanta.</p>
       <div class="hero-btns">
         <a class="btn" href="{{link:instalacja}}">Zainstaluj</a>
         <a class="btn ghost" href="{{link:demo}}">Wypróbuj demo</a>
         <a class="btn ghost" href="{{link:aplikacje}}">Co potrafi</a>
       </div>
     </div>
-    <div class="screen" aria-hidden="true">
-      <div class="screen-bar"><span>Bociek · Kocioł</span><span>21:47</span></div>
-      <div class="tiles">
-        <div class="tile warm"><small>Podajnik</small><b>pracuje</b><i>dziś 1 h 12 min</i></div>
-        <div class="tile warm"><small>Spalanie dziś</small><b>11,4 kg</b><i>śr. 3 dni 12,1 kg</i></div>
-        <div class="tile"><small>Zasobnik</small><b>38 kg</b><i>zasyp ~ czw. 14:00</i></div>
-        <div class="tile"><small>Popielnik</small><b>62%</b><i>wyczyść za ~4 dni</i></div>
-        <div class="tile cool"><small>Woda</small><b>63,5°C</b><i>powrót 48,2°C</i></div>
-        <div class="tile cool"><small>Na zewnątrz</small><b>-3,2°C</b><i>88% RH</i></div>
-      </div>
-      <p class="screen-note">Przykładowy ekran, dane poglądowe</p>
-    </div>
+    <a class="screen screen-foto" href="{{link:demo}}">
+      <img src="{{root}}img/ekran-kociol.webp" alt="Ekran modułu: kocioł" width="960" height="720">
+      <span class="screen-note">Dotknij, żeby poklikać w demo. Dane są zmyślone.</span>
+    </a>
   </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Co w nim lubimy</h2>
+  <p class="lead small-lead">Zrobiliśmy go do własnego domu, więc najważniejsze rzeczy sprawdzamy na sobie.</p>
+  <div class="grid3">
+    <article class="card"><h3>Działa w domu, nie w chmurze</h3>
+      <p>Moduły rozmawiają ze sobą prosto przez domowe Wi-Fi, bez serwera. Internet przydaje się do pogody, godziny, radia i aktualizacji.</p></article>
+    <article class="card"><h3>Płytka z szuflady wystarczy</h3>
+      <p>Kupujesz sprzęt, gdzie chcesz, albo używasz tego, co już masz. Obsługujemy kilkanaście płytek, z ekranem i bez.</p></article>
+    <article class="card"><h3>Jeden program, wiele ról</h3>
+      <p>Ten sam moduł może być zegarem z pogodą, podglądem kotła, akwarium albo rekuperacją. Rolę zmieniasz palcem na ekranie.</p></article>
+    <article class="card"><h3>Dogaduje się z Home Assistantem</h3>
+      <p>Odczyty, ustawienia i przyciski są też w Home Assistancie. Jeśli go nie masz, wszystko działa samo.</p></article>
+    <article class="card"><h3>Wszystko do wzięcia za darmo</h3>
+      <p>Otwarty kod, <a href="{{link:instrukcje}}">instrukcje krok po kroku</a>, schematy pinów i <a href="{{link:obudowy}}">obudowy do druku 3D</a>. Możesz je zmieniać po swojemu.</p></article>
+    <article class="card"><h3>Ma też coś dla dzieci</h3>
+      <p>Bomba, Potworki i Saper na ekranie modułu, budziki i wiadomości, na które odpowiada się dotykiem.</p></article>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Zacznij od jednej płytki</h2>
+  <p class="lead small-lead">Nie potrzebujesz czujników, lutownicy ani programowania. Na początek polecamy moduł 2,8" (CYD): to na nim Bociek jest najlepiej sprawdzony.</p>
+  <div class="grid3 how">
+    <a class="card how-step" href="{{link:instrukcje}}"><span class="num">1</span><h3>Weź moduł 2,8"</h3>
+      <p>Do tego kabel USB, który przesyła dane, i komputer z przeglądarką Chrome albo Edge.</p></a>
+    <a class="card how-step" href="{{link:instalacja}}"><span class="num">2</span><h3>Zainstaluj z przeglądarki</h3>
+      <p>Podłącz kabel, wybierz płytkę i kliknij. Potem wpisz swoje Wi-Fi.</p></a>
+    <a class="card how-step" href="{{link:demo}}"><span class="num">3</span><h3>Masz zegar z pogodą</h3>
+      <p>Czujniki, kocioł czy drugi moduł dołożysz, kiedy zechcesz. Najpierw możesz poklikać w demo.</p></a>
+  </div>
+  <p class="note">Zacznij od zasilania z USB. Podłączenie urządzeń na 230 V zostaw elektrykowi. Przy kotle Bociek tylko podgląda pracę i nie zastępuje jego zabezpieczeń.</p>
 </section>
 
 <section class="wrap section-sm">
@@ -44,22 +68,29 @@
   </div>
 </section>
 
-<section class="wrap section-sm">
-  <h2>Jak to działa</h2>
-  <div class="grid3 how">
-    <a class="card how-step" href="{{link:plytki}}"><span class="num">1</span><h3>Wybierz płytkę</h3>
-      <p>ESP32 lub ESP8266 bez ekranu albo moduł z ekranem od 1,14" do 7".</p></a>
-    <a class="card how-step" href="{{link:aplikacje}}"><span class="num">2</span><h3>Wybierz aplikację</h3>
-      <p>Pogodynka, rekuperacja, kocioł, radio internetowe, pogodynka 7" albo miernik Wi-Fi. Kolejne w drodze.</p></a>
-    <a class="card how-step" href="{{link:instalacja}}"><span class="num">3</span><h3>Zainstaluj z przeglądarki</h3>
-      <p>Podłącz kabel USB, kliknij i ustaw Wi-Fi. Kreator pokaże, co gdzie podłączyć.</p></a>
+<section class="wrap section-sm" id="awaryjny">
+  <h2>Gdy coś pójdzie źle, moduł sam o tym powie</h2>
+  <p class="lead small-lead"><span class="status test">w testach</span> Aktualizacja przerwana w połowie? Zabrakło prądu? Zamiast czarnego ekranu włącza się mały zapasowy program.
+      Pisze, co się stało i co zrobi za chwilę, prowadzi przez naprawę i pozwala wgrać program jeszcze raz przez Wi-Fi. Ustawienia i historia zostają.</p>
+  <div class="ekrany cztery">
+    <figure class="ekran"><img src="{{root}}img/awaryjny-powod.webp" alt="Powód i plan" width="640" height="480" loading="lazy"><figcaption>Powód i plan</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/awaryjny-stan.webp" alt="Stan modułu i baterii" width="640" height="480" loading="lazy"><figcaption>Stan modułu i baterii</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/awaryjny-siec.webp" alt="Zasięg i test sieci" width="640" height="480" loading="lazy"><figcaption>Zasięg i test sieci</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/awaryjny-testy.webp" alt="Testy ekranu i pamięci" width="640" height="480" loading="lazy"><figcaption>Testy ekranu i pamięci</figcaption></figure>
   </div>
+  <p class="small">Ekrany narysował prawdziwy program, na przykładowych danych. Tryb awaryjny sprawdzamy na razie na jednym module 2,8" i nie ma go jeszcze w instalatorze.</p>
 </section>
 
 <section class="wrap section-sm">
   <h2>Aplikacje</h2>
   <p class="lead small-lead">Jedna płytka, kilka programów do wyboru. Instalujesz ten, który jest Ci potrzebny.</p>
   <div class="grid3 modules">
+    <a class="module szeroki" href="{{link:moduly28}}">
+      <span class="status ok">działa</span>
+      <h3 class="h2m">Moduły z ekranem 2,8"</h3>
+      <p>Najważniejszy program: kocioł, zegar z pogodą, akwarium albo rekuperacja na jednej taniej płytce. Moduły same się znajdują i pokazują nawzajem swoje odczyty i ostrzeżenia.</p>
+      <span class="more">Więcej →</span>
+    </a>
     <a class="module" href="{{link:pogodynka}}">
       <span class="status ok">działa</span>
       <h3 class="h2m">Pogodynka</h3>
@@ -118,6 +149,31 @@
 </section>
 
 <section class="wrap section-sm">
+  <h2>Co szykujemy do następnej wersji</h2>
+  <p class="lead small-lead">Te ekrany są już napisane i sprawdzamy je na własnych modułach. Trafią do instalatora, gdy będą pewne.</p>
+  <div class="ekrany">
+    <figure class="ekran"><img src="{{root}}img/ekran-wifi.webp" alt="Zasięg Wi-Fi z 7 dni" width="640" height="480" loading="lazy"><figcaption>Zasięg Wi-Fi z 7 dni</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-bateria.webp" alt="Wykres baterii" width="640" height="480" loading="lazy"><figcaption>Wykres baterii</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-zdaleka.webp" alt="Dom z daleka" width="640" height="480" loading="lazy"><figcaption>Dom z daleka</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-memory.webp" alt="Memory" width="640" height="480" loading="lazy"><figcaption>Memory</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-bomba.webp" alt="Bomba, 5 poziomów" width="640" height="480" loading="lazy"><figcaption>Bomba, 5 poziomów</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-saper.webp" alt="Saper, 5 poziomów" width="640" height="480" loading="lazy"><figcaption>Saper, 5 poziomów</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Dla kogo</h2>
+  <div class="grid3">
+    <article class="card"><h3>Dom i rodzina</h3>
+      <p>Wiesz, ile kotłownia spala, kiedy dosypać węgla i czy w domu nie jest za wilgotno.</p></article>
+    <article class="card"><h3>Nauka i młodzież</h3>
+      <p>Prawdziwe czujniki, prawdziwe dane i otwarty kod: świetny start w elektronice i programowaniu.</p></article>
+    <article class="card"><h3>Serwisanci i pasjonaci</h3>
+      <p>Historia pracy, wykresy, dziennik zdarzeń i dane na karcie SD do własnych analiz.</p></article>
+  </div>
+</section>
+
+<section class="wrap section-sm">
   <h2>Dołącz do Boćka</h2>
   <p class="lead small-lead">Bociek rośnie dzięki ludziom, którzy go używają. Nie musisz programować, żeby pomóc.</p>
   <div class="grid3 how">
@@ -144,17 +200,6 @@
   </div>
 </section>
 
-<section class="wrap section-sm">
-  <h2>Dla kogo</h2>
-  <div class="grid3">
-    <article class="card"><h3>Dom i rodzina</h3>
-      <p>Wiesz, ile kotłownia spala, kiedy dosypać węgla i czy w domu nie jest za wilgotno.</p></article>
-    <article class="card"><h3>Nauka i młodzież</h3>
-      <p>Prawdziwe czujniki, prawdziwe dane i otwarty kod: świetny start w elektronice i programowaniu.</p></article>
-    <article class="card"><h3>Serwisanci i pasjonaci</h3>
-      <p>Historia pracy, wykresy, dziennik zdarzeń i dane na karcie SD do własnych analiz.</p></article>
-  </div>
-</section>
 <!-- SKRYPTY -->
 <script>
   // stare linki z jednej długiej strony (np. #instalacja) prowadzą do nowych podstron

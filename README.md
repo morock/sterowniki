@@ -14,6 +14,19 @@ Darmowe, otwarte oprogramowanie (ESPHome) na tanie moduły ESP32 i ESP8266 z ekr
 i bez: pogodynki, monitoring kotła na ekogroszek, rekuperacja, akwarium, radio
 internetowe, miernik Wi-Fi. Większość można wgrać prosto z przeglądarki na stronie projektu.
 
+## Co w nim lubimy
+- **Działa w domu, nie w chmurze.** Moduły rozmawiają prosto przez domowe Wi-Fi, bez serwera, abonamentu i konta.
+- **Płytka z szuflady wystarczy.** Kilkanaście obsługiwanych płytek, z ekranem i bez.
+- **Jeden program, wiele ról:** zegar z pogodą, kocioł, akwarium albo rekuperacja. Rolę zmienia się na ekranie.
+- **Home Assistant**, jeśli go masz. Bez niego też wszystko działa.
+- **Instrukcje, schematy pinów i obudowy do druku 3D** są [na stronie](https://morock.github.io/sterowniki/).
+- **Tryb awaryjny (w testach):** gdy program nie wstanie, moduł pisze, co się stało, i pozwala wgrać go jeszcze raz przez Wi-Fi.
+
+<img src="strona/img/awaryjny-powod.webp" width="320" alt="Tryb awaryjny: powód i plan"> <img src="strona/img/awaryjny-stan.webp" width="320" alt="Tryb awaryjny: stan modułu">
+
+Na początek najlepszy jest moduł 2,8" (CYD) i kabel USB, bez żadnych czujników:
+[instrukcje krok po kroku](https://morock.github.io/sterowniki/instrukcje.html).
+
 ## Moduły domowe – wspólny program
 Jeden program na wszystkie ekrany. Rolę (Kocioł, Akwarium, Rekuperacja albo Odbiór, czyli sam podgląd) wybiera się na ekranie,
 a moduły w jednej sieci widzą się nawzajem bez serwera.
