@@ -168,6 +168,54 @@
       "uwaga_en": "Designed for stacked boards about 5.1 mm thick in total (bottom of the lower board to top of the upper one). Measure yours before printing."
     },
     {
+      "id": "nodemcu",
+      "pl": "Obudówka na zatrzask, mieści płytkę z wlutowanymi pinami i wtykami przewodów",
+      "en": "Snap-fit case, fits a board with soldered pins and jumper wires",
+      "plytki": [
+        "esp8266"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-nodemcu.webp",
+      "pliki": [
+        "stl/nodemcu-tyl.stl",
+        "stl/nodemcu-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "63,8 × 36,8 × 26,5 mm",
+      "uwaga_pl": "Na szeroką wersję NodeMCU v3 (LoLin), ok. 58 × 31 mm. Węższa v2 będzie luźna.",
+      "uwaga_en": "For the wide NodeMCU v3 (LoLin), about 58 × 31 mm. The narrower v2 will sit loose."
+    },
+    {
+      "id": "d1r1",
+      "pl": "Obudówka na zatrzask, przewody wchodzą w listwy przez pokrywę",
+      "en": "Snap-fit case, wires plug into the headers through the lid",
+      "plytki": [
+        "d1r1"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-d1r1.webp",
+      "pliki": [
+        "stl/d1r1-tyl.stl",
+        "stl/d1r1-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "74,4 × 59,2 × 22 mm",
+      "uwaga_pl": "Otwory na micro USB, gniazdo zasilania i przycisk RESET. Nakładki (shieldy) się nie mieszczą.",
+      "uwaga_en": "Openings for micro USB, the power jack and the RESET button. Shields do not fit."
+    },
+    {
       "id": "podstawka",
       "pl": "Podstawka z regulacją kąta, na gołą płytkę albo płytkę w obudowie do 24 mm grubości",
       "en": "Tilting stand for a bare board or one in a case up to 24 mm thick",
