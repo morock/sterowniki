@@ -132,6 +132,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **KC868:** PCF8574 najwyżej 100 kHz.
 - **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
 - **Oszczędzanie RAM (v0.42):** `oszcz.h` (wspólne bity, zapis w module), grupa Ustawienia → RAM, początkowe wartości w `ram_wyl`. Nowe rzeczy, które
+- **Flash (24.12):** co ile zajmuje i skąd wziąć miejsce: `materialy/pamiec-flash.md`.
   zajmują ponad ok. 1 kB i nie są potrzebne cały czas, przydzielać na żądanie. `koc.s/g/d` to wskaźniki: bez `koc.przydziel()` wskazują zera we flashu,
   a zapis tam zawiesza moduł. Historia 7 dni ma dwie postacie (`historia.h`, test `narzedzia/test_historia.cpp`); 0.41 i starsze nie czytają zwartej.
   v0.43: zwarta historia i dziennik (`strony.h`, przestrzeń NVS `pogoda_dz`, test `narzedzia/test_dziennik.cpp`) są we flashu, w RAM tylko bieżąca godzina

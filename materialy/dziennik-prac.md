@@ -127,6 +127,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Turkus: 0.45 na 0.46 przez Wi-Fi o 15:13, 5 minut bez restartu i błędów, 23 ustawienia bez zmian, najmniej wolnego RAM 71 kB.
   Obudowa KC868-A6 wersja 3, po przymiarce wydruku przez właściciela: pokrywa niższa o 4,5 mm (całość ok. 20 mm), ekranik na wierzchu, w pokrywie tylko otwór na jego złącze,
   klapka na baterię CR1220, ścianki pokrywy odsunięte o 1 mm od złączy we/wy i zasilania, otwory na 4 kondensatory. Jeszcze bez wydruku.
+  Zmierzone, co zajmuje flash na 2,8" (zestawienie i pomysły na oszczędności: `materialy/pamiec-flash.md`); odchudzania na razie nie robimy.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
