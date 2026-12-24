@@ -53,7 +53,7 @@ enum Akcja {
   A_PRZYP0, A_PRZYP_OST = A_PRZYP0 + 2,  // przypomnienia.h: zrobione dzisiaj
   A_UST_REK, A_REK_HIST_CZYSC, A_REK_HTTP, A_REK_HTTP0,
   // niżej każda pozycja to początek grupy numerów
-  A_DOM = A_REK_HTTP0 + 5, A_DOM_SERWIS, A_DOM_PIN, A_DOM_WYLOGUJ, A_DOM_BLOKADA, A_DOM_DZIECI,  // domownicy.h
+  A_DOM = A_REK_HTTP0 + 5, A_DOM_SERWIS, A_DOM_PIN, A_DOM_WYLOGUJ, A_DOM_BLOKADA, A_DOM_DZIECI, A_DOM_WSPOLNE,  // domownicy.h
   A_DOM_OSOBA0, A_CYFRA0 = A_DOM_OSOBA0 + 6, A_PANEL0 = A_CYFRA0 + 11, A_PANEL_N0 = A_PANEL0 + 9,
   A_DOM_IMIE0 = A_PANEL_N0 + 9, A_DOM_KASUJ0 = A_DOM_IMIE0 + 6,
   A_GLOWNY0 = A_DOM_KASUJ0 + 6, // + co pokazuje ekran główny (Glowny w uklad.h)

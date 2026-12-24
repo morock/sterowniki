@@ -3,6 +3,18 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.41 - w budowie (wspólni domownicy)
+  - Osoba dodana na jednym module pojawia się na wszystkich modułach z ekranem: imię, PIN i jej 9 przycisków.
+    Na innym module wybiera się ją z listy i wpisuje ten sam PIN. Zmiana imienia, PIN-u i przycisku oraz
+    usunięcie osoby też się rozchodzą; moduł, który wtedy spał, nadrabia po włączeniu.
+  - Osoby dodane wcześniej na kilku modułach pod tym samym imieniem łączą się w jedną (zostaje pełniejszy panel).
+  - Dane idą tylko między modułami z tym samym kluczem synchronizacji, zaszyfrowane i podpisane.
+  - Menu serwisowe: "Osoby wspolne z innymi modulami" - można wyłączyć na danym module.
+    Tryb dla dzieci i blokada ustawień zostają osobne dla każdego modułu.
+  - Mniejsze skoki RAM po starcie: prognoza pobierana dopiero po 45 s, bufory Wi-Fi 8 + 8 zamiast 12 + 12.
+    Log pokazuje, kiedy i przy czym wolnego RAM było najmniej.
+  - Kolor przycisku nowej osoby (włączone / wyłączone) pojawia się po restarcie modułu; przycisk działa od razu.
+
 v0.40 - w budowie (mniej RAM)
   - Zaległe wpisy Dziennika idą na kartę SD po kilka, a nie wszystkie naraz: znika krótki skok zużycia pamięci po starcie.
   - Dziennik w pamięci: 36 ostatnich wpisów (było 50; na płytkach z PSRAM nadal 50). Na karcie SD zostają wszystkie.

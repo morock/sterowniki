@@ -39,6 +39,8 @@
 #include "wejscia.h"
 #include "straznik.h"
 #include "wyniki.h"
+#include "osoby.h"
+#include "mbedtls/aes.h"
 
 namespace kolaj {
 
@@ -49,7 +51,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA };
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -283,6 +285,7 @@ class Synchro {
     if (gniazdo_ < 0 && !otworz_(ms)) return;
     odbierz_(ms);
     wyniki_gier_(ms);
+    domownicy_(ms);
     if (ms - ost_obecny_ >= 5000) {
       ost_obecny_ = ms;
       SyncObecny o{};
@@ -550,6 +553,64 @@ class Synchro {
     wyniki.przyjmij(x);
     if (wyniki.nowe) ESP_LOGI(TAG_S, "Wyniki gier z %s (miejsce %d)", x.modul, x.miejsce + 1);
   }
+  // v0.41: wspólni domownicy (osoby.h). Pakiet powstaje i jest odczytywany wprost w buforze - oszczędność RAM.
+  bool szyfr_(SyncOsoba &x) const {  // AES-256-CTR, to samo w obie strony; osobny klucz wyprowadzony z klucza modułów
+    static const char CO[] = "bociek osoby 1";
+    uint8_t k[32], blok[16] = {}, licznik[16];
+    if (!hmac_(CO, sizeof(CO), k)) return false;
+    memcpy(licznik, x.iv, sizeof(licznik));  // funkcja go zmienia
+    size_t poz = 0;
+    mbedtls_aes_context a;
+    mbedtls_aes_init(&a);
+    const bool ok = mbedtls_aes_setkey_enc(&a, k, 256) == 0 &&
+                    mbedtls_aes_crypt_ctr(&a, sizeof(x.t), &poz, licznik, blok, (const uint8_t *) &x.t, (uint8_t *) &x.t) == 0;
+    mbedtls_aes_free(&a);
+    memset(k, 0, sizeof(k));
+    return ok;
+  }
+  bool podpis_ok_(const void *dane, size_t ile, const uint8_t *podpis) const {
+    uint8_t p[32], rozne = 0;
+    if (!hmac_(dane, ile, p)) return false;
+    for (int i = 0; i < 32; i++) rozne |= p[i] ^ podpis[i];
+    return !rozne;
+  }
+  void domownicy_(uint32_t ms) {
+    if (!osoby.wspolne || klucz.size() < 32 || ms < 20000 || ms - ost_os_ < 200) return;
+    if (osoby.pora(ms)) {
+      ost_os_ = ms;
+      const int k = __builtin_ctz(osoby.do_wyslania);
+      osoby.do_wyslania &= ~(1 << k);
+      static_assert(sizeof(SyncOsoba) + sizeof(SyncNaglowek) <= BUF, "SyncOsoba nie miesci sie w pakiecie");
+      SyncOsoba &x = *(SyncOsoba *) (buf_ + sizeof(SyncNaglowek));
+      if (k >= OSOB + Osoby::USUNIETYCH || !osoby.paczka(k, x.t)) return;
+      esp_fill_random(x.iv, sizeof(x.iv));
+      memset(x.modul, 0, sizeof(x.modul));
+      strncpy(x.modul, nazwa.c_str(), sizeof(x.modul) - 1);
+      if (szyfr_(x) && hmac_(&x, offsetof(SyncOsoba, podpis), x.podpis)) wyslij_(S_OSOBA, &x, sizeof(x), wszyscy_());
+    } else if (osoby.oglos || ms - ost_osoby_ >= 60000) {
+      ost_os_ = ost_osoby_ = ms;
+      osoby.oglos = false;
+      SyncOsoby x{};
+      x.skrot = osoby.skrot();
+      strncpy(x.modul, nazwa.c_str(), sizeof(x.modul) - 1);
+      if (hmac_(&x, offsetof(SyncOsoby, podpis), x.podpis)) wyslij_(S_OSOBY, &x, sizeof(x), wszyscy_());
+    }
+  }
+  void osoba_(const SyncNaglowek &h, int ile, uint32_t ms) {
+    if (!osoby.wspolne || nazwa == h.nazwa) return;
+    if (h.typ == S_OSOBY) {
+      SyncOsoby x;
+      if (ile != (int) sizeof(x)) return;
+      memcpy(&x, buf_ + sizeof(SyncNaglowek), sizeof(x));
+      if (podpis_ok_(&x, offsetof(SyncOsoby, podpis), x.podpis)) osoby.slysze(x.skrot, ms);
+      return;
+    }
+    if (ile != (int) sizeof(SyncOsoba)) return;
+    SyncOsoba &x = *(SyncOsoba *) (buf_ + sizeof(SyncNaglowek));
+    if (!podpis_ok_(&x, offsetof(SyncOsoba, podpis), x.podpis) || strncmp(x.modul, h.nazwa, sizeof(x.modul)) || !szyfr_(x)) return;
+    if (osoby.przyjmij(x.t)) ESP_LOGI(TAG_S, "Domownicy: zmiana z %s", h.nazwa);  // bez imienia
+    memset((void *) &x.t, 0, sizeof(x.t));
+  }
   void wyslij_polecenie_() {
     pol_ost_ = esphome::millis();
     const bool do_rek = pol_.co >= P_REK_TRYB;
@@ -793,7 +854,7 @@ class Synchro {
       memcpy(&h, buf_, sizeof(h));
       h.nazwa[sizeof(h.nazwa) - 1] = 0;
       int ile = n - (int) sizeof(h);
-      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_CHCE_WYN) continue;
+      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_OSOBA) continue;
       if (h.typ >= S_OBECNY) {
         if (h.wersja != SYNC_WERSJA) continue;
         if (h.typ == S_OBECNY && ile == (int) sizeof(SyncObecny)) obecny_(h, a, ms);
@@ -820,6 +881,7 @@ class Synchro {
         else if (h.typ == S_CHCE_WYN) {
           if (nazwa != h.nazwa) wyniki.do_wyslania = (1 << GRACZY) - 1;
         }
+        else if (h.typ == S_OSOBY || h.typ == S_OSOBA) osoba_(h, ile, ms);
         else if (h.typ == S_CHCE_CZ) {
           SyncCzujniki x{};
           if (moje_czujniki) moje_czujniki(x), wyslij_(S_CZUJNIKI, &x, sizeof(x), a);
@@ -865,7 +927,7 @@ class Synchro {
   int nast_widz_ = 0;
   uint32_t nr_obecny_ = 0, ost_chce_cz_ = 0;
   uint32_t ost_obecny_ = 0, ost_chce_ = 0, ost_dane_ = 0;
-  uint32_t ost_wyn_ = 0;
+  uint32_t ost_wyn_ = 0, ost_os_ = 0, ost_osoby_ = 0;
   uint32_t sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0;  // przyjmowanie poleceń przez ten moduł
   uint8_t dane_rola_ = M_ROL;
   float bmp_log_ = NAN;  // diagnostyka: ostatnio odebrane ciśnienie z rekuperatora

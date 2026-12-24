@@ -202,8 +202,8 @@ esp32:
       CONFIG_FATFS_SECTOR_512: y
       CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "6"
       # każdy bufor to ok. 1,6 kB; przy 32 + 32 nagły ruch w sieci potrafił zabrać prawie cały wolny RAM
-      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: "12"
-      CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM: "12"
+      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: "8"
+      CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM: "8"
       # bufory szyfrowania przydzielane tylko na czas potrzeby (aktualizacja ze strony)
       CONFIG_MBEDTLS_DYNAMIC_BUFFER: y
     advanced:

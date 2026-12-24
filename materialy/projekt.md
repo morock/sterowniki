@@ -81,7 +81,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - Moduły rozmawiają po UDP 45028 (`synchro.h`, `siec.h`): do 20 modułów, wspólny `klucz_synchro` w `secrets.yaml`.
   Ekrany obsługują jeden kocioł i jeden rekuperator, dlatego płytki testowe mają „Widoczny dla modułów z ekranem” wyłączone.
 - „Rozumiem” i odpowiedź na wiadomość zamykają okno na wszystkich modułach. Akcja HA: `esphome.<moduł>_wiadomosc`.
-- Panele domowników za PIN-em i menu serwisowe (v0.32): `materialy/domownicy.md`.
+- Panele domowników za PIN-em i menu serwisowe (v0.32), od v0.41 wspólne na wszystkich modułach (`osoby.h`, test `narzedzia/test_osoby.cpp`): `materialy/domownicy.md`.
 - Klucz szyfrowania do HA: `api_encryption_key` w `secrets.yaml` w katalogu kompilacji danego modułu. Każdy moduł ma swój. Nie przepisywać do czatu.
 
 ## 5. Kompilacja i wgrywanie

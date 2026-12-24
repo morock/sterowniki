@@ -1,7 +1,16 @@
 # Panele domowników (v0.32)
 
-Menu → Domownicy → osoba → 4 cyfry → panel 3x3. Imiona, PIN-y i przyciski są tylko w pamięci modułu
-(każdy moduł ma własne), nigdy w tym repozytorium.
+Menu → Domownicy → osoba → 4 cyfry → panel 3x3. Imiona, PIN-y i przyciski są tylko w pamięci modułów,
+nigdy w tym repozytorium.
+
+## Wspólne na wszystkich modułach (v0.41)
+Osobę dodaje się na jednym module. Po kilku sekundach jest na liście pozostałych, z tym samym PIN-em i tymi samymi
+przyciskami; każda późniejsza zmiana i usunięcie też się rozchodzi, a wyłączony moduł nadrabia po włączeniu.
+- Wszystkie moduły muszą mieć ten sam `klucz_synchro` i wersję co najmniej 0.41. Osób jest najwyżej 6 na cały dom.
+- Osoby dodane dawniej na kilku modułach pod tym samym imieniem łączą się w jedną; zostaje ta z PIN-em i większą liczbą przycisków.
+- Osobno dla każdego modułu zostają: blokada ustawień, tryb dla dzieci i zalogowany gracz.
+- Serwis → „Osoby wspolne z innymi modulami: NIE” odłącza moduł od wymiany (np. moduł w pracy).
+- Moduł, który ma już komplet 6 innych osób, pokazuje w Serwisie „Lista pelna”.
 
 ## Raz na moduł
 Home Assistant → Ustawienia → Urządzenia i usługi → ESPHome → Konfiguruj przy module →
@@ -14,8 +23,8 @@ PIN ustawia sobie sama osoba przy pierwszym wejściu, dwa razy ten sam. **Osoba 
 Zapomniany PIN kasuje serwis (przytrzymanie „Skasuj PIN”) albo akcja `esphome.<moduł>_domownik_kasuj_pin`.
 
 ## Przyciski
-Akcja `esphome.<moduł>_panel_przycisk`: `osoba` 1-6, `nr` 1-9, `napis`, `encja`. Po zmianach zrestartować moduł,
-żeby kolory pokazywały stan urządzeń. Nazwę można zmienić na ekranie, przytrzymując przycisk.
+Akcja `esphome.<moduł>_panel_przycisk`: `osoba` 1-6, `nr` 1-9, `napis`, `encja`. Wystarczy na jednym module.
+Przycisk działa od razu; po restarcie modułu jego kolor pokazuje też stan urządzenia. Nazwę można zmienić na ekranie, przytrzymując przycisk.
 
 | Encja | Co robi przycisk |
 |---|---|

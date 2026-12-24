@@ -412,6 +412,7 @@ esphome:
     - ../moduly/straznik.h
     - ../moduly/synchro.h
     - ../moduly/wyniki.h
+    - ../moduly/osoby.h
     - wiadomosci.h
     - lcd_menu.h
     - role.h

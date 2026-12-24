@@ -73,11 +73,13 @@ class Internet {
       return true;
     }
     // co 30 minut, po nieudanej próbie co 2 minuty
-    if (potrzebna && siec && stan_ == WOLNE && esphome::millis() > 15000 &&
+    if (potrzebna && siec && stan_ == WOLNE && esphome::millis() > 45000 &&  // zaraz po starcie RAM zabiera łączenie z siecią i HA (v0.41)
+       
         (!proba_ || esphome::millis() - proba_ > (kiedy && proba_ && kiedy - proba_ < 60000u ? 1800000u : 120000u)))
       pobierz(lat, lon);
     return false;
   }
+  bool zajety() const { return stan_ != WOLNE; }
   void od_nowa() { kiedy = proba_ = 0; }
 
  private:

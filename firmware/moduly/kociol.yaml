@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.40"
+  wersja: "0.41"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -102,6 +102,8 @@ esphome:
     - urzadzenia.h
     - gry.h
     - wyniki.h
+    - osoby.h
+    - dolek.h
     - webasto.h
     - rek_http.h
     - zrzut.h
@@ -333,6 +335,7 @@ esphome:
                   const std::string e = p[k].encja;
                   if (e.find('.') == std::string::npos) continue;
                   ile++;
+                  domownicy.obserwuj(i, k);
                   api::global_api_server->subscribe_home_assistant_state(e, optional<std::string>{}, [i, k](StringRef s) {
                     domownicy.stan(i, k, s == "on" || s == "open" || s == "playing" || s == "unlocked" || s == "heat");
                     if (id(ekran) == E_PANEL) koc.zmiana = true;
@@ -800,6 +803,7 @@ interval:
     then:
       - lambda: |-
           kolaj::gry.tick();
+          kolaj::ram_dolek.tick(id(ekran), kolaj::internet.zajety());
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA && id(koc_gotowy)) kolaj::rek.przekazniki(millis());
           kolaj::sync_modul.petla();
           kolaj::rek_zdalne.petla();  // ustawienia rekuperatora w sieci (v0.27)
@@ -1071,6 +1075,13 @@ interval:
           sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
 
           if (id(ekran) == 0) domownicy.wyloguj();
+          if (osoby.nowe) {  // domownik zmieniony na innym module (v0.41): otwarta lista od nowa
+            osoby.nowe = false;
+            const int e = id(ekran);
+            if (kui.otwarty == e && (e == E_DOM || e == E_SERWIS || e == E_PANEL || e == E_PIN))
+              id(koc_otworz).execute((e == E_PANEL && !domownicy.jest(domownicy.osoba)) || (e == E_SERWIS && !domownicy.moze_zmieniac()) ||
+                                     (e == E_PIN && !domownicy.wybrany_jest()) ? (int) E_DOM : e);
+          }
           if (id(ekran) == E_PIN && kui.otwarty == E_PIN) domownicy.odswiez_pin();
           // w pamięci zostaje tylko widoczny ekran
           if (kui.otwarty && id(ekran) != kui.otwarty) usun_podrzedna(id(koc_lista));
@@ -1339,6 +1350,7 @@ script:
             if (a == A_DOM_PIN) { domownicy.zmien_pin(); return otworz(E_PIN); }
             if (a == A_DOM_WYLOGUJ) { domownicy.wyloguj(); domownicy.gracz_zmien(-1); id(wroc).execute(); return; }
             if (a == A_DOM_BLOKADA) { if (domownicy.serwis()) domownicy.blokada_zmien(); return otworz(E_SERWIS); }
+            if (a == A_DOM_WSPOLNE) { if (domownicy.moze_zmieniac()) domownicy.wspolne_zmien(); return otworz(E_SERWIS); }
             if (a == A_DOM_DZIECI) { if (domownicy.serwis()) domownicy.dzieci_zmien(); return otworz(E_SERWIS); }
             if (a < A_CYFRA0) {
               if (!domownicy.jest(a - A_DOM_OSOBA0)) return;

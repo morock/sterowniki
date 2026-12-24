@@ -98,8 +98,8 @@ def pogodynka_yaml(t):
                   "      CONFIG_ESP32S3_DATA_CACHE_64KB: y\n"
                   "      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y\n", 1)
     t = z("      # każdy bufor to ok. 1,6 kB; przy 32 + 32 nagły ruch w sieci potrafił zabrać prawie cały wolny RAM\n"
-          "      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: \"12\"\n"
-          "      CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM: \"12\"\n", "")  # tu jest PSRAM
+          "      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: \"8\"\n"
+          "      CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM: \"8\"\n", "")  # tu jest PSRAM
     t = z("\nlogger:\n  logs:\n    xpt2046: INFO\n",
           "\npsram:\n  mode: octal\n  speed: 80MHz\n\nlogger:\n"
           "  # USB płytki 7\" to CH340 na UART0 (nie wbudowany USB ESP32-S3)\n"

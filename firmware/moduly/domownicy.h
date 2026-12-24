@@ -9,7 +9,8 @@
 //
 //  PIN ustawia sobie sama osoba przy pierwszym wejściu (dwa razy ten sam). W pamięci jest tylko jego skrót,
 //  nie da się go odczytać ani z panelu WWW, ani z Home Assistanta; serwis może go tylko skasować.
-//  Imiona i przyciski są wyłącznie w pamięci modułu, nigdy w programie.
+//  Imiona i przyciski są wyłącznie w pamięci modułów, nigdy w programie.
+//  Osoba dodana na jednym module pojawia się na wszystkich, z tym samym PIN-em i przyciskami (osoby.h).
 //  PIN zatrzymuje dzieci i gości przy ekranie. Panel WWW i Home Assistant mają własne zabezpieczenia.
 // =====================================================================
 #pragma once
@@ -25,24 +26,17 @@
 #include "pogoda.h"
 #include "kociol_ui.h"
 #include "wyniki.h"
+#include "osoby.h"
 
 namespace kolaj {
 
-static const int OSOB = 6, PRZYCISKOW = 9;
-struct Domownik {
-  char imie[16];  // puste = wolne miejsce
-  uint8_t sol[4], skrot[8];
-  uint8_t ma_pin, serwis, rez[2];
-};
 struct DomUst {
   uint32_t magic;
   uint8_t blokada;  // ustawienia techniczne tylko po PIN-ie serwisu
   uint8_t dzieci;   // tryb dla dzieci (v0.39)
-  uint8_t rez[2];
+  uint8_t osobno;   // v0.41: 1 = osoby tylko na tym module, bez wymiany z innymi (osoby.h)
+  uint8_t rez;
   Domownik o[OSOB];
-};
-struct DomPrzycisk {
-  char napis[20], encja[44];  // np. "light.salon", "script.dobranoc", "ekran:harmonogram"
 };
 static const uint32_t DOM_MAGIC = 0x444F4D31;  // "DOM1"
 
@@ -83,6 +77,7 @@ class Domownicy {
       u.magic = DOM_MAGIC;
     }
     gracze_();
+    osoby_();
   }
   bool jest(int i) const { return i >= 0 && i < OSOB && u.o[i].imie[0]; }
   int serwisant() const {  // osoba z uprawnieniem i ustawionym PIN-em
@@ -124,23 +119,15 @@ class Domownicy {
     if (i < 0 || i >= OSOB) return false;
     Domownik &o = u.o[i];
     const std::string x = pogoda::bez_ogonkow(imie);
-    if (x.empty()) {
-      memset(&o, 0, sizeof(o));
-      nvs_handle_t h;
-      if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) == ESP_OK) {
-        nvs_erase_key(h, klucz_(i).c_str());
-        nvs_erase_key(h, klucz_(i, 'g').c_str());  // nowa osoba na tym miejscu zaczyna od zera
-        nvs_commit(h);
-        nvs_close(h);
-      }
-      if (wyniki.gracz == i) gracz_zmien(-1);
-    } else {
+    if (x.empty()) oproznij_(i);
+    else {
       memset(o.imie, 0, sizeof(o.imie));
       strncpy(o.imie, x.c_str(), sizeof(o.imie) - 1);
       if (serwis >= 0) o.serwis = serwis;
     }
     const bool ok = zapisz_();
     wyniki.zmiana(i);  // inne moduły: nowe imię albo osoba usunięta z rankingu
+    if (ok) osoby.zmiana(i);
     return ok;
   }
   bool kasuj_pin(int i) {
@@ -149,7 +136,15 @@ class Domownicy {
     memset(u.o[i].skrot, 0, sizeof(u.o[i].skrot));
     if (osoba == i) wyloguj();
     if (wyniki.gracz == i) gracz_zmien(-1);
-    return zapisz_();
+    if (!zapisz_()) return false;
+    osoby.zmiana(i);
+    return true;
+  }
+  void wspolne_zmien() {
+    u.osobno = !u.osobno;
+    osoby.wspolne = !u.osobno;
+    osoby.oglos = true;
+    zapisz_();
   }
   void blokada_zmien() {
     u.blokada = !u.blokada;
@@ -163,12 +158,9 @@ class Domownicy {
     strncpy(x.encja, encja.c_str(), sizeof(x.encja) - 1);
     const std::string n = pogoda::bez_ogonkow(napis.empty() && !encja.empty() ? encja.substr(encja.find_first_of(".:") + 1) : napis);
     strncpy(x.napis, n.c_str(), sizeof(x.napis) - 1);
-    nvs_handle_t h;
-    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
-    esp_err_t e = nvs_set_blob(h, klucz_(i).c_str(), p.get(), sizeof(DomPrzycisk) * PRZYCISKOW);
-    if (e == ESP_OK) e = nvs_commit(h);
-    nvs_close(h);
-    return e == ESP_OK;
+    if (!zapisz_przyciski_(i, p.get())) return false;
+    osoby.zmiana(i);
+    return true;
   }
   bool nazwij(int nr, const std::string &napis) {  // z ekranu: encja zostaje
     if (!jest(osoba) || nr < 0 || nr >= PRZYCISKOW) return false;
@@ -233,7 +225,7 @@ class Domownicy {
       memcpy(o.sol, &s, sizeof(o.sol));
       licz_(o.sol, p, o.skrot);
       o.ma_pin = 1;
-      zapisz_();
+      if (zapisz_()) osoby.zmiana(wybrany_);
       return wpusc_();
     }
     uint8_t x[8], rozne = 0;
@@ -259,7 +251,10 @@ class Domownicy {
   }
 
   // ---- stan urządzeń z Home Assistanta ----
+  // (obserwowane od startu; po zmianie encji albo osoby na tym miejscu kolor wraca po restarcie)
+  void obserwuj(int i, int nr) { obs_[i] |= 1 << nr; }
   void stan(int i, int nr, bool wl) {
+    if (!(obs_[i] >> nr & 1)) return;
     if (wl) wl_[i] |= 1 << nr;
     else wl_[i] &= ~(1 << nr);
   }
@@ -296,6 +291,7 @@ class Domownicy {
     else if (!uwaga_.empty() && bufor_.empty()) t = uwaga_;
     u_txt(kui.a[0], t);
   }
+  bool wybrany_jest() const { return jest(wybrany_); }
   const char *tytul_pin() const { return jest(wybrany_) ? u.o[wybrany_].imie : "PIN"; }
   const char *tytul_panel() const { return jest(osoba) ? u.o[osoba].imie : "Panel"; }
   void buduj_panel(lv_obj_t *l) {
@@ -337,6 +333,8 @@ class Domownicy {
       u_przycisk_szer(l, u.blokada ? "Ustawienia tylko z PIN-em: TAK" : "Ustawienia tylko z PIN-em: NIE", LV_EVENT_CLICKED, A_DOM_BLOKADA, u.blokada ? 0x2E7D32 : 0);
     if (serwisant() >= 0)
       u_przycisk_szer(l, u.dzieci ? "Tryb dla dzieci: TAK" : "Tryb dla dzieci: NIE", LV_EVENT_CLICKED, A_DOM_DZIECI, u.dzieci ? 0x2E7D32 : 0);
+    u_przycisk_szer(l, u.osobno ? "Osoby wspolne z innymi modulami: NIE" : "Osoby wspolne z innymi modulami: TAK", LV_EVENT_CLICKED, A_DOM_WSPOLNE, u.osobno ? 0 : 0x2E7D32);
+    if (osoby.pelno) u_napis(l, "Lista pelna: ktos z innego modulu sie nie zmiescil", &lv_font_montserrat_12, 0xFFB74D);
     u_napis(l, "OSOBY (Skasuj PIN: przytrzymac)", &lv_font_montserrat_12, 0xFFD166);
     for (int i = 0; i < OSOB; i++) {
       lv_obj_t *r = u_rzad(l, 32);
@@ -350,6 +348,54 @@ class Domownicy {
  private:
   static std::string klucz_(int i, char c = 'p') { return c + std::to_string(i); }
   static void gracze_();
+  static void osoby_();
+  bool zapisz_przyciski_(int i, const DomPrzycisk *p) {
+    auto stare = przyciski(i);  // zmieniona encja: jej stanu jeszcze nie obserwujemy
+    for (int k = 0; k < PRZYCISKOW; k++)
+      if (strcmp(stare[k].encja, p[k].encja)) obs_[i] &= ~(1 << k), wl_[i] &= ~(1 << k);
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
+    esp_err_t e = nvs_set_blob(h, klucz_(i).c_str(), p, sizeof(DomPrzycisk) * PRZYCISKOW);
+    if (e == ESP_OK) e = nvs_commit(h);
+    nvs_close(h);
+    return e == ESP_OK;
+  }
+  void oproznij_(int i) {  // zapis listy robi wołający
+    memset(&u.o[i], 0, sizeof(u.o[i]));
+    obs_[i] = wl_[i] = 0;
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) == ESP_OK) {
+      nvs_erase_key(h, klucz_(i).c_str());
+      nvs_erase_key(h, klucz_(i, 'g').c_str());  // nowa osoba na tym miejscu zaczyna od zera
+      nvs_commit(h);
+      nvs_close(h);
+    }
+    if (osoba == i) wyloguj();
+    if (wyniki.gracz == i) gracz_zmien(-1);
+  }
+  // osoba przyszła z innego modułu (osoby.h); nullptr = usunięta
+  bool z_sieci_(int i, const OsobaDane *d) {
+    if (!d) {
+      oproznij_(i);
+      const bool ok = zapisz_();
+      wyniki.zmiana(i);
+      return ok;
+    }
+    Domownik &o = u.o[i];
+    const Domownik st = o;
+    if (!zapisz_przyciski_(i, d->p)) return false;
+    o = d->o;
+    if (!zapisz_()) {
+      o = st;
+      return false;
+    }
+    const bool pin = st.ma_pin != o.ma_pin || memcmp(st.skrot, o.skrot, sizeof(o.skrot)) || memcmp(st.sol, o.sol, sizeof(o.sol));
+    if (osoba == i && (pin || st.serwis != o.serwis)) wyloguj();
+    if (wyniki.gracz == i && !o.ma_pin) gracz_zmien(-1);
+    if (pin && wybrany_ == i) zacznij(i, cel);  // właśnie wpisywany PIN dotyczył starego
+    if (st.imie[0] && strcmp(st.imie, o.imie)) wyniki.zmiana(i);
+    return true;
+  }
   bool zapisz_() {
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
@@ -383,7 +429,7 @@ class Domownicy {
   int wybrany_ = -1, bledy_ = 0;
   uint32_t stop_od_ = 0;
   std::string bufor_, pierwszy_, uwaga_;
-  uint16_t wl_[OSOB] = {};
+  uint16_t wl_[OSOB] = {}, obs_[OSOB] = {};
   lv_obj_t *kaf_[PRZYCISKOW] = {};
 };
 inline Domownicy domownicy;
@@ -446,6 +492,32 @@ inline void Domownicy::gracze_() {
   if (!wyniki.nr) wyniki.nr = 1;
   wyniki.do_wyslania = (1 << GRACZY) - 1;  // po starcie: przedstaw swoje i poproś o cudze
   wyniki.pytaj = true;
+}
+// wspólni domownicy: stan wymiany pod "oz"
+inline void Domownicy::osoby_() {
+  osoby.los = [] { return (uint32_t) esp_random(); };
+  osoby.czytaj = [](int i, OsobaDane &d) {
+    if (!domownicy.jest(i)) return false;
+    d.o = domownicy.u.o[i];
+    auto p = domownicy.przyciski(i);
+    memcpy((void *) d.p, p.get(), sizeof(d.p));
+    return true;
+  };
+  osoby.wstaw = [](int i, const OsobaDane *d) { return domownicy.z_sieci_(i, d); };
+  osoby.zapisz_stan = [] {
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return;
+    if (nvs_set_blob(h, "oz", &osoby.s, sizeof(osoby.s)) == ESP_OK) nvs_commit(h);
+    nvs_close(h);
+  };
+  nvs_handle_t h;
+  size_t n = sizeof(osoby.s);
+  if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) == ESP_OK) {
+    if (nvs_get_blob(h, "oz", &osoby.s, &n) != ESP_OK || n != sizeof(osoby.s)) osoby.s = {};
+    nvs_close(h);
+  }
+  osoby.wspolne = !domownicy.u.osobno;
+  osoby.start();
 }
 static_assert(GRACZY == OSOB, "wyniki.h: tyle samo graczy, ile osób");
 
