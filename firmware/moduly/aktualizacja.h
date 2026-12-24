@@ -68,6 +68,7 @@ class SluchaczAktualizacji : public esphome::ota::OTAGlobalStateListener {
     switch (stan) {
       case esphome::ota::OTA_STARTED:
         pogoda::historia.zwolnij_teraz();
+        sync_modul.wstrzymaj();
         proc_ = 0;
         najmniej_ = wolne_();
         ESP_LOGI("aktualizacja", "Start, wolny RAM %d kB", najmniej_);

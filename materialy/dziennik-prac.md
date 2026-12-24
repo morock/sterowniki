@@ -87,7 +87,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   przyciskiem. 0.42, 0.6.3 i 0.2.1 jeszcze bez prób na płytkach.
 - **24.12, 2:00–2:50.** Próby 0.42, A16 0.6.3 i KC868-A6 0.2.1 na płytkach zlecone. Portal 0.2.0: konto domowe, lista modułów, pokaz (gałąź `portal`).
   Wątek o promocji projektu. 0.43 (gałąź `v0.43`): historia 7 dni i dziennik we flashu, w RAM bieżąca godzina i 8 wpisów;
-  21 prób historii i 18 prób dziennika na komputerze. Jeszcze bez próby na płytce.
+  21 prób historii i 18 prób dziennika na komputerze. Jeszcze bez próby na płytce. 0.42 nie weszła na PogPraca przez Wi-Fi (4 próby); w 0.43 poprawka buforów Wi-Fi.
+- **24.12, 3:00–3:20.** Plany Guan Lab z wątku marketingowego przejrzane i wpisane do `pomysly.md` jako kierunki rozwoju programu.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

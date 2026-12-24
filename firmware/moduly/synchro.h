@@ -384,6 +384,13 @@ class Synchro {
     return n > 0;
   }
 
+  // Aktualizacja przez Wi-Fi zatrzymuje pętlę programu. Nieczytane pakiety innych modułów trzymałyby bufory Wi-Fi
+  // (do 6) i przesyłanie by stanęło. Po nieudanej aktualizacji gniazdo otwiera się samo.
+  void wstrzymaj() {
+    if (gniazdo_ >= 0) ::close(gniazdo_);
+    gniazdo_ = -1;
+  }
+
  private:
   static const uint8_t KOMPLET = (1 << S_BIEZACE) | (1 << S_STAN) | (1 << S_GODZINY) | (1 << S_DODATKI) | (1 << S_USTAWIENIA);
   static const int BUF = 1200;

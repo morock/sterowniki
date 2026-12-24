@@ -10,6 +10,8 @@ v0.43 - w budowie (historia i dziennik we flashu)
   - Dziennik zdarzeń też jest we flashu: w RAM 8 ostatnich wpisów (0,8 kB zamiast 2,3-3,5 kB), reszta czytana po otwarciu.
     Ostatnie 25-32 wpisy zostają po restarcie także bez karty SD, na ekranie widać 24. Zapis co 8 wpisów, co godzinę, przed restartem i przy alarmie.
     Po nagłym zaniku prądu może zabraknąć kilku ostatnich wpisów. Na kartę SD idą wszystkie, jak dotąd.
+  - Poprawka aktualizacji przez Wi-Fi: w 0.41 i 0.42 moduł w domu z wieloma modułami mógł jej nie przyjąć ("Unknown error from ESP").
+    Moduł z 0.41 trzeba raz wgrać kablem USB.
   - Przerwana aktualizacja przez Wi-Fi zostawia wpis w dzienniku: ile się wgrało, numer błędu i ile było wolnej pamięci.
   - 7": więcej drobnych danych w dużej pamięci (na 0.40 zostawało chwilami tylko 7 kB szybkiej).
   - Ustawienia -> RAM: bez pozycji "Krótszy dziennik", bo nie jest już potrzebna.

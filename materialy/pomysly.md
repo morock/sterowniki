@@ -105,7 +105,21 @@ Zawieszka na ścianę jako krzyżyk (wieszanie w każdej pozycji), osłona zawie
 - [ ] Panel użytkownika: lista modułów, wersje programów, zarządzanie (24.12.2026). Etapy: 1) lista modułów z wersją, sygnałem i ostatnim
       restartem w sieci domowej (dane są już w sieci modułów), 2) aktualizacja i kopia ustawień z tej listy, 3) dopiero potem konta i dostęp
       spoza domu - osobny projekt, bo wymaga serwera, logowania i zabezpieczeń.
+- [ ] (możliwa przyczyna i poprawka w 0.43, czeka na próbę) OTA na 0.41 się zrywa.
 - [ ] Promocja i społeczność: Facebook, YouTube, rolki, artykuły, Discord, GitHub Discussions (osobny wątek, gałąź `marketing`).
+
+## Guan Lab: rozwiązania na miarę w tym samym programie (24.12.2026, na przyszłość)
+Kierunek z gałęzi `marketing` (`materialy/marketing/`): Bociek zostaje darmowy i otwarty (GPL), Guan Lab 鹳 to marka. Na razie bez firmy i płatnych zleceń,
+najpierw użytkownicy. Zasada: żadnych osobnych programów na klienta, tylko plik ustawień i nowa rola w programie wspólnym. Kolejność według pożytku także w domu:
+- [ ] **Pakiet diagnostyczny:** jeden przycisk zapisuje na SD albo stronę modułu wersję, płytkę, czas pracy, przyczyny restartów, RAM, Wi-Fi, dziennik
+      i wykresy, **bez haseł, kluczy, imion i nazw sieci**. Użytkownik sam go wysyła. Od 0.43 dziennik przetrwa restart, więc podstawa jest.
+- [ ] **Rejestrator:** rola „tylko zapis”: wybrane czujniki i wejścia, własny odstęp, CSV na SD, wykres, alarm progu. Większość już jest (historia, SD, wejścia).
+- [ ] **Interfejs po angielsku:** napisy w jednej tablicy z wyborem języka przy kompilacji (na 2,8" wolne jest tylko ok. 9% flasha). Duża praca, przydatna każdemu za granicą.
+- [ ] **Nazwa i logo:** plik ustawień z nazwą, kolorem i obrazkiem startowym; informacja o projekcie i licencji zostaje na ekranie Info.
+- [ ] **Stare urządzenia:** nauka pilotów 433 MHz jest na A16; dalej podczerwień, potem podsłuch UART / RS485 (Modbus) z zapisem na SD.
+      Tylko własny sprzęt albo za pisemną zgodą właściciela. Kodów pilotów do bram i zamków nie odtwarzać.
+- [ ] **Portal:** kilka domów na jednej liście i wczytanie pakietu diagnostycznego. Bez sterowania przez internet.
+Przy 230 V, kotłach i gazie program tylko doradza i pilnuje; oryginalne zabezpieczenia zostają, a instalację robi osoba z uprawnieniami.
 
 ## Zrobione
 
