@@ -48,7 +48,7 @@ def pogodynka_yaml(t):
     # plytka7.h jako pierwszy (makra przeliczające ekran), cyfry 7" zaraz po duze_cyfry.h
     t = z("  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - ekran.h\n", "  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - plytka7.h\n    - ekran.h\n")
     t = z("    - duze_cyfry.h\n", "    - duze_cyfry.h\n    - plytka7_cyfry.h\n")
-    t = z("  build_flags:\n", "  build_flags:\n    - -DPLYTKA7\n")
+    t = z("  build_flags:\n", "  build_flags:\n    - -DPLYTKA7\n    - -Wa,--text-section-literals\n")  # ESP32-S3: program tak duży, że linker nie sięga do stałych (jak na 3,5")
     # bez wgrywania sekwencji startowej SPI i bez MADCTL (ekran RGB nie ma sterownika SPI)
     t = z("          id(lcd).set_init_sequence(sz.init, sz.dlugosc);\n"
           "          id(lcd).set_model(pogoda::EK_TXT[pogoda::wyswietlacz.uzyty()]);\n",

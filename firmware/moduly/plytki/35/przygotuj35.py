@@ -67,6 +67,8 @@ def pogodynka_yaml(t):
     t = z35(P43.pogodynka_yaml(t))
     z = lambda s, n, ile=1: zamien("pogodynka.yaml", t, s, n, ile)
     w = lambda wz, n: wytnij("pogodynka.yaml", t, wz, n)
+    # ESP32-S3: program tak duży, że linker nie sięga do stałych; tryb ppa jest tylko na P4
+    t = z("    - -DPLYTKA35\n    - -Wl,--wrap=ppa_register_client\n", "    - -DPLYTKA35\n    - -Wa,--text-section-literals\n")
     t = z("    - plytka43.h\n", "    - plytka35.h\n")
     t = z("    - plytka43_cyfry.h\n", "    - plytka35_cyfry.h\n")
     t = w(r"  # 3,5\": duże cyfry 72 / 96[^\n]*\n  - priority: 950\n    then:\n      - lambda: 'pogoda::cyfry7_ustaw[^\n]*\n",
