@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bociek Panel – moduły w sieci</title>
+<title>Bociek Portal – moduły w sieci</title>
 <style>
   :root { --bg:#0d1014; --surface:#161b21; --line:#262d36; --text:#e8edf2; --muted:#8b96a3;
           --accent:#5fd68b; --ok:#5ec8d8; --warn:#f0904f; --bad:#ef5f5f; --grey:#9aa4ae; }
@@ -19,117 +19,199 @@
   .licznik small { color:var(--muted); }
   .pasek { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin-bottom:12px; color:var(--muted); font-size:.9rem; }
   .pasek input[type=search] { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; min-width:220px; }
-  .tabela { overflow-x:auto; border:1px solid var(--line); border-radius:10px; }
-  table { border-collapse:collapse; width:100%; }
-  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; background:var(--surface); position:sticky; top:0; }
-  tr:last-child td { border-bottom:0; }
-  tr.offline td { opacity:.5; }
-  td small { color:var(--muted); display:block; }
+  nav { display:flex; gap:6px; margin:4px 0 14px; }
+  nav button { background:transparent; color:var(--muted); border:1px solid transparent; font-weight:600; }
+  nav button[aria-selected=true] { background:var(--surface); color:var(--text); border-color:var(--line); }
+  .siatka { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:12px; }
+  h2 { font-size:.95rem; color:var(--muted); margin:20px 0 8px; font-weight:600; }
+  .karta { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+  .karta.alarm { border-color:var(--bad); } .karta.offline { opacity:.6; }
+  .gora { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+  .gora b { font-size:1.05rem; overflow-wrap:anywhere; } small { color:var(--muted); }
+  .kropka { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--grey); margin-right:7px; }
+  .kropka.jest { background:var(--accent); }
+  .stan { overflow-wrap:anywhere; } .alarm .stan { color:var(--bad); font-weight:600; }
+  .dol { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:auto; }
+  dialog { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:20px; width:min(520px,94vw); }
+  dialog::backdrop { background:#000a; }
+  dialog h3 { margin:0 0 10px; } dialog label { display:block; margin:10px 0 0; color:var(--muted); font-size:.88rem; }
+  dialog input, dialog textarea { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0; } dt { color:var(--muted); } dd { margin:0; overflow-wrap:anywhere; }
+  .akcje { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:16px; }
+  .zdarzenia { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+  .zdarzenia li { display:grid; grid-template-columns:120px 1fr; gap:4px 14px; padding:9px 14px; border-bottom:1px solid var(--line); }
+  .zdarzenia li:last-child { border:0; } .zdarzenia .alarm { color:var(--bad); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   a { color:var(--accent); }
   .st { display:inline-block; border-radius:99px; padding:1px 10px; font-size:.82rem; font-weight:600; color:#0d1014; white-space:nowrap; }
   .st.aktualne { background:var(--ok); } .st.do_aktualizacji { background:var(--warn); }
   .st.nowsze { background:#b59cf0; } .st.nieznany, .st.inne, .st.prywatny { background:var(--grey); }
-  .kanal { font-size:.8rem; color:var(--muted); }
-  .kanal.publiczny { color:var(--accent); }
   button { background:var(--accent); color:#0d1014; border:0; border-radius:8px; padding:6px 12px; font-weight:700; cursor:pointer; }
   button.drugi { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:500; }
   button:disabled { opacity:.45; cursor:default; }
   .zad { font-size:.82rem; margin-top:4px; } .zad.blad { color:var(--bad); } .zad.ok { color:var(--accent); } .zad.praca { color:var(--warn); }
   .uwaga { background:#2a1f14; border:1px solid #5a3d1f; color:#f3c99b; border-radius:10px; padding:10px 14px; margin:0 0 14px; font-size:.9rem; }
   .pusto { padding:30px; text-align:center; color:var(--muted); }
-  @media (max-width: 760px) { .kol-opt { display:none; } }
+  @media (max-width: 560px) { header, main { padding-left:14px; padding-right:14px; } .zdarzenia li { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1><span>Bociek</span> Panel</h1>
+  <h1><span>Bociek</span> Portal</h1>
   <div class="sub" id="info">Szukam modułów w sieci…</div>
 </header>
 <main>
-  <div class="uwaga" id="blad-indeksu" hidden></div>
-  <div class="liczniki" id="liczniki"></div>
-  <div class="pasek">
-    <input type="search" id="szukaj" placeholder="Szukaj: nazwa, IP, płytka…">
-    <label><input type="checkbox" id="inne"> pokaż inne moduły ESPHome</label>
-    <label><input type="checkbox" id="offline" checked> pokaż niedostępne</label>
-    <button class="drugi" id="odswiez">Sprawdź wersje na stronie</button>
-    <button id="wszystkie" disabled>Aktualizuj wszystkie publiczne</button>
-  </div>
-  <div class="tabela">
-    <table>
-      <thead><tr>
-        <th>Stan</th><th>Moduł</th><th>Program</th><th>Płytka</th><th>Wersja</th><th>Na stronie</th>
-        <th class="kol-opt">ESPHome</th><th class="kol-opt">Widziany</th><th></th>
-      </tr></thead>
-      <tbody id="lista"><tr><td colspan="9" class="pusto">Szukam modułów w sieci…</td></tr></tbody>
-    </table>
-  </div>
-  <p class="sub">Aktualizować z panelu można tylko programy ze strony projektu (kanał „publiczny”).
-    Programy domowe i prywatne panel tylko pokazuje: publiczny program skasowałby ich ustawienia i liczniki.</p>
+  <div class="uwaga" id="uwaga" hidden></div>
+  <nav role="tablist">
+    <button role="tab" id="z-moduly" aria-selected="true">Moduły</button>
+    <button role="tab" id="z-zdarzenia" aria-selected="false">Zdarzenia</button>
+    <button class="drugi" id="sesja" hidden style="margin-left:auto">Zaloguj</button>
+  </nav>
+  <section id="s-moduly">
+    <div class="liczniki" id="liczniki"></div>
+    <div class="pasek">
+      <input type="search" id="szukaj" placeholder="Szukaj: nazwa, pokój, IP, płytka…" aria-label="Szukaj modułu">
+      <label><input type="checkbox" id="inne"> inne moduły ESPHome</label>
+      <label><input type="checkbox" id="offline" checked> niedostępne</label>
+      <button class="drugi" id="odswiez">Sprawdź wersje</button>
+      <button id="wszystkie" disabled>Aktualizuj wszystkie</button>
+    </div>
+    <div id="lista"><p class="pusto">Szukam modułów w sieci…</p></div>
+    <p class="sub">Przycisk „Aktualizuj” jest tylko przy programach ze strony projektu. Program domowy albo prywatny
+      aktualizuje się tak, jak był wgrany: publiczny skasowałby jego ustawienia i liczniki.</p>
+  </section>
+  <section id="s-zdarzenia" hidden><ul class="zdarzenia" id="zdarzenia"></ul></section>
 </main>
+<dialog id="okno"></dialog>
 <script>
-const NAZWY = { aktualne: "aktualne", do_aktualizacji: "do aktualizacji", nowsze: "nowsze niż na stronie",
-                nieznany: "nieznana wersja", inne: "inne ESPHome", prywatny: "tylko podgląd" };
+const NAZWY = { aktualne: "aktualny", do_aktualizacji: "do aktualizacji", nowsze: "nowszy niż na stronie",
+                nieznany: "nie wiadomo", inne: "inne ESPHome", prywatny: "prywatny" };
 const KANALY = { publiczny: "program ze strony", dom: "program domowy", prywatny: "program prywatny",
-                 nieznany: "kanał nieznany (starsza wersja)", inne: "" };
-let dane = { moduly: [] };
+                 nieznany: "nie wiadomo, skąd program", inne: "" };
+const ROLE = { kociol: "Kocioł", ekran: "Moduł", akwarium: "Akwarium", rekuperacja: "Rekuperacja" };
+let dane = { moduly: [] }, widok = "moduly";
 const $ = id => document.getElementById(id);
-const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sklad = { get t() { try { return localStorage.getItem("bociek-sesja") || ""; } catch { return this.x || ""; } },
+                set t(v) { this.x = v; try { localStorage.setItem("bociek-sesja", v); } catch {} } };
 function temu(t) {
   if (!t) return "–";
   const s = Math.round(Date.now() / 1000 - t);
-  return s < 90 ? "teraz" : s < 3600 ? Math.round(s / 60) + " min temu" : Math.round(s / 3600) + " h temu";
+  return s < 90 ? "teraz" : s < 3600 ? Math.round(s / 60) + " min temu" : s < 172800 ? Math.round(s / 3600) + " h temu" : Math.round(s / 86400) + " dni temu";
 }
+async function api(sciezka, tresc) {
+  if (window.DEMO) return window.DEMO(sciezka, tresc);
+  const o = await fetch(sciezka, tresc === undefined ? { headers: { "X-Bociek-Sesja": sklad.t } } :
+    { method: "POST", headers: { "Content-Type": "application/json", "X-Bociek": "1", "X-Bociek-Sesja": sklad.t }, body: JSON.stringify(tresc) });
+  const d = await o.json().catch(() => ({}));
+  if (!o.ok) throw Object.assign(new Error(d.blad || "Błąd " + o.status), { kod: o.status });
+  return d;
+}
+async function zmien(sciezka, tresc) {   // zmiana: w razie potrzeby najpierw logowanie
+  try { await api(sciezka, tresc); await pobierz(); return true; }
+  catch (e) { if (e.kod === 401) zaloguj(); else komunikat(e.message); return false; }
+}
+function komunikat(t) { okno(`<h3>Nie udało się</h3><p>${esc(t)}</p><div class="akcje"><button data-zamknij>OK</button></div>`); }
+function okno(html) { const o = $("okno"); o.innerHTML = html; if (!o.open) o.showModal(); }
+
+function karta(m) {
+  const z = m.zadanie, pracuje = z?.stan === "praca", s = m.siec;
+  const rola = s && s.rola !== "ekran" ? ROLE[s.rola] : m.program || m.aplikacja || (s ? ROLE.ekran : m.board || "");
+  const stan = !m.online ? "Niedostępny, widziany " + temu(m.widziany) : s?.opis || m.opis.notatka || s?.wlasny_opis || "";
+  return `<article class="karta ${m.online ? "" : "offline"} ${s?.alarm ? "alarm" : ""}">
+    <div class="gora"><div><span class="kropka ${m.online ? "jest" : ""}"></span><b>${esc(m.pokaz)}</b><br><small>${esc([rola, m.plytka].filter(Boolean).join(" · "))}</small></div>
+      <span class="st ${m.stan}">${m.kanal === "dom" && m.stan === "nieznany" ? "domowy" : NAZWY[m.stan] || esc(m.stan)}</span></div>
+    <div class="stan">${esc(stan)}</div>
+    ${z ? `<div class="zad ${z.stan}">${esc(z.opis)}</div>` : ""}
+    <div class="dol"><small>${m.wersja ? "wersja " + esc(m.wersja) : "wersja nieznana"}${m.stan === "do_aktualizacji" ? " → " + esc(m.najnowsza) : ""}</small>
+      <span style="flex:1"></span>
+      ${m.mozna_aktualizowac || pracuje ? `<button data-akt="${esc(m.host)}" ${pracuje ? "disabled" : ""}>${pracuje ? "Trwa…" : "Aktualizuj"}</button>` : ""}
+      <button class="drugi" data-okno="${esc(m.klucz)}">Szczegóły</button></div></article>`;
+}
+let narysowane = "";
 function rysuj() {
   const q = $("szukaj").value.toLowerCase(), inne = $("inne").checked, off = $("offline").checked;
-  const lista = dane.moduly.filter(m => (inne || m.kanal !== "inne") && (off || m.online) &&
-    (!q || JSON.stringify(m).toLowerCase().includes(q)));
-  const bociek = dane.moduly.filter(m => m.kanal !== "inne");
-  const ile = s => bociek.filter(m => m.stan === s).length;
-  $("liczniki").innerHTML = [
-    [bociek.length, "modułów Boćka"], [ile("aktualne"), "aktualnych"], [ile("do_aktualizacji"), "do aktualizacji"],
-    [dane.moduly.length - bociek.length, "innych ESPHome"]].map(([n, t]) => `<div class="licznik"><b>${n}</b><small>${t}</small></div>`).join("");
+  const lista = dane.moduly.filter(m => (inne || m.kanal !== "inne") && (off || m.online) && (!q || JSON.stringify(m).toLowerCase().includes(q)));
+  const b = dane.moduly.filter(m => m.kanal !== "inne");
+  $("liczniki").innerHTML = [[b.filter(m => m.online).length + " / " + b.length, "modułów w sieci"], [b.filter(m => m.siec?.alarm).length, "z ostrzeżeniem"],
+    [b.filter(m => m.stan === "do_aktualizacji").length, "do aktualizacji"]].map(([n, t]) => `<div class="licznik"><b>${n}</b><small>${t}</small></div>`).join("");
   $("wszystkie").disabled = !dane.moduly.some(m => m.mozna_aktualizowac && m.zadanie?.stan !== "praca");
-  if (!lista.length) { $("lista").innerHTML = `<tr><td colspan="9" class="pusto">${dane.moduly.length ? "Nic nie pasuje do filtrów." : "Nie widzę jeszcze żadnych modułów. Sprawdź, czy SERV i moduły są w tej samej sieci, a zapora Windows wpuszcza Pythona."}</td></tr>`; return; }
-  $("lista").innerHTML = lista.map(m => {
-    const z = m.zadanie, pracuje = z?.stan === "praca";
-    const przycisk = m.mozna_aktualizowac || pracuje
-      ? `<button data-host="${esc(m.host)}" ${pracuje ? "disabled" : ""}>${pracuje ? "Trwa…" : "Aktualizuj"}</button>` : "";
-    return `<tr class="${m.online ? "" : "offline"}">
-      <td><span class="st ${m.stan}">${NAZWY[m.stan]}</span>${m.online ? "" : "<small>niedostępny</small>"}</td>
-      <td><b>${esc(m.nazwa)}</b><small>${m.www ? `<a href="${esc(m.www)}" target="_blank">${esc(m.ip)}</a>` : "–"} · ${esc(m.nazwa_mdns || "")}</small></td>
-      <td>${esc(m.program || m.aplikacja || "–")}<small class="kanal ${m.kanal}">${esc(KANALY[m.kanal] ?? m.kanal)}${m.projekt ? " · " + esc(m.projekt) : ""}</small></td>
-      <td>${esc(m.plytka || m.board || "–")}<small>${esc(m.uklad || "")}</small></td>
-      <td>${esc(m.wersja || "–")}</td>
-      <td>${esc(m.najnowsza || "–")}${m.zmiany ? `<small><a href="${esc(m.zmiany)}" target="_blank">co nowego</a></small>` : ""}</td>
-      <td class="kol-opt">${esc(m.esphome || "–")}</td>
-      <td class="kol-opt">${temu(m.widziany)}</td>
-      <td>${przycisk}${!przycisk && m.stan === "do_aktualizacji" ? `<small>zaktualizuj ręcznie (esphome run)</small>` : ""}${!przycisk && m.kanal === "nieznany" ? `<small>starsza wersja: zaktualizuj raz w panelu WWW modułu</small>` : ""}${z ? `<div class="zad ${z.stan}">${esc(z.opis)}</div>` : ""}</td></tr>`;
-  }).join("");
+  const pokoje = {};
+  lista.sort((a, c) => !!c.siec?.alarm - !!a.siec?.alarm || c.online - a.online).forEach(m => (pokoje[m.opis.pokoj || ""] ??= []).push(m));
+  const nazwy = Object.keys(pokoje).sort((a, c) => !a - !c || a.localeCompare(c, "pl"));
+  const html = !lista.length ? `<p class="pusto">${dane.moduly.length ? "Nic nie pasuje do filtrów." : "Nie widzę jeszcze żadnych modułów. Sprawdź, czy ten komputer i moduły są w tej samej sieci, a zapora Windows wpuszcza Pythona."}</p>`
+    : nazwy.map(p => `${nazwy.length > 1 || p ? `<h2>${esc(p || "Bez pomieszczenia")}</h2>` : ""}<div class="siatka">${pokoje[p].map(karta).join("")}</div>`).join("");
+  if (html !== narysowane) { // bez zmian nie rysujemy od nowa, żeby nie gubić zaznaczenia klawiaturą
+    const a = document.activeElement?.dataset, cel = a?.okno ? `[data-okno="${CSS.escape(a.okno)}"]` : a?.akt ? `[data-akt="${CSS.escape(a.akt)}"]` : "";
+    $("lista").innerHTML = narysowane = html;
+    if (cel) $("lista").querySelector(cel)?.focus();
+  }
+}
+function szczegoly(k) {
+  const m = dane.moduly.find(x => x.klucz === k); if (!m) return;
+  const w = [["Stan", m.siec?.opis], ["Na ekranie", m.siec?.ekran], ["Program", [m.program || m.aplikacja, KANALY[m.kanal]].filter(Boolean).join(", ")],
+    ["Wersja", m.wersja], ["Na stronie", m.najnowsza], ["Płytka", m.plytka || m.board], ["Układ", m.uklad], ["ESPHome", m.esphome], ["MAC", m.mac],
+    ["Nazwa w sieci", m.nazwa_mdns], ["Widziany", temu(m.widziany)]].filter(x => x[1]);
+  okno(`<h3>${esc(m.pokaz)}</h3><dl>${w.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}
+    ${m.ip ? `<dt>Adres</dt><dd>${esc(m.ip)}${m.online && m.www ? ` · <a href="${esc(m.www)}" target="_blank" rel="noopener">strona modułu</a><br><small>na ekranach 2,8" włącza się ją w Ustawienia → RAM</small>` : ""}</dd>` : ""}
+    ${m.zmiany ? `<dt>Zmiany</dt><dd><a href="${esc(m.zmiany)}" target="_blank" rel="noopener">co nowego</a></dd>` : ""}</dl>
+    <form method="dialog" id="f-opis"><label>Nazwa w portalu<input name="nazwa" maxlength="40" value="${esc(m.opis.nazwa)}" placeholder="${esc(m.nazwa)}"></label>
+    <label>Pomieszczenie<input name="pokoj" maxlength="40" value="${esc(m.opis.pokoj)}" list="pokoje"></label>
+    <datalist id="pokoje">${[...new Set(dane.moduly.map(x => x.opis.pokoj).filter(Boolean))].map(p => `<option value="${esc(p)}">`).join("")}</datalist>
+    <label>Notatka<textarea name="notatka" rows="2" maxlength="300">${esc(m.opis.notatka)}</textarea></label>
+    <div class="akcje">${m.online ? "" : `<button type="button" class="drugi" data-zapomnij="${esc(k)}">Usuń z listy</button>`}
+      <button type="button" class="drugi" data-zamknij>Zamknij</button><button>Zapisz</button></div></form>`);
+  $("f-opis").onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); $("okno").close(); zmien("/api/opis", { klucz: k, ...f }); };
+}
+function zaloguj() {
+  okno(`<h3>Hasło portalu</h3><p class="sub">Oglądać można bez hasła, potrzebne jest do zmian i aktualizacji.</p>
+    <form id="f-haslo"><label>Hasło<input type="password" name="haslo" autocomplete="current-password" required></label><div class="zad blad" id="zle"></div>
+    <div class="akcje"><button type="button" class="drugi" data-zamknij>Anuluj</button><button>Zaloguj</button></div></form>`);
+  $("f-haslo").onsubmit = async e => {
+    e.preventDefault();
+    try { sklad.t = (await api("/api/zaloguj", { haslo: e.target.haslo.value })).sesja; $("okno").close(); pobierz(); }
+    catch (x) { $("zle").textContent = x.message; }
+  };
+}
+async function zdarzenia() {
+  const d = (await api("/api/zdarzenia")).zdarzenia;
+  $("zdarzenia").innerHTML = d.length ? d.map(x => `<li><small title="${esc(new Date(x.kiedy * 1000).toLocaleString("pl"))}">${temu(x.kiedy)}</small><span class="${x.rodzaj === "alarm" ? "alarm" : ""}"><b>${esc(x.nazwa)}</b> ${esc(x.tekst)}</span></li>`).join("") : `<li><span>Jeszcze nic się nie wydarzyło.</span></li>`;
 }
 async function pobierz() {
   try {
-    dane = await (await fetch("/api/moduly")).json();
-    const b = $("blad-indeksu");
-    const spisStary = !dane.indeks_pobrano || Date.now() / 1000 - dane.indeks_pobrano > 3600;
-    b.hidden = !(dane.indeks_blad && spisStary);
-    b.textContent = dane.indeks_blad ? "Nie mogę pobrać spisu wersji ze strony projektu (" + dane.indeks_blad + "). Panel pokazuje moduły, ale nie porówna wersji." : "";
-    $("info").textContent = `Wersja panelu ${dane.wersja_panelu} · spis wersji ze strony: ${dane.indeks_pobrano ? temu(dane.indeks_pobrano) : "jeszcze nie pobrany"}`;
+    dane = await api("/api/moduly");
+    const u = [], stary = !dane.indeks_pobrano || Date.now() / 1000 - dane.indeks_pobrano > 3600;
+    if (dane.indeks_blad && stary) u.push("Nie mogę pobrać spisu wersji ze strony projektu (" + dane.indeks_blad + "), więc nie porównam wersji.");
+    if (dane.siec_blad) u.push("Nie słyszę sieci modułów (UDP 45028: " + dane.siec_blad + "), więc brakuje stanu na żywo.");
+    if (dane.demo) u.push("Tryb pokazowy: moduły są zmyślone i nic się nie wgrywa.");
+    $("uwaga").hidden = !u.length; $("uwaga").textContent = u.join(" ");
+    $("sesja").hidden = !dane.haslo; $("sesja").textContent = dane.moze_zmieniac ? "Wyloguj" : "Zaloguj";
+    $("info").textContent = `Wersja ${dane.wersja_panelu} · spis programów: ${dane.indeks_pobrano ? temu(dane.indeks_pobrano) : "jeszcze nie pobrany"}`;
     rysuj();
-  } catch (e) { $("info").textContent = "Brak połączenia z panelem: czy program na SERV działa?"; }
+    if (widok === "zdarzenia") await zdarzenia();
+  } catch (e) { $("info").textContent = "Brak połączenia z portalem. Czy program na komputerze działa?"; }
 }
-async function aktualizuj(host) {
-  await fetch("/api/aktualizuj?host=" + encodeURIComponent(host), { method: "POST" });
+function przejdz(w) {
+  widok = w;
+  for (const x of ["moduly", "zdarzenia"]) { $("s-" + x).hidden = x !== w; $("z-" + x).setAttribute("aria-selected", x === w); }
   pobierz();
 }
-$("lista").addEventListener("click", e => { const h = e.target.dataset?.host; if (h) aktualizuj(h); });
-$("wszystkie").addEventListener("click", async () => {
-  const lista = dane.moduly.filter(m => m.mozna_aktualizowac && m.zadanie?.stan !== "praca");
-  if (!confirm(`Zaktualizować ${lista.length} moduł(y) z programem ze strony?`)) return;
-  for (const m of lista) await aktualizuj(m.host);
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.akt) zmien("/api/aktualizuj?host=" + encodeURIComponent(b.dataset.akt), {});
+  else if (b.dataset.okno) szczegoly(b.dataset.okno);
+  else if ("zamknij" in b.dataset) $("okno").close();
+  else if (b.dataset.zapomnij) { $("okno").close(); zmien("/api/zapomnij", { klucz: b.dataset.zapomnij }); }
 });
-$("odswiez").addEventListener("click", async () => { await fetch("/api/odswiez", { method: "POST" }); pobierz(); });
+$("z-moduly").onclick = () => przejdz("moduly");
+$("z-zdarzenia").onclick = () => przejdz("zdarzenia");
+$("sesja").onclick = async () => { if (!dane.moze_zmieniac) return zaloguj(); await api("/api/wyloguj", {}).catch(() => {}); sklad.t = ""; pobierz(); };
+$("wszystkie").onclick = async () => {
+  const l = dane.moduly.filter(m => m.mozna_aktualizowac && m.zadanie?.stan !== "praca");
+  if (!confirm(`Aktualizować moduły: ${l.map(m => m.pokaz).join(", ")}?`)) return;
+  for (const m of l) if (!await zmien("/api/aktualizuj?host=" + encodeURIComponent(m.host), {})) break;
+};
+$("odswiez").onclick = () => zmien("/api/odswiez", {});
 ["szukaj", "inne", "offline"].forEach(id => $(id).addEventListener("input", rysuj));
 pobierz();
 setInterval(pobierz, 5000);

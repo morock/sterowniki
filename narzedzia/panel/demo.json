@@ -1,0 +1,238 @@
+{
+ "buildy": [
+  {
+   "build": "moduly-cyd28",
+   "nazwa": "Moduły domowe 2,8\"",
+   "projekt": "bociek.moduly",
+   "wersja": "0.33",
+   "uklad": "ESP32"
+  },
+  {
+   "build": "czujniki-esp32c3",
+   "nazwa": "Czujniki",
+   "projekt": "bociek.czujniki",
+   "wersja": "0.3.0",
+   "uklad": "ESP32-C3"
+  },
+  {
+   "build": "rekuperacja-esp32",
+   "nazwa": "Rekuperacja",
+   "projekt": "bociek.czujniki",
+   "wersja": "0.3.0",
+   "uklad": "ESP32"
+  },
+  {
+   "build": "radio-jc3248w535",
+   "nazwa": "Radio internetowe",
+   "projekt": "bociek.radio",
+   "wersja": "0.07",
+   "uklad": "ESP32-S3"
+  }
+ ],
+ "plytki": {
+  "cyd28": "ESP32 z ekranem 2,8\"",
+  "esp32c3": "ESP32-C3",
+  "esp32": "ESP32 DevKit",
+  "jc3248w535": "ESP32-S3 z ekranem 3,5\"",
+  "kc868a16": "KinCony KC868-A16"
+ },
+ "moduly": [
+  {
+   "host": "kuchnia.local.",
+   "ip": "192.0.2.11",
+   "esphome": {
+    "friendly_name": "Moduł 2,8\"",
+    "project_name": "bociek.moduly",
+    "project_version": "0.33",
+    "version": "2026.11.3",
+    "platform": "ESP32",
+    "mac": "020000000011"
+   },
+   "bociek": {
+    "app": "moduly",
+    "build": "moduly-cyd28",
+    "plytka": "cyd28",
+    "kanal": "publiczny",
+    "wersja": "0.33"
+   },
+   "siec": {
+    "rola": "ekran",
+    "opis": "21,4 st. 45%",
+    "alarm": false,
+    "ekran": "Zegar i pogoda",
+    "czujnikow": 2
+   },
+   "opis": {
+    "nazwa": "Ekran w kuchni",
+    "pokoj": "Kuchnia"
+   }
+  },
+  {
+   "host": "kotlownia.local.",
+   "ip": "192.0.2.12",
+   "esphome": {
+    "friendly_name": "Kocioł",
+    "project_name": "bociek.moduly",
+    "project_version": "0.31",
+    "version": "2026.11.3",
+    "platform": "ESP32",
+    "mac": "020000000012"
+   },
+   "bociek": {
+    "app": "moduly",
+    "build": "moduly-cyd28",
+    "plytka": "cyd28",
+    "kanal": "publiczny",
+    "wersja": "0.31"
+   },
+   "siec": {
+    "rola": "kociol",
+    "opis": "Malo wegla: 9,4 kg",
+    "alarm": true,
+    "ekran": "Kociol",
+    "czujnikow": 4
+   },
+   "opis": {
+    "pokoj": "Kotłownia"
+   }
+  },
+  {
+   "host": "rekuperator.local.",
+   "ip": "192.0.2.13",
+   "esphome": {
+    "friendly_name": "Rekuperator",
+    "project_name": "bociek.czujniki",
+    "project_version": "0.3.0",
+    "version": "2026.11.3",
+    "platform": "ESP32",
+    "mac": "020000000013"
+   },
+   "bociek": {
+    "app": "czujniki",
+    "build": "rekuperacja-esp32",
+    "plytka": "esp32",
+    "kanal": "publiczny",
+    "wersja": "0.3.0"
+   },
+   "siec": {
+    "rola": "rekuperacja",
+    "opis": "Bieg 2, odzysk 84%",
+    "alarm": false,
+    "ekran": "",
+    "czujnikow": 4
+   },
+   "opis": {
+    "pokoj": "Kotłownia"
+   }
+  },
+  {
+   "host": "salon.local.",
+   "ip": "192.0.2.14",
+   "esphome": {
+    "friendly_name": "Czujnik temperatury",
+    "project_name": "bociek.czujniki",
+    "project_version": "0.2.0",
+    "version": "2026.11.3",
+    "platform": "ESP32-C3",
+    "mac": "020000000014"
+   },
+   "bociek": {
+    "app": "czujniki",
+    "build": "czujniki-esp32c3",
+    "plytka": "esp32c3",
+    "kanal": "publiczny",
+    "wersja": "0.2.0"
+   },
+   "siec": {
+    "rola": "ekran",
+    "opis": "22,1 st. 41%",
+    "alarm": false,
+    "ekran": "",
+    "czujnikow": 1
+   },
+   "opis": {
+    "nazwa": "Czujnik w salonie",
+    "pokoj": "Salon"
+   }
+  },
+  {
+   "host": "akwarium.local.",
+   "ip": "192.0.2.15",
+   "esphome": {
+    "friendly_name": "Akwarium",
+    "project_name": "bociek.czujniki",
+    "project_version": "0.6.2",
+    "version": "2026.11.3",
+    "platform": "ESP32",
+    "mac": "020000000015"
+   },
+   "bociek": {
+    "app": "czujniki",
+    "build": "kc868a16-dom",
+    "plytka": "kc868a16",
+    "kanal": "dom",
+    "wersja": "0.6.2"
+   },
+   "siec": {
+    "rola": "akwarium",
+    "opis": "Akwarium 25,2 st.",
+    "alarm": false,
+    "ekran": "",
+    "czujnikow": 3
+   },
+   "opis": {
+    "pokoj": "Salon"
+   }
+  },
+  {
+   "host": "radio.local.",
+   "ip": "192.0.2.16",
+   "esphome": {
+    "friendly_name": "Radio",
+    "project_name": "bociek.radio",
+    "project_version": "0.07",
+    "version": "2026.11.3",
+    "platform": "ESP32-S3",
+    "mac": "020000000016"
+   },
+   "bociek": {
+    "app": "radio",
+    "build": "radio-jc3248w535",
+    "plytka": "jc3248w535",
+    "kanal": "publiczny",
+    "wersja": "0.07"
+   },
+   "online": false,
+   "temu": 10800,
+   "opis": {
+    "notatka": "Zabrane na działkę"
+   }
+  }
+ ],
+ "zdarzenia": [
+  {
+   "rodzaj": "wersja",
+   "nazwa": "Ekran w kuchni",
+   "tekst": "Program 0.31 → 0.33",
+   "temu": 86400
+  },
+  {
+   "rodzaj": "zniknal",
+   "nazwa": "Radio",
+   "tekst": "Moduł zniknął z sieci",
+   "temu": 10800
+  },
+  {
+   "rodzaj": "nowy",
+   "nazwa": "Czujnik w salonie",
+   "tekst": "Nowy moduł w sieci, wersja 0.2.0",
+   "temu": 7200
+  },
+  {
+   "rodzaj": "alarm",
+   "nazwa": "Kocioł",
+   "tekst": "Malo wegla: 9,4 kg",
+   "temu": 900
+  }
+ ]
+}

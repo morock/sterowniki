@@ -4,6 +4,9 @@
 port = 8080
 ; 0.0.0.0 = panel dostępny z całej sieci domowej, 127.0.0.1 = tylko z SERV
 adres = 0.0.0.0
+; nazwy, pod którymi otwierasz portal, jeśli mają kropkę i nie kończą się na .local, .lan, .home, .ts.net
+; (po przecinku, np. portal.moja-domena.pl); adresy IP i nazwa komputera działają bez wpisywania
+nazwy =
 ; login i hasło panelu WWW modułów, jeśli je ustawiłeś (to samo dla wszystkich)
 login =
 haslo =

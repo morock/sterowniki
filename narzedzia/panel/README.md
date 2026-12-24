@@ -1,32 +1,37 @@
-# Bociek Panel
+# Bociek Portal (dawniej Bociek Panel)
 
-Spis modułów w sieci domowej: jaka płytka, jaki program, która wersja i czy jest nowsza na stronie projektu.
-Programy ze strony aktualizujesz jednym kliknięciem.
+Wszystkie moduły w domu na jednej stronie: co się w nich dzieje, która wersja programu, co się zmieniło i czy jest nowsza wersja.
+Działa na komputerze w domu, bez konta i bez chmury. Strona w internecie nie może przeszukiwać Twojej sieci, dlatego to osobny program.
 
-Panel działa w domu (np. na serwerze z Windowsem), bo strona w internecie nie może przeszukiwać Twojej sieci.
+## Co potrafi
 
-## Co pokazuje
+- **Moduły:** karty według pomieszczeń: rola, stan na żywo, ostrzeżenie, płytka, wersja. W **Szczegółach** nadasz własną nazwę, pomieszczenie i notatkę.
+- **Zdarzenia:** nowy moduł, zniknął, wrócił, zmiana wersji, ostrzeżenie i jego koniec (500 ostatnich).
+- **Aktualizacja** jednym kliknięciem, tylko dla programów ze strony projektu.
+- **Pokaz bez modułów:** `python bociek_panel.py --demo`.
 
-| Kolumna | Skąd |
+| Dane | Skąd |
 |:--|:--|
-| Moduł, adres IP | ogłoszenie mDNS modułu (`_esphomelib._tcp`) |
-| Program, płytka, kanał | usługa `_bociek._tcp` (czujniki od wersji 0.1.1–0.1.3) albo nazwa projektu (`bociek.radio`, `bociek.pogodynka` …) |
-| Wersja na stronie | `firmware/index.json` na stronie projektu, pobierany co 10 min |
-
-Stany: **aktualne**, **do aktualizacji**, **nowsze niż na stronie** (wersja testowa), **tylko podgląd** (program prywatny), **inne ESPHome**.
+| Moduł, adres, wersja | ogłoszenia mDNS (`_esphomelib._tcp`, `_bociek._tcp`) |
+| Rola, stan, ostrzeżenie, ekran | sieć modułów, UDP 45028: portal tylko słucha i nie potrzebuje klucza |
+| Najnowsza wersja | `firmware/index.json` na stronie projektu, co 10 min |
 
 ## Bezpieczeństwo
 
-- Przycisk **Aktualizuj** jest tylko przy programach ze strony projektu (kanał „publiczny”).
-- Moduły domowe (`czujniki-dom.yaml`, `czujniki-esp32-dom.yaml`) i prywatne (`esptool.*`, `kolajtool.*`: kocioł, PogPiwnica, rybki…) panel **tylko pokazuje**. Wgranie publicznego programu skasowałoby ich ustawienia, liczniki i domowe Wi-Fi.
-- Aktualizacja idzie tą samą drogą co z panelu WWW modułu: moduł sam pobiera program ze strony projektu.
+- Oglądać może każdy w domowej sieci. **Hasło do zmian** (nazwy, aktualizacje) ustawisz poleceniem
+  `.venv\Scripts\python bociek_panel.py --ustaw-haslo`. Bez hasła zmieniać też może każdy w sieci.
+- **Nie wystawiaj portalu do internetu** przez przekierowanie portu na routerze: połączenie nie jest szyfrowane. Spoza domu użyj Tailscale albo WireGuard.
+- Przycisk **Aktualizuj** jest tylko przy programach ze strony. Program domowy albo prywatny portal pokazuje, ale go nie rusza,
+  bo publiczny skasowałby jego ustawienia, liczniki i Wi-Fi.
+- Portal niczym nie steruje: nie przełącza przekaźników, nie zmienia ustawień modułów.
+- `dane.json` (nazwy, zdarzenia, skrót hasła) i `panel.ini` zostają na Twoim komputerze i nie trafiają do repozytorium.
 
 ## Uruchomienie na Windows
 
 1. Potrzebny Python 3.10 lub nowszy (`py --version`).
 2. Skopiuj katalog `narzedzia/panel` na serwer (albo cały projekt: `git clone https://github.com/morock/sterowniki`).
 3. Kliknij dwa razy **`start_panelu.bat`**. Za pierwszym razem utworzy `.venv` i zainstaluje `zeroconf`.
-4. Zapora Windows zapyta o dostęp dla Pythona: zezwól w **sieciach prywatnych**. Bez tego panel nie zobaczy modułów (mDNS, UDP 5353).
+4. Zapora Windows zapyta o dostęp dla Pythona: zezwól w **sieciach prywatnych**. Bez tego panel nie zobaczy modułów (mDNS UDP 5353, sieć modułów UDP 45028).
 5. Otwórz **http://localhost:8080**, a z telefonu lub innego komputera **http://SERV:8080** (albo adres IP serwera).
 
 Ustawienia: skopiuj `panel.ini.przyklad` jako `panel.ini` (port, dostęp tylko z serwera, login i hasło panelu WWW modułów).
@@ -64,3 +69,7 @@ Plik **`pulpit-ha-moduly.yaml`**: Bociek Panel na górze, a pod nim lista moduł
 - **Brak modułów:** zapora Windows albo serwer w innej sieci lub VLAN niż moduły (mDNS nie przechodzi między sieciami).
 - **Czujniki z „nieznaną wersją”:** starszy program bez usługi `_bociek._tcp`. Zaktualizuj go raz w panelu WWW modułu (przycisk „Oprogramowanie”), potem panel rozpozna go sam.
 - **„Moduł nie widzi nowej wersji”:** moduł nie ma dostępu do internetu albo strona projektu jest chwilowo niedostępna.
+- **Moduł jest, ale bez stanu na żywo:** ma starszy program albo zapora nie wpuszcza UDP 45028.
+- **„Nieznana nazwa komputera”:** wpisz nazwę, pod którą otwierasz portal, w `panel.ini` (`nazwy = ...`).
+
+Próby programu: `python test_panel.py`.

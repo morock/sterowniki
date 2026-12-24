@@ -10,12 +10,18 @@ Aktualizacja jednym kliknięciem jest dostępna tylko dla programów publicznych
 bociek.*) panel tylko pokazuje: wgranie publicznego programu skasowałoby
 ich ustawienia i liczniki.
 
+Ze sieci modułów (UDP 45028, siec_modulow.py) bierze na żywo rolę, opis stanu i ostrzeżenia,
+a w dane.json pamięta znane moduły, ich własne nazwy i pokoje oraz zdarzenia (pamiec.py).
+
 Uruchomienie:  python bociek_panel.py [--port 8080] [--adres 0.0.0.0]
+               python bociek_panel.py --ustaw-haslo   (hasło do zmian; oglądać można bez niego)
+               python bociek_panel.py --demo          (zmyślone moduły, bez sieci)
 Wymaga:        pip install zeroconf
 Licencja: GPL-3.0. Projekt: https://morock.github.io/sterowniki/
 """
 import argparse
 import configparser
+import getpass
 import ipaddress
 import json
 import pathlib
@@ -27,9 +33,15 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from zeroconf import ServiceBrowser, ServiceStateChange, Zeroconf
+from pamiec import Pamiec, Sesje
+from siec_modulow import SiecModulow
 
-WERSJA_PANELU = "0.1.1"
+try:
+    from zeroconf import ServiceBrowser, ServiceStateChange, Zeroconf
+except ImportError:   # potrzebny tylko do szukania modułów, nie do --demo i testów
+    ServiceBrowser = ServiceStateChange = Zeroconf = None
+
+WERSJA_PANELU = "0.2.0"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
@@ -43,6 +55,11 @@ indeks = {"buildy": [], "pobrano": None, "blad": None}
 plytki = {}        # id płytki -> nazwa z katalog.json
 zadania = {}       # klucz modułu -> {"stan": ..., "opis": ..., "czas": ...}
 ustawienia = {}
+siec = SiecModulow()
+pamiec = Pamiec(None)
+sesje = Sesje()
+ROZMIAR_ZAPYTANIA = 4096
+CISZA = 180        # tyle sekund bez modułu, zanim powstanie zdarzenie "zniknął"
 
 
 # ---------------------------------------------------------------- pomocnicze
@@ -236,6 +253,99 @@ def bez_powtorek(lista):
     return list(wynik.values())
 
 
+def klucz(o):
+    """Stały znak modułu: MAC, a gdy go nie ma, nazwa w sieci."""
+    return re.sub(r"[^0-9a-f]", "", (o.get("mac") or "").lower()) or o["host"]
+
+
+def spis():
+    """Wszystkie moduły: z mDNS, z sieci modułów i zapamiętane z poprzednich dni. Wołać z blokadą."""
+    lista = bez_powtorek(ocen(m) for m in moduly.values())
+    adresy = {o["ip"] for o in lista}
+    teraz = time.time()
+    for ip, s in list(siec.stan.items()):   # starsze płytki i takie, których mDNS nie dochodzi
+        if ip not in adresy and siec.dla(ip, teraz):
+            lista.append({"host": "udp:" + s["nazwa"], "nazwa": s["nazwa"], "nazwa_mdns": None, "ip": ip, "www": f"http://{ip}",
+                          "online": True, "widziany": s["kiedy"], "projekt": None, "aplikacja": None, "program": None, "build": None,
+                          "plytka": None, "uklad": None, "board": None, "wersja": None, "najnowsza": None, "zmiany": None,
+                          "esphome": None, "mac": None, "kanal": "nieznany", "stan": "nieznany", "mozna_aktualizowac": False, "zadanie": None})
+    sa = set()
+    for o in lista:
+        o["klucz"] = klucz(o)
+        sa.add(o["klucz"])
+        s = siec.dla(o["ip"], teraz) if o["ip"] else None
+        if s:
+            o["online"] = True
+            o["widziany"] = max(o["widziany"], s["kiedy"])
+        o["siec"] = {k: s.get(k) for k in ("rola", "alarm", "opis", "wlasna_nazwa", "wlasny_opis", "ekran", "czujnikow")} if s else None
+    for k, z in pamiec.znane.items():
+        if k not in sa:
+            lista.append(dict(z, klucz=k, online=False, siec=None, zadanie=None, mozna_aktualizowac=False))
+    for o in lista:
+        o["opis"] = pamiec.opisy.get(o["klucz"], {})
+        o["pokaz"] = o["opis"].get("nazwa") or (o["siec"] or {}).get("wlasna_nazwa") or o["nazwa"]
+    return sorted(lista, key=lambda x: (x["kanal"] == "inne", x["pokaz"].lower()))
+
+
+# ---------------------------------------------------------------- zdarzenia
+DO_PAMIECI = ("host", "nazwa", "nazwa_mdns", "ip", "www", "widziany", "projekt", "aplikacja", "program", "build", "plytka", "uklad",
+              "board", "wersja", "najnowsza", "zmiany", "esphome", "mac", "kanal", "stan")
+
+
+def pilnuj_zdarzen(poprzednie, teraz):
+    """Porównuje spis z poprzednim i dopisuje zdarzenia. poprzednie: klucz -> (w sieci, wersja, ostrzeżenie)."""
+    with blokada:
+        lista = [o for o in spis() if o["kanal"] != "inne"]
+    for o in lista:
+        k = o["klucz"]
+        w_sieci = o["online"] or teraz - (o["widziany"] or 0) < CISZA
+        ostrz = o["siec"]["opis"] if o["siec"] and o["siec"]["alarm"] else None
+        stare = poprzednie.get(k)
+        nazwa = o["pokaz"]
+        wersja = o["wersja"] or (stare[1] if stare else None)
+        if stare is None:
+            if k not in pamiec.znane and w_sieci:
+                pamiec.zdarzenie("nowy", k, nazwa, "Nowy moduł w sieci" + (f", wersja {wersja}" if wersja else ""), teraz)
+        else:
+            if stare[0] and not w_sieci:
+                pamiec.zdarzenie("zniknal", k, nazwa, "Moduł zniknął z sieci", teraz)
+            elif w_sieci and not stare[0]:
+                pamiec.zdarzenie("wrocil", k, nazwa, "Moduł wrócił do sieci", teraz)
+            if wersja and stare[1] and wersja != stare[1]:
+                pamiec.zdarzenie("wersja", k, nazwa, f"Program {stare[1]} → {wersja}", teraz)
+            if ostrz and not stare[2]:
+                pamiec.zdarzenie("alarm", k, nazwa, ostrz, teraz)
+            elif stare[2] and not ostrz and o["siec"]:
+                pamiec.zdarzenie("koniec_alarmu", k, nazwa, "Ostrzeżenie minęło", teraz)
+        if stare and stare[2] and not o["siec"]:
+            ostrz = stare[2]   # moduł zamilkł w trakcie ostrzeżenia: nie wiadomo, czy minęło
+        poprzednie[k] = (w_sieci, wersja, ostrz)
+        if o["online"]:
+            z = {p: o.get(p) for p in DO_PAMIECI}
+            with pamiec.blokada:
+                stary = pamiec.znane.get(k)
+                if not stary or any(stary.get(p) != z[p] for p in DO_PAMIECI if p != "widziany") or z["widziany"] - stary["widziany"] > 600:
+                    pamiec.znane[k] = z
+                    pamiec.brudne = True
+
+
+def petla_zdarzen():
+    time.sleep(20)   # po starcie najpierw niech zgłoszą się moduły
+    with blokada:
+        # to, co panel pamięta, uznajemy za obecne: zniknięcie zgłosi dopiero po CISZA
+        start = time.time()
+        for k, z in pamiec.znane.items():
+            z["widziany"] = max(z["widziany"] or 0, start - CISZA + 60) if start - (z["widziany"] or 0) < 86400 else z["widziany"]
+        poprzednie = {k: (start - (z["widziany"] or 0) < CISZA, z.get("wersja"), None) for k, z in pamiec.znane.items()}
+    while True:
+        try:
+            pilnuj_zdarzen(poprzednie, time.time())
+            pamiec.zapisz()
+        except Exception as e:   # błąd jednego obiegu (np. pełny dysk) nie wyłącza pilnowania
+            print("Zdarzenia:", e)
+        time.sleep(10)
+
+
 # ---------------------------------------------------------------- aktualizacja
 def otwieracz():
     login, haslo = ustawienia.get("login"), ustawienia.get("haslo")
@@ -324,20 +434,66 @@ class Obsluga(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(dane)
 
+    def host_ok(self):
+        """Obca strona w internecie może podstawić własną domenę pod adres panelu (DNS rebinding),
+        więc przyjmujemy tylko adresy IP, nazwy domowe i te wpisane w panel.ini (nazwy = ...)."""
+        h = (self.headers.get("Host") or "").strip().lower()
+        h = h[1:h.index("]")] if h.startswith("[") and "]" in h else h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+        try:
+            ipaddress.ip_address(h)
+            return True
+        except ValueError:
+            return bool(h) and ("." not in h or h.endswith((".local", ".lan", ".home", ".home.arpa", ".ts.net")) or h in ustawienia.get("nazwy", ()))
+
+    def token(self):
+        return self.headers.get("X-Bociek-Sesja")
+
+    def moze_zmieniac(self):
+        return not pamiec.haslo or sesje.wazna(self.token())
+
     def do_GET(self):
+        if not self.host_ok():
+            return self.wyslij(403, {"blad": "Nieznana nazwa komputera. Wpisz ją w panel.ini (nazwy = ...)."})
         sciezka = urllib.parse.urlparse(self.path).path
         if sciezka in ("/", "/index.html"):
             self.wyslij(200, (KATALOG / "panel.html").read_bytes(), "text/html; charset=utf-8")
         elif sciezka == "/api/moduly":
             with blokada:
-                lista = sorted(bez_powtorek(ocen(m) for m in moduly.values()), key=lambda x: (x["kanal"] == "inne", x["nazwa"].lower()))
-                self.wyslij(200, {"moduly": lista, "indeks_pobrano": indeks["pobrano"], "indeks_blad": indeks["blad"],
-                                  "wersja_panelu": WERSJA_PANELU, "strona": ustawienia["strona"]})
+                lista = spis()
+            self.wyslij(200, {"moduly": lista, "indeks_pobrano": indeks["pobrano"], "indeks_blad": indeks["blad"],
+                              "siec_blad": siec.blad, "wersja_panelu": WERSJA_PANELU, "strona": ustawienia["strona"],
+                              "haslo": bool(pamiec.haslo), "moze_zmieniac": self.moze_zmieniac(), "demo": bool(ustawienia.get("demo"))})
+        elif sciezka == "/api/zdarzenia":
+            with pamiec.blokada:
+                self.wyslij(200, {"zdarzenia": pamiec.zdarzenia[::-1][:200]})
         else:
             self.wyslij(404, {"blad": "nie ma"})
 
+    def tresc(self):
+        try:
+            ile = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= ile <= ROZMIAR_ZAPYTANIA:
+                return None
+            d = json.loads(self.rfile.read(ile) or b"{}")
+            return d if isinstance(d, dict) else None
+        except ValueError:
+            return None
+
     def do_POST(self):
+        # nagłówka X-Bociek obca strona nie wyśle bez zgody panelu (CORS), więc nie naciśnie nic za użytkownika
+        if not self.host_ok() or self.headers.get("X-Bociek") != "1":
+            return self.wyslij(403, {"blad": "Odrzucone: zapytanie spoza strony panelu."})
         u = urllib.parse.urlparse(self.path)
+        d = self.tresc()
+        if d is None:
+            return self.wyslij(400, {"blad": "Złe zapytanie."})
+        if u.path == "/api/zaloguj":
+            return self.zaloguj(str(d.get("haslo") or ""))
+        if u.path == "/api/wyloguj":
+            sesje.usun(self.token())
+            return self.wyslij(200, {"ok": True})
+        if not self.moze_zmieniac():
+            return self.wyslij(401, {"blad": "Zaloguj się, żeby coś zmienić."})
         q = urllib.parse.parse_qs(u.query)
         if u.path == "/api/aktualizuj" and q.get("host"):
             host = q["host"][0]
@@ -345,17 +501,64 @@ class Obsluga(BaseHTTPRequestHandler):
                 m = moduly.get(host)
                 mozna = bool(m) and ocen(m)["mozna_aktualizowac"]
                 trwa = zadania.get(host, {}).get("stan") == "praca"
+                if mozna and not trwa:   # razem ze sprawdzeniem: dwa kliknięcia nie zaczną dwóch wgrań
+                    zadania[host] = {"stan": "praca", "opis": "Łączę się z modułem…", "czas": time.time()}
             if not mozna or trwa:
-                self.wyslij(409, {"blad": "Tego modułu nie można teraz aktualizować."})
-                return
-            ustaw_zadanie(host, "praca", "Łączę się z modułem…")
-            threading.Thread(target=aktualizuj, args=(host,), daemon=True).start()
+                return self.wyslij(409, {"blad": "Tego modułu nie można teraz aktualizować."})
+            if not ustawienia.get("demo"):
+                threading.Thread(target=aktualizuj, args=(host,), daemon=True).start()
             self.wyslij(202, {"ok": True})
+        elif u.path in ("/api/opis", "/api/zapomnij"):
+            with blokada:
+                o = next((x for x in spis() if x["klucz"] == d.get("klucz")), None)
+            if not o:
+                return self.wyslij(404, {"blad": "Nie ma takiego modułu."})
+            if u.path == "/api/opis":
+                pamiec.opisz(o["klucz"], d)
+            elif o["online"]:
+                return self.wyslij(409, {"blad": "Ten moduł jest w sieci, więc wróciłby na listę."})
+            else:
+                with blokada:
+                    for h in [h for h, m in moduly.items() if klucz(ocen(m)) == o["klucz"]]:
+                        del moduly[h]
+                pamiec.zapomnij(o["klucz"])
+            pamiec.zapisz()
+            self.wyslij(200, {"ok": True})
         elif u.path == "/api/odswiez":
-            odswiez_indeks()
+            if not ustawienia.get("demo"):
+                odswiez_indeks()
             self.wyslij(200, {"ok": True})
         else:
             self.wyslij(404, {"blad": "nie ma"})
+
+    def zaloguj(self, haslo):
+        ip = self.client_address[0]
+        if sesje.zablokowany(ip):
+            return self.wyslij(429, {"blad": "Za dużo prób. Poczekaj minutę."})
+        if not pamiec.haslo:
+            return self.wyslij(409, {"blad": "Panel nie ma ustawionego hasła."})
+        if len(haslo) > 200 or not pamiec.haslo_ok(haslo):
+            sesje.zle(ip)
+            return self.wyslij(401, {"blad": "Złe hasło."})
+        self.wyslij(200, {"sesja": sesje.nowa(ip)})
+
+
+# ---------------------------------------------------------------- tryb pokazowy
+def wczytaj_demo():
+    d = json.loads((KATALOG / "demo.json").read_text(encoding="utf-8"))
+    teraz = time.time()
+    indeks.update(buildy=d["buildy"], pobrano=teraz, blad=None)
+    plytki.update(d["plytki"])
+    for x in d["moduly"]:
+        moduly[x["host"]] = {"host": x["host"], "nazwa_mdns": x["host"].split(".")[0], "esphome": x["esphome"], "bociek": x["bociek"],
+                             "uslugi": set(), "ip": x["ip"], "port_www": 80, "online": x.get("online", True),
+                             "widziany": teraz - x.get("temu", 0)}
+        if x.get("siec"):
+            siec.stan[x["ip"]] = dict(x["siec"], nazwa=x["host"].split(".")[0], kiedy=teraz + 10 * 365 * 86400)
+        if x.get("opis"):
+            pamiec.opisz(klucz({"mac": x["esphome"].get("mac"), "host": x["host"]}), x["opis"])
+    for z in d["zdarzenia"]:
+        pamiec.zdarzenie(z["rodzaj"], "", z["nazwa"], z["tekst"], teraz - z["temu"])
 
 
 # ---------------------------------------------------------------- start
@@ -368,16 +571,36 @@ def main():
     ap.add_argument("--adres", default=c.get("adres", "0.0.0.0"), help="0.0.0.0 = dostęp z całej sieci domowej")
     ap.add_argument("--strona", default=c.get("strona", STRONA))
     ap.add_argument("--indeks", default=c.get("indeks", ""), help="adres lub plik index.json (do testów)")
+    ap.add_argument("--dane", default=str(KATALOG / "dane.json"), help="plik pamięci panelu")
+    ap.add_argument("--ustaw-haslo", action="store_true", help="ustaw albo usuń hasło do zmian i zakończ")
+    ap.add_argument("--demo", action="store_true", help="zmyślone moduły, bez sieci i bez zapisu")
     a = ap.parse_args()
-    ustawienia.update(strona=a.strona, indeks=a.indeks or urllib.parse.urljoin(a.strona, "firmware/index.json"),
+    global pamiec
+    pamiec = Pamiec(None if a.demo else a.dane)
+    if a.ustaw_haslo:
+        h = getpass.getpass("Nowe hasło (puste = bez hasła): ")
+        if h and len(h) < 8:
+            raise SystemExit("Hasło musi mieć co najmniej 8 znaków.")
+        if h != getpass.getpass("Powtórz: "):
+            raise SystemExit("Hasła się różnią, nic nie zmieniono.")
+        pamiec.ustaw_haslo(h)
+        print("Hasło ustawione." if h else "Hasło usunięte.", "Uruchom panel od nowa.")
+        return
+    ustawienia.update(demo=a.demo, nazwy=tuple(x.strip().lower() for x in c.get("nazwy", "").split(",") if x.strip()),
+                      strona=a.strona, indeks=a.indeks or urllib.parse.urljoin(a.strona, "firmware/index.json"),
                       login=c.get("login", ""), haslo=c.get("haslo", ""))
 
-    threading.Thread(target=petla_indeksu, daemon=True).start()
-    zc = Zeroconf()
-    nasluch = Nasluch(zc)
-    ServiceBrowser(zc, [TYP_ESPHOME, TYP_BOCIEK], handlers=[nasluch])
-    threading.Thread(target=odswiezaj_widzianych, args=(zc,), daemon=True).start()
-    threading.Thread(target=pilnuj_zadan, daemon=True).start()
+    zc = None
+    if a.demo:
+        wczytaj_demo()
+    else:
+        if Zeroconf is None:
+            raise SystemExit("Brakuje biblioteki: pip install -r requirements.txt")
+        threading.Thread(target=petla_indeksu, daemon=True).start()
+        zc = Zeroconf()
+        ServiceBrowser(zc, [TYP_ESPHOME, TYP_BOCIEK], handlers=[Nasluch(zc)])
+        for cel, arg in ((odswiezaj_widzianych, (zc,)), (pilnuj_zadan, ()), (siec.sluchaj, ()), (petla_zdarzen, ())):
+            threading.Thread(target=cel, args=arg, daemon=True).start()
 
     serwer = ThreadingHTTPServer((a.adres, a.port), Obsluga)
     print(f"Bociek Panel {WERSJA_PANELU}: http://localhost:{a.port}  (Ctrl+C kończy)")
@@ -386,7 +609,9 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        zc.close()
+        if zc:
+            zc.close()
+            pamiec.zapisz()
 
 
 if __name__ == "__main__":

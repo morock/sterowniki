@@ -1,3 +1,5 @@
 .venv/
-panel.ini
 __pycache__/
+dane.json
+dane.tmp
+panel.ini

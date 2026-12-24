@@ -85,6 +85,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   domowników i mniejszy skok po starcie. 4,3": układ Wi-Fi (C6) zaktualizowany 2.3.2 -> 3.1.0. 0.42: oszczędzanie RAM z przełącznikami i krótsze Menu;
   stały RAM na 2,8" 45,0% zamiast 47,8%, 17 prób przenoszenia historii na komputerze. A16 0.6.3: bezpieczna praca bez LCD. KC868-A6 0.2.1: strony OLED
   przyciskiem. 0.42, 0.6.3 i 0.2.1 jeszcze bez prób na płytkach.
+- **24.12, 2:00–2:40.** Portal 0.2.0 (rozbudowany Bociek Panel): stan modułów na żywo, zdarzenia, pomieszczenia, hasło do zmian, pokaz na stronę;
+  7 prób na komputerze, bez próby w domowej sieci. Osobny wątek i gałąź na marketing. Plan portalu z kontami: `materialy/portal.md`.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

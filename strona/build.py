@@ -329,4 +329,6 @@ def demo_dane():
 
 
 (WYJSCIE / "demo-dane.js").write_text(f"window.BOCIEK = {demo_dane()};\n", encoding="utf-8")
+# pokaz portalu na zmyślonych modułach (narzedzia/panel)
+subprocess.run([sys.executable, "demo_html.py", str(WYJSCIE / "portal-demo.html")], cwd=REPO / "narzedzia/panel", check=True)
 print(f"Zapisano {len(PLIKI)} stron × {len(JEZYKI)} języki do {WYJSCIE}")
