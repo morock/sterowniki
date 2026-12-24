@@ -3,6 +3,10 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Wemos D1 mini z OLED Shield 64x48: 0.3.0 - 2026-12-24  (nowa płytka, jeszcze niesprawdzona)
+  - Program jak na ESP8266 z I2C, do tego ekran na D2/D1: zegar, temperatura, Wi-Fi i adres, ciśnienie i przekaźnik,
+    inne moduły w sieci oraz ich ostrzeżenia.
+
 Wemos / Lolin S2 Mini: 0.3.1 - 2026-12-24
   - Poprawka: płytka nie wchodziła do sieci modułów i nie wykrywała czujników I2C przed startem. Sprawdzone na płytce.
 
