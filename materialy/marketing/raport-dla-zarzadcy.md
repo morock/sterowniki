@@ -20,3 +20,9 @@ Na tej gałęzi zmieniona też `strona/bociek.svg`, czeka na decyzję o przenies
 - diagnostyka i eksport logów do obsługi klienta,
 - zbieranie i odtwarzanie protokołów (433 MHz jest już na A16) dla starych urządzeń,
 - przy 230 V, kotłach i gazie: uprawnienia i bezpieczeństwo.
+
+## Stan po nocy 24.12
+- Strona https://morock.github.io/guanlab/ działa (repo `morock/guanlab`, gałąź `main`; przed edycją `git pull`). Bez ofert „na zamówienie” i „drugie życie”, mało o pieniądzach: zbieramy użytkowników.
+- Logo ma jasnozielone słoneczko. Nowa ikona `strona/bociek.svg` czeka na gałęzi `marketing`; autor nie zdecydował o publikacji na stronie Boćka.
+- Profil GitHub autora ma link do Guan Lab. YouTube, Facebook i reszta jeszcze niezałożone.
+- Autor obiecał lepsze zdjęcia; przypominać w wątku.

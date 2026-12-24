@@ -37,16 +37,9 @@ Nazwa w adresach: `guanlabbociek` (tam gdzie wolno z kropką: `guanlab.bociek`).
 | TikTok | opis profilu (klikalny link nie zawsze jest dostępny) |
 | Discord (później) | opis serwera i `#regulamin` |
 
-## Etap 3: nowa strona (1 wieczór)
-Szkielet leży w `nowa-strona/` (bez instalatora, bez formularzy i śledzenia).
-- [ ] GitHub → **New repository** → nazwa `guanlab`, **Public** → Create.
-- [ ] **uploading an existing file** → przeciągnąć 4 pliki z `nowa-strona/` → Commit.
-- [ ] **Settings → Pages** → Source: *Deploy from a branch* → `main`, `/ (root)` → Save.
-- [ ] Po kilku minutach: `https://morock.github.io/guanlab/`.
-- [ ] Domena (opcjonalnie): **Settings → Pages → Custom domain**, u rejestratora rekordy według dokumentacji GitHub Pages, potem **Enforce HTTPS**.
-- [ ] Po zmianie adresu w `index.html` wpisać pełny adres obrazka w `og:image` (podgląd linku).
-
-Stara strona i instalator zostają bez zmian.
+## Etap 3: nowa strona (zrobione 24.12)
+Działa: https://morock.github.io/guanlab/ (repozytorium `morock/guanlab`; kopia w `nowa-strona/`).
+- [ ] Domena (opcjonalnie, później): **Settings → Pages → Custom domain**, rekordy u rejestratora według dokumentacji GitHub Pages, potem **Enforce HTTPS**. Potem poprawić adresy `og:url` i `og:image` w `index.html`.
 
 ## Etap 4: treści (od 2. tygodnia)
 Według `plan.md` i `tresci.md`: post powitalny, rolka, próba instalacji, potem testerzy. Nowy temat na filmy: „stare urządzenie, nowy sterownik” (przed i po).
