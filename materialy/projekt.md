@@ -32,6 +32,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Turkus | .111 | CYD 2,8" | 23.12 nie odpowiadał, starsza wersja |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
 | C3 OLED / S2 Mini / ESP8266 | .65 / .66 / .103 | małe płytki | czujniki, w sieci modułów; ESP8266 od 24.12 (wcześniej własny program rekuperatora) |
+| Wemos D1 mini z OLED | .101 | ESP8266, OLED 64x48 | czujniki, od 24.12 wspólny program (wcześniej własny `rekuperacja_wemos_oled`) |
 | rekuTEST / KC868-A6 / KC868-A16 nr 2 | .108 / .113 / .117 | bez ekranu dotykowego | tylko testy |
 
 Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary program. Wpisy w Home Assistancie usuwa sam właściciel.
@@ -53,6 +54,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 | Płytka | DHT22 | DS18B20 | I2C (SDA / SCL) | Wejścia | Przekaźniki |
 |---|---|---|---|---|---|
 | ESP8266 | 14, 12 | 13 | – (wariant I2C: 4 / 5) | 4 | 5 (wariant I2C: 15) |
+| ESP8266 z OLED Shield 64x48 | 14, 12 | 13 | 4 / 5 (z ekranem) | – | 15 |
 | ESP8266 4x DHT | 14, 12, 13, 0 | – | 4 / 5 | – | 15 |
 | ESP32 DevKit | 4, 27 | 18 | 21 / 22 | 32, 33 | 25, 26 |
 | S2 Mini | 16, 18 | 33 | 8 / 9 | 35, 37 | 39, 40 |

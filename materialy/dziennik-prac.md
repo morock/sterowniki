@@ -102,6 +102,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   4,3": znaleziony powód zawieszeń, główna pętla czekała bez końca na układ PPA obracający obraz. 43.06 obraca procesorem. 43.05 zawiesiła się 4 razy (5:00, 6:19, 9:56, 10:26), za każdym razem w PPA;
   43.06 od 10:27 na płytce, pierwsze 6 min czyste, zapis USB trwa.
   A16 nr 2: 0.6.3 wgrana przez Wi-Fi, 5 min bez dodatkowego restartu, wyjścia bez zmian, lista pilotów została (użytkownik sprawdził na LCD).
+  Wemos D1 mini z OLED (.101): wspólny program czujników z ekranem 64x48, 5 min bez restartu. Strona: spis wyświetlaczy i procesorów ESP.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
