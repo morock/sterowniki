@@ -97,8 +97,10 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   dawne wyniki zostały. Wspólny ranking najpierw wyglądał na działający, potem okazało się, że się rozjeżdża.
 - **24.12, przed południem.** 0.45 (gałąź `v0.45`): moduły z 0.44 odrzucały nowy pakiet z wynikami (filtr typów w `synchro.h`), naprawione.
   Nowy test `narzedzia/test_ranking.cpp` prowadzi pakiety prawdziwym kodem odbioru: 0.44 przechodzi 6 z 30 prób, 0.45 wszystkie.
-  Każda gra ma pięć poziomów. Jeszcze bez próby na płytce.
-  4,3": znaleziony powód zawieszeń, główna pętla czekała bez końca na układ PPA obracający obraz. 43.06 obraca procesorem, do sprawdzenia na płytce.
+  Każda gra ma pięć poziomów. Wgrana przez Wi-Fi na PogPraca i Mobilna1: 5 min bez restartów, najmniej wolnego RAM 46 / 37 kB,
+  wyniki z Mobilna1 dochodzą na PogPraca (4 wpisy w logu); w drugą stronę jeszcze niepotwierdzone na płytkach.
+  4,3": znaleziony powód zawieszeń, główna pętla czekała bez końca na układ PPA obracający obraz. 43.06 obraca procesorem. 43.05 zawiesiła się 4 razy (5:00, 6:19, 9:56, 10:26), za każdym razem w PPA;
+  43.06 od 10:27 na płytce, pierwsze 6 min czyste, zapis USB trwa.
   A16 nr 2: 0.6.3 wgrana przez Wi-Fi, 5 min bez dodatkowego restartu, wyjścia bez zmian, lista pilotów została (użytkownik sprawdził na LCD).
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
