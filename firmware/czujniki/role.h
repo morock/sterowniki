@@ -152,7 +152,7 @@ class Role {
       alarm = !o.empty();
       if (alarm) return o;
       static const char *const T[4] = {"", "pali, ", "podtrzymuje, ", "stoi, "};
-      return std::string(T[koc.tryb()]) + "woda " + st(koc.woda) + "°, wegiel " + koc_kg(koc.s.zasobnik_kg);
+      return std::string(T[koc.tryb()]) + "woda " + st(koc.woda) + "°, wegiel " + koc_kg(koc.s->zasobnik_kg);
     }
     std::string x;
     for (float v : t_)
@@ -171,7 +171,7 @@ class Role {
       static const char *const T[4] = {"Kociol", "Kociol pali", "Podtrzymuje", "Kociol stoi"};
       const float dni = koc.dni_do_konca();
       return {miga ? "! " + s : lcd::gora(koc.aktywny ? "Podaje wegiel" : T[koc.tryb()], wersja, godz, esphome::millis()),
-              dwa("Wegiel " + kg(koc.s.zasobnik_kg), std::isnan(dni) ? std::string("-- d") : tekst("%.0f d", dni), lcd::SZER),
+              dwa("Wegiel " + kg(koc.s->zasobnik_kg), std::isnan(dni) ? std::string("-- d") : tekst("%.0f d", dni), lcd::SZER),
               dwa("Dzis " + kg(koc.dzis_kg()), tekst("%ux", (unsigned) koc.dzis_imp()), lcd::SZER),
               dwa("Woda " + st(koc.woda), "powr " + st(kolaj::sync_modul.b.powrot), lcd::SZER)};
     }
@@ -210,7 +210,7 @@ class Role {
         dwa("Wczoraj", kg(koc.wczoraj_kg())),
         dwa("Srednio", kg(koc.srednia())),
         dwa("Miesiac", kg(koc.miesiac_kg())),
-        dwa("Razem", kg(koc.s.licz[2].kg)),
+        dwa("Razem", kg(koc.s->licz[2].kg)),
         dwa("Popiol", kg(koc.popiol_kg()))};
     if (!std::isnan(zl)) w.push_back(dwa("Koszt dzis", tekst("%.2f zl", zl)));
     if (u.we[R_POMPA] < 16)
@@ -254,7 +254,7 @@ class Role {
         o.push_back({N[r], [this, r] { return we_txt(u.we[r]); }, [this, r](int d) { u.we[r] = we_nast(u.we[r], d); zapisz(); }, {}, {}});
       o.push_back({"Gramy / impuls", [this] { return tekst("%.1f", u.g_imp); }, [this](int d) { u.g_imp = zakres_(u.g_imp + d * 0.5f, 0.5f, 500); zapisz(); }, {}, {}});
       o.push_back({"Zasobnik", [this] { return kg(u.zasobnik); }, [this](int d) { u.zasobnik = zakres_(u.zasobnik + d * 10, 10, 2000); zapisz(); }, {}, {}});
-      codzienne.push_back({"Stan wegla", [] { return kg(kolaj::koc.s.zasobnik_kg); }, [](int d) { kolaj::koc.ustaw_stan(zakres_(kolaj::koc.s.zasobnik_kg + d * 5, 0, 2000)); }, {}, {}});
+      codzienne.push_back({"Stan wegla", [] { return kg(kolaj::koc.s->zasobnik_kg); }, [](int d) { kolaj::koc.ustaw_stan(zakres_(kolaj::koc.s->zasobnik_kg + d * 5, 0, 2000)); }, {}, {}});
       codzienne.push_back({"Cena tony", [this] { return u.tona_zl > 0 ? tekst("%.0f zl", u.tona_zl) : std::string("brak"); }, [this](int d) { u.tona_zl = zakres_((u.tona_zl > 0 ? u.tona_zl : 1000) + d * 50, 0, 5000); zapisz(); }, {}, {}});
       o.push_back({"Woda z", [this] { return ds_txt_(u.ds_woda); }, [this](int d) { u.ds_woda = (u.ds_woda + d + 5) % 5; zapisz(); }, {}, {}});
       o.push_back({"Powrot z", [this] { return ds_txt_(u.ds_powrot); }, [this](int d) { u.ds_powrot = (u.ds_powrot + d + 5) % 5; zapisz(); }, {}, {}});
@@ -295,7 +295,7 @@ class Role {
     if (zanik_()) return "Brak zasilania pieca";
     if (koc.zgasl) return "PIEC CHYBA ZGASL, woda " + st(koc.woda);
     if (koc.nie_rusza) return "Podajnik nie rusza";
-    if (koc.malo_wegla()) return "Malo wegla: " + koc_kg(koc.s.zasobnik_kg);
+    if (koc.malo_wegla()) return "Malo wegla: " + koc_kg(koc.s->zasobnik_kg);
     if (wejscia.potrzebny() && !wejscia.adres && esphome::millis() > 10000) return "Wejscia nie odpowiadaja";
     return "";
   }
@@ -335,7 +335,7 @@ class Role {
     int nr = -1;
     if (co == P_USUN_ZASYP) {
       for (int i = 0; i < KOC_ZAL; i++)
-        if (ts && koc.s.zal[i].ts == ts && koc.s.zal[i].kg > 0) nr = i;
+        if (ts && koc.s->zal[i].ts == ts && koc.s->zal[i].kg > 0) nr = i;
       if (nr < 0) return false;
     }
     koc.log(K_INFO, std::string("Polecenie z ") + kto);

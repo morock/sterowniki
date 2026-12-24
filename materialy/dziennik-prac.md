@@ -81,6 +81,10 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **24.12, 0:00–1:10.** 3,5" rezystancyjny na 0.38, rozpoznany jako `ESP32-035`. 0.39 (przypomnienia, koszt tygodnia, tryb dla dzieci) na PogPraca bez
   restartu. 4,3": 0.38–0.39 zawieszają się po starcie, dopisany zapis stosów (43.05). KC868-A6: OLED i przekaźniki potwierdzone.
   S2 Mini 0.3.1 i ESP8266 0.3.0 w sieci modułów, C3 OLED sprawdzony. 0.40: mniejsze skoki RAM, kompiluje się na wszystkich ekranach, próba na PogPraca w toku.
+- **24.12, 1:10–2:00.** 0.40 na PogPraca: 10 minut bez restartu, ale w pierwszej minucie tylko 8 kB wolnego RAM, więc nie idzie dalej. 0.41: wspólne panele
+  domowników i mniejszy skok po starcie. 4,3": układ Wi-Fi (C6) zaktualizowany 2.3.2 -> 3.1.0. 0.42: oszczędzanie RAM z przełącznikami i krótsze Menu;
+  stały RAM na 2,8" 45,0% zamiast 47,8%, 17 prób przenoszenia historii na komputerze. A16 0.6.3: bezpieczna praca bez LCD. KC868-A6 0.2.1: strony OLED
+  przyciskiem. 0.42, 0.6.3 i 0.2.1 jeszcze bez prób na płytkach.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

@@ -49,7 +49,7 @@ esphome:
               id(rf433_ostatni).publish_state(kod_txt(k.kod));
               id(rf433_przycisk).publish_state(znany ? n : std::string("obcy"));
               id(rf433_zdarzenie).execute(kod_txt(k.kod), k.bity, k.protokol, n);
-              id(ekran).update();
+              if (id(ekran).is_ready()) id(ekran).update();
             };
             lcd::menu.strony.push_back({"Piloty: srodek", [] {
               std::vector<std::string> w;

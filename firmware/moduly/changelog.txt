@@ -3,6 +3,20 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.42 - w budowie (oszczędzanie pamięci, krótsze Menu)
+  - Ustawienia -> RAM: siedem oszczędności, każdą można wyłączyć (NIE = jak dotąd). Na płytkach z większą pamięcią
+    (7", 4,3", 3,5" JC3248W535) są wyłączone od początku, bo tam pamięci nie brakuje.
+      Strona WWW na żądanie: włącza się ją przyciskiem, sama gaśnie po 15 minutach. Home Assistant, aktualizacje
+        przez Wi-Fi i portal sieci awaryjnej działają bez niej. W wersji publicznej strona jest na początku zawsze włączona.
+      Zwarta historia 7 dni: 1,7 kB zamiast 4,7 kB na czujnik (z wilgotnością 3,4 kB). Stara historia przechodzi sama.
+        Uwaga: program 0.41 i starsze jej nie widzą - przed cofnięciem wersji wyłączyć i zrestartować moduł.
+      Dane kotła (ok. 3,5 kB) tylko w module kotła i tam, gdzie widać jego ekran; 5 minut po wyjściu pamięć wraca.
+      Wykres i gry zajmują pamięć tylko, gdy są używane. Rozpoczęta gra czeka 10 minut.
+      Pozycje kotła (ok. 60) nie są wysyłane do Home Assistanta z modułów, które nie są kotłem.
+      Dziennik 24 wpisy zamiast 36 (na karcie SD zostają wszystkie).
+  - Menu: cztery duże klawisze - Ustawienia, Info, Gry, Domownicy. Ekran, dźwięk, sieć Wi-Fi i restart (Moduł) są w Ustawieniach,
+    dziennik otwiera się z Info, a Webasto i rekuperator z "Ustaw funkcje".
+
 v0.41 - w budowie (wspólni domownicy)
   - Osoba dodana na jednym module pojawia się na wszystkich modułach z ekranem: imię, PIN i jej 9 przycisków.
     Na innym module wybiera się ją z listy i wpisuje ten sam PIN. Zmiana imienia, PIN-u i przycisku oraz

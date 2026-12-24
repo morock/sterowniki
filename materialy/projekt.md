@@ -110,6 +110,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   przyczyna nieznana. Właściciel zdecydował 23.12, żeby na nr 2 wgrać 0.5.0 z obsługą 433 MHz.
 - **A16 ze starym programem EspPiec:** wgranie przez sieć wymaga hasła OTA z pliku, z którego płytka była kompilowana.
 - **Port szeregowy:** `dtr` i `rts` ustawić na False przed otwarciem, inaczej można trzymać ESP32 w resecie.
+- **Płytki KinCony bez podłączonego ekranu:** działają, ale `id(ekran).update()` bez wykrytego ekranu zawiesza płytkę - zawsze najpierw `id(ekran).is_ready()`
+  (A16 od 0.6.3). Czas mają z internetu (NTP); KC868-A6 ma też zegar DS1307, bez baterii po zaniku prądu czeka na Wi-Fi.
 - **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
 - **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
   Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
@@ -117,6 +119,12 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.
 - **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
+- **Oszczędzanie RAM (v0.42):** `oszcz.h` (wspólne bity, zapis w module), grupa Ustawienia → RAM, początkowe wartości w `ram_wyl`. Nowe rzeczy, które
+  zajmują ponad ok. 1 kB i nie są potrzebne cały czas, przydzielać na żądanie. `koc.s/g/d` to wskaźniki: bez `koc.przydziel()` wskazują zera we flashu,
+  a zapis tam zawiesza moduł. Historia 7 dni ma dwie postacie (`historia.h`, test `narzedzia/test_historia.cpp`); 0.41 i starsze nie czytają zwartej.
+  Strona WWW gaśnie na 2,8" sama (`panel_www.h`), więc brak odpowiedzi na porcie 80 to nie awaria.
+- **Skoki RAM po starcie:** najmniej wolnego jest w pierwszej minucie (Wi-Fi, prognoza, Home Assistant naraz). Log „Dolek RAM” podaje ile i kiedy;
+  na resztę modułów 2,8" wersja idzie, gdy na PogPraca zostaje co najmniej 18 kB.
 - **RAM na płytkach bez PSRAM (od v0.38):** ukryte napisy starej Pogodynki są kasowane po starcie, a ich nazwy wskazują na `lbl_n1`
   (kociol.yaml, `on_boot` -105): nowy taki napis dopisz do tej listy. Bufory Wi-Fi najwyżej 12 + 12; na S3 i P4 skrypty `przygotuj` usuwają ten limit.
 - **Lista ustawień (`dodaj_poz`)** ma limit 128 pozycji i pisze błąd w logu, gdy go przekroczy. Do v0.38 było 88 i na kotle znikały ostatnie grupy.

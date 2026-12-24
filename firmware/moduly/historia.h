@@ -4,6 +4,8 @@
 //
 //  Dla każdego czujnika 168 "kubełków" godzinowych: min, max (z minutą,
 //  kiedy wystąpiły), suma i liczba próbek -> średnia. 4,7 KB na czujnik.
+//  v0.42: zapis zwarty (Zwarte) - 1,7 KB na czujnik, z wilgotnością 3,4 KB;
+//  można go wyłączyć w Ustawienia -> RAM (oszcz.h). Oba zapisy we flashu są czytane.
 //  Płytka nie ma PSRAM, więc RAM jest cenny - dłuższa historia jest w CSV na karcie SD.
 //  Do flash (NVS) zapis raz na godzinę i przed restartem.
 //
@@ -23,6 +25,7 @@
 #include "motywy.h"
 #endif
 #include "pamiec.h"
+#include "oszcz.h"
 #include "pogoda.h"
 
 namespace pogoda {
@@ -38,6 +41,16 @@ struct Kubel {
   int16_t tmin, tmax, hmin, hmax;  // wartości x10
   uint16_t n_t, n_h;
   uint8_t m_tmin, m_tmax, m_hmin, m_hmax;  // minuta wystąpienia
+};
+
+// v0.42: jedna wielkość (temperatura albo wilgotność) z 7 dni
+struct Zwarte {
+  uint32_t ost;  // najnowsza godzina; starsze niż ost - 167 nie istnieją
+  struct Pol {
+    int16_t min, max;       // x10
+    int16_t sr;             // średnia x100
+    uint8_t m_min, m_max, n;  // n = 0: brak pomiarów
+  } p[GODZIN];
 };
 
 struct Wynik {
@@ -106,7 +119,7 @@ class Historia {
     // stary podział pamięci: historia zapisana wcześniej w małym NVS przechodzi do osobnej partycji
     if (pamiec.osobna() && nvs_open("pogoda_hist", NVS_READWRITE, &h) == ESP_OK) {
       for (int s = 0; s < CZUJNIKI; s++)
-        if (!dane_[s] && wczytaj_(h, s, s)) zmiany_ = true;
+        if (!jest_(s) && wczytaj_(h, s, s)) zmiany_ = true;
       gotowe_ = true;
       zapisz();
       if (!zmiany_) {  // zapis się udał - zwalniamy miejsce na ustawienia
@@ -120,7 +133,7 @@ class Historia {
       bool przejeto = false;
       for (int i = 0; i < 5; i++) {
         int s = i == 0 ? 0 : DS_PIERWSZY + i - 1;
-        if (!dane_[s] && wczytaj_(h, i, s)) przejeto = true;
+        if (!jest_(s) && wczytaj_(h, i, s)) przejeto = true;
       }
       nvs_close(h);
       if (przejeto) {
@@ -130,6 +143,8 @@ class Historia {
       }
     }
     gotowe_ = true;
+    for (int s = 0; s < CZUJNIKI; s++)
+      if (inny_zapis_[s]) zmiany_ = true;  // przy najbliższym zapisie w wybranej postaci
   }
 
   bool gotowe() const { return gotowe_; }
@@ -137,7 +152,9 @@ class Historia {
   // ile godzin z pomiarami temperatury jest w pamięci (do kontroli w logu)
   int ile_godzin(int s) const {
     int n = 0;
-    for (int g = 0; dane_[s] && g < GODZIN; g++) n += dane_[s][g].n_t > 0;
+    if (!jest_(s)) return 0;
+    const uint32_t ost = ostatnia_(s);
+    for (uint32_t g = ost < GODZIN ? 0 : ost - GODZIN + 1; g <= ost; g++) n += wez_(s, g).n_t > 0;
     return n;
   }
 
@@ -148,11 +165,8 @@ class Historia {
     ostatnia_godz_ = g;
     if (std::isnan(t) && std::isnan(h)) return;
     if (!przydziel_(s)) return;
-    Kubel &k = dane_[s][g % GODZIN];
-    if (k.godzina != g) {
-      memset(&k, 0, sizeof(k));
-      k.godzina = g;
-    }
+    Kubel k = wez_(s, g);
+    k.godzina = g;
     uint8_t m = (teraz % 3600) / 60;
     if (!std::isnan(t)) {
       int16_t v = (int16_t) lroundf(t * 10);
@@ -168,6 +182,7 @@ class Historia {
       k.hsum += v;
       k.n_h++;
     }
+    wpisz_(s, k);
     zmiany_ = true;
   }
 
@@ -177,10 +192,18 @@ class Historia {
     if (pamiec.otworz("pogoda_hist", NVS_READWRITE, &h) != ESP_OK) return;
     esp_err_t blad = ESP_OK;
     for (int s = 0; s < CZUJNIKI; s++) {
-      if (!dane_[s]) continue;
-      char klucz[4] = {'h', char('0' + s), 0};
-      esp_err_t e = nvs_set_blob(h, klucz, dane_[s], GODZIN * sizeof(Kubel));
-      if (e != ESP_OK) blad = e;
+      if (!jest_(s)) continue;
+      esp_err_t e = ESP_OK;
+      if (dane_[s]) e = nvs_set_blob(h, klucz_('h', s).k, dane_[s], GODZIN * sizeof(Kubel));
+      if (t_[s]) e = nvs_set_blob(h, klucz_('t', s).k, t_[s], sizeof(Zwarte));
+      if (e == ESP_OK && w_[s]) e = nvs_set_blob(h, klucz_('w', s).k, w_[s], sizeof(Zwarte));
+      if (e != ESP_OK) {
+        blad = e;
+      } else if (inny_zapis_[s]) {  // dopiero gdy nowa postać jest zapisana
+        if (dane_[s]) nvs_erase_key(h, klucz_('t', s).k), nvs_erase_key(h, klucz_('w', s).k);
+        else nvs_erase_key(h, klucz_('h', s).k);
+        inny_zapis_[s] = false;
+      }
     }
     nvs_commit(h);
     nvs_close(h);
@@ -196,7 +219,7 @@ class Historia {
   void wyczysc() {
     if (!gotowe_) return;
     for (int s = 0; s < CZUJNIKI; s++)
-      if (dane_[s]) memset(dane_[s], 0, GODZIN * sizeof(Kubel));
+      wyzeruj_(s);
     zmiany_ = true;
     zapisz();
   }
@@ -204,12 +227,12 @@ class Historia {
   // Statystyki z godzin [start, koniec)
   Wynik zapytaj(int s, uint32_t start, uint32_t koniec) const {
     Wynik w;
-    if (!gotowe_ || s < 0 || s >= CZUJNIKI || !dane_[s]) return w;
+    if (!gotowe_ || s < 0 || s >= CZUJNIKI || !jest_(s)) return w;
     int64_t ts = 0, hs = 0;
     uint32_t tn = 0, hn = 0;
     if (koniec - start > (uint32_t) GODZIN) start = koniec - GODZIN;
     for (uint32_t g = start; g < koniec; g++) {
-      const Kubel &k = dane_[s][g % GODZIN];
+      const Kubel k = wez_(s, g);
       if (k.godzina != g) continue;
       time_t baza = (time_t) g * 3600;
       if (k.n_t) {
@@ -243,9 +266,9 @@ class Historia {
     for (int p = 0; p < z.punkty; p++) {
       int32_t mn = INT32_MAX, mx = INT32_MIN;
       for (int j = 0; j < na_punkt; j++) {
-        if (!dane_[s]) break;
+        if (!jest_(s)) break;
         uint32_t g = z.start + p * na_punkt + j;
-        const Kubel &k = dane_[s][g % GODZIN];
+        const Kubel k = wez_(s, g);
         if (k.godzina != g) continue;
         if (!wilg && k.n_t) { mn = std::min<int32_t>(mn, k.tmin); mx = std::max<int32_t>(mx, k.tmax); }
         if (wilg && k.n_h) { mn = std::min<int32_t>(mn, k.hmin); mx = std::max<int32_t>(mx, k.hmax); }
@@ -265,34 +288,151 @@ class Historia {
   }
 
  private:
-  // ok. 5 kB na czujnik - tylko dla tych, które naprawdę coś zmierzyły
-  bool przydziel_(int s) {
-    if (dane_[s]) return true;
-    dane_[s] = (Kubel *) calloc(GODZIN, sizeof(Kubel));
-    if (!dane_[s]) ESP_LOGE(TAG_H, "Brak pamieci na historie czujnika %d", s);
-    return dane_[s] != nullptr;
+  struct Klucz { char k[4]; };
+  static Klucz klucz_(char c, int nr) { return {{c, char('0' + nr), 0, 0}}; }
+  bool jest_(int s) const { return dane_[s] || t_[s]; }
+  void wyzeruj_(int s) {
+    if (dane_[s]) memset(dane_[s], 0, GODZIN * sizeof(Kubel));
+    if (t_[s]) memset(t_[s], 0, sizeof(Zwarte));
+    if (w_[s]) memset(w_[s], 0, sizeof(Zwarte));
+    biez_[s] = {};
   }
-  bool wczytaj_(nvs_handle_t h, int nr_klucza, int s) {
-    char klucz[4] = {'h', char('0' + nr_klucza), 0};
-    size_t rozm = 0;
-    if (nvs_get_blob(h, klucz, nullptr, &rozm) != ESP_OK || rozm != GODZIN * sizeof(Kubel)) return false;
-    if (!przydziel_(s)) return false;
-    if (nvs_get_blob(h, klucz, dane_[s], &rozm) != ESP_OK) {
-      memset(dane_[s], 0, GODZIN * sizeof(Kubel));
-      return false;
+  uint32_t ostatnia_(int s) const {
+    if (t_[s]) return std::max(t_[s]->ost, w_[s] ? w_[s]->ost : 0);
+    uint32_t x = 0;
+    for (int g = 0; dane_[s] && g < GODZIN; g++) x = std::max(x, dane_[s][g].godzina);
+    return x;
+  }
+
+  // jedna godzina, niezależnie od postaci zapisu; brak danych = same zera
+  Kubel wez_(int s, uint32_t g) const {
+    if (dane_[s]) return dane_[s][g % GODZIN].godzina == g ? dane_[s][g % GODZIN] : Kubel{};
+    if (biez_[s].godzina == g && g) return biez_[s];  // bieżąca godzina: dokładne sumy
+    Kubel k{};
+    if (const auto *p = pole_(t_[s], g)) {
+      k.godzina = g;
+      k.tmin = p->min, k.tmax = p->max, k.m_tmin = p->m_min, k.m_tmax = p->m_max, k.n_t = p->n;
+      k.tsum = lroundf(p->sr * p->n / 10.0f);
     }
+    if (const auto *p = pole_(w_[s], g)) {
+      k.godzina = g;
+      k.hmin = p->min, k.hmax = p->max, k.m_hmin = p->m_min, k.m_hmax = p->m_max, k.n_h = p->n;
+      k.hsum = lroundf(p->sr * p->n / 10.0f);
+    }
+    return k;
+  }
+  static const Zwarte::Pol *pole_(const Zwarte *z, uint32_t g) {
+    return z && g <= z->ost && z->ost - g < (uint32_t) GODZIN && z->p[g % GODZIN].n ? &z->p[g % GODZIN] : nullptr;
+  }
+  void wpisz_(int s, const Kubel &k) {
+    if (dane_[s]) {
+      dane_[s][k.godzina % GODZIN] = k;
+      return;
+    }
+    biez_[s] = k;
+    if (k.n_t) wpisz_pole_(*t_[s], k.godzina, k.tmin, k.tmax, k.tsum, k.n_t, k.m_tmin, k.m_tmax);
+    if (!k.n_h) return;
+    if (!w_[s]) w_[s] = (Zwarte *) calloc(1, sizeof(Zwarte));  // wilgotność tylko tam, gdzie jest
+    if (w_[s]) wpisz_pole_(*w_[s], k.godzina, k.hmin, k.hmax, k.hsum, k.n_h, k.m_hmin, k.m_hmax);
+  }
+  static void wpisz_pole_(Zwarte &z, uint32_t g, int16_t mn, int16_t mx, int32_t suma, uint16_t n, uint8_t m_mn, uint8_t m_mx) {
+    if (g > z.ost) {  // miejsca po godzinach bez pomiarów i po tych sprzed tygodnia
+      if (g - z.ost >= (uint32_t) GODZIN) memset(z.p, 0, sizeof(z.p));
+      else for (uint32_t i = z.ost + 1; i <= g; i++) z.p[i % GODZIN] = {};
+      z.ost = g;
+    } else if (z.ost - g >= (uint32_t) GODZIN) {  // zegar cofnięty o ponad tydzień
+      memset(z.p, 0, sizeof(z.p));
+      z.ost = g;
+    }
+    z.p[g % GODZIN] = {mn, mx, (int16_t) lroundf(suma * 10.0f / n), m_mn, m_mx, (uint8_t) std::min<int>(n, 255)};
+  }
+
+  // tylko dla czujników, które naprawdę coś zmierzyły
+  bool przydziel_(int s) {
+    if (jest_(s)) return true;
+    if (oszcz.ma(O_HISTORIA)) t_[s] = (Zwarte *) calloc(1, sizeof(Zwarte));
+    else dane_[s] = (Kubel *) calloc(GODZIN, sizeof(Kubel));
+    if (!jest_(s)) ESP_LOGE(TAG_H, "Brak pamieci na historie czujnika %d", s);
+    return jest_(s);
+  }
+  static bool blob_(nvs_handle_t h, const Klucz &k, void *cel, size_t ile) {
+    size_t rozm = 0;
+    if (nvs_get_blob(h, k.k, nullptr, &rozm) != ESP_OK || rozm != ile) return false;
+    return !cel || nvs_get_blob(h, k.k, cel, &rozm) == ESP_OK;
+  }
+  // Postać zapisu z flasha może być inna niż wybrana w ustawieniach. Gdy są obie (np. moduł wrócił na chwilę
+  // do starszego programu, który zna tylko pełną), godziny się uzupełniają, a wygrywa nowsza.
+  bool wczytaj_(nvs_handle_t h, int nr_klucza, int s) {
+    const bool pelna = blob_(h, klucz_('h', nr_klucza), nullptr, GODZIN * sizeof(Kubel));
+    const bool zwarta = blob_(h, klucz_('t', nr_klucza), nullptr, sizeof(Zwarte));
+    const bool wilg = blob_(h, klucz_('w', nr_klucza), nullptr, sizeof(Zwarte));
+    if ((!pelna && !zwarta && !wilg) || !przydziel_(s)) return false;
+    bool jest = false;
+    if (zwarta || wilg) {
+      if (t_[s]) {
+        if (zwarta && !blob_(h, klucz_('t', nr_klucza), t_[s], sizeof(Zwarte))) memset(t_[s], 0, sizeof(Zwarte));
+        else jest |= zwarta;
+        if (wilg && (w_[s] = (Zwarte *) calloc(1, sizeof(Zwarte)))) {
+          if (!blob_(h, klucz_('w', nr_klucza), w_[s], sizeof(Zwarte))) memset(w_[s], 0, sizeof(Zwarte));
+          else jest = true;
+        }
+      } else if (auto *z = (Zwarte *) malloc(sizeof(Zwarte))) {
+        for (int co = 0; co < 2; co++) {
+          if (!blob_(h, klucz_(co ? 'w' : 't', nr_klucza), z, sizeof(Zwarte))) continue;
+          for (uint32_t g = z->ost < GODZIN ? 1 : z->ost - GODZIN + 1; g <= z->ost; g++) {
+            const auto *p = pole_(z, g);
+            if (!p) continue;
+            Kubel k = wez_(s, g);
+            k.godzina = g;
+            const int32_t suma = lroundf(p->sr * p->n / 10.0f);
+            if (co) k.hmin = p->min, k.hmax = p->max, k.hsum = suma, k.n_h = p->n, k.m_hmin = p->m_min, k.m_hmax = p->m_max;
+            else k.tmin = p->min, k.tmax = p->max, k.tsum = suma, k.n_t = p->n, k.m_tmin = p->m_min, k.m_tmax = p->m_max;
+            wpisz_(s, k);
+          }
+          jest = true;
+        }
+        free(z);
+      }
+    }
+    if (pelna) {
+      if (dane_[s] && !jest) {
+        jest = blob_(h, klucz_('h', nr_klucza), dane_[s], GODZIN * sizeof(Kubel));
+        if (!jest) memset(dane_[s], 0, GODZIN * sizeof(Kubel));
+      } else if (auto *k = (Kubel *) malloc(GODZIN * sizeof(Kubel))) {  // raz: przejście na drugą postać
+        if (blob_(h, klucz_('h', nr_klucza), k, GODZIN * sizeof(Kubel))) {
+          const uint32_t mam = ostatnia_(s);
+          uint32_t nowa = 0;
+          for (int i = 0; i < GODZIN; i++) nowa = std::max(nowa, k[i].godzina);
+          for (uint32_t g = nowa < GODZIN ? 1 : nowa - GODZIN + 1; g <= nowa; g++)
+            if (k[g % GODZIN].godzina == g && (g >= mam || !wez_(s, g).godzina) && !(mam > g && mam - g >= (uint32_t) GODZIN)) {
+              wpisz_(s, k[g % GODZIN]);
+              jest = true;
+            }
+        }
+        free(k);
+      } else {
+        ESP_LOGW(TAG_H, "Brak pamieci na przejecie historii czujnika %d", s);
+        return jest;  // stary zapis zostaje we flashu
+      }
+    }
+    inny_zapis_[s] = dane_[s] ? zwarta || wilg : pelna;
     // dawne fałszywe odczyty 85,0 z DS18B20: maksimum godziny zastępuje średnia
-    for (int g = 0; s >= DS_PIERWSZY && g < GODZIN; g++) {
-      Kubel &k = dane_[s][g];
+    const uint32_t ost = ostatnia_(s);
+    for (uint32_t g = ost < GODZIN ? 1 : ost - GODZIN + 1; s >= DS_PIERWSZY && g <= ost; g++) {
+      Kubel k = wez_(s, g);
       if (k.n_t > 1 && k.tmax == 850 && k.tmin < 600) {
         k.tsum -= 850;
         k.n_t--;
         k.tmax = (int16_t) std::max<int32_t>(k.tmin, lroundf((float) k.tsum / k.n_t));
+        wpisz_(s, k);
       }
     }
-    ESP_LOGI(TAG_H, "Wczytano historie: %s", NAZWY[s]);
-    return true;
+    if (jest) ESP_LOGI(TAG_H, "Wczytano historie: %s", NAZWY[s]);
+    return jest;
   }
+  Zwarte *t_[CZUJNIKI] = {}, *w_[CZUJNIKI] = {};  // postać zwarta: temperatura, wilgotność
+  Kubel biez_[CZUJNIKI] = {};                     // i jej bieżąca godzina
+  bool inny_zapis_[CZUJNIKI] = {};                // we flashu jest też druga postać - do skasowania po zapisie
   Kubel *dane_[CZUJNIKI] = {};
   bool gotowe_ = false;
   bool zmiany_ = false;

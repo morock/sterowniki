@@ -24,7 +24,7 @@
 substitutions:
   device_name: rekuperator-kc868a16
   friendly_name: Rekuperator KC868-A16
-  wersja: "0.6.2"
+  wersja: "0.6.3"
   build_id: czujniki-kc868a16
   plytka: kc868a16
   kanal: publiczny
@@ -174,7 +174,7 @@ button:
     on_press:
       - lambda: |-
           lcd::klawiatura.zacznij(millis());
-          id(ekran).update();
+          if (id(ekran).is_ready()) id(ekran).update();
 
 binary_sensor:
   - id: !extend we1
@@ -201,13 +201,13 @@ binary_sensor:
           - lambda: |-
               if (lcd::klawiatura.kalibruje()) lcd::klawiatura.przerwij();
               else lcd::menu.nastepna();
-              id(ekran).update();
+              if (id(ekran).is_ready()) id(ekran).update();
       - min_length: 3s
         max_length: 20s
         then:
           - lambda: |-
               lcd::klawiatura.zacznij(millis());
-              id(ekran).update();
+              if (id(ekran).is_ready()) id(ekran).update();
 
 switch:
   - id: !extend przekaznik1
@@ -308,7 +308,7 @@ sensor:
     unit_of_measurement: kg
     accuracy_decimals: 1
     update_interval: 60s
-    lambda: 'return role::role.tryb == role::KOCIOL ? kolaj::koc.s.zasobnik_kg : NAN;'
+    lambda: 'return role::role.tryb == role::KOCIOL ? kolaj::koc.s->zasobnik_kg : NAN;'
   - platform: template
     name: "Kocioł - węgiel razem"
     icon: mdi:counter
@@ -316,7 +316,7 @@ sensor:
     accuracy_decimals: 1
     state_class: total_increasing
     update_interval: 60s
-    lambda: 'return role::role.tryb == role::KOCIOL ? kolaj::koc.s.licz[2].kg : NAN;'
+    lambda: 'return role::role.tryb == role::KOCIOL ? kolaj::koc.s->licz[2].kg : NAN;'
   - id: !remove dht_3
   - id: !remove dht_4
   - platform: template
@@ -340,6 +340,11 @@ sensor:
     update_interval: 60ms
     on_raw_value:
       - lambda: |-
+          // bez podłączonego LCD pin wisi w powietrzu i "naciska" sam, a ekran nie ma swojej pamięci
+          if (!id(ekran).is_ready()) {
+            lcd::klawiatura.teraz = x;
+            return;
+          }
           static bool kal = false;
           const lcd::Klawisz k = lcd::klawiatura.probka(x, millis());
           if (k != lcd::NIC && rf433::piloty.skanuje(millis())) rf433::piloty.przerwij();
@@ -403,6 +408,7 @@ esphome:
     - bez_ekranu/dziennik.h
     - ../moduly/pogoda.h
     - ../moduly/pamiec.h
+    - ../moduly/oszcz.h
     - ../moduly/historia.h
     - ../moduly/wejscia.h
     - ../moduly/kociol.h

@@ -240,7 +240,7 @@ inline void dane_kociol(Strona &s) {
   s.ad = A_ZASYP;
   const bool gotowe = !sync_modul.podglad || (sync_modul.polaczony() && sync_modul.komplet());
   const uint32_t kz = kolor_zasobnika(0);
-  s.duze = gotowe ? koc_duze(k.s.zasobnik_kg) : "--";
+  s.duze = gotowe ? koc_duze(k.s->zasobnik_kg) : "--";
   s.jedn = "kg";
   s.kd = kz == 0x60C060 || !gotowe ? 0xFFFFFF : kz;
   // linia stanu: najpierw kłopoty, potem do kiedy wystarczy węgla
@@ -277,7 +277,7 @@ inline void dane_kociol(Strona &s) {
   const Tryb tr = k.tryb();
   t.n = !gotowe ? "--" : !wej ? "BRAK WEJSCIA" : k.kalibracja ? "KALIBRACJA" : k.zgasl ? "CHYBA ZGASL" : TR[tr];
   t.kn = !gotowe ? 0x8A949E : !wej || k.zgasl || k.nie_rusza ? 0xFF5050 : k.kalibracja ? 0x8FD3FF : TK[tr];
-  if (k.czas_ok && k.d.tryb_od && (uint32_t) k.teraz >= k.d.tryb_od) t.o = "od " + trwa((uint32_t) k.teraz - k.d.tryb_od);
+  if (k.czas_ok && k.d->tryb_od && (uint32_t) k.teraz >= k.d->tryb_od) t.o = "od " + trwa((uint32_t) k.teraz - k.d->tryb_od);
   int prog = prognoza.minut;
   if (sync_modul.podglad) {
     const Modul *m = sync_modul.znajdz(M_KOCIOL);
@@ -286,8 +286,8 @@ inline void dane_kociol(Strona &s) {
   if (prog >= 0 && !k.zgasl && (tr == T_PALI || tr == T_PODTRZYMUJE))
     t.w = std::string(tr == T_PALI ? "koniec za" : "pali za")  /* krótko: obok stoi PODTRZYMUJE */ + (prog < 60 ? esphome::str_sprintf("\nok. %d min", prog)
                                                                               : esphome::str_sprintf("\nok. %d h %02d", prog / 60, prog % 60));
-  else if (k.s.ost_start)
-    t.w = k.aktywny ? "teraz\npodaje" : "podano\n" + godz_txt(k.s.ost_start);
+  else if (k.s->ost_start)
+    t.w = k.aktywny ? "teraz\npodaje" : "podano\n" + godz_txt(k.s->ost_start);
   t.kw = 0xC8D0D8;
   t.akcja = A_SPALANIE;
   Karta &w = s.lewa();
@@ -345,7 +345,7 @@ inline void doby_rysuj(lv_event_t *e) {
   lv_area_t a;
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
   const Kociol &k = koc;
-  if (k.dzis() <= 2 || k.g.ost <= 0) return;
+  if (k.dzis() <= 2 || k.g->ost <= 0) return;
   const int32_t pocz = (k.dzis() - 2) * 24 + k.ust.dzien_od;
   float mx = 0.05f;
   for (int i = 0; i < 72; i++) mx = std::max(mx, k.kg_godziny(pocz + i));
@@ -615,7 +615,7 @@ inline void dane_zegar(Strona &s) {
   const uint8_t r = sync_modul.rola;
   if (r == M_KOCIOL) {
     static const char *const T[4] = {"Piec", "Piec pali", "Piec podtrz.", "Piec stoi"};
-    s.lewa() = {T[koc.tryb()], koc_kg(koc.s.zasobnik_kg), stopnie(kui.o.woda)};
+    s.lewa() = {T[koc.tryb()], koc_kg(koc.s->zasobnik_kg), stopnie(kui.o.woda)};
   } else if (r == M_AKWARIUM) {
     for (const auto &c : akw.d.c)
       if (c.jest && c.pilnowany) { s.lewa() = {"Akwarium", "", stopnie(c.t), c.alarm ? 0xFF5050u : 0x9BE38Fu}; break; }
@@ -959,7 +959,7 @@ inline void odswiez_glowna() {
   }
   odswiez_bat_pasek();
   if (kui.doby) {
-    const uint32_t suma = koc.g.ost * 4096u + (uint32_t) lroundf(koc.dzis_kg() * 50) + koc.dzis();
+    const uint32_t suma = koc.g->ost * 4096u + (uint32_t) lroundf(koc.dzis_kg() * 50) + koc.dzis();
     if (suma != kui.doby_suma) lv_obj_invalidate(kui.doby);
     kui.doby_suma = suma;
   }
@@ -1006,11 +1006,14 @@ inline void buduj_menu(lv_obj_t *l) {
     u_przycisk_szer(l, "Domownicy i serwis (PIN)", LV_EVENT_CLICKED, A_DOM, 0);
     return;
   }
-  static const Przycisk P[12] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Ekran", A_WYSWIETLACZ, 0}, {"Dzwiek", A_DZWIEK, 0},
-                                {"Info", A_INFO, 0}, {"Dziennik", A_DZIENNIK, 0}, {"Siec Wi-Fi", A_WIFI, 0},
-                                {"Webasto", A_WEBASTO, 0}, {"Gry", A_GRY, 0}, {"Rekuperacja", A_REK_HTTP, 0},
-                                {"Rekuperator", A_UST_REK, 0}, {"Domownicy", A_DOM, 0x1E88E5}, {"Restart", A_RESTART, 0xB23A3A}};
-  u_menu(l, P, 12);
+  // v0.42: ekran, dźwięk, Wi-Fi i restart są w Ustawieniach, dziennik w Info, Webasto i rekuperator w Ustaw funkcje
+  static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0x1E88E5}};
+  static const int ILE = sizeof(P) / sizeof(P[0]);
+  lv_obj_t *g = nullptr;
+  for (int i = 0; i < ILE; i++) {
+    if (i % 2 == 0) g = u_rzad(l, 34);
+    lv_obj_set_size(u_przycisk(g, P[i].t, akcja_cb, LV_EVENT_CLICKED, P[i].akcja, P[i].kol, &lv_font_montserrat_16), i == ILE - 1 && i % 2 == 0 ? 302 : 149, 34);
+  }
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
   const Modul *m = uklad.u.zrodlo[0] ? sync_modul.wybrany_modul() : sync_modul.znajdz(uklad.u.odczyt);
@@ -1137,6 +1140,8 @@ inline void buduj_funkcje(lv_obj_t *l) {
   r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_SZUKAJ_CZ), 149, 28);
   lv_obj_set_size(u_przycisk(r, "Podlaczenia", akcja_cb, LV_EVENT_CLICKED, A_PODLACZ, 0x1E88E5), 149, 28);
+  static const Przycisk S[3] = {{"Webasto", A_WEBASTO, 0}, {"Bieg rekup.", A_REK_HTTP, 0}, {"Rekuperator", A_UST_REK, 0}};
+  u_menu(l, S, 3);
 }
 
 // lista czujników: odczyt, zmiana nazwy, wybór głównego
@@ -1376,7 +1381,7 @@ inline bool raport_dane() {
 inline bool raport_wyslij(time_t teraz) {
   DaneRaportu d;
   d.noc_kg = koc.ostatnia_noc();
-  d.zostalo_kg = koc.s.zasobnik_kg;
+  d.zostalo_kg = koc.s->zasobnik_kg;
   d.dni = koc.dni_do_konca();
   if (internet.jest()) {
     const PogodaNet &p = internet.p;
@@ -1992,6 +1997,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       if (kui.tylko_funkcja && !funkcji) continue;
       p[n++] = {x.format ? x.format + (funkcji ? 1 : 0) : x.nazwa, A_GRUPA0 + i, 0};
     }
+    if (!kui.tylko_funkcja) p[n++] = {"Siec Wi-Fi", A_WIFI, 0};
     if (!kui.tylko_funkcja) p[n++] = {"Pogoda", A_PROGNOZA, 0};
     if (!kui.tylko_funkcja && bateria.wl) p[n++] = {"Bateria", A_BATERIA, 0};
     if (!kui.tylko_funkcja) p[n++] = {"Obroc ekran", A_OBROC, 0x1E88E5};
@@ -2175,7 +2181,9 @@ inline int poprzedni_() {
       if (kui.grupa >= 0 && kui.skad == E_USTAWIENIA) return E_USTAWIENIA;
       if (kui.grupa >= 0 && kui.skad == E_MAG) return E_MAG;
       return kui.tylko_funkcja ? E_FUNKCJA : E_MENU;
-    case E_FUNKCJA: case E_MODULY: case E_WIFI: case E_BUDZIKI: case E_GRY: case E_WEBASTO: case E_REK_HTTP: case E_DOM: return E_MENU;
+    case E_FUNKCJA: case E_MODULY: case E_BUDZIKI: case E_GRY: case E_DOM: return E_MENU;
+    case E_WIFI: return domownicy.serwis() ? E_MENU : E_USTAWIENIA;  // E_MENU: serwis wraca do siebie (poprzedni)
+    case E_WEBASTO: case E_REK_HTTP: return domownicy.jest(domownicy.osoba) ? E_MENU : E_FUNKCJA;
     case E_PIN: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;
     case E_SERWIS: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;

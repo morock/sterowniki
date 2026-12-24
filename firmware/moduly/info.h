@@ -121,6 +121,7 @@ inline void info_pola(lv_obj_t *karta, std::initializer_list<InfoPara> pary) {
   lv_obj_set_style_text_line_space(k.wart, 3, 0);
 }
 
+inline void (*info_naglowek)(lv_obj_t *lista) = nullptr;  // przyciski nad kartami (kociol.yaml)
 inline void info_utworz(lv_obj_t *lista) {
   if (info_d) return;
   info_d = new InfoDane;
@@ -129,6 +130,7 @@ inline void info_utworz(lv_obj_t *lista) {
     info_d->kol[i] = 0xFFFFFF;
   }
   lv_obj_set_scroll_dir(lista, LV_DIR_VER);
+  if (info_naglowek) info_naglowek(lista);
   info_pola(info_karta(lista, "CZUJNIKI", 0xFF9F80),
             {{I_DHT1, io1_txt}, {I_DHT2, "IO27"}, {I_SWIATLO, "Swiatlo"}, {I_DOTYK, "Dotyk"}, {I_DOTYK_TRYB, "Dotyk-tryb"}});
   info_pola(info_karta(lista, "URZADZENIE", 0x8AB4F8),

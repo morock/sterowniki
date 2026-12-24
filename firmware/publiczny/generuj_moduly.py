@@ -127,6 +127,8 @@ for i in (1, 2):
 src = zamien(src, "w->init_sta(2 + n);", "w->init_sta(n);")
 src = zamien(src, '  pogoda_miasto: !secret pogoda_miasto\n  pogoda_lat: !secret pogoda_lat\n  pogoda_lon: !secret pogoda_lon\n',
              '  pogoda_miasto: ""\n  pogoda_lat: "52.23"\n  pogoda_lon: "21.01"\n')
+# strona WWW zawsze włączona: tam ustawia się klucz, hasło i zdalny dostęp (Ustawienia -> RAM)
+src = zamien(src, '  ram_wyl: "0"', '  ram_wyl: "16"')
 src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')
 src = zamien(src, '  koc_razem_imp: "24092"', '  koc_razem_imp: "0"')
 src = zamien(src, "    name: esptool.kociol28\n", f"    name: {PROJEKT}\n")

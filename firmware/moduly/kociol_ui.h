@@ -40,14 +40,14 @@ enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V
 enum Akcja {
   A_ZASYP, A_SPALANIE, A_LICZNIKI, A_USTAWIENIA, A_POGODA, A_DZIENNIK, A_OBROC, A_DHT, A_WODA, A_POWROT,
   A_DODAJ, A_USTAW_STAN, A_POPIOL_ZWAZONY, A_POPIOL_PUSTY, A_KAL_START, A_KAL_ZAPISZ, A_ZERUJ_STAT, A_ZERUJ_POMPE, A_ZASOB_PUSTY, A_SZUKAJ, A_ZABLOKOWANE,
-  A_MODULY, A_AKW_WYKRES, A_INFO, A_HARM, A_MENU, A_WYSWIETLACZ, A_NIC, A_DZWIEK, A_WIFI, A_BUDZIKI, A_FUNKCJA, A_CZUJNIKI, A_MAG,
+  A_MODULY, A_AKW_WYKRES, A_INFO, A_HARM, A_MENU, A_NIC, A_WIFI, A_BUDZIKI, A_FUNKCJA, A_CZUJNIKI, A_MAG,
   A_UST_FUNKCJI, A_NAZWA, A_SZUKAJ_CZ, A_ODSWIEZ, A_WPIS_DRUGI, A_WPIS_OK, A_SIEC_NAZWA, A_BUD_MEL, A_BUD_GLOS, A_PRAWA,
   A_PROGNOZA, A_MIASTO, A_PODLACZ, A_DRZEMKA, A_WPS, A_WPS_STOP,
   A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO, A_BATCYKLE, A_WSTECZ,
   A_KOPIA, A_KOPIA_ZAPISZ, A_URZ, A_URZ_SZUKAJ, A_URZ_ZAPISZ, A_URZ_ZAPOMNIJ,
   A_TEST, A_TEST_STOP, A_RAPORT, A_SD, A_HASLO, A_HISTORIA, A_RESTART,
   A_GRY, A_GRA_BOMBA, A_GRA_POTWORKI, A_GRA_SAPER, A_GRA_WYBOR, A_GRA_RANKING, A_GRA_ZALOGUJ, A_GRA_WYLOGUJ,
-  A_WEBASTO,
+  A_WEBASTO, A_WWW,
   A_WEBASTO_WL, A_WEBASTO_TIMER_M, A_WEBASTO_TIMER_P,
   A_WEBASTO_TEMP_M, A_WEBASTO_TEMP_P, A_WEBASTO_ALARM_M, A_WEBASTO_ALARM_P,
   A_PRZYP0, A_PRZYP_OST = A_PRZYP0 + 2,  // przypomnienia.h: zrobione dzisiaj
@@ -321,8 +321,10 @@ inline void u_bar(lv_obj_t *bar, float proc, uint32_t kolor) {
 //  Strona główna kotła
 // ---------------------------------------------------------------------
 
+inline void mini_wyczysc();
 inline void usun_glowna() {
   if (!kui.jest) return;
+  mini_wyczysc();
   kui.jest = V_BRAK;
   for (int i = 0; i < 4; i++) kui.at[i] = kui.an[i] = nullptr;
   for (int i = 0; i < 6; i++) kui.rk_n[i] = kui.rk_w[i] = kui.rk_o[i] = nullptr;
@@ -356,7 +358,6 @@ inline void u_zebatka(lv_obj_t *s) {
   lv_obj_set_size(b, 54, 54);
 }
 inline void mini_rysuj(lv_event_t *e);
-inline void mini_wyczysc();
 
 
 // ---------------------------------------------------------------------
@@ -456,8 +457,10 @@ inline int rek_zrodlo(int p) {
 // ---------------------------------------------------------------------
 // nagłówek ekranu podrzędnego (Wroc, tytuł); wykres baterii go chowa, żeby zająć cały ekran
 inline lv_obj_t *odsw_rzad() { return kui.odsw ? lv_obj_get_parent(kui.odsw) : nullptr; }
+inline void wyk_zwolnij();
 inline void usun_podrzedna(lv_obj_t *lista) {
   if (!kui.otwarty) return;
+  if (kui.wykres) wyk_zwolnij();
   kui.otwarty = 0;
   for (auto &o : kui.a) o = nullptr;
   for (auto &o : kui.zal) o = nullptr;
@@ -491,7 +494,7 @@ inline void kal_cb(lv_event_t *e) {
 }
 inline void wpis_ustaw_cb(lv_event_t *e) {
   int kg = dane(e);
-  float v = kg ? kg : roundf(koc.ust.zasobnik_poj - koc.s.zasobnik_kg);  // 0 = "do pełna"
+  float v = kg ? kg : roundf(koc.ust.zasobnik_poj - koc.s->zasobnik_kg);  // 0 = "do pełna"
   if (kui.wpis) kui.wpis->make_call().set_value(std::min(1000.0f, std::max(0.0f, v))).perform();
 }
 inline void zeruj_cb(lv_event_t *e) { if (!zablokowane()) koc.reset_licznika(dane(e)); }
@@ -502,8 +505,8 @@ inline void usun_zal_cb(lv_event_t *e) {
   if (zal_zmienione) return;
   int i = dane(e);
   if (sync_modul.podglad) {
-    if (!koc.s.zal[i].ts) return;
-    sync_modul.polec(P_USUN_ZASYP, 0, koc.s.zal[i].ts);
+    if (!koc.s->zal[i].ts) return;
+    sync_modul.polec(P_USUN_ZASYP, 0, koc.s->zal[i].ts);
     if (!sync_modul.wysyla()) return;
   }
   zal_zmienione = true;
@@ -593,7 +596,20 @@ struct Wykres {
   float podz;      // co ile linia
   int wybrany;
 };
-inline Wykres wyk{};
+// v0.42: tylko przy widocznym wykresie (Ustawienia -> RAM); bez niego stały pusty wykres we flashu
+static const Wykres WYK_PUSTY{};
+inline std::unique_ptr<Wykres> wyk_p;
+inline const Wykres &wyk() { return wyk_p ? *wyk_p : WYK_PUSTY; }
+// zapamiętuje nowo policzony wykres; true = zmienił się i trzeba go narysować
+inline bool wyk_nowy(std::unique_ptr<Wykres> &n) {
+  if (wyk_p && memcmp(n.get(), wyk_p.get(), sizeof(Wykres)) == 0) return false;
+  wyk_p = std::move(n);
+  return true;
+}
+inline void wyk_zwolnij() {
+  if (pogoda::oszcz.ma(pogoda::O_WYKRES)) wyk_p.reset();
+  else if (wyk_p) wyk_p->ile = 0;
+}
 inline int wyk_okres = 0, wyk_wybrany = -1;
 inline bool wyk_temp = false;
 
@@ -671,7 +687,7 @@ inline void licz_wykres(Wykres &w) {
   w.krok = OKRES_KROK[wyk_okres];
   w.ile = OKRES_ILE[wyk_okres];
   w.wybrany = wyk_wybrany;
-  int32_t teraz = k.g.ost;
+  int32_t teraz = k.g->ost;
   w.temp = wyk_temp;
   // słupki od pełnych godzin 0, 3, 6...; dobowe wg doby pieca (od rana do rana)
   w.od = (w.krok == 24 ? k.dzis() - w.ile + 1 : teraz / w.krok - w.ile + 1) * w.krok;
@@ -701,7 +717,7 @@ inline void licz_wykres(Wykres &w) {
       Slupek &s = w.s[i];
       int32_t p = w.od + i * w.krok + przes;
       for (int32_t n = p; n < p + w.krok; n++)
-        if (k.jest_godzina(n)) s.pompa += k.g.pompa[n % KOC_GODZ];
+        if (k.jest_godzina(n)) s.pompa += k.g->pompa[n % KOC_GODZ];
       auto temp = [&](int co, int ds, bool &jest, float &v) {
         if (sync_modul.podglad) {
           jest = sync_modul.temperatura(co, p, w.krok, v);
@@ -758,7 +774,7 @@ inline void wyk_napis(lv_layer_t *l, int x, int y, int szer, lv_text_align_t wyr
 inline void wykres_rysuj(lv_event_t *e) {
   lv_obj_t *o = lv_event_get_target_obj(e);
   lv_layer_t *l = lv_event_get_layer(e);
-  const Wykres &w = wyk;
+  const Wykres &w = wyk();
   if (w.ile <= 0 || w.max <= w.min) return;
   lv_area_t a;
   lv_obj_get_coords(o, &a);
@@ -856,7 +872,7 @@ inline void wykres_rysuj(lv_event_t *e) {
 // Mały wykres na ekranie głównym: ostatnie 24 h, słupki węgla (noc + dzień) albo linia temperatury
 inline void mini_rysuj(lv_event_t *e) {
   lv_layer_t *l = lv_event_get_layer(e);
-  const Wykres &w = wyk;
+  const Wykres &w = wyk();
   lv_area_t a;
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
   const int x0 = a.x1 + 6, x1 = a.x2 - 6, y0 = a.y1 + 20, y1 = a.y2 - 6;
@@ -901,7 +917,7 @@ inline void mini_rysuj(lv_event_t *e) {
     byl = s.jest_w;
   }
 }
-inline void mini_wyczysc() { wyk.ile = 0; }  // bez wykresu z poprzedniego ekranu, zanim przyjdą dane
+inline void mini_wyczysc() { wyk_zwolnij(); }  // bez wykresu z poprzedniego ekranu, zanim przyjdą dane
 inline void odswiez_mini() {
   if (!kui.mini) return;
   if (kui.mini_ms && esphome::millis() - kui.mini_ms < 20000) return;
@@ -951,23 +967,20 @@ inline void odswiez_mini() {
     if (n.s[i].jest_w) lo = std::min(lo, n.s[i].woda), hi = std::max(hi, n.s[i].woda);
   u_txt(kui.mini_l, std::string(punkt(kui.akw_cz).nazwa) + ", 24 h");
   u_txt(kui.mini_p, lo > hi ? std::string("--") : esphome::str_sprintf("%.1f - %.1f°", lo, hi));
-  if (pierwszy || memcmp(&n, &wyk, sizeof(n)) != 0) {
-    wyk = n;
-    lv_obj_invalidate(kui.mini);
-  }
+  if (wyk_nowy(robocza) || pierwszy) lv_obj_invalidate(kui.mini);
 }
 
 inline void odswiez_podrzedna();
 inline void wykres_dotyk(lv_event_t *e) {
   lv_indev_t *d = lv_indev_active();
-  if (!d || !kui.wykres || wyk.ile <= 0) return;
+  if (!d || !kui.wykres || wyk().ile <= 0) return;
   lv_point_t p;
   lv_indev_get_point(d, &p);
   lv_area_t a;
   lv_obj_get_coords(kui.wykres, &a);
   int x = p.x - a.x1 - WYK_L, szer = lv_area_get_width(&a) - WYK_L - WYK_P;
-  int i = x < 0 || szer <= 0 ? -1 : x * wyk.ile / szer;
-  wyk_wybrany = i >= wyk.ile || i == wyk_wybrany ? -1 : i;  // drugi raz ten sam = powrót do podsumowania
+  int i = x < 0 || szer <= 0 ? -1 : x * wyk().ile / szer;
+  wyk_wybrany = i >= wyk().ile || i == wyk_wybrany ? -1 : i;  // drugi raz ten sam = powrót do podsumowania
   odswiez_podrzedna();
 }
 inline void okres_cb(lv_event_t *e) {
@@ -1110,7 +1123,7 @@ inline void buduj_liczniki(lv_obj_t *l) {
   lv_obj_t *k = u_karta(l, "ZALADUNKI  (Usun - przytrzymaj)", 0x9BE38F);
   bool sa = false;
   for (int i = 0; i < KOC_ZAL; i++) {
-    if (koc.s.zal[i].kg <= 0) continue;
+    if (koc.s->zal[i].kg <= 0) continue;
     sa = true;
     lv_obj_t *r = u_rzad(k, 38, &st_wiersz);
     lv_obj_t *t = kui.zal[i] = u_napis(r, "", F12, 0xE0E6EC);
@@ -1174,7 +1187,7 @@ inline uint32_t kolor_zasobnika(float proc) {
   return koc.malo_wegla() ? 0xFF5050 : !std::isnan(d) && d < 2 * koc.ust.alarm_dni ? 0xFFD166 : 0x60C060;
 }
 inline float proc_zasobnika() {
-  return koc.ust.zasobnik_poj > 0 ? koc.s.zasobnik_kg / koc.ust.zasobnik_poj * 100.0f : NAN;
+  return koc.ust.zasobnik_poj > 0 ? koc.s->zasobnik_kg / koc.ust.zasobnik_poj * 100.0f : NAN;
 }
 
 
@@ -1183,20 +1196,20 @@ inline float proc_zasobnika() {
 inline void odswiez_zasyp() {
   Kociol &k = koc;
   float sr = k.srednia(), dni = k.dni_do_konca(), pop = k.popiol_kg();
-  u_txt(kui.a[0], koc_kg(k.s.zasobnik_kg) + esphome::str_sprintf("  z %.0f kg", k.ust.zasobnik_poj));
+  u_txt(kui.a[0], koc_kg(k.s->zasobnik_kg) + esphome::str_sprintf("  z %.0f kg", k.ust.zasobnik_poj));
   u_bar(kui.bar, proc_zasobnika(), kolor_zasobnika(proc_zasobnika()));
   std::string t = std::isnan(dni) ? std::string("prognoza: brak danych")
                                   : esphome::str_sprintf("na %.1f dnia, do ", dni) + koc_data(k.nastepny_zaladunek());
   t += std::isnan(sr) ? std::string("\nsrednio: brak danych")
                       : "\nsrednio " + koc_kg(sr) + "/dobe" +
                             (k.dni_sredniej() ? esphome::str_sprintf(" (z %d dni)", k.dni_sredniej()) : std::string(" (z dzis)"));
-  if (k.s.zal[0].kg > 0) t += "\nost. zaladunek " + koc_data(k.s.zal[0].ts) + "  " + koc_kg(k.s.zal[0].kg);
+  if (k.s->zal[0].kg > 0) t += "\nost. zaladunek " + koc_data(k.s->zal[0].ts) + "  " + koc_kg(k.s->zal[0].kg);
   u_txt(kui.a[1], t);
-  if (k.d.cal_kg <= 0) {
-    t = k.d.cal_od ? "Zasobnik byl pusty - czekam na zasyp" : "Pomiar zacznie sie, gdy zaznaczysz pusty zasobnik";
+  if (k.d->cal_kg <= 0) {
+    t = k.d->cal_od ? "Zasobnik byl pusty - czekam na zasyp" : "Pomiar zacznie sie, gdy zaznaczysz pusty zasobnik";
   } else {
-    t = esphome::str_sprintf("Zasypano %.0f kg", k.d.cal_kg) + (k.d.cal_od > 1 ? ", od " + koc_data(k.d.cal_od) : std::string("")) +
-        esphome::str_sprintf("\npodan: %u", (unsigned) k.d.cal_imp);
+    t = esphome::str_sprintf("Zasypano %.0f kg", k.d->cal_kg) + (k.d->cal_od > 1 ? ", od " + koc_data(k.d->cal_od) : std::string("")) +
+        esphome::str_sprintf("\npodan: %u", (unsigned) k.d->cal_imp);
     float zw = k.zasyp_wynik();
     if (!std::isnan(zw)) t += esphome::str_sprintf("\ngdyby skonczyl sie teraz: %.1f %s", zw, k.ust.metoda == 1 ? "g na podanie" : "g/s");
     t += k.ust.metoda == 1 ? esphome::str_sprintf("\nteraz liczone: %.1f g na podanie", k.ust.g_imp)
@@ -1206,8 +1219,8 @@ inline void odswiez_zasyp() {
   if (kui.wpis) u_txt(kui.a[2], esphome::str_sprintf("%.0f kg", kui.wpis->state));
   u_txt(kui.a[3], koc_kg(pop) + esphome::str_sprintf("  z %.0f kg", k.ust.popiel_poj));
   u_kolor(kui.a[3], pop >= k.ust.popiel_poj ? 0xFF5050 : 0xFFFFFF);
-  u_txt(kui.a[4], esphome::str_sprintf("wegiel od oproznienia %.0f kg, popiol %.1f%%", k.s.popiol_wegiel_kg, k.ust.popiol_proc) +
-                      (k.s.popiol_od ? "\noprozniony " + koc_data(k.s.popiol_od) : std::string("")));
+  u_txt(kui.a[4], esphome::str_sprintf("wegiel od oproznienia %.0f kg, popiol %.1f%%", k.s->popiol_wegiel_kg, k.ust.popiol_proc) +
+                      (k.s->popiol_od ? "\noprozniony " + koc_data(k.s->popiol_od) : std::string("")));
   if (kui.pop_wpis) u_txt(kui.a[5], esphome::str_sprintf("%.1f kg", kui.pop_wpis->state));
 }
 
@@ -1219,35 +1232,32 @@ inline void odswiez_spalanie() {
   auto robocza = std::make_unique<Wykres>();
   Wykres &n = *robocza;
   licz_wykres(n);
-  if (memcmp(&n, &wyk, sizeof(n)) != 0) {  // rysowanie tylko po zmianie
-    wyk = n;
-    lv_obj_invalidate(kui.wykres);
-  }
+  if (wyk_nowy(robocza)) lv_obj_invalidate(kui.wykres);  // rysowanie tylko po zmianie
   for (int i = 0; i < 5; i++) {
     lv_color_t c = barwa((i == 4 ? wyk_temp : i == wyk_okres) ? 0x1E88E5 : 0x37474F);
     if (!lv_color_eq(lv_obj_get_style_bg_color(kui.okres[i], LV_PART_MAIN), c)) lv_obj_set_style_bg_color(kui.okres[i], c, 0);
   }
 
   float dz = 0, nc = 0;
-  for (int i = 0; i < wyk.ile; i++) {
-    dz += wyk.s[i].dzien;
-    nc += wyk.s[i].noc;
+  for (int i = 0; i < wyk().ile; i++) {
+    dz += wyk().s[i].dzien;
+    nc += wyk().s[i].noc;
   }
   std::string t;
-  int w = wyk.wybrany;
+  int w = wyk().wybrany;
   if (!k.czas_ok) {
     t = "Czekam na zegar...";
-  } else if (w < 0 && wyk.temp) {
+  } else if (w < 0 && wyk().temp) {
     t = "Temperatura wody i powrotu, praca pompy";
   } else if (w < 0) {
     static const char *const CO[4] = {"kg na godzine", "kg na godzine", "kg na 3 godziny", "kg w dzien i w nocy"};
     t = std::string(CO[wyk_okres]) + ", razem " + koc_kg(dz + nc);
   } else {
-    int32_t g = wyk.od + w * wyk.krok;
-    const Slupek &s = wyk.s[w];
+    int32_t g = wyk().od + w * wyk().krok;
+    const Slupek &s = wyk().s[w];
     t = std::string(dzien_tyg(g / 24)) + " ";
-    t += wyk.krok == 24 ? data_dnia(g / 24) : esphome::str_sprintf("%d:00-%d:00", (int) (g % 24), (int) (g % 24 + wyk.krok));
-    if (wyk.temp) {
+    t += wyk().krok == 24 ? data_dnia(g / 24) : esphome::str_sprintf("%d:00-%d:00", (int) (g % 24), (int) (g % 24 + wyk().krok));
+    if (wyk().temp) {
       t += s.jest_w ? esphome::str_sprintf("  %.1f°", s.woda) : std::string("  --");
       t += s.jest_p ? esphome::str_sprintf(" / %.1f°", s.powrot) : std::string(" / --");
       t += s.pompa < 3600 ? esphome::str_sprintf(", pompa %u min", (unsigned) (s.pompa / 60)) : ", pompa " + koc_czas_pracy(s.pompa);
@@ -1255,25 +1265,25 @@ inline void odswiez_spalanie() {
       t += "  brak danych";
     } else {
       t += "  " + koc_kg(s.dzien + s.noc);
-      if (wyk.krok == 24) t += esphome::str_sprintf(" (noc %.1f)", s.noc);
+      if (wyk().krok == 24) t += esphome::str_sprintf(" (noc %.1f)", s.noc);
       unsigned imp = 0, pom = 0;
-      if (wyk.krok == 24) imp = k.imp_dnia(g / 24);
-      for (int32_t h = g; h < g + wyk.krok && wyk.krok < 24; h++)
+      if (wyk().krok == 24) imp = k.imp_dnia(g / 24);
+      for (int32_t h = g; h < g + wyk().krok && wyk().krok < 24; h++)
         if (k.jest_godzina(h)) {
-          imp += k.g.imp[h % KOC_GODZ];
-          pom += k.g.pompa[h % KOC_GODZ];
+          imp += k.g->imp[h % KOC_GODZ];
+          pom += k.g->pompa[h % KOC_GODZ];
         }
       t += esphome::str_sprintf(", %u zal.", imp);
-      if (wyk.krok < 24) t += esphome::str_sprintf(", pompa %u min", pom / 60);
+      if (wyk().krok < 24) t += esphome::str_sprintf(", pompa %u min", pom / 60);
     }
   }
   u_txt(kui.a[0], t);
   float sr = k.srednia();
-  if (wyk.temp) {
+  if (wyk().temp) {
     float lo[2] = {999, 999}, hi[2] = {-999, -999};
     uint32_t pom = 0;
-    for (int i = 0; i < wyk.ile; i++) {
-      const Slupek &s = wyk.s[i];
+    for (int i = 0; i < wyk().ile; i++) {
+      const Slupek &s = wyk().s[i];
       if (s.jest_w) lo[0] = std::min(lo[0], s.woda), hi[0] = std::max(hi[0], s.woda);
       if (s.jest_p) lo[1] = std::min(lo[1], s.powrot), hi[1] = std::max(hi[1], s.powrot);
       pom += s.pompa;
@@ -1287,7 +1297,7 @@ inline void odswiez_spalanie() {
     u_txt(kui.a[2], "noc " + koc_kg(nc));
     u_txt(kui.a[3], std::isnan(sr) ? std::string("sr. --") : "sr. " + koc_kg(sr) + "/dobe");
   }
-  u_kolor(kui.a[3], wyk.temp ? 0x60C060 : 0xC8D0D8);
+  u_kolor(kui.a[3], wyk().temp ? 0x60C060 : 0xC8D0D8);
 
   // podsumowanie
   std::string c[5] = {"\nDzis\nWczoraj\n7 dni\n30 dni\nTen miesiac", "razem", "dzien", "noc", ""};
@@ -1306,15 +1316,15 @@ inline void odswiez_spalanie() {
   t = "Podajnik dzis: " + koc_czas_pracy(k.dzis_sek()) + esphome::str_sprintf(", %u zal.\n", (unsigned) k.dzis_imp());
   if (wejscia.wejscie[R_POMPA] != WEJ_BRAK)
     t += "Pompa dzis: " + koc_czas_pracy(pompa.s.sek_dzis) + esphome::str_sprintf(", %u zal.\n", (unsigned) pompa.s.zal_dzis);
-  t += "Od poczatku liczenia: " + koc_kg(k.s.licz[2].kg) + "\n";
+  t += "Od poczatku liczenia: " + koc_kg(k.s->licz[2].kg) + "\n";
   if (std::isnan(k.zl(1))) {
     t += "Koszt: wpisz cene wegla w Ustaw.";
   } else {
     t += esphome::str_sprintf("Koszt: dzis %.2f zl, miesiac %.0f zl", k.zl(k.dzis_kg()), k.zl(k.miesiac_kg()));
     if (!std::isnan(sr)) t += esphome::str_sprintf("\nsrednio %.2f zl na dobe, ok. %.0f zl na miesiac", k.zl(sr), k.zl(sr) * 30);
   }
-  if (k.czas_ok && k.jest_dzien(k.s.dzien - 7)) {  // v0.39: tydzień do tygodnia
-    const int32_t d = k.s.dzien;
+  if (k.czas_ok && k.jest_dzien(k.s->dzien - 7)) {  // v0.39: tydzień do tygodnia
+    const int32_t d = k.s->dzien;
     const std::string x = koszt_tygodnia(k.suma_dni(8) - k.dzis_kg_zapisane(), k.jest_dzien(d - 14) ? k.suma_dni(15) - k.suma_dni(8) : NAN, k.zl(1),
                                          stopniodni(pog_dni, d - 7, 7), stopniodni(pog_dni, d - 14, 7));
     if (!x.empty()) t += "\n" + x;
@@ -1366,14 +1376,14 @@ inline void odswiez_spalanie() {
 inline void odswiez_liczniki() {
   Kociol &k = koc;
   for (int j = 0; j < KOC_ZAL && !zal_zmienione; j++) {
-    const KocZaladunek &z = k.s.zal[j];
+    const KocZaladunek &z = k.s->zal[j];
     if (!kui.zal[j] || z.kg <= 0) continue;
     u_txt(kui.zal[j], (z.ts ? koc_data(z.ts) : std::string("bez daty")) + "   " + koc_kg(z.kg) + "\n" +
                           (z.zostalo <= 0.05f ? std::string("spalony w calosci") : "zostalo " + koc_kg(z.zostalo)));
   }
   static const char *const N[3] = {"Licznik A", "Licznik B", "Od poczatku"};
   for (int j = 0; j < 3; j++) {
-    const KocLicznik &l = k.s.licz[j];
+    const KocLicznik &l = k.s->licz[j];
     u_txt(kui.a[j], std::string(N[j]) + ":  " + koc_kg(l.kg) + "\n" + koc_czas_pracy(l.sek) +
                         esphome::str_sprintf(", %u zal.\nod ", (unsigned) l.imp) + (l.od ? koc_data(l.od) : std::string("poczatku")));
   }
@@ -1414,9 +1424,9 @@ inline std::string opis_wlasny(bool &alarm) {
   alarm = k.zgasl || k.nie_rusza || k.malo_wegla();
   if (k.zgasl) return "PIEC CHYBA ZGASL, woda " + stopnie(k.woda);
   if (k.nie_rusza) return "Podajnik nie rusza, woda " + stopnie(k.woda);
-  if (k.malo_wegla()) return "Malo wegla: " + koc_kg(k.s.zasobnik_kg);
+  if (k.malo_wegla()) return "Malo wegla: " + koc_kg(k.s->zasobnik_kg);
   static const char *const T[4] = {"", "pali, ", "podtrzymuje, ", "stoi, "};
-  return std::string(T[k.tryb()]) + "woda " + stopnie(k.woda) + ", wegiel " + koc_kg(k.s.zasobnik_kg);
+  return std::string(T[k.tryb()]) + "woda " + stopnie(k.woda) + ", wegiel " + koc_kg(k.s->zasobnik_kg);
 }
 
 
@@ -1427,20 +1437,17 @@ inline void odswiez_akw() {
   auto robocza = std::make_unique<Wykres>();
   Wykres &n = *robocza;
   licz_wykres_akw(n);
-  if (memcmp(&n, &wyk, sizeof(n)) != 0) {
-    wyk = n;
-    lv_obj_invalidate(kui.wykres);
-  }
+  if (wyk_nowy(robocza)) lv_obj_invalidate(kui.wykres);
   for (int i = 0; i < 3; i++) {
     lv_color_t c = barwa(i == wyk_okres ? 0x1E88E5 : 0x37474F);
     if (!lv_color_eq(lv_obj_get_style_bg_color(kui.okres[i], LV_PART_MAIN), c)) lv_obj_set_style_bg_color(kui.okres[i], c, 0);
   }
   const Punkt c = punkt(kui.akw_cz);
   std::string t = std::string(c.nazwa) + "  " + stopnie(c.t);
-  if (wyk.wybrany >= 0) {
-    int32_t g = wyk.od + wyk.wybrany * wyk.krok;
-    const Slupek &s = wyk.s[wyk.wybrany];
-    t = std::string(dzien_tyg(g / 24)) + esphome::str_sprintf(" %d:00-%d:00  ", (int) (g % 24), (int) (g % 24 + wyk.krok)) +
+  if (wyk().wybrany >= 0) {
+    int32_t g = wyk().od + wyk().wybrany * wyk().krok;
+    const Slupek &s = wyk().s[wyk().wybrany];
+    t = std::string(dzien_tyg(g / 24)) + esphome::str_sprintf(" %d:00-%d:00  ", (int) (g % 24), (int) (g % 24 + wyk().krok)) +
         (s.jest_w ? "srednio " + stopnie(s.woda) : std::string("brak danych"));
   } else if (!sync_modul.swieze(rola_widoku())) {
     t = "Czekam na dane z modulu...";
@@ -1448,11 +1455,11 @@ inline void odswiez_akw() {
   u_txt(kui.a[0], t);
   float lo = 999, hi = -999, suma = 0;
   int ile = 0;
-  for (int i = 0; i < wyk.ile; i++)
-    if (wyk.s[i].jest_w) {
-      lo = std::min(lo, wyk.s[i].woda);
-      hi = std::max(hi, wyk.s[i].woda);
-      suma += wyk.s[i].woda;
+  for (int i = 0; i < wyk().ile; i++)
+    if (wyk().s[i].jest_w) {
+      lo = std::min(lo, wyk().s[i].woda);
+      hi = std::max(hi, wyk().s[i].woda);
+      suma += wyk().s[i].woda;
       ile++;
     }
   u_txt(kui.a[1], ile ? "max " + stopnie(hi) : std::string("max --"));

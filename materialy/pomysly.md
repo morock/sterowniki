@@ -100,6 +100,12 @@ Zawieszka na ścianę jako krzyżyk (wieszanie w każdej pozycji), osłona zawie
 
 - [ ] Kreator doboru obudowy: płytka, ekran, bateria, głośnik, montaż; pliki STL do pobrania.
 - [ ] Jedna nazwa projektu, krótsza lista aplikacji po scaleniu, opis i tagi repozytorium.
+- [ ] Przemyśleć całe Menu na modułach z ekranem (24.12.2026). W 0.42 zostały cztery klawisze i wybór ekranu głównego; dalej do ustalenia:
+      układ grup w Ustawieniach (jest ich ok. 20) i czy „Ustaw funkcje” nie powinno być jedną z nich.
+- [ ] Panel użytkownika: lista modułów, wersje programów, zarządzanie (24.12.2026). Etapy: 1) lista modułów z wersją, sygnałem i ostatnim
+      restartem w sieci domowej (dane są już w sieci modułów), 2) aktualizacja i kopia ustawień z tej listy, 3) dopiero potem konta i dostęp
+      spoza domu - osobny projekt, bo wymaga serwera, logowania i zabezpieczeń.
+- [ ] Promocja i społeczność: Facebook, YouTube, rolki, artykuły, Discord, GitHub Discussions (osobny wątek, gałąź `marketing`).
 
 ## Zrobione
 

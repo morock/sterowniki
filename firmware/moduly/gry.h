@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <string>
 #include "esp_system.h"
 #include "wyniki.h"
@@ -14,7 +15,7 @@ namespace kolaj {
 
 enum Gra : uint8_t { G_BRAK, G_BOMBA, G_POTWORKI, G_SAPER, G_RANKING };
 class Gry;
-extern Gry gry;
+extern std::unique_ptr<Gry> gry_p;
 
 class Gry {
  public:
@@ -115,6 +116,7 @@ class Gry {
   }
 
  private:
+  friend class GryPamiec;
   static constexpr const char *NAZWY[GIER] = {"Bomba", "Potworki", "Saper"};
   static uint32_t los(uint32_t n) { return esp_random() % n; }
 
@@ -297,7 +299,7 @@ class Gry {
   lv_obj_t *status = nullptr, *task = nullptr, *plansza = nullptr, *tryb = nullptr, *bomby = nullptr, *sap_poz = nullptr;
   lv_obj_t *bomba_przycisk[4] = {}, *ust[4] = {};
 
-  static void przycisk_cb(lv_event_t *e) { gry.przycisk((int) (intptr_t) lv_event_get_user_data(e)); }
+  static void przycisk_cb(lv_event_t *e) { if (gry_p) gry_p->przycisk((int) (intptr_t) lv_event_get_user_data(e)); }
   static lv_obj_t *przycisk_(lv_obj_t *r, const char *t, int p, uint32_t kolor) {
     return u_przycisk(r, t, przycisk_cb, LV_EVENT_CLICKED, p, kolor, &lv_font_montserrat_12);
   }
@@ -582,13 +584,13 @@ class Gry {
   static void dotyk_cb(lv_event_t *e) {
     lv_indev_t *d = lv_indev_active();
     lv_obj_t *o = lv_event_get_target_obj(e);
-    if (!d) return;
+    if (!d || !gry_p) return;
     lv_point_t p;
     lv_indev_get_point(d, &p);
     lv_area_t a;
     lv_obj_get_coords(o, &a);
-    const int n = gry.bok_(), x = (p.x - a.x1) * n / lv_area_get_width(&a), y = (p.y - a.y1) * n / lv_area_get_height(&a);
-    if (p.x >= a.x1 && p.y >= a.y1 && x < n && y < n) gry.pole(y * n + x);
+    const int n = gry_p->bok_(), x = (p.x - a.x1) * n / lv_area_get_width(&a), y = (p.y - a.y1) * n / lv_area_get_height(&a);
+    if (p.x >= a.x1 && p.y >= a.y1 && x < n && y < n) gry_p->pole(y * n + x);
   }
   static void prost_(lv_layer_t *l, int x, int y, int w, int h, uint32_t kolor, int r) {
     lv_draw_rect_dsc_t d;
@@ -615,7 +617,7 @@ class Gry {
   static void rysuj_cb(lv_event_t *e) {
     lv_area_t a;
     lv_obj_get_coords(lv_event_get_target_obj(e), &a);
-    gry.rysuj_(lv_event_get_layer(e), a);
+    if (gry_p) gry_p->rysuj_(lv_event_get_layer(e), a);
   }
   void rysuj_(lv_layer_t *l, const lv_area_t &a) {
     if (gra == G_RANKING) return rysuj_ranking_(l, a);
@@ -655,6 +657,43 @@ class Gry {
   }
 };
 
-inline Gry gry;
+inline std::unique_ptr<Gry> gry_p;
+
+// v0.42: pamięć gry tylko wtedy, gdy ktoś gra (Ustawienia -> RAM). Rozpoczęta gra czeka 10 minut,
+// a skończona minutę (logowanie, żeby zapisać wynik). Wybrane poziomy zostają.
+class GryPamiec {
+ public:
+  void start(Gra g) {
+    if (wez_()) gry_p->start(g);
+  }
+  void buduj(lv_obj_t *l) {
+    if (wez_()) gry_p->buduj(l);
+    else u_opis(l, "Za malo wolnej pamieci na gre. Sprobuj za chwile.");
+  }
+  void odswiez() {
+    if (gry_p) gry_p->odswiez();
+  }
+  void tick() {
+    if (!gry_p) return;
+    gry_p->tick();
+    if (kui.otwarty == E_GRY) widac_ = millis();
+    const bool trwa = gry_p->gra != G_BRAK && gry_p->gra != G_RANKING && !gry_p->wygrana && !gry_p->przegrana;
+    if (millis() - widac_ < (trwa ? 600000u : 60000u) || !pogoda::oszcz.ma(pogoda::O_GRY)) return;
+    poziomy_[0] = gry_p->poziom, poziomy_[1] = gry_p->saper_poziom;
+    gry_p.reset();
+  }
+
+ private:
+  uint32_t widac_ = 0;
+  uint8_t poziomy_[2] = {0, 1};
+  bool wez_() {
+    widac_ = millis();
+    if (gry_p) return true;
+    gry_p.reset(new (std::nothrow) Gry);
+    if (gry_p) gry_p->poziom = poziomy_[0], gry_p->saper_poziom = poziomy_[1];
+    return gry_p != nullptr;
+  }
+};
+inline GryPamiec gry;
 
 }  // namespace kolaj

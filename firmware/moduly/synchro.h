@@ -228,10 +228,7 @@ class Synchro {
     b.woda = b.powrot = b.spaliny = b.piwnica = b.dht = b.wilg = NAN;
     if (podglad) {
       koc.tylko_podglad = true;
-      temp = (SyncTemp *) malloc(sizeof(SyncTemp));
-      if (temp)
-        for (auto &r : temp->t)
-          for (auto &v : r) v = SYNC_BRAK;
+      if (!pogoda::oszcz.ma(pogoda::O_KOCIOL)) pamiec_podgladu_();
     }
     nowa_sol_();
     gotowe_ = true;
@@ -319,6 +316,15 @@ class Synchro {
       uint8_t x = 0;
       if (const Modul *m = wybrany_modul()) wyslij_(S_CHCE_CZ, &x, 1, m->adres);
     }
+    if (podglad && chce_kociol) podglad_ms_ = ms;
+    // v0.42: dane kotła, których od 5 minut nikt nie ogląda, oddają pamięć; kocioł przyśle je od nowa
+    if (podglad && koc.sa_dane() && ms - podglad_ms_ > 300000 && pogoda::oszcz.ma(pogoda::O_KOCIOL)) {
+      koc.zwolnij();
+      free(temp);
+      temp = nullptr;
+      mam_ = 0;
+      ESP_LOGI(TAG_S, "Dane kotla zwolnione z pamieci");
+    }
     if (podglad && !chce_kociol && !(pol_.id && pol_.co < P_REK_TRYB)) return;
     if (podglad) {
       // gdy piec odpowiada: przypomnienie co 5 s wprost do niego, inaczej wołanie do wszystkich co 3 s
@@ -368,7 +374,7 @@ class Synchro {
     float x = 0;
     int n = 0;
     for (int32_t g = p; g < p + ile; g++) {
-      if (g <= koc.g.ost - KOC_GODZ || g > koc.g.ost || g < 0) continue;
+      if (g <= koc.g->ost - KOC_GODZ || g > koc.g->ost || g < 0) continue;
       int16_t t = temp->t[co][g % KOC_GODZ];
       if (t == SYNC_BRAK) continue;
       x += t / 10.0f;
@@ -706,8 +712,8 @@ class Synchro {
   }
   void zmiany_(bool wszystko) {
     SyncUstawienia u = ustawienia_();
-    const uint32_t teraz[S_TYPOW] = {0, 0, skrot_(&koc.s, sizeof(koc.s)), skrot_(&koc.g, sizeof(koc.g)),
-                                     skrot_(&koc.d, sizeof(koc.d)), skrot_(&u, sizeof(u)), (uint32_t) koc.g.ost};
+    const uint32_t teraz[S_TYPOW] = {0, 0, skrot_(koc.s, sizeof(*koc.s)), skrot_(koc.g, sizeof(*koc.g)),
+                                     skrot_(koc.d, sizeof(*koc.d)), skrot_(&u, sizeof(u)), (uint32_t) koc.g->ost};
     uint8_t m = 0;
     for (int t = S_STAN; t < S_TYPOW; t++)
       if (wszystko || teraz[t] != skroty_[t]) {
@@ -726,9 +732,9 @@ class Synchro {
   }
   void porcja_(SyncTyp t, const sockaddr_in &a, uint8_t wer) {
     switch (t) {
-      case S_STAN: wyslij_(t, &koc.s, sizeof(koc.s), a, wer); break;
-      case S_GODZINY: wyslij_(t, &koc.g, sizeof(koc.g), a, wer); break;
-      case S_DODATKI: wyslij_(t, &koc.d, sizeof(koc.d), a, wer); break;
+      case S_STAN: wyslij_(t, koc.s, sizeof(*koc.s), a, wer); break;
+      case S_GODZINY: wyslij_(t, koc.g, sizeof(*koc.g), a, wer); break;
+      case S_DODATKI: wyslij_(t, koc.d, sizeof(*koc.d), a, wer); break;
       case S_USTAWIENIA: {
         SyncUstawienia u = ustawienia_();
         wyslij_(t, &u, sizeof(u), a, wer);
@@ -737,11 +743,11 @@ class Synchro {
       case S_TEMP: {
         static_assert(sizeof(SyncNaglowek) % 4 == 0, "wyrownanie");
         SyncTemp &x = *(SyncTemp *) (buf_ + sizeof(SyncNaglowek));  // wprost w buforze - oszczednosc RAM
-        const int32_t roznica = koc.g.ost - (int32_t) (koc.teraz / 3600);
+        const int32_t roznica = koc.g->ost - (int32_t) (koc.teraz / 3600);
         const int ds[2] = {koc.ust.ds_woda, koc.ust.ds_powrot};
         for (int c = 0; c < 2; c++)
           for (int i = 0; i < KOC_GODZ; i++) {
-            int32_t g = koc.g.ost - i;
+            int32_t g = koc.g->ost - i;
             int16_t v = SYNC_BRAK;
             if (g > 0 && ds[c] >= 0) {
               auto w = pogoda::historia.zapytaj(pogoda::DS_PIERWSZY + ds[c], g - roznica, g - roznica + 1);
@@ -776,6 +782,16 @@ class Synchro {
   }
 
   // ---- podgląd ----
+  uint32_t podglad_ms_ = 0;  // kiedy ostatnio były potrzebne dane kotła
+  bool pamiec_podgladu_() {
+    if (!koc.przydziel()) return false;
+    if (temp) return true;
+    temp = (SyncTemp *) malloc(sizeof(SyncTemp));
+    if (!temp) return false;
+    for (auto &r : temp->t)
+      for (auto &v : r) v = SYNC_BRAK;
+    return true;
+  }
   template<typename T> bool wez_(T &cel, int ile) {
     if (ile != (int) sizeof(T)) return false;
     memcpy((void *) &cel, buf_ + sizeof(SyncNaglowek), sizeof(T));
@@ -807,16 +823,19 @@ class Synchro {
         }
         break;
       case S_STAN:
-        ok = wez_(koc.s, ile);
-        if (koc.s.dzien < 0) koc.s.dzien = 0;
+        if (!pamiec_podgladu_()) return;
+        ok = wez_(*koc.s, ile);
+        if (koc.s->dzien < 0) koc.s->dzien = 0;
         break;
       case S_GODZINY:
-        ok = wez_(koc.g, ile);
-        if (koc.g.ost < 0) koc.g.ost = 0;
+        if (!pamiec_podgladu_()) return;
+        ok = wez_(*koc.g, ile);
+        if (koc.g->ost < 0) koc.g->ost = 0;
         break;
       case S_DODATKI:
-        ok = wez_(koc.d, ile);
-        koc.d.ost_tryb &= 3;
+        if (!pamiec_podgladu_()) return;
+        ok = wez_(*koc.d, ile);
+        koc.d->ost_tryb &= 3;
         break;
       case S_USTAWIENIA: {
         SyncUstawienia u;
@@ -826,7 +845,7 @@ class Synchro {
         koc.ust = u.ust;
         break;
       }
-      case S_TEMP: ok = temp && wez_(*temp, ile); break;
+      case S_TEMP: ok = pamiec_podgladu_() && wez_(*temp, ile); break;
       default: return;
     }
     if (!ok) {

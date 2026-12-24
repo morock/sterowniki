@@ -160,12 +160,39 @@ inline std::string koc_data(time_t t, bool z_godzina = true) {
     return esphome::str_sprintf("%s %02d.%02d %02d:%02d", DNI[a.tm_wday], a.tm_mday, a.tm_mon + 1, a.tm_hour, a.tm_min);
   return esphome::str_sprintf("%s %02d.%02d", DNI[a.tm_wday], a.tm_mday, a.tm_mon + 1);
 }
+struct KocDane {
+  KocStan s;
+  KocGodziny g;
+  KocDod d;
+};
+static const KocDane KOC_PUSTY{};
 
 class Kociol {
  public:
-  KocStan s{};
-  KocGodziny g{};
-  KocDod d{};
+  // v0.42: liczniki i godziny (ok. 3 kB) tylko w module kotła albo tam, gdzie widać jego dane;
+  // poza tym s, g, d wskazują same zera we flashu, których nie wolno zmieniać (najpierw przydziel)
+  KocStan *s = const_cast<KocStan *>(&KOC_PUSTY.s);
+  KocGodziny *g = const_cast<KocGodziny *>(&KOC_PUSTY.g);
+  KocDod *d = const_cast<KocDod *>(&KOC_PUSTY.d);
+  bool sa_dane() const { return s != &KOC_PUSTY.s; }
+  bool przydziel() {
+    if (sa_dane()) return true;
+    auto *x = (KocDane *) calloc(1, sizeof(KocDane));
+    if (!x) {
+      ESP_LOGE(TAG_K, "Brak pamieci na dane kotla");
+      return false;
+    }
+    s = &x->s, g = &x->g, d = &x->d;
+    s->magic = KOC_MAGIC;
+    return true;
+  }
+  void zwolnij() {
+    if (!sa_dane()) return;
+    free(s);  // s jest początkiem KocDane
+    s = const_cast<KocStan *>(&KOC_PUSTY.s);
+    g = const_cast<KocGodziny *>(&KOC_PUSTY.g);
+    d = const_cast<KocDod *>(&KOC_PUSTY.d);
+  }
   float woda = NAN, woda_trend = NAN;  // temperatura wody i jej zmiana na godzinę (z YAML)
   bool zgasl = false, nie_rusza = false;  // ostrzeżenia
   KocUst ust;
@@ -183,47 +210,48 @@ class Kociol {
 
   // razem_kg / razem_imp: licznik "od początku" przejęty ze starego programu (tylko pierwszy start)
   void init(float razem_kg = 0, uint32_t razem_imp = 0) {
+    if (!przydziel()) return;
     nvs_handle_t h;
     bool ok = false;
     if (pogoda::pamiec.otworz("kolaj_koc", NVS_READONLY, &h) == ESP_OK) {
       size_t rozm = sizeof(KocStan);
-      ok = nvs_get_blob(h, "stan", &s, &rozm) == ESP_OK && rozm == sizeof(KocStan) && s.magic == KOC_MAGIC;
+      ok = nvs_get_blob(h, "stan", s, &rozm) == ESP_OK && rozm == sizeof(KocStan) && s->magic == KOC_MAGIC;
       rozm = sizeof(KocGodziny);
-      if (nvs_get_blob(h, "godz", &g, &rozm) != ESP_OK || rozm != sizeof(KocGodziny) || g.magic != KOC_GODZ_MAGIC) g.magic = 0;
+      if (nvs_get_blob(h, "godz", g, &rozm) != ESP_OK || rozm != sizeof(KocGodziny) || g->magic != KOC_GODZ_MAGIC) g->magic = 0;
       rozm = sizeof(KocDod);
-      if (nvs_get_blob(h, "dod", &d, &rozm) != ESP_OK || rozm != sizeof(KocDod) || d.magic != KOC_DOD_MAGIC) d.magic = 0;
+      if (nvs_get_blob(h, "dod", d, &rozm) != ESP_OK || rozm != sizeof(KocDod) || d->magic != KOC_DOD_MAGIC) d->magic = 0;
       nvs_close(h);
     }
-    if (g.magic != KOC_GODZ_MAGIC) {
-      memset(&g, 0, sizeof(g));
-      memset(g.dg, 0xFF, sizeof(g.dg));
-      g.magic = KOC_GODZ_MAGIC;
+    if (g->magic != KOC_GODZ_MAGIC) {
+      memset(g, 0, sizeof(*g));
+      memset(g->dg, 0xFF, sizeof(g->dg));
+      g->magic = KOC_GODZ_MAGIC;
     }
     if (!ok) {
-      memset(&s, 0, sizeof(s));
-      s.magic = KOC_MAGIC;
-      s.licz[2].kg = razem_kg;
-      s.licz[2].imp = razem_imp;
+      memset(s, 0, sizeof(*s));
+      s->magic = KOC_MAGIC;
+      s->licz[2].kg = razem_kg;
+      s->licz[2].imp = razem_imp;
       brudne_ = true;
       ESP_LOGI(TAG_K, "Nowy stan kotla");
     } else {
-      ESP_LOGI(TAG_K, "Wczytano stan kotla: zasobnik %.1f kg", s.zasobnik_kg);
+      ESP_LOGI(TAG_K, "Wczytano stan kotla: zasobnik %.1f kg", s->zasobnik_kg);
     }
-    if (d.magic != KOC_DOD_MAGIC) {
-      memset(&d, 0, sizeof(d));
-      d.magic = KOC_DOD_MAGIC;
+    if (d->magic != KOC_DOD_MAGIC) {
+      memset(d, 0, sizeof(*d));
+      d->magic = KOC_DOD_MAGIC;
       nowe_dod_ = true;
       brudne_ = true;
     }
   }
 
   void zapisz(bool wymus = false) {
-    if ((!brudne_ && !wymus) || tylko_podglad) return;
+    if ((!brudne_ && !wymus) || tylko_podglad || !sa_dane()) return;
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_koc", NVS_READWRITE, &h) != ESP_OK) return;
-    esp_err_t e = nvs_set_blob(h, "stan", &s, sizeof(s));
-    if (e == ESP_OK) e = nvs_set_blob(h, "godz", &g, sizeof(g));
-    if (e == ESP_OK) e = nvs_set_blob(h, "dod", &d, sizeof(d));
+    esp_err_t e = nvs_set_blob(h, "stan", s, sizeof(*s));
+    if (e == ESP_OK) e = nvs_set_blob(h, "godz", g, sizeof(*g));
+    if (e == ESP_OK) e = nvs_set_blob(h, "dod", d, sizeof(*d));
     nvs_commit(h);
     nvs_close(h);
     if (e != ESP_OK) {
@@ -236,6 +264,7 @@ class Kociol {
 
   // ---- zdarzenie z wejścia podajnika (wejscia.h) ----
   void zdarzenie(bool praca, bool licz, uint32_t ms) {
+    if (!sa_dane()) return;
     if (praca && !aktywny) start_(ms, licz);
     if (!praca && aktywny) stop_(ms);
   }
@@ -244,6 +273,7 @@ class Kociol {
   void tick(time_t t, bool t_ok, uint32_t ms) {
     teraz = t;
     czas_ok = t_ok;
+    if (!sa_dane()) return;
     if (t_ok) {
       nowa_godzina_();
       if (zalegle_kg_ > 0 || zalegle_sek_ > 0) {  // spalone przed synchronizacją zegara
@@ -261,10 +291,10 @@ class Kociol {
     }
     if (nowe_dod_) {  // pierwszy start tej wersji: pomiar zasypu od ostatniego załadunku
       nowe_dod_ = false;
-      if (s.zal[0].kg > 0 && s.zasobnik_kg <= s.zal[0].kg && ust.g_imp > 0) {
-        d.cal_od = s.zal[0].ts;
-        d.cal_kg = s.zal[0].kg;
-        d.cal_imp = (uint32_t) lroundf((s.zal[0].kg - s.zasobnik_kg) * 1000.0f / ust.g_imp);
+      if (s->zal[0].kg > 0 && s->zasobnik_kg <= s->zal[0].kg && ust.g_imp > 0) {
+        d->cal_od = s->zal[0].ts;
+        d->cal_kg = s->zal[0].kg;
+        d->cal_imp = (uint32_t) lroundf((s->zal[0].kg - s->zasobnik_kg) * 1000.0f / ust.g_imp);
       }
     }
     tryb_teraz_();
@@ -277,8 +307,8 @@ class Kociol {
 
   // co sekundę, gdy pompa CO pracuje
   void pompa_sekunda() {
-    if (!g.ost || !czas_ok) return;
-    uint16_t &p = g.pompa[g.ost % KOC_GODZ];
+    if (!g->ost || !czas_ok || !sa_dane()) return;
+    uint16_t &p = g->pompa[g->ost % KOC_GODZ];
     if (p < 3600) p++;
     brudne_ = true;
   }
@@ -290,38 +320,38 @@ class Kociol {
   }
   // czy godzina o danym numerze jest w pamięci; miejsce w tablicach = nr % KOC_GODZ
   bool jest_godzina(int32_t nr) const {
-    return nr > 0 && nr <= g.ost && nr > g.ost - KOC_GODZ && g.dg[nr % KOC_GODZ] != KOC_BRAK;
+    return nr > 0 && nr <= g->ost && nr > g->ost - KOC_GODZ && g->dg[nr % KOC_GODZ] != KOC_BRAK;
   }
-  float kg_godziny(int32_t nr) const { return jest_godzina(nr) ? g.dg[nr % KOC_GODZ] / 10000.0f : 0.0f; }
-  int32_t dzis() const { return s.dzien; }
+  float kg_godziny(int32_t nr) const { return jest_godzina(nr) ? g->dg[nr % KOC_GODZ] / 10000.0f : 0.0f; }
+  int32_t dzis() const { return s->dzien; }
   float kg_dnia(int32_t d) const {
     int i = ((d % KOC_DNI) + KOC_DNI) % KOC_DNI;
-    return s.dni_nr[i] == d ? s.dni_kg[i] : 0.0f;
+    return s->dni_nr[i] == d ? s->dni_kg[i] : 0.0f;
   }
   float noc_dnia(int32_t d) const {
     int i = ((d % KOC_DNI) + KOC_DNI) % KOC_DNI;
-    return s.dni_nr[i] == d ? s.dni_noc[i] : 0.0f;
+    return s->dni_nr[i] == d ? s->dni_noc[i] : 0.0f;
   }
-  bool jest_dzien(int32_t d) const { return s.dni_nr[((d % KOC_DNI) + KOC_DNI) % KOC_DNI] == d && d != 0; }
+  bool jest_dzien(int32_t d) const { return s->dni_nr[((d % KOC_DNI) + KOC_DNI) % KOC_DNI] == d && d != 0; }
   uint32_t sek_dnia(int32_t d) const {
     int i = ((d % KOC_DNI) + KOC_DNI) % KOC_DNI;
-    return s.dni_nr[i] == d ? s.dni_sek[i] : 0;
+    return s->dni_nr[i] == d ? s->dni_sek[i] : 0;
   }
   uint32_t imp_dnia(int32_t d) const {
     int i = ((d % KOC_DNI) + KOC_DNI) % KOC_DNI;
-    return s.dni_nr[i] == d ? s.dni_imp[i] : 0;
+    return s->dni_nr[i] == d ? s->dni_imp[i] : 0;
   }
-  float dzis_kg() const { return kg_dnia(s.dzien) + zalegle_kg_; }
-  float dzis_kg_zapisane() const { return kg_dnia(s.dzien); }  // bez zaległych, jak w suma_dni
-  float dzis_noc() const { return noc_dnia(s.dzien); }
+  float dzis_kg() const { return kg_dnia(s->dzien) + zalegle_kg_; }
+  float dzis_kg_zapisane() const { return kg_dnia(s->dzien); }  // bez zaległych, jak w suma_dni
+  float dzis_noc() const { return noc_dnia(s->dzien); }
   float dzis_dzien() const { return std::max(0.0f, dzis_kg() - dzis_noc()); }
   float suma_noc(int n) const {
     float x = 0;
-    for (int i = 0; i < n; i++) x += noc_dnia(s.dzien - i);
+    for (int i = 0; i < n; i++) x += noc_dnia(s->dzien - i);
     return x;
   }
   int dzien_miesiaca() const {  // dla doby pieca (przed 5:00 jeszcze poprzedni dzień)
-    time_t t = (time_t) s.dzien * 86400;
+    time_t t = (time_t) s->dzien * 86400;
     struct tm a;
     gmtime_r(&t, &a);
     return a.tm_mday;
@@ -335,14 +365,14 @@ class Kociol {
   float ostatnia_noc() const {
     if (!czas_ok) return NAN;
     if (teraz_noc()) return dzis_noc();
-    return jest_dzien(s.dzien - 1) ? noc_dnia(s.dzien - 1) : NAN;
+    return jest_dzien(s->dzien - 1) ? noc_dnia(s->dzien - 1) : NAN;
   }
   // suma z n ostatnich dni: t = 0 praca ciągła, 1 podtrzymanie
   void tryb_dni(int n, int t, uint32_t &sek, float &kg) const {
     sek = 0;
     kg = 0;
-    for (const auto &x : d.dni)
-      if (x.nr > s.dzien - n && x.nr <= s.dzien && x.nr > 0) {
+    for (const auto &x : d->dni)
+      if (x.nr > s->dzien - n && x.nr <= s->dzien && x.nr > 0) {
         sek += x.sek[t];
         kg += x.kg[t];
       }
@@ -353,15 +383,15 @@ class Kociol {
     tryb_dni(n, t, sek, kg);
     return sek < 60 ? NAN : kg / sek * 3600.0f;
   }
-  Tryb tryb() const { return (Tryb) d.ost_tryb; }
+  Tryb tryb() const { return (Tryb) d->ost_tryb; }
   uint32_t od_podania() const {  // sekundy od ostatniego załączenia podajnika
-    return czas_ok && s.ost_start && (uint32_t) teraz > s.ost_start ? (uint32_t) teraz - s.ost_start : 0;
+    return czas_ok && s->ost_start && (uint32_t) teraz > s->ost_start ? (uint32_t) teraz - s->ost_start : 0;
   }
   float zl(float kg) const { return ust.worek_zl > 0 && ust.worek_kg > 0 ? kg * ust.worek_zl / ust.worek_kg : NAN; }
   // v0.31: świeżo wgrany moduł bez zasypu i bez ruchu podajnika - to jeszcze nie jest sterownik kotła
   bool nieuzywany() const {
-    if (s.zasobnik_kg > 0 || s.licz[2].kg > 0 || s.licz[2].imp > 0) return false;
-    for (const auto &z : s.zal)
+    if (s->zasobnik_kg > 0 || s->licz[2].kg > 0 || s->licz[2].imp > 0) return false;
+    for (const auto &z : s->zal)
       if (z.kg > 0) return false;
     return true;
   }
@@ -369,12 +399,12 @@ class Kociol {
     if (ust.alarm_dni <= 0 || nieuzywany()) return false;
     float x = dni_do_konca();
     // zgłoszony alarm kończy się dopiero 0,2 dnia powyżej progu, żeby nie migał
-    return std::isnan(x) ? s.zasobnik_kg < 5 : x < ust.alarm_dni + (s.alarm_zas ? 0.2f : 0);
+    return std::isnan(x) ? s->zasobnik_kg < 5 : x < ust.alarm_dni + (s->alarm_zas ? 0.2f : 0);
   }
-  float wczoraj_kg() const { return kg_dnia(s.dzien - 1); }
+  float wczoraj_kg() const { return kg_dnia(s->dzien - 1); }
   float suma_dni(int n) const {  // ostatnie n dni łącznie z dzisiejszym
     float x = 0;
-    for (int i = 0; i < n; i++) x += kg_dnia(s.dzien - i);
+    for (int i = 0; i < n; i++) x += kg_dnia(s->dzien - i);
     return x;
   }
   float miesiac_kg() const {
@@ -387,14 +417,14 @@ class Kociol {
     float x = 0;
     int n = 0;
     for (int i = 1; i <= KOC_DNI - 1 && n < ust.dni_prognozy; i++) {
-      if (!jest_dzien(s.dzien - i)) continue;
-      x += kg_dnia(s.dzien - i);
+      if (!jest_dzien(s->dzien - i)) continue;
+      x += kg_dnia(s->dzien - i);
       n++;
     }
     if (n > 0) return x / n;
     if (!czas_ok) return NAN;
     int godz = 0;
-    for (int32_t i = g.ost - 48; i < g.ost; i++)
+    for (int32_t i = g->ost - 48; i < g->ost; i++)
       if (jest_godzina(i)) {
         x += kg_godziny(i);
         godz++;
@@ -404,81 +434,81 @@ class Kociol {
   int dni_sredniej() const {
     int n = 0;
     for (int i = 1; i <= KOC_DNI - 1 && n < ust.dni_prognozy; i++)
-      if (jest_dzien(s.dzien - i)) n++;
+      if (jest_dzien(s->dzien - i)) n++;
     return n;
   }
   float dni_do_konca() const {
     float sr = srednia();
     if (std::isnan(sr) || sr <= 0.05f) return NAN;
-    return std::max(0.0f, s.zasobnik_kg) / sr;
+    return std::max(0.0f, s->zasobnik_kg) / sr;
   }
   time_t nastepny_zaladunek() const {
     float d = dni_do_konca();
     if (std::isnan(d) || !czas_ok) return 0;
     return teraz + (time_t) (d * 86400.0f);
   }
-  float popiol_kg() const { return s.popiol_wegiel_kg * ust.popiol_proc / 100.0f; }
-  uint32_t dzis_sek() const { return sek_dnia(s.dzien); }
-  uint32_t dzis_imp() const { return imp_dnia(s.dzien); }
+  float popiol_kg() const { return s->popiol_wegiel_kg * ust.popiol_proc / 100.0f; }
+  uint32_t dzis_sek() const { return sek_dnia(s->dzien); }
+  uint32_t dzis_imp() const { return imp_dnia(s->dzien); }
 
   // ---- akcje ----
   void zaladuj(float kg) {
-    if (kg <= 0 || kg > 2000 || tylko_podglad) return;
-    for (int i = KOC_ZAL - 1; i > 0; i--) s.zal[i] = s.zal[i - 1];
-    s.zal[0].ts = czas_ok ? (uint32_t) teraz : 0;
-    s.zal[0].kg = kg;
-    s.zal[0].zostalo = kg;
-    s.zasobnik_kg = std::max(0.0f, s.zasobnik_kg) + kg;
-    s.pusty_zgloszony = 0;
-    if (d.cal_od) d.cal_kg += kg;
+    if (kg <= 0 || kg > 2000 || tylko_podglad || !sa_dane()) return;
+    for (int i = KOC_ZAL - 1; i > 0; i--) s->zal[i] = s->zal[i - 1];
+    s->zal[0].ts = czas_ok ? (uint32_t) teraz : 0;
+    s->zal[0].kg = kg;
+    s->zal[0].zostalo = kg;
+    s->zasobnik_kg = std::max(0.0f, s->zasobnik_kg) + kg;
+    s->pusty_zgloszony = 0;
+    if (d->cal_od) d->cal_kg += kg;
     zmien_();
     zapisz(true);
-    loguj_(K_OK, "Zaladunek " + koc_kg(kg) + " - w zasobniku " + koc_kg(s.zasobnik_kg));
+    loguj_(K_OK, "Zaladunek " + koc_kg(kg) + " - w zasobniku " + koc_kg(s->zasobnik_kg));
   }
 
   // Kalibracja z zasypu: zasobnik jest właśnie pusty. Wynik = wszystko, co zasypano od
   // poprzedniego pustego zasobnika, przez liczbę załączeń (albo sekundy pracy) podajnika.
   // Zwraca nową wydajność albo NAN (za mało danych - pomiar tylko się zaczyna).
   float zasyp_wynik() const {
-    if (d.cal_kg <= 0) return NAN;
-    if (ust.metoda == 1) return d.cal_imp < 100 ? NAN : d.cal_kg * 1000.0f / d.cal_imp;
-    return d.cal_sek < 600 ? NAN : d.cal_kg * 1000.0f / d.cal_sek;
+    if (d->cal_kg <= 0) return NAN;
+    if (ust.metoda == 1) return d->cal_imp < 100 ? NAN : d->cal_kg * 1000.0f / d->cal_imp;
+    return d->cal_sek < 600 ? NAN : d->cal_kg * 1000.0f / d->cal_sek;
   }
   float zasobnik_pusty() {
-    if (tylko_podglad) return NAN;
+    if (tylko_podglad || !sa_dane()) return NAN;
     float w = zasyp_wynik();
     if (!std::isnan(w))
-      loguj_(K_OK, esphome::str_sprintf("Kalibracja z zasypu: %.0f kg / %u zal. = %.1f %s", d.cal_kg, (unsigned) d.cal_imp, w,
+      loguj_(K_OK, esphome::str_sprintf("Kalibracja z zasypu: %.0f kg / %u zal. = %.1f %s", d->cal_kg, (unsigned) d->cal_imp, w,
                                         ust.metoda == 1 ? "g na zalaczenie" : "g/s"));
     else
       loguj_(K_INFO, "Zasobnik pusty - poczatek pomiaru zasypu");
-    d.cal_od = czas_ok ? (uint32_t) teraz : 1;
-    d.cal_kg = 0;
-    d.cal_imp = d.cal_sek = 0;
+    d->cal_od = czas_ok ? (uint32_t) teraz : 1;
+    d->cal_kg = 0;
+    d->cal_imp = d->cal_sek = 0;
     ustaw_stan(0);
     return w;
   }
 
   // korekta: wpisany faktyczny stan zasobnika
   void ustaw_stan(float kg) {
-    if (kg < 0 || tylko_podglad) return;
+    if (kg < 0 || tylko_podglad || !sa_dane()) return;
     float suma = 0;
-    for (auto &z : s.zal) suma += z.zostalo;
+    for (auto &z : s->zal) suma += z.zostalo;
     zuzyj_z_zaladunkow_(suma - kg);
-    s.zasobnik_kg = kg;
-    s.pusty_zgloszony = 0;
+    s->zasobnik_kg = kg;
+    s->pusty_zgloszony = 0;
     zmien_();
     zapisz(true);
     loguj_(K_INFO, "Korekta stanu zasobnika: " + koc_kg(kg));
   }
 
   void usun_zaladunek(int i) {
-    if (i < 0 || i >= KOC_ZAL || s.zal[i].kg <= 0 || tylko_podglad) return;
-    KocZaladunek z = s.zal[i];
-    if (z.ts >= d.cal_od) d.cal_kg = std::max(0.0f, d.cal_kg - z.kg);
-    s.zasobnik_kg = std::max(0.0f, s.zasobnik_kg - z.zostalo);
-    for (int j = i; j < KOC_ZAL - 1; j++) s.zal[j] = s.zal[j + 1];
-    memset(&s.zal[KOC_ZAL - 1], 0, sizeof(KocZaladunek));
+    if (i < 0 || i >= KOC_ZAL || s->zal[i].kg <= 0 || tylko_podglad || !sa_dane()) return;
+    KocZaladunek z = s->zal[i];
+    if (z.ts >= d->cal_od) d->cal_kg = std::max(0.0f, d->cal_kg - z.kg);
+    s->zasobnik_kg = std::max(0.0f, s->zasobnik_kg - z.zostalo);
+    for (int j = i; j < KOC_ZAL - 1; j++) s->zal[j] = s->zal[j + 1];
+    memset(&s->zal[KOC_ZAL - 1], 0, sizeof(KocZaladunek));
     zmien_();
     zapisz(true);
     loguj_(K_UWAGA, "Usunieto zaladunek " + (z.ts ? koc_data(z.ts) : std::string("")) + " " + koc_kg(z.kg) +
@@ -488,58 +518,58 @@ class Kociol {
   // zważony popiół -> wyliczamy % popiołu z węgla spalonego od ostatniego opróżnienia
   // zwraca nowy % albo NAN, gdy za mało danych
   float popiol_zwazony(float kg) {
-    if (tylko_podglad) return NAN;
+    if (tylko_podglad || !sa_dane()) return NAN;
     float wynik = NAN;
-    if (s.popiol_wegiel_kg >= 5 && kg > 0) {
-      wynik = std::min(40.0f, std::max(0.5f, kg / s.popiol_wegiel_kg * 100.0f));
-      loguj_(K_OK, esphome::str_sprintf("Popiol zwazony: %.1f kg z %.0f kg wegla = %.1f%%", kg, s.popiol_wegiel_kg, wynik));
+    if (s->popiol_wegiel_kg >= 5 && kg > 0) {
+      wynik = std::min(40.0f, std::max(0.5f, kg / s->popiol_wegiel_kg * 100.0f));
+      loguj_(K_OK, esphome::str_sprintf("Popiol zwazony: %.1f kg z %.0f kg wegla = %.1f%%", kg, s->popiol_wegiel_kg, wynik));
     } else {
       loguj_(K_INFO, esphome::str_sprintf("Popiol zwazony: %.1f kg (za malo wegla od oproznienia, %% bez zmian)", kg));
     }
-    s.popiol_wegiel_kg = 0;
-    s.popiol_od = czas_ok ? (uint32_t) teraz : 0;
-    s.alarm_pop = 0;
+    s->popiol_wegiel_kg = 0;
+    s->popiol_od = czas_ok ? (uint32_t) teraz : 0;
+    s->alarm_pop = 0;
     zmien_();
     zapisz(true);
     return wynik;
   }
 
   void popiol_oprozniony() {
-    if (tylko_podglad) return;
+    if (tylko_podglad || !sa_dane()) return;
     loguj_(K_INFO, "Popielnik oprozniony (szacowano " + koc_kg(popiol_kg()) + ")");
-    s.popiol_wegiel_kg = 0;
-    s.popiol_od = czas_ok ? (uint32_t) teraz : 0;
-    s.alarm_pop = 0;
+    s->popiol_wegiel_kg = 0;
+    s->popiol_od = czas_ok ? (uint32_t) teraz : 0;
+    s->alarm_pop = 0;
     zmien_();
     zapisz(true);
   }
 
   void reset_licznika(int i) {
-    if (i < 0 || i > 2 || tylko_podglad) return;
+    if (i < 0 || i > 2 || tylko_podglad || !sa_dane()) return;
     static const char *const N[3] = {"A", "B", "calkowity"};
-    loguj_(K_INFO, std::string("Reset licznika ") + N[i] + " (bylo " + koc_kg(s.licz[i].kg) + ")");
-    s.licz[i].od = czas_ok ? (uint32_t) teraz : 0;
-    s.licz[i].kg = 0;
-    s.licz[i].sek = 0;
-    s.licz[i].imp = 0;
+    loguj_(K_INFO, std::string("Reset licznika ") + N[i] + " (bylo " + koc_kg(s->licz[i].kg) + ")");
+    s->licz[i].od = czas_ok ? (uint32_t) teraz : 0;
+    s->licz[i].kg = 0;
+    s->licz[i].sek = 0;
+    s->licz[i].imp = 0;
     zmien_();
     zapisz(true);
   }
 
   // kasuje statystyki spalania (dni, godziny) - zasobnik, załadunki i liczniki zostają
   void reset_statystyk() {
-    if (tylko_podglad) return;
-    memset(&g, 0, sizeof(g));
-    memset(g.dg, 0xFF, sizeof(g.dg));
-    g.magic = KOC_GODZ_MAGIC;
-    memset(d.dni, 0, sizeof(d.dni));
-    memset(s.godz_kg, 0, sizeof(s.godz_kg));
-    memset(s.dni_kg, 0, sizeof(s.dni_kg));
-    memset(s.dni_noc, 0, sizeof(s.dni_noc));
-    memset(s.dni_sek, 0, sizeof(s.dni_sek));
-    memset(s.dni_imp, 0, sizeof(s.dni_imp));
-    memset(s.dni_nr, 0, sizeof(s.dni_nr));
-    s.dzien = 0;
+    if (tylko_podglad || !sa_dane()) return;
+    memset(g, 0, sizeof(*g));
+    memset(g->dg, 0xFF, sizeof(g->dg));
+    g->magic = KOC_GODZ_MAGIC;
+    memset(d->dni, 0, sizeof(d->dni));
+    memset(s->godz_kg, 0, sizeof(s->godz_kg));
+    memset(s->dni_kg, 0, sizeof(s->dni_kg));
+    memset(s->dni_noc, 0, sizeof(s->dni_noc));
+    memset(s->dni_sek, 0, sizeof(s->dni_sek));
+    memset(s->dni_imp, 0, sizeof(s->dni_imp));
+    memset(s->dni_nr, 0, sizeof(s->dni_nr));
+    s->dzien = 0;
     if (czas_ok) nowa_godzina_();
     zmien_();
     zapisz(true);
@@ -547,7 +577,7 @@ class Kociol {
   }
 
   void kal_start() {
-    if (tylko_podglad) return;
+    if (tylko_podglad || !sa_dane()) return;
     kalibracja = true;
     kal_ms = 0;
     kal_imp = 0;
@@ -600,7 +630,7 @@ class Kociol {
     if (!licz) return;
     if (!kalibracja) podanie_(od_ms);
     else podanie_ms_ = 0, pierwsze_ = false;
-    s.ost_start = czas_ok ? (uint32_t) teraz : 0;
+    s->ost_start = czas_ok ? (uint32_t) teraz : 0;
     if (kalibracja) {
       kal_imp++;
       return;
@@ -614,23 +644,23 @@ class Kociol {
     uint32_t dt = podanie_ms_ ? ms - podanie_ms_ : 0;
     float kg = podanie_kg_;
     // pierwsze podanie po planowym restarcie (aktualizacja): przerwa liczona od zapisanej godziny
-    if (pierwsze_ && !dt && czas_ok && s.ost_start && (uint32_t) teraz > s.ost_start && ust.metoda == 1 &&
+    if (pierwsze_ && !dt && czas_ok && s->ost_start && (uint32_t) teraz > s->ost_start && ust.metoda == 1 &&
         esp_reset_reason() == ESP_RST_SW) {
-      dt = std::min<uint32_t>((uint32_t) teraz - s.ost_start, 86400) * 1000u;
+      dt = std::min<uint32_t>((uint32_t) teraz - s->ost_start, 86400) * 1000u;
       kg = ust.g_imp / 1000.0f;
     }
     pierwsze_ = false;
     podanie_ms_ = ms ? ms : 1;
     podanie_kg_ = 0;
     if (dt == 0 || !czas_ok || dt > (uint32_t) stoi_() * 60000u) {
-      if (dt || d.ost_tryb == T_STOI || d.ost_tryb == T_BRAK) ustaw_tryb_(T_PODTRZYMUJE, teraz);
+      if (dt || d->ost_tryb == T_STOI || d->ost_tryb == T_BRAK) ustaw_tryb_(T_PODTRZYMUJE, teraz);
       return;
     }
     int t = dt > (uint32_t) ust.podtrz_min * 60000u ? 1 : 0;
-    TrybDnia &x = d.dni[((s.dzien % KOC_DNI) + KOC_DNI) % KOC_DNI];
-    if (x.nr != s.dzien) {
+    TrybDnia &x = d->dni[((s->dzien % KOC_DNI) + KOC_DNI) % KOC_DNI];
+    if (x.nr != s->dzien) {
       memset(&x, 0, sizeof(x));
-      x.nr = s.dzien;
+      x.nr = s->dzien;
     }
     x.sek[t] += (dt + 500) / 1000;
     x.kg[t] += kg;
@@ -638,9 +668,9 @@ class Kociol {
   }
   int stoi_() const { return std::max(ust.stoi_min > 0 ? ust.stoi_min : 60, ust.podtrz_min + 1); }
   void ustaw_tryb_(Tryb t, time_t od) {
-    if (d.ost_tryb == t) return;
-    d.ost_tryb = t;
-    d.tryb_od = czas_ok ? (uint32_t) od : 0;
+    if (d->ost_tryb == t) return;
+    d->ost_tryb = t;
+    d->tryb_od = czas_ok ? (uint32_t) od : 0;
     ESP_LOGI(TAG_K, "Tryb: %s", t == T_PALI ? "pali" : t == T_PODTRZYMUJE ? "podtrzymuje" : "stoi");
     zmien_();
   }
@@ -648,14 +678,14 @@ class Kociol {
   void tryb_teraz_() {
     uint32_t x = od_podania();
     if (!x || aktywny) return;
-    if (x > (uint32_t) stoi_() * 60) ustaw_tryb_(T_STOI, s.ost_start);
-    else if (x > (uint32_t) ust.podtrz_min * 60 && d.ost_tryb != T_STOI) ustaw_tryb_(T_PODTRZYMUJE, s.ost_start);
+    if (x > (uint32_t) stoi_() * 60) ustaw_tryb_(T_STOI, s->ost_start);
+    else if (x > (uint32_t) ust.podtrz_min * 60 && d->ost_tryb != T_STOI) ustaw_tryb_(T_PODTRZYMUJE, s->ost_start);
   }
 
   void stop_(uint32_t do_ms) {
     aktywny = false;
     uint32_t d = do_ms > seg_od_ ? do_ms - seg_od_ : 0;
-    s.ost_sek = (do_ms - start_ms_) / 1000.0f;
+    s->ost_sek = (do_ms - start_ms_) / 1000.0f;
     dodaj_czas_(d);
     zmiana = true;
   }
@@ -682,21 +712,21 @@ class Kociol {
       zalegle_imp_ += imp;
     }
     podanie_kg_ += kg;
-    d.cal_imp += imp;
-    d.cal_sek += sek;
+    d->cal_imp += imp;
+    d->cal_sek += sek;
     if (kg > 0) {
-      s.zasobnik_kg -= kg;
-      if (s.zasobnik_kg < 0) {
-        s.zasobnik_kg = 0;
-        if (!s.pusty_zgloszony) {
-          s.pusty_zgloszony = 1;
+      s->zasobnik_kg -= kg;
+      if (s->zasobnik_kg < 0) {
+        s->zasobnik_kg = 0;
+        if (!s->pusty_zgloszony) {
+          s->pusty_zgloszony = 1;
           loguj_(K_UWAGA, "Zasobnik pusty wg obliczen - wpisz zaladunek albo popraw wydajnosc podajnika");
         }
       }
       zuzyj_z_zaladunkow_(kg);
-      s.popiol_wegiel_kg += kg;
+      s->popiol_wegiel_kg += kg;
     }
-    for (auto &l : s.licz) {
+    for (auto &l : s->licz) {
       l.kg += kg;
       l.sek += sek;
       l.imp += imp;
@@ -707,21 +737,21 @@ class Kociol {
   void do_godzin_(float kg, uint32_t sek, uint32_t imp) {
     struct tm a;
     localtime_r(&teraz, &a);
-    int i = ((s.dzien % KOC_DNI) + KOC_DNI) % KOC_DNI;
-    s.dni_kg[i] += kg;
-    if (noc(a.tm_hour)) s.dni_noc[i] += kg;
-    int j = g.ost % KOC_GODZ;
-    if (g.dg[j] == KOC_BRAK) g.dg[j] = 0;
-    g.dg[j] = (uint16_t) std::min<long>(KOC_BRAK - 1, g.dg[j] + lroundf(kg * 10000.0f));
-    g.imp[j] = (uint8_t) std::min<uint32_t>(255, g.imp[j] + imp);
-    s.dni_sek[i] += sek;
-    s.dni_imp[i] += imp;
+    int i = ((s->dzien % KOC_DNI) + KOC_DNI) % KOC_DNI;
+    s->dni_kg[i] += kg;
+    if (noc(a.tm_hour)) s->dni_noc[i] += kg;
+    int j = g->ost % KOC_GODZ;
+    if (g->dg[j] == KOC_BRAK) g->dg[j] = 0;
+    g->dg[j] = (uint16_t) std::min<long>(KOC_BRAK - 1, g->dg[j] + lroundf(kg * 10000.0f));
+    g->imp[j] = (uint8_t) std::min<uint32_t>(255, g->imp[j] + imp);
+    s->dni_sek[i] += sek;
+    s->dni_imp[i] += imp;
   }
 
   // spalanie zabiera węgiel z najstarszego załadunku, który jeszcze coś ma
   void zuzyj_z_zaladunkow_(float kg) {
     for (int i = KOC_ZAL - 1; i >= 0 && kg > 0; i--) {
-      KocZaladunek &z = s.zal[i];
+      KocZaladunek &z = s->zal[i];
       if (z.kg <= 0 || z.zostalo <= 0) continue;
       float w = std::min(kg, z.zostalo);
       z.zostalo -= w;
@@ -736,23 +766,23 @@ class Kociol {
     struct tm a;
     localtime_r(&teraz, &a);
     int32_t nr = kalendarz_(a) * 24 + a.tm_hour;
-    if (nr == g.ost || (nr < g.ost && nr >= g.ost - 2)) return;  // cofnięcie o godzinę = zmiana czasu
-    if (g.ost == 0) {
+    if (nr == g->ost || (nr < g->ost && nr >= g->ost - 2)) return;  // cofnięcie o godzinę = zmiana czasu
+    if (g->ost == 0) {
       zeruj_godzine_(nr, 0);
     } else {
-      if (nr == g.ost + 1) zapisz_godzine_csv_(g.ost);
-      int32_t od = nr < g.ost || nr - g.ost > KOC_GODZ ? nr - KOC_GODZ + 1 : g.ost + 1;
+      if (nr == g->ost + 1) zapisz_godzine_csv_(g->ost);
+      int32_t od = nr < g->ost || nr - g->ost > KOC_GODZ ? nr - KOC_GODZ + 1 : g->ost + 1;
       for (int32_t n = od; n < nr; n++) zeruj_godzine_(n, KOC_BRAK);
       zeruj_godzine_(nr, 0);
     }
-    g.ost = nr;
+    g->ost = nr;
     zmien_();
   }
   void zeruj_godzine_(int32_t nr, uint16_t wart) {
     int j = nr % KOC_GODZ;
-    g.dg[j] = wart;
-    g.pompa[j] = 0;
-    g.imp[j] = 0;
+    g->dg[j] = wart;
+    g->pompa[j] = 0;
+    g->imp[j] = 0;
   }
 
   // karta SD: jeden wiersz na każdą pełną godzinę (węgiel, pompa, średnie temperatury)
@@ -772,10 +802,10 @@ class Kociol {
     };
     int j = nr % KOC_GODZ;
     auto d = pogoda::historia.zapytaj(0, ge, ge + 1);
-    std::string w = esphome::str_sprintf(";%.3f;%u;%s;%.1f", kg_godziny(nr), (unsigned) g.imp[j], noc(nr % 24) ? "noc" : "dzien",
-                                         g.pompa[j] / 60.0f);
+    std::string w = esphome::str_sprintf(";%.3f;%u;%s;%.1f", kg_godziny(nr), (unsigned) g->imp[j], noc(nr % 24) ? "noc" : "dzien",
+                                         g->pompa[j] / 60.0f);
     w += ds(ust.ds_woda) + ds(ust.ds_powrot) + l(d.t_ok, d.tavg) + l(d.h_ok, d.havg) +
-         esphome::str_sprintf(";%.1f\n", s.zasobnik_kg);
+         esphome::str_sprintf(";%.1f\n", s->zasobnik_kg);
     for (char &c : w)
       if (c == '.') c = ',';  // Excel PL: przecinek dziesiętny
     pogoda::sd.dopisz(std::string(pogoda::SD_KATALOG) + "/kociol_godziny.csv", std::string(data) + w,
@@ -786,8 +816,8 @@ class Kociol {
     struct tm a;
     localtime_r(&teraz, &a);
     int32_t d = kalendarz_(a) - (a.tm_hour < ust.dzien_od ? 1 : 0);  // doba pieca od rana do rana
-    if (d == s.dzien || d == s.dzien - 1) return;  // cofnięcie o dzień = zmieniona godzina początku dnia
-    int32_t stary = s.dzien;
+    if (d == s->dzien || d == s->dzien - 1) return;  // cofnięcie o dzień = zmieniona godzina początku dnia
+    int32_t stary = s->dzien;
     if (stary != 0 && jest_dzien(stary)) {
       loguj_(K_CYKL, esphome::str_sprintf("Kociol %s: spalono %s (noc %s), podajnik %s, %u zalaczen",
                                           koc_data(teraz - 86400, false).c_str(), koc_kg(kg_dnia(stary)).c_str(),
@@ -796,12 +826,12 @@ class Kociol {
       zapisz_csv_(stary);
     }
     int i = ((d % KOC_DNI) + KOC_DNI) % KOC_DNI;
-    s.dni_nr[i] = d;
-    s.dni_kg[i] = 0;
-    s.dni_noc[i] = 0;
-    s.dni_sek[i] = 0;
-    s.dni_imp[i] = 0;
-    s.dzien = d;
+    s->dni_nr[i] = d;
+    s->dni_kg[i] = 0;
+    s->dni_noc[i] = 0;
+    s->dni_sek[i] = 0;
+    s->dni_imp[i] = 0;
+    s->dzien = d;
     zmien_();
   }
 
@@ -812,10 +842,10 @@ class Kociol {
     localtime_r(&wczoraj, &a);
     char data[16];
     strftime(data, sizeof(data), "%Y-%m-%d", &a);
-    const TrybDnia &x = this->d.dni[((d % KOC_DNI) + KOC_DNI) % KOC_DNI];
+    const TrybDnia &x = this->d->dni[((d % KOC_DNI) + KOC_DNI) % KOC_DNI];
     bool jt = x.nr == d;
     std::string w = esphome::str_sprintf("%.2f;%.2f;%.2f;%u;%u;%.1f", kg_dnia(d), kg_dnia(d) - noc_dnia(d), noc_dnia(d),
-                                         (unsigned) sek_dnia(d), (unsigned) imp_dnia(d), s.zasobnik_kg);
+                                         (unsigned) sek_dnia(d), (unsigned) imp_dnia(d), s->zasobnik_kg);
     w += esphome::str_sprintf(";%.2f;%.2f;%.2f;%.2f\n", jt ? x.sek[0] / 3600.0f : 0, jt ? x.kg[0] : 0, jt ? x.sek[1] / 3600.0f : 0,
                               jt ? x.kg[1] : 0);
     for (char &c : w)
@@ -827,16 +857,16 @@ class Kociol {
 
   void alarmy_() {
     bool zas = malo_wegla();
-    if (zas && !s.alarm_zas && czas_ok) {
-      s.alarm_zas = 1;
+    if (zas && !s->alarm_zas && czas_ok) {
+      s->alarm_zas = 1;
       float x = dni_do_konca();
-      loguj_(K_ALARM, "Malo wegla: " + koc_kg(s.zasobnik_kg) +
+      loguj_(K_ALARM, "Malo wegla: " + koc_kg(s->zasobnik_kg) +
                           (std::isnan(x) ? std::string("") : esphome::str_sprintf(", na %.1f dnia", x)));
       brudne_ = true;
-    } else if (!zas && s.alarm_zas) {
+    } else if (!zas && s->alarm_zas) {
       float x = dni_do_konca();
       if (std::isnan(x) || x > ust.alarm_dni + 0.2f) {
-        s.alarm_zas = 0;
+        s->alarm_zas = 0;
         brudne_ = true;
       }
     }
@@ -848,7 +878,7 @@ class Kociol {
              dlugo ? "Podajnik nie ruszyl od " + koc_czas_pracy(od_podania()) : std::string("Podajnik znowu podaje"));
     }
     // piec zgasł: od pół godziny podaje bez przerwy, a woda jest chłodna i dalej stygnie
-    bool pali = czas_ok && d.ost_tryb == T_PALI && d.tryb_od && (uint32_t) teraz > d.tryb_od + 1800;
+    bool pali = czas_ok && d->ost_tryb == T_PALI && d->tryb_od && (uint32_t) teraz > d->tryb_od + 1800;
     bool zimno = !std::isnan(woda) && !std::isnan(woda_trend) && woda < ust.zgasl_temp;
     if (!zgasl && pali && zimno && woda_trend < -2.0f) {
       if (++zgasl_s_ >= 300) {
@@ -863,8 +893,8 @@ class Kociol {
       loguj_(K_OK, "Woda znowu sie grzeje");
     }
     bool pop = popiol_kg() >= ust.popiel_poj;
-    if (pop && !s.alarm_pop) {
-      s.alarm_pop = 1;
+    if (pop && !s->alarm_pop) {
+      s->alarm_pop = 1;
       loguj_(K_ALARM, "Popielnik pelny (szacunek " + koc_kg(popiol_kg()) + ") - czas oproznic");
       brudne_ = true;
     }

@@ -6,7 +6,7 @@
 //  Katalog na karcie: POGODA_KATALOG_SD (substitutions: katalog_sd), np. pogodynka
 //    /sd/pogodynka/dziennik.txt           - dziennik zdarzeń (dopisywany)
 //    /sd/pogodynka/pomiary/RRRR-MM-DD.csv - pomiary co minutę (Excel: separator ;)
-//  Bez karty dziennik działa tylko w pamięci RAM (ostatnie 36 wpisów, z PSRAM 50).
+//  Bez karty dziennik działa tylko w pamięci RAM (ostatnie 36 wpisów, przy oszczędzaniu 24, z PSRAM 50).
 //  Po starcie z kartą wczytywane są ostatnie wpisy z pliku.
 // =====================================================================
 #pragma once
@@ -27,6 +27,7 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
+#include "oszcz.h"
 #include "pogoda.h"
 
 namespace pogoda {
@@ -257,8 +258,8 @@ class Dziennik {
   void dodaj(Kat k, const std::string &t, time_t teraz) {
     if (!buf_) init_();
     if (!buf_) return;
-    Wpis &w = buf_[(start_ + ile_) % MAX];
-    if (ile_ == MAX) start_ = (start_ + 1) % MAX;
+    Wpis &w = buf_[(start_ + ile_) % max_];
+    if (ile_ == max_) start_ = (start_ + 1) % max_;
     else ile_++;
     w.czas = teraz;
     w.ms = esphome::millis();
@@ -278,7 +279,7 @@ class Dziennik {
     if (!buf_ || teraz < 1600000000) return;
     time_t start = teraz - (time_t) (esphome::millis() / 1000);
     for (int i = 0; i < ile_; i++) {
-      Wpis &w = buf_[(start_ + i) % MAX];
+      Wpis &w = buf_[(start_ + i) % max_];
       if (w.czas == 0) w.czas = start + w.ms / 1000;
     }
     zmiana_++;
@@ -294,7 +295,7 @@ class Dziennik {
       linie.clear();
       const int od = i;
       for (int n = 0; i < ile_ && n < PACZKA; i++) {
-        Wpis &w = buf_[(start_ + i) % MAX];
+        Wpis &w = buf_[(start_ + i) % max_];
         if (w.na_sd || w.czas == 0) continue;
         if (!n++) linie.reserve(PACZKA * 112);  // data 20 + kategoria 7 + tekst 80
         char t[24];
@@ -311,7 +312,7 @@ class Dziennik {
       // za zapisane uznajemy dopiero po udanym zapisie; nieudany powtarza się sam
       if (linie.empty() || !sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie)) return;
       for (int k = od; k < i; k++) {
-        Wpis &w = buf_[(start_ + k) % MAX];
+        Wpis &w = buf_[(start_ + k) % max_];
         if (w.czas) w.na_sd = true;
       }
     }
@@ -340,8 +341,8 @@ class Dziennik {
       a.tm_year -= 1900;
       a.tm_mon -= 1;
       a.tm_isdst = -1;
-      Wpis &w = buf_[(start_ + ile_) % MAX];
-      if (ile_ == MAX) start_ = (start_ + 1) % MAX;
+      Wpis &w = buf_[(start_ + ile_) % max_];
+      if (ile_ == max_) start_ = (start_ + 1) % max_;
       else ile_++;
       w.czas = z_lokalnego(a);
       w.ms = 0;
@@ -368,7 +369,7 @@ class Dziennik {
     time_t start = czas_ok ? teraz - (time_t) (esphome::millis() / 1000) : 0;
     int n = 0;
     for (int i = ile_ - 1; i >= 0 && n < max_wpisow; i--, n++) {
-      const Wpis &w = buf_[(start_ + i) % MAX];
+      const Wpis &w = buf_[(start_ + i) % max_];
       time_t c = w.czas ? w.czas : (czas_ok ? start + w.ms / 1000 : 0);
       char t[20];
       if (c) {
@@ -427,7 +428,11 @@ class Dziennik {
       zostalo = szer;
     }
   }
-  void init_() { buf_ = (Wpis *) calloc(MAX, sizeof(Wpis)); }
+  void init_() {
+    if (oszcz.ma(O_DZIENNIK)) max_ = std::min(max_, 24);  // v0.42: Ustawienia -> RAM
+    buf_ = (Wpis *) calloc(max_, sizeof(Wpis));
+  }
+  int max_ = MAX;
   Wpis *buf_ = nullptr;
   int start_ = 0, ile_ = 0;
   uint32_t zmiana_ = 0;

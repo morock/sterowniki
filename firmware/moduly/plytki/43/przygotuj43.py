@@ -289,15 +289,13 @@ def ekrany_h(t):
           "    x += lv_font_get_glyph_width(f, z, 0);\n  }\n  return p7::lx(x);\n")
     # ekran Radio (radio43.h): Menu -> Radio
     t = z("#include \"rek_http.h\"\n", "#include \"rek_http.h\"\n#include \"radio43.h\"\n")
-    t = z("  static const Przycisk P[12] = {{\"Ustawienia\", A_USTAWIENIA, 0}, ",
-          "  static const Przycisk P[13] = {{\"Radio\", A_RADIO, 0x2E7D32}, {\"Ustawienia\", A_USTAWIENIA, 0}, ")
-    t = z("  u_menu(l, P, 12);\n", "  u_menu(l, P, 13);\n")
+    t = z("  static const Przycisk P[] = {{\"Ustawienia\", A_USTAWIENIA, 0}, ",
+          "  static const Przycisk P[] = {{\"Radio\", A_RADIO, 0x2E7D32}, {\"Ustawienia\", A_USTAWIENIA, 0}, ")
     t = z("    case E_GRY: gry.buduj(lista); return \"Gry\";\n",
           "    case E_RADIO: radio43.buduj(lista); return \"Radio\";\n    case E_GRY: gry.buduj(lista); return \"Gry\";\n")
     t = z("    case E_GRY: gry.odswiez(); break;\n",
           "    case E_RADIO: radio43.odswiez(); break;\n    case E_GRY: gry.odswiez(); break;\n")
-    t = z("case E_GRY: case E_WEBASTO: case E_REK_HTTP: case E_DOM: return E_MENU;",
-          "case E_GRY: case E_WEBASTO: case E_REK_HTTP: case E_DOM: case E_RADIO: return E_MENU;")
+    t = z("case E_GRY: case E_DOM: return E_MENU;", "case E_GRY: case E_DOM: case E_RADIO: return E_MENU;")
     # podłączenia: głośnik na kodeku
     t = z("  const std::string gl = \"IO\" + std::to_string(kui.io_glosnik);\n", "  const std::string gl = \"Glosnik\";\n")
     t = z("\"glosnik na zlaczu SPEAK\\nmodul nie wie, czy jest podlaczony\"", "\"kodek ES8311, zlacze SPK\\nradio i MP3: Menu - Radio\"")

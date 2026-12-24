@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.41"
+  wersja: "0.42"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -48,6 +48,8 @@ substitutions:
   ina_scl: "22"
   # ochrona baterii: poniżej tylu V na ogniwo moduł się usypia, budzi go dotknięcie ekranu; 0 = wyłączona (tylko CYD 2,8")
   bat_sen: "0"
+  # oszczędzanie RAM wyłączone na początku (bity z oszcz.h, np. 16 = strona WWW zawsze włączona); potem Ustawienia -> RAM
+  ram_wyl: "0"
   # miasto do pogody z internetu przy pierwszym starcie (potem wyszukiwarka na ekranie); puste = Warszawa.
   # Lokalizacja jest w secrets.yaml, bo repozytorium jest publiczne (wzór: secrets.przyklad.yaml)
   pogoda_miasto: !secret pogoda_miasto
@@ -105,11 +107,13 @@ esphome:
     - osoby.h
     - dolek.h
     - webasto.h
+    - panel_www.h
     - rek_http.h
     - zrzut.h
   build_flags:
     - -DLV_USE_BUTTONMATRIX=1   # klawiatura na ekranie (ekrany.h)
     - -DREK_IP=\"${rek_ip}\"
+    - -DRAM_WYL=${ram_wyl}
   on_boot:
     # okno "Trwa aktualizacja" (aktualizacja.h)
     - priority: -100
@@ -132,6 +136,33 @@ esphome:
               *w = id(lbl_n1);
             }
             ESP_LOGI("pamiec", "Ukryte napisy: zwolnione %d B", (int) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) - przed));
+    # v0.42: pozycje kotła tylko w module kotła - Home Assistant i strona WWW dostają o ok. 60 pozycji mniej.
+    # Przed startem API (domyślny priorytet 600), po wczytaniu roli z pamięci.
+    - priority: 600
+      then:
+        - lambda: |-
+            const int rola = id(rola_modulu).active_index().value_or(kolaj::M_ODBIOR);
+            if (rola != kolaj::M_KOCIOL && pogoda::oszcz.ma(pogoda::O_ENCJE)) {
+              int ile = 0;
+              auto ukryj = [&](const auto &lista) {
+                for (auto *e : lista)
+                  if (!e->is_internal() && kolaj::nazwa_kotla(e->get_name().c_str(), rola == kolaj::M_REKUPERACJA)) e->set_internal(true), ile++;
+              };
+              ukryj(App.get_sensors());
+              ukryj(App.get_binary_sensors());
+              ukryj(App.get_text_sensors());
+              ukryj(App.get_switches());
+              ukryj(App.get_numbers());
+              ukryj(App.get_selects());
+              ukryj(App.get_buttons());
+              ESP_LOGI("pamiec", "Pozycje kotla ukryte w Home Assistancie: %d", ile);
+            }
+    # panel WWW: web_server startuje sam, tu dopiero wiadomo, czy ma zostać (panel_www.h)
+    - priority: -112
+      then:
+        - lambda: |-
+            kolaj::panel_www.wedlug_ustawien();
+            pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK, 0x1E88E5); };
     # przebudzenie ze snu przy słabej baterii - przed rozpoznaniem ekranu (priorytet 1100)
     - priority: 1150
       then:
@@ -195,7 +226,7 @@ esphome:
               int nr = -1;
               if (co == P_USUN_ZASYP) {
                 for (int i = 0; i < KOC_ZAL; i++)
-                  if (ts && koc.s.zal[i].ts == ts && koc.s.zal[i].kg > 0) nr = i;
+                  if (ts && koc.s->zal[i].ts == ts && koc.s->zal[i].kg > 0) nr = i;
                 if (nr < 0) return false;
               }
               koc.log(K_INFO, std::string("Polecenie z ") + kto + ": " + CO[co]);
@@ -347,8 +378,8 @@ esphome:
             if (!urzadzenia.zastosuj() && bateria.wl) bateria.init();
             sync_modul.start(rola);
             if (podglad) {
-              memset(&koc.s, 0, sizeof(koc.s));
-              koc.s.magic = KOC_MAGIC;
+              koc.zwolnij();  // pierwszy start mógł je wczytać; podgląd przydzieli pamięć sam (synchro.h)
+              if (!pogoda::oszcz.ma(pogoda::O_KOCIOL)) koc.przydziel();
             } else {
               koc.init(${koc_razem_kg}f, ${koc_razem_imp});
               prognoza.init();
@@ -438,15 +469,35 @@ esphome:
             kui.dodaj_poz({"MODUL", nullptr, nullptr, nullptr, "Modul"});
             kui.dodaj_poz({"Wersja", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return "v${wersja}"; }});
             kui.dodaj_poz({"Czas pracy", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, [] { return pogoda::czas_trwania(millis() / 1000); }});
-            kui.dodaj_poz({"Wolna pamiec", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
-              return str_sprintf("%u kB, najmniej %u kB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
-                                 (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024)); }});
-            kui.dodaj_poz({"Strona WWW", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, [] { return "http://" + id(wifi_ip).state; }});
+            kui.dodaj_poz({"Strona WWW", nullptr, nullptr, nullptr, nullptr, nullptr, "Wl. / wyl.", A_WWW, [] { return panel_www.opis(id(wifi_ip).state); }});
             kui.dodaj_poz({"Haslo WWW (login admin)", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return id(g_web_haslo).empty() ? "domyslne" : "wlasne"; }});
             kui.dodaj_poz({"Wroc do domyslnego hasla", nullptr, nullptr, nullptr, "!", nullptr, "Usun", A_HASLO});
             kui.dodaj_poz({"Historia pomiarow", nullptr, nullptr, nullptr, "!", nullptr, "Wyczysc", A_HISTORIA});
             kui.dodaj_poz({"Uruchom ponownie", nullptr, nullptr, nullptr, "!", nullptr, "Restart", A_RESTART});
             kui.dodaj_poz({"Czerwone przyciski dzialaja po przytrzymaniu. Wyczysc kasuje wykresy czujnikow tego modulu; liczniki pieca zostaja.", nullptr, nullptr, nullptr, "?"});
+            // v0.42: oszczędzanie pamięci (oszcz.h); każdą pozycję można wyłączyć
+            #define RAM_POZ(co) {[] { return (float) pogoda::oszcz.ma(pogoda::co); }, [](float v) { pogoda::oszcz.ustaw(pogoda::co, v > 0.5f); }, 0, 1, 1, NIE_TAK}
+            static const UstProste RH = RAM_POZ(O_HISTORIA), RK = RAM_POZ(O_KOCIOL), RW = RAM_POZ(O_WYKRES), RG = RAM_POZ(O_GRY),
+                                   RE = RAM_POZ(O_ENCJE), RD = RAM_POZ(O_DZIENNIK);
+            #undef RAM_POZ
+            static const UstProste RP = {[] { return (float) pogoda::oszcz.ma(pogoda::O_WWW); },
+                                         [](float v) { pogoda::oszcz.ustaw(pogoda::O_WWW, v > 0.5f); panel_www.wedlug_ustawien(); }, 0, 1, 1, NIE_TAK};
+            kui.dodaj_poz({"PAMIEC RAM", nullptr, nullptr, nullptr, "RAM"});
+            kui.dodaj_poz({"Wolna pamiec", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
+              return str_sprintf("%u kB, najmniej %u kB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
+                                 (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024)); }});
+            kui.dodaj_poz({"Strona WWW na zadanie", nullptr, nullptr, nullptr, nullptr, &RP});
+            kui.dodaj_poz({"Strona WWW", nullptr, nullptr, nullptr, nullptr, nullptr, "Wl. / wyl.", A_WWW, [] { return panel_www.opis(id(wifi_ip).state); }});
+            kui.dodaj_poz({"Wykres tylko, gdy widoczny", nullptr, nullptr, nullptr, nullptr, &RW});
+            kui.dodaj_poz({"Gry tylko podczas gry", nullptr, nullptr, nullptr, nullptr, &RG});
+            kui.dodaj_poz({"Zwarta historia 7 dni", nullptr, nullptr, nullptr, nullptr, &RH});
+            kui.dodaj_poz({"Krotszy dziennik (24)", nullptr, nullptr, nullptr, nullptr, &RD});
+            if (podglad) {
+              kui.dodaj_poz({"Dane kotla na zadanie", nullptr, nullptr, nullptr, nullptr, &RK});
+              kui.dodaj_poz({"Bez pozycji kotla w HA", nullptr, nullptr, nullptr, nullptr, &RE});
+            }
+            kui.dodaj_poz({"TAK = oszczedza pamiec. Strona WWW gasnie sama po 15 minutach; Home Assistant i aktualizacje dzialaja bez niej. "
+                           "Historia, dziennik, dane i pozycje kotla zmieniaja sie po restarcie.", nullptr, nullptr, nullptr, "?"});
             if (rola == M_AKWARIUM) {
               kui.dodaj_poz({"AKWARIUM", nullptr, nullptr, nullptr, "*Akwarium"});
               static const UstProste N[4] = {
@@ -676,8 +727,8 @@ api:
       then:
         - lambda: |-
             using namespace kolaj;
-            if (nr < 0 || nr >= KOC_ZAL || koc.s.zal[nr].kg <= 0) return;
-            if (sync_modul.podglad) sync_modul.polec(P_USUN_ZASYP, 0, koc.s.zal[nr].ts);
+            if (nr < 0 || nr >= KOC_ZAL || koc.s->zal[nr].kg <= 0) return;
+            if (sync_modul.podglad) sync_modul.polec(P_USUN_ZASYP, 0, koc.s->zal[nr].ts);
             else koc.usun_zaladunek(nr);
     # zrzut ekranu przez log (narzedzia/zrzut.py): pas ekranu od wiersza y
     - action: zrzut
@@ -803,6 +854,7 @@ interval:
     then:
       - lambda: |-
           kolaj::gry.tick();
+          kolaj::panel_www.tick();
           kolaj::ram_dolek.tick(id(ekran), kolaj::internet.zajety());
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA && id(koc_gotowy)) kolaj::rek.przekazniki(millis());
           kolaj::sync_modul.petla();
@@ -912,7 +964,7 @@ interval:
             }
             raport_czeka = pora;
             // v0.39: pogoda dnia do porównania kosztu ogrzewania; bez raportu dnia nikt jej rano nie pobiera
-            const int32_t d = koc.s.dzien;
+            const int32_t d = koc.s->dzien;
             if (sync_modul.rola == M_KOCIOL && ok && !koc.nieuzywany() && d > 0 && !pog_dni.jest(d)) {
               if (internet.jest() && internet.kiedy && millis() - internet.kiedy < 3600000 && !std::isnan(internet.p.min[0]) && !std::isnan(internet.p.max[0])) {
                 pog_dni.magic = PogodaDni::MAGIC;
@@ -1507,13 +1559,6 @@ script:
               id(webasto_alarm).make_call().set_value(webasto.alarm_temp).perform();
               odswiez_podrzedna();
               return;
-            case A_WYSWIETLACZ: case A_DZWIEK:
-              kui.skad = E_MENU;
-              kui.tylko_funkcja = false;
-              for (int i = 0; i < kui.ile_poz; i++)
-                if (kui.poz[i].naglowek() && strcmp(kui.poz[i].nazwa, a == A_DZWIEK ? "DZWIEK" : "EKRAN") == 0) kui.grupa = i;
-              otworz(E_USTAWIENIA);
-              return;
             case A_USTAWIENIA: case A_UST_FUNKCJI:
               kui.grupa = -1;
               kui.tylko_funkcja = a == A_UST_FUNKCJI;
@@ -1523,7 +1568,7 @@ script:
             case A_CZUJNIKI: otworz(E_CZUJNIKI); return;
             case A_MAG: otworz(E_MAG); return;
             case A_BUDZIKI: otworz(E_BUDZIKI); return;
-            case A_WIFI: wifi_szukaj(); otworz(E_WIFI); return;
+            case A_WIFI: kui.grupa = -1; kui.tylko_funkcja = false; wifi_szukaj(); otworz(E_WIFI); return;
             case A_NAZWA: wpis_otworz(W_NAZWA); otworz(E_WPIS); return;
             case A_PROGNOZA: otworz(E_POGODA); return;
             case A_MIASTO: wpis_otworz(W_MIASTO); otworz(E_WPIS); return;
@@ -1707,7 +1752,10 @@ script:
             case A_LICZNIKI: id(koc_otworz).execute(E_LICZNIKI); return;
             case A_MODULY: id(koc_otworz).execute(E_MODULY); return;
             case A_INFO: przejdz([] { id(otworz_info).execute(); }); return;
-            case A_DZIENNIK: przejdz([] { id(otworz_dziennik).execute(); }); return;
+            case A_DZIENNIK:  // przycisk na ekranie Info
+              przejdz([] { pogoda::info_usun(id(info_lista)); id(otworz_dziennik).execute(); });
+              return;
+            case A_WWW: panel_www.przelacz(); odswiez_podrzedna(); return;
             case A_OBROC: id(obroc).execute(); return;
             case A_DHT: przejdz([] { id(otworz_szczegoly).execute(0); }); return;
             case A_WODA: ds(ds_nr(id(ds_rola_woda))); return;
@@ -1978,7 +2026,7 @@ sensor:
     device_class: weight
     state_class: measurement
     update_interval: 30s
-    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.zasobnik_kg) : NAN;'
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->zasobnik_kg) : NAN;'
     web_server: { sorting_group_id: grp_kociol }
   - platform: template
     id: koc_s_dni
@@ -2029,7 +2077,7 @@ sensor:
     device_class: weight
     state_class: measurement
     update_interval: 30s
-    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.licz[2].kg) : NAN;'
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->licz[2].kg) : NAN;'
     web_server: { sorting_group_id: grp_kociol }
   - platform: template
     id: koc_s_la
@@ -2040,7 +2088,7 @@ sensor:
     device_class: weight
     state_class: measurement
     update_interval: 30s
-    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.licz[0].kg) : NAN;'
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->licz[0].kg) : NAN;'
     web_server: { sorting_group_id: grp_kociol }
   - platform: template
     id: koc_s_lb
@@ -2051,7 +2099,7 @@ sensor:
     device_class: weight
     state_class: measurement
     update_interval: 30s
-    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s.licz[1].kg) : NAN;'
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->licz[1].kg) : NAN;'
     web_server: { sorting_group_id: grp_kociol }
   - platform: template
     name: "Kocioł spalanie w podtrzymaniu"

@@ -1,0 +1,117 @@
+// Test historii 7 dni (firmware/moduly/historia.h) - zapis pełny i zwarty dają te same wyniki, przejścia
+// między nimi niczego nie gubią:
+//   g++ -std=c++17 -Wall -DBEZ_EKRANU=1 -I narzedzia/zaslepki -I firmware/czujniki/bez_ekranu -I firmware/moduly
+//       narzedzia/test_historia.cpp -o test_historia && ./test_historia
+#include <memory>
+#include <random>
+#include "historia.h"
+using namespace pogoda;
+static int nr = 0;
+static void ma(bool ok, const std::string &co) {
+  printf("%2d %s %s\n", ++nr, ok ? "OK  " : "BLAD", co.c_str());
+  if (!ok) exit(1);
+}
+static std::unique_ptr<Historia> start(bool zwarta) {  // jak po restarcie modułu
+  oszcz.ustaw(O_HISTORIA, zwarta);
+  auto h = std::make_unique<Historia>();
+  h->init();
+  return h;
+}
+static bool rowne(float a, float b, float o) { return std::fabs(a - b) <= o; }
+static bool te_same(const Historia &a, const Historia &b, time_t t, bool minuty = true) {
+  for (int s = 0; s < CZUJNIKI; s++)
+    for (int o = 0; o < OKRESOW + 24; o++) {
+      const uint32_t g = t / 3600;
+      const Zakres z = zakres(std::min(o, OKRESOW - 1), t);
+      const Wynik x = o < OKRESOW ? a.zapytaj(s, z.start, z.koniec) : a.zapytaj(s, g - o * 6, g - o * 6 + 1);
+      const Wynik y = o < OKRESOW ? b.zapytaj(s, z.start, z.koniec) : b.zapytaj(s, g - o * 6, g - o * 6 + 1);
+      if (x.t_ok != y.t_ok || x.h_ok != y.h_ok || x.tmin != y.tmin || x.tmax != y.tmax || x.hmin != y.hmin || x.hmax != y.hmax ||
+          x.kiedy_tmin != y.kiedy_tmin || x.kiedy_hmax != y.kiedy_hmax || x.od != y.od || !rowne(x.tavg, y.tavg, 0.02f) || !rowne(x.havg, y.havg, 0.02f)) {
+        printf("czujnik %d okres %d: %.2f/%.2f/%.3f i %.2f/%.2f/%.3f\n", s, o, x.tmin, x.tmax, x.tavg, y.tmin, y.tmax, y.tavg);
+        return false;
+      }
+      int32_t m1[200], n1[200], m2[200], n2[200], l1 = 0, h1 = 0, l2 = 0, h2 = 0;
+      const bool w1 = a.wykres(s, z, s < 2, m1, n1, l1, h1), w2 = b.wykres(s, z, s < 2, m2, n2, l2, h2);
+      if (w1 != w2 || l1 != l2 || h1 != h2 || memcmp(m1, m2, z.punkty * 4) || memcmp(n1, n2, z.punkty * 4)) return printf("wykres\n"), false;
+    }
+  return true;
+}
+int main() {
+  setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+  tzset();
+  std::mt19937 los(7);
+  time_t t = 1798000000;
+  ma(sizeof(Kubel) == 28 && sizeof(Zwarte) == 4 + 168 * 10, "rozmiary: " + std::to_string(sizeof(Kubel) * 168) + " B i " + std::to_string(sizeof(Zwarte)) + " B");
+  // te same pomiary do obu postaci: 10 dni co minutę, z przerwami w pracy
+  auto pelna = start(false);
+  nvs_dane.clear();
+  auto zwarta = start(true);
+  auto pomiar = [&](std::initializer_list<std::pair<Historia *, bool>> kto) {  // historia, zwarta (pamięć przydziela pierwszy pomiar)
+    const float f = t / 9000.0f, sz = (los() % 100) / 50.0f;
+    const float T[6] = {21 + 3 * sinf(f) + sz, NAN, -8 + 9 * sinf(f / 3) - sz, 60 + 20 * sinf(f) + sz, NAN, los() % 50 ? 22 + sz : NAN};
+    const float H[6] = {50 + 20 * cosf(f) + sz, los() % 3 ? 40 + sz : NAN, NAN, NAN, NAN, NAN};
+    for (auto [h, zw] : kto) {
+      oszcz.ustaw(O_HISTORIA, zw);
+      for (int i = 0; i < 6; i++) h->dodaj(i, T[i], H[i], t);
+    }
+  };
+  for (int i = 0; i < 14400; i++, t += 60) {
+    if (i == 3000) t += 5 * 3600;
+    pomiar({{pelna.get(), false}, {zwarta.get(), true}});
+  }
+  ma(te_same(*pelna, *zwarta, t - 60), "10 dni: min, max, srednie, minuty i wykresy takie same");
+  ma(pelna->ile_godzin(0) == zwarta->ile_godzin(0) && zwarta->ile_godzin(0) > 160 && zwarta->ile_godzin(4) == 0, "liczba godzin");
+
+  // moduł z 0.41: we flashu tylko pełna postać; po aktualizacji zwarta
+  for (int i = 0; i < 2; i++) {  // za drugim razem ta sama godzina, bez zapisu
+    nvs_dane.clear();
+    pelna->dodaj(0, 21, 50, t);
+    zwarta->dodaj(0, 21, 50, t);
+  }
+  oszcz = {};
+  pelna->zapisz();
+  auto &fl = nvs_dane["pogoda_hist"];
+  ma(fl.count("h0") && fl["h0"].size() == 4704 && !fl.count("t0"), "stary zapis we flashu");
+  auto n = start(true);
+  ma(te_same(*pelna, *n, t), "przejecie starego zapisu bez strat");
+  ma(fl.count("h0"), "stary zapis zostaje, dopoki nowy nie jest zapisany");
+  n->zapisz();
+  ma(!fl.count("h0") && !fl.count("h3") && fl.count("t0") && fl.count("w0") && fl.count("t3") && !fl.count("w3"), "po zapisie tylko zwarta, DS18B20 bez wilgotnosci");
+  ma(te_same(*pelna, *start(true), t), "odczyt zwartej po restarcie");
+  // wyłączenie oszczędzania i z powrotem
+  auto w = start(false);
+  ma(te_same(*pelna, *w, t), "wylaczenie oszczedzania: powrot do pelnej");
+  w->zapisz();
+  ma(fl.count("h0") && !fl.count("t0") && !fl.count("w0"), "we flashu znowu tylko pelna");
+  auto n2 = start(true);
+  n2->zapisz();
+  // powrót na chwilę do starszego programu: nie widzi zwartej, zaczyna własną od zera
+  {
+    auto k = fl;
+    fl.clear();
+    auto stara = start(false);
+    for (int i = 0; i < 180; i++, t += 60) pomiar({{pelna.get(), false}, {stara.get(), false}});
+    stara->zapisz();
+    for (auto &x : k) fl.insert(x);
+  }
+  ma(fl.count("h0") && fl.count("t0"), "obie postacie we flashu");
+  auto po = start(true);
+  const uint32_t g = t / 3600;
+  ma(po->ile_godzin(0) >= pelna->ile_godzin(0) - 1 && po->zapytaj(0, g - 100, g - 99).t_ok && po->zapytaj(0, g - 1, g).t_ok, "godziny z obu sie uzupelniaja");
+  po->zapisz();
+  ma(!fl.count("h0"), "zostaje jedna");
+  // dawne 85,0 z DS18B20
+  po->dodaj(2, 20, NAN, t += 7200), po->dodaj(2, 20.4f, NAN, t + 60), po->dodaj(2, 85, NAN, t + 120);
+  po->zapisz();
+  ma(start(true)->zapytaj(2, t / 3600, t / 3600 + 1).tmax < 21, "falszywe 85,0 znika po starcie");
+  // długa przerwa, cofnięty zegar, czyszczenie
+  t += 30 * 86400;
+  po->dodaj(0, 5, 60, t);
+  ma(po->ile_godzin(0) == 1 && po->zapytaj(0, t / 3600 - 167, t / 3600 + 1).tmax == 5, "po miesiacu przerwy nie ma starych godzin");
+  po->dodaj(0, 7, 60, t - 40 * 86400);
+  ma(po->ile_godzin(0) == 1, "zegar cofniety o ponad tydzien");
+  po->dodaj(0, 9, 60, t);
+  po->wyczysc();
+  ma(po->ile_godzin(0) == 0 && start(true)->ile_godzin(0) == 0, "wyczyszczenie takze we flashu");
+  puts("Wszystko dobrze");
+}
