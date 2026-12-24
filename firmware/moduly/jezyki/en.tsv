@@ -1,0 +1,1228 @@
+Trwa aktualizacja	Updating
+Nie wylaczaj urzadzenia	Do not power off
+Ekran i dotyk chwilowo nie dzialaja	Screen and touch are paused for now
+Gotowe, uruchamiam ponownie	Done, restarting
+Aktualizacja przerwana: %d%%, blad %d, RAM najmniej %d kB	Update aborted: %d%%, error %d, lowest RAM %d kB
+Akwarium	Aquarium
+Akwarium 2	Aquarium 2
+Filtr	Filter
+Pokrywa	Lid
+Pokoj	Room
+Piwnica	Basement
+Dwor	Outdoor
+: brak odczytu	: no reading
+%s %.1f° - za %s	%s %.1f° - too %s
+zimno	cold
+cieplo	warm
+brak czujnikow	no sensors
+: temperatura w normie	: temperature back to normal
+Slaba bateria: %.0f%% (%.2f V)	Low battery: %.0f%% (%.2f V)
+Bateria:	Battery:
+przestal odpowiadac	stopped responding
+Bateria: %.2f V	Battery: %.2f V
+Bateria: %s 0x%02X (SDA IO%d, SCL IO%d)	Battery: %s 0x%02X (SDA IO%d, SCL IO%d)
+IO%d: wykryto DHT22	IO%d: DHT22 found
+IO%d: wykryto DS18B20, sztuk: %d	IO%d: DS18B20 found, count: %d
+Inny niz pierwszy, od nowa	Does not match, start over
+Zly PIN	Wrong PIN
+Nie ma jeszcze zadnej osoby.\nPierwsza dodana jest serwisem.	No people yet.\nThe first one added is the admin.
+Osoby i serwis	People, admin
+Wymysl PIN:	New PIN:
+Powtorz PIN:	Repeat PIN:
+Za duzo pomylek, czekaj %u s	Too many errors, wait %u s
+Zmien PIN	Change PIN
+Wyloguj	Log out
+Serwis	Admin
+Funkcja	Function
+Siec Wi-Fi	Wi-Fi
+Podlaczenia	Wiring
+Magistrala	Bus
+Urzadzenia	Devices
+Kopia	Backup
+Ustawienia	Settings
+Ustawienia tylko z PIN-em: TAK	Settings need a PIN: YES
+Ustawienia tylko z PIN-em: NIE	Settings need a PIN: NO
+Tryb dla dzieci: TAK	Kids mode: YES
+Tryb dla dzieci: NIE	Kids mode: NO
+Osoby wspolne z innymi modulami: NIE	Share people with other modules: NO
+Osoby wspolne z innymi modulami: TAK	Share people with other modules: YES
+Lista pelna: ktos z innego modulu sie nie zmiescil	List full: someone from another module did not fit
+OSOBY (Skasuj PIN: przytrzymac)	PEOPLE (Clear PIN: hold)
++ dodaj	+ add
+Skasuj PIN	Clear PIN
+UWAGA	WARN
+CYKL	CYCLE
+Brak wpisow	No entries
+Home Assistant polaczony	Home Assistant connected
+Home Assistant rozlaczony	Home Assistant disconnected
+Podglad z komputera	Viewed from computer
+: koniec	: end
+wybrany recznie	chosen manually
+wykryty	detected
+zapamietany	remembered
+domyslny	default
+%u dni	%u days
+%d dni	%d days
+Kociol	Boiler
+kociol	boiler
+Rekuperacja	Ventilation
+rekuperacja	ventilation
+Rekuper.	Ventil.
+wilg. %.0f%%	hum. %.0f%%
+, wilg. %.0f%%	, hum. %.0f%%
+, wegiel	, coal
+Piec:	Boiler:
+Akwarium:	Aquarium:
+Rekuperacja:	Ventilation:
+Na dworze	Outdoor
+Dzis	Today
+dzis	today
+Jutro	Tomorrow
+jutro	tomorrow
+EKSPANDER NIE ODPOWIADA	EXPANDER NOT RESPONDING
+BRAK ZASILANIA PIECA	BOILER HAS NO POWER
+za malo danych na prognoze	not enough data for a forecast
+DOSYP: zostalo %.0f h	REFILL: %.0f h left
+DOSYP: zostalo %.0f dni	REFILL: %.0f days left
+wystarczy do	lasts until
+PALI	BURNING
+PODTRZYMUJE	IDLE
+STOI	STOPPED
+podtrzymuje	idle
+podtrz.	idle
+pali	burning
+stoi	stopped
+BRAK WEJSCIA	NO INPUT
+KALIBRACJA	CALIBRATION
+CHYBA ZGASL	FIRE OUT?
+od	for
+koniec za	ends in
+pali za	burns in
+\nok. %d min	\nabout %d min
+\nok. %d h %02d	\nabout %d h %02d
+teraz\npodaje	feeding\nnow
+podano	last fed
+Woda	Water
+woda	water
+powrot	return
+podlacz czujnik	connect sensor
+stuknij:\npodlaczenia	tap:\nwiring
+jak wczoraj	as yesterday
+%d%% mniej	%d%% less
+%d%% wiecej	%d%% more
+mniej	less
+wiecej	more
+%.2f zl	%.2f PLN
+Wczoraj,	Yesterday,
+Wczoraj	Yesterday
+brak danych	no data
+dz %.1f noc %.1f	d %.1f n %.1f
+Popielnik	Ash bin
+oproznij	empty it
+Pompa CO	Heating pump
+pracuje	running
+podlacz DHT22	connect DHT22
+lacze z modulem...	connecting...
+szukam modulu w sieci...	looking for the module...
+podlacz czujnik wody	connect a water sensor
+w normie %.0f - %.0f°	normal range %.0f - %.0f°
+wybierz czujnik wody	choose the water sensor
+Max dzis	Max today
+Min dzis	Min today
+Powietrze	Air
+Czujnik	Sensor
+podlacz DS18B20	connect DS18B20
+Wode mierzy DS18B20 (wodoodporny)\nna IO22 albo IO27. Stuknij kafelek,\naby zobaczyc podlaczenia.	Water uses a waterproof DS18B20\non IO22 or IO27. Tap a tile\nto see the wiring.
+DHT22 albo DS18B20	DHT22 or DS18B20
+Wilgotnosc	Humidity
+Punkt rosy	Dew point
+wolne zlacze	free port
+modul nie ma czujnikow	module has no sensors
+czekam na dane...	waiting for data...
+Czujniki	Sensors
+czujniki	sensors
+modul poza siecia	module offline
+Jesli dane nie przyjda, modul ma starsza\nwersje programu (potrzebna v0.20).	If no data arrives, the module runs\nolder firmware (v0.20 needed).
+brak od	offline for
+miernik nie odpowiada\nstuknij: co sprawdzic	meter not responding\ntap: what to check
+pracuje z baterii	on battery
+Pracuje z baterii	On battery
+praca z baterii	on battery
+Praca z baterii	On battery
+laduje sie	charging
+Laduje sie	Charging
+ladowanie	charging
+Ladowanie	Charging
+na ladowarce	on charger
+Na ladowarce	On charger
+ladowarka	charger
+to nie jest napiecie ogniwa	this is not a cell voltage
+naladowana, na ladowarce	full, on charger
+zasilanie z ladowarki	powered by charger
+naladowanie za	full in
+jeszcze	left:
+czekam na czas z sieci	waiting for network time
+Nastepny	Next
+Budzik	Alarm
+Piec	Boiler
+Piec pali	Burning
+Piec podtrz.	Idle
+Piec stoi	Stopped
+odzysk %.0f%%	recovery %.0f%%
+, odzysk %.0f%%	, recovery %.0f%%
+Pogoda	Weather
+pogoda	weather
+podlacz DHT / DS18	connect DHT / DS18
+Brak innych modulow w sieci	No other modules found
+Milego dnia!	Have a nice day!
+Slaba bateria - popros o ladowarke	Low battery - ask for a charger
+Czerpnia	Intake
+Nawiew	Supply
+Wyciag	Extract
+Wyrzut	Exhaust
+Odzysk	Recovery
+Cisnienie	Pressure
+Wietrz 2	Purge 2
+Wietrz 3	Purge 3
+Harmon.	Schedule
+wietrzenie %d	purge %d
+szukam w sieci...	searching...
+EKSPANDER!	EXPANDER!
+OBLODZENIE!	ICING!
+brak BMP	no BMP
+Wlacz	Turn on
+Wietrz %d	Purge %d
+Gry	Games
+gry	games
+Domownicy i serwis (PIN)	People and admin (PIN)
+Domownicy	People
+EKRAN GLOWNY	HOME SCREEN
+Zegar	Clock
+zegar	clock
+i pogodynka	and weather
+Odczyt	Readings
+odczyt	readings
+Wlasny	Own
+wlasny	own
+Ustaw zegar	Set as clock
+Wybierz modul	Choose module
+Ustaw funkcje	Set function
+Zasyp	Fuel
+zasyp	refill
+Spalanie	Burning
+Liczniki	Counters
+Wykres	Chart
+Harmonogram	Schedule
+harmonogram	schedule
+Nie widac modulow do odczytu. Szukam - ogloszenia przychodza co 5 sekund.	No modules to read yet. Searching - they announce themselves every 5 seconds.
+POZOSTALE	OTHER
+CO ROBI TEN MODUL (przytrzymaj)	WHAT THIS MODULE DOES (hold)
+Brak	None
+brak	none
+PODLACZENIA I USTAWIENIA	WIRING AND SETTINGS
+dzialaja: %d	working: %d
+ekspander 0x%02X	expander 0x%02X
+ekspander: brak	expander: none
+Ustawienia funkcji	Function settings
+Nazwa i opis	Name, note
+Szukaj	Search
+Bieg rekup.	Fan speed
+Rekuperator	HRV unit
+Nazwa	Name
+Glowny	Main
+Nie wykryto czujnikow. DHT22 albo DS18B20 podlacza sie do IO22 i IO27; modul szuka ich sam co 10 sekund.	No sensors found. Connect DHT22 or DS18B20 to IO22 and IO27; the module checks every 10 seconds.
+EKSPANDER WEJSC (I2C: IO16, IO17)	INPUT EXPANDER (I2C: IO16, IO17)
+Magistrala pracuje tylko z funkcja Kociol (wejscia podajnika, pompy i zasilania) albo Rekuperacja (przekazniki biegow).	The bus works only with the Boiler function (feeder, pump and power inputs) or Ventilation (speed relays).
+PODAJNIK	FEEDER
+POMPA CO	HEATING PUMP
+ZASILANIE PIECA	BOILER POWER
+PRZEKAZNIKI	RELAYS
+nieuzywana w tym module	not used in this module
+nieuzywana	not used
+\nkazda cyfra to jedno wejscie: 0 = wlaczone, 1 = wylaczone	\neach digit is one input: 0 = on, 1 = off
+raz	once
+codziennie	every day
+pn - pt	Mon - Fri
+sb nd	Sat Sun
+TAK	YES
+NIE	NO
+tak	yes
+nie	no
+Melodia\n%d	Tune\n%d
+Glosnosc\n%d%%	Volume\n%d%%
+Drzemka\n%d min	Snooze\n%d min
+Obok	Side
+Dzwoni:	Rings:
+Bez wybranych dni dzwoni jeden raz	With no days selected it rings once
+\nNajblizej:	\nNext:
+\nDzwiek wymaga glosnika, ekran zapali sie zawsze.	\nSound needs a speaker; the screen always lights up.
+Budzik: WLACZONY	Alarm: ON
+Budzik: wylaczony	Alarm: off
+BUDZIK	ALARM
+Drzemka %d min	Snooze %d min
+Wylacz	Turn off
+Bateria	Battery
+bateria	battery
+slaba,	low,
+- podlacz ladowarke	- connect the charger
+OSTRZEZENIE	WARNING
+Rozumiem	OK
+PYTANIE	QUESTION
+WIADOMOSC	MESSAGE
+Tak	Yes
+Nie	No
+Pozniej	Later
+pozniej	later
+Opis	Note
+Ukryj	Hide
+Polacz	Connect
+Dalej	Next
+Zapisz	Save
+Nazwa modulu	Module name
+Opis modulu	Module note
+Nazwa czujnika	Sensor name
+Imie (puste = usun)	Name (empty = remove)
+Nazwa przycisku	Button name
+Szukaj miasta	Find a city
+Nazwa sieci	Network name
+Haslo:	Password:
+polaczono	connected
+zapisana, nie widac (przytrzymaj: usun)	saved, not in range (hold: remove)
+zapisana (przytrzymaj: usun)	saved (hold: remove)
+zapisana w programie	built into the firmware
+nowa, z haslem	new, with password
+nowa, bez hasla	new, open
+, zasieg dobry	, good signal
+, zasieg sredni	, fair signal
+, zasieg slaby	, weak signal
+Wpisz nazwe sieci	Type network name
+Polacz przez WPS	Connect with WPS
+Szukam sieci...	Scanning...
+Teraz:	Now:
+brak polaczenia	not connected
+.  Widac sieci: %d	.  Networks in range: %d
+Zmien miasto	Change city
+Dane: Open-Meteo.com, co 30 minut	Data: Open-Meteo.com, every 30 minutes
+, wiatr %.0f km/h	, wind %.0f km/h
+Szukam...	Searching...
+Brak odpowiedzi - sprawdz internet	No answer - check the internet
+Wybierz miasto:	Choose a city:
+Nie znaleziono. Wroc i wpisz inaczej.	Not found. Go back and try another spelling.
+Nacisnij przycisk WPS w routerze. Na czas laczenia modul znika z sieci; gdy sie nie uda, sam wroci do dotychczasowej. WPS musi byc wlaczony w routerze i nie dziala w sieci tylko WPA3.	Press the WPS button on the router. The module goes offline while connecting and returns to the old network if it fails. WPS must be enabled on the router and does not work on WPA3-only networks.
+Przerwij	Cancel
+Przygotowuje radio...	Preparing the radio...
+Nacisnij WPS w routerze	Press WPS on the router
+Polaczono, restart...	Connected, restarting...
+Nie udalo sie	Failed
+Zostalo %d s	%d s left
+Siec:	Network:
+Wracam do dotychczasowej sieci.	Returning to the previous network.
+Karta SD	SD card
+nie odpowiada	not responding
+bateria:	battery:
+(razem z IO23)	(with IO23)
+\nzlacze zajete	\nport in use
+\nmozna dolozyc kolejne na tym samym zlaczu	\nmore can be added on the same port
+\nkomplet	\nfull
+wolne\npodlacz: DHT22 albo do 4 x DS18B20	free\nconnect: DHT22 or up to 4 x DS18B20
+nieuzywane w tej funkcji\ndla Kotla i Rekuperacji	not used in this function\nfor Boiler and Ventilation
+ekspander PCF8575: brak odpowiedzi\npodlacz: SDA do IO16, SCL do IO17	PCF8575 expander: no response\nconnect: SDA to IO16, SCL to IO17
+PCF8575 0x%02X, podajnik	PCF8575 0x%02X, feeder
+\npompa	\npump
+, zasilanie	, power
+PCF8575 0x%02X\nP00-P02 biegi, P03 zasilanie	PCF8575 0x%02X\nP00-P02 speeds, P03 power
+glosnik na zlaczu SPEAK\nmodul nie wie, czy jest podlaczony	speaker on the SPEAK port\nthe module cannot tell if it is connected
+glosnika nie ma\nzlacze SPEAK zajmuje czujnik	no speaker\na sensor uses the SPEAK port
+jest, wolne %u MB\nzapis pomiarow i Dziennika	present, %u MB free\nstores readings and the Log
+brak karty\nmicroSD, format FAT32	no card\nmicroSD, FAT32 format
+miernik nie odpowiada	meter not responding
+najmniej %.2f V, najwiecej %.2f V	min %.2f V, max %.2f V
+najmniej %.0f%%, najwiecej %.0f%%	min %.0f%%, max %.0f%%
+pierwszy punkt za kilka sekund	first point in a few seconds
+Brak baterii albo napiecie ponizej 2,5 V.\n\nOgniwo Li-Ion 3,7 V podlacz do zlacza BAT na plytce i otworz ten ekran ponownie.	No battery or voltage below 2.5 V.\n\nConnect a 3.7 V Li-Ion cell to the BAT port on the board and open this screen again.
+Miernik baterii nie odpowiada.\n\nINA219 albo INA3221: SDA do IO23, SCL do IO%d, VCC do 3.3V, GND do GND. Bateria przez VIN+ i VIN- (INA3221: kanal 1). Modul sprawdza tez zamienione SDA i SCL - sam, co 10 sekund.\n\nPo podlaczeniu otworz ten ekran ponownie.	The battery meter is not responding.\n\nINA219 or INA3221: SDA to IO23, SCL to IO%d, VCC to 3.3V, GND to GND. Battery through VIN+ and VIN- (INA3221: channel 1). The module also tries swapped SDA and SCL by itself every 10 seconds.\n\nOpen this screen again after connecting.
+Historia cykli	Cycle history
+Zeruj (trzymaj)	Reset (hold)
+Podsumowanie	Summary
+Ostatnio z baterii:	Last on battery:
+Ostatnie ladowanie:	Last charge:
+\n  srednio z %d:	\n  average of %d:
+Jeszcze zadnego pelnego cyklu. Pojawi sie po podlaczeniu albo odlaczeniu ladowarki.	No full cycle yet. It appears after you connect or disconnect the charger.
+Brak zapisanych cykli	No saved cycles
+Cykl ladowania albo pracy pojawi sie po zmianie kierunku pradu.	A cycle appears when the current changes direction.
+\nPrad: sr %.0f / min %.0f / max %.0f mA	\nCurrent: avg %.0f / min %.0f / max %.0f mA
+\nNapiecie: sr %.2f / min %.2f / max %.2f V	\nVoltage: avg %.2f / min %.2f / max %.2f V
+\nMoc: sr %.3f / min %.3f / max %.3f W	\nPower: avg %.3f / min %.3f / max %.3f W
+Wroc	Back
+3 dni	3 days
+7 dni	7 days
+2 dni	2 days
+5 dni	5 days
+Volty	Volts
+Napiecie wg miernika	Voltage on multimeter
+Pojemnosc baterii	Battery capacity
+Odwroc prad	Reverse +/-
+Bez poprawki	No correction
+Gotowe	Done
+Zmierz napiecie na zaciskach baterii, kilka minut po odlaczeniu ladowarki, i ustaw tu taka sama wartosc.	Measure the voltage at the battery terminals a few minutes after unplugging the charger and set the same value here.
+Bez poprawki napiecia	No voltage correction
+Poprawka napiecia %+.1f%%	Voltage correction %+.1f%%
+\nPrad %.0f mA: %s	\nCurrent %.0f mA: %s
+Napiecie %.2f V\nMin %.2f V\nMax %.2f V	Voltage %.2f V\nMin %.2f V\nMax %.2f V
+Ta plytka mierzy tylko napiecie, bez pradu i mAh. Procent i ladowanie sa z niego oszacowane.	This board measures voltage only, no current or mAh. Percentage and charging are estimated from it.
+Napiecie %.3f V	Voltage %.3f V
+Ogniwo %.2f V (x%d)	Cell %.2f V (x%d)
+Prad %.1f mA\nMoc %.3f W	Current %.1f mA\nPower %.3f W
+Zuzyte %.0f mAh\nWladowane %.0f mAh\nEnergia %.2f Wh\nod	Used %.0f mAh\nCharged %.0f mAh\nEnergy %.2f Wh\nsince
+Obroc ekran	Rotate screen
+Ten modul nie ma funkcji - tylko mierzy i pokazuje. Funkcje wybiera sie w Menu -> Ustaw funkcje.	This module has no function - it only measures and displays. Choose one in Menu -> Set function.
+Szukaj pieca ponownie	Search again
+Wejscie	Input
+P00-P17: ekspander. IO16 / IO17 / IO35: wprost do plytki; IO16 / IO17 po restarcie.	P00-P17: expander. IO16 / IO17 / IO35: directly on the board; IO16 / IO17 after a restart.
+(wlaczone)	(on)
+(wylaczone)	(off)
+wprost	direct
+\nPodajnik:	\nFeeder:
+Pompa:	Pump:
+\nZasilanie pieca:	\nBoiler power:
+Zasyp i popiol	Fuel and ash
+Funkcja modulu	Module function
+Zegar i budziki	Clock and alarms
+Wyniki	Scores
+Bateria - ustawienia	Battery - settings
+Bateria - cykle	Battery - cycles
+Bateria - wykres	Battery - chart
+Kopia ustawien	Settings backup
+Szukaj urzadzen	Find devices
+Laczenie przez WPS	Connecting with WPS
+Gosc: wyniki bez zapisu	Guest: scores not saved
+Gra:	Player:
+Bomba	Bomb
+Potworki	Monsters
+Saper	Minesweeper
+Zaloguj	Log in
+Latwy	Easy
+Sredni	Medium
+Trudny	Hard
+Ekstremalny	Extreme
+Ekstrem.	Extreme
+Koszmarny	Nightmare
+Wybierz gre	Choose a game
+Od nowa	Restart
+Pokaz bomby	Show bombs
+Gram dalej	Play on
++%d pkt	+%d pts
+, rekord!	, record!
+Do wybuchu zostalo	Explodes in
+Koniec czasu	Time is up
+\nWykonane zadania: %d z %d	\nTasks done: %d of %d
+\nEtapy:	\nStages:
+\nNajszybszy: %d.  Najwolniejszy: %d.	\nFastest: %d.  Slowest: %d.
+\nTwoj najlepszy czas:	\nYour best time:
+Rozbrojeno!	Defused!
+Bomba!	Bomb!
+Bomba: %d s	Bomb: %d s
+Czerwony	Red
+Niebieski	Blue
+Zolty	Yellow
+Zielony	Green
+czerwony	red
+niebieski	blue
+zielony	green
+zolty	yellow
+wysoki	high
+niski	low
+naciskaj	press
+Zadanie %d z %d:	Task %d of %d:
+przetnij	cut
+ile to	solve
+Trafione: %d\nBledy: %d\nUciekly: %d	Hits: %d\nMisses: %d\nEscaped: %d
+Trafione: %d\nBledy: %d\nCzas: %d s	Hits: %d\nMisses: %d\nTime: %d s
+Naraz: %d	At once: %d
+Czas: %d s	Time: %d s
+Saper: wygrana!	Minesweeper: won!
+Saper: Bomba!	Minesweeper: bomb!
+Bomby: %d	Bombs: %d
+Ukryj bomby	Hide bombs
+Tryb: flaga	Mode: flag
+Tryb: odkryj	Mode: open
+Brawo!	Well done!
+Pomylka!\nByl %s.\nUdane: %d	Wrong!\nIt was %s.\nScore: %d
+Udalo sie: %d!\nCo robisz?	You did it: %d!\nWhat now?
+Runda %d%s\nPatrz...	Round %d%s\nWatch...
+Runda %d%s\nTwoja kolej:\n%d z %d	Round %d%s\nYour turn:\n%d of %d
+Biore %d	Take %d
+Wszystkie gry	All games
+Kazdy poziom	Any level
+Moje wyniki	My scores
+Nikt jeszcze nie skonczyl takiej gry	Nobody has finished this game yet
+Zaloguj sie i zagraj, zeby byc w rankingu	Log in and play to join the ranking
+Gracz	Player
+Punkty	Points
+Poz.	Lvl
+Czas	Time
+czas	time
+Wygr.	Won
+Najdluzsza seria wygranych: %d	Longest winning streak: %d
+%sModuly razem: %d	%sModules in ranking: %d
+Za malo wolnej pamieci na gre. Sprobuj za chwile.	Not enough free memory for the game. Try again soon.
+historia	history
+Wilg.	Hum.
+Wilgotnosc %	Humidity %
+Temperatura °C	Temperature °C
+sr.	avg
+Czekam na synchronizacje czasu...	Waiting for time sync...
+Dane od	Data since
+Brak danych w tym okresie	No data for this period
+CZUJNIKI	SENSORS
+Swiatlo	Light
+Dotyk	Touch
+Dotyk-tryb	Touch mode
+URZADZENIE	DEVICE
+Program	Firmware
+Kompilacja	Built
+Plytka	Board
+Ekran	Screen
+ekran	screen
+Uklad	Chip
+Pamiec	Memory
+pamiec	memory
+Wolny RAM	Free RAM
+PRACA	UPTIME
+Ost. start	Last start
+Czas pracy	Uptime
+Przyczyna	Reason
+Starty	Starts
+SIEC	NETWORK
+Polaczono	Connected
+Sygnal	Signal
+Adres IP	IP address
+Zaniki Wi-Fi	Wi-Fi drops
+KARTA SD	SD CARD
+Stan	Status
+Karta	Card
+Pojemnosc	Capacity
+Wolne	Free
+Zapis	Writes
+wlaczenie zasilania	power on
+restart programowy	software restart
+blad programu	program error
+spadek napiecia	voltage drop
+przycisk RST	RST button
+wybudzenie	wake from sleep
+nieznana	unknown
+nieznany	unknown
+ESP32 v%d.%d, %dx %d MHz	=
+flash %u MB, bez PSRAM	flash %u MB, no PSRAM
+%u kB (min %u, blok %u)	%u kB (min %u, block %u)
+doskonaly	excellent
+dobry	good
+sredni	fair
+slaby	weak
+bezchmurnie	clear
+czesc. chmury	part. cloudy
+pochmurno	cloudy
+mgla	fog
+mzawka	drizzle
+deszcz	rain
+snieg	snow
+burza	storm
+Zaladunek	Refill
+- w zasobniku	- in hopper
+Kalibracja z zasypu: %.0f kg / %u zal. = %.1f %s	Calibration from refill: %.0f kg / %u feeds = %.1f %s
+g na zalaczenie	g per feed
+Zasobnik pusty - poczatek pomiaru zasypu	Hopper empty - refill measurement started
+Korekta stanu zasobnika:	Hopper level corrected:
+Usunieto zaladunek	Refill removed
+(zostalo	(left
+Popiol zwazony: %.1f kg z %.0f kg wegla = %.1f%%	Ash weighed: %.1f kg from %.0f kg coal = %.1f%%
+Popiol zwazony: %.1f kg (za malo wegla od oproznienia, %% bez zmian)	Ash weighed: %.1f kg (too little coal since emptying, %% unchanged)
+Popielnik oprozniony (szacowano	Ash bin emptied (estimate
+Reset licznika	Counter reset
+(bylo	(was
+calkowity	total
+noc	night
+dzien	day
+Statystyki spalania wyzerowane	Burning statistics reset
+Kalibracja podajnika: start (wegiel nie jest liczony)	Feeder calibration: start (coal not counted)
+Zasobnik pusty wg obliczen - wpisz zaladunek albo popraw wydajnosc podajnika	Hopper calculated empty - enter a refill or correct the feed rate
+Kociol %s: spalono %s (noc %s), podajnik %s, %u zalaczen	Boiler %s: burned %s (night %s), feeder %s, %u feeds
+Malo wegla:	Low on coal:
+, na %.1f dnia	, for %.1f days
+Podajnik nie ruszyl od	Feeder idle for
+Podajnik znowu podaje	Feeder running again
+Piec chyba zgasl: podajnik pracuje, a woda ma %.1f i stygnie	Fire may be out: feeder runs but water is %.1f and cooling
+Woda znowu sie grzeje	Water is heating again
+Popielnik pelny (szacunek	Ash bin full (estimate
+) - czas oproznic	) - time to empty it
+Pompa CO wczoraj: %s, %u zalaczen	Heating pump yesterday: %s, %u starts
+PRACUJE	RUNNING
+, %u zal.	, %u feeds
+usuniety - otworz ekran ponownie,\nzeby usunac nastepny	removed - reopen the screen\nto remove another
+ZASOBNIK	HOPPER
+NOWY ZALADUNEK	NEW REFILL
+Do pelna	Fill up
+Dodaj zaladunek	Add refill
+Ustaw jako stan zasobnika (przytrzymaj)	Set as hopper level (hold)
+Dodaj = dosypany wegiel. Ustaw jako stan = korekta, gdy wiesz, ile wegla jest.	Add = coal you poured in. Set as level = correction when you know how much there is.
+KALIBRACJA Z ZASYPU	CALIBRATION FROM REFILL
+Zasobnik jest pusty (przytrzymaj)	Hopper is empty (hold)
+Przytrzymaj, gdy wegiel sie skonczy, zanim dosypiesz. Modul sam wyliczy, ile wegla daje jedno podanie.	Hold when the coal runs out, before refilling. The module works out how much coal one feed gives.
+POPIELNIK	ASH BIN
+Zwazony popiol (wyliczy % popiolu z wegla):	Weighed ash (gives % of ash from coal):
+Zapisz zwazony	Save weight
+Oprozniony bez wazenia (przytrzymaj)	Emptied without weighing (hold)
+PODSUMOWANIE (kg)	SUMMARY (kg)
+SREDNIE SPALANIE PIECA	AVERAGE BURN RATE
+OSTATNIE DNI (kg)	LAST DAYS (kg)
+Zeruj statystyki spalania (przytrzymaj)	Reset burning statistics (hold)
+Wyczysc wykres (przytrzymaj)	Clear chart (hold)
+Tryb zmienia sie o podanej godzinie. Zmiana reczna dziala do nastepnej pozycji.	The mode changes at the set time. A manual change lasts until the next entry.
+Zeruj	Reset
+ZALADUNKI  (Usun - przytrzymaj)	REFILLS  (Delete - hold)
+Brak zapisanych zaladunkow	No saved refills
+LICZNIKI  (Zeruj - przytrzymaj)	COUNTERS  (Reset - hold)
+KALIBRACJA PODAJNIKA	FEEDER CALIBRATION
+1. Podstaw tacke pod podajnik i nacisnij Start.\n2. Uruchom podajnik ze sterownika kotla (ten wegiel nie liczy sie jako spalony).\n3. Stop, zwaz wegiel, wpisz gramy i zapisz.	1. Put a tray under the feeder and press Start.\n2. Run the feeder from the boiler controller (this coal is not counted as burned).\n3. Stop, weigh the coal, enter the grams and save.
+Zapisz wynik	Save result
+z %.0f kg	of %.0f kg
+prognoza: brak danych	forecast: no data
+na %.1f dnia, do	for %.1f days, until
+\nsrednio: brak danych	\naverage: no data
+\nsrednio	\naverage
+srednio	average
+srednio --	average --
+/dobe	/day
+(z %d dni)	(%d days)
+(z dzis)	(today)
+\nost. zaladunek	\nlast refill
+Zasobnik byl pusty - czekam na zasyp	Hopper was empty - waiting for a refill
+Pomiar zacznie sie, gdy zaznaczysz pusty zasobnik	Measuring starts when you mark the hopper empty
+Zasypano %.0f kg	Refilled %.0f kg
+, od	, since
+\npodan: %u	\nfeeds: %u
+\ngdyby skonczyl sie teraz: %.1f %s	\nif it ran out now: %.1f %s
+g na podanie	g per feed
+\nteraz liczone: %.1f g na podanie	\nnow using: %.1f g per feed
+\nteraz liczone: %.1f g/s	\nnow using: %.1f g/s
+wegiel od oproznienia %.0f kg, popiol %.1f%%	coal since emptying %.0f kg, ash %.1f%%
+\noprozniony	\nemptied
+Czekam na zegar...	Waiting for the clock...
+Temperatura wody i powrotu, praca pompy	Water and return temperature, pump
+kg na godzine	kg per hour
+kg na 3 godziny	kg per 3 hours
+kg w dzien i w nocy	kg by day and night
+, razem	, total
+razem	total
+, pompa %u min	, pump %u min
+, pompa	, pump
+(noc %.1f)	(night %.1f)
+pompa %.1f h	pump %.1f h
+sr. --	avg --
+\nDzis\nWczoraj\n7 dni\n30 dni\nTen miesiac	\nToday\nYesterday\n7 days\n30 days\nThis month
+Podajnik dzis:	Feeder today:
+Pompa dzis:	Pump today:
+Od poczatku liczenia:	Since counting began:
+Koszt: wpisz cene wegla w Ustaw.	Cost: enter the coal price in Settings
+Koszt: dzis %.2f zl, miesiac %.0f zl	Cost: today %.2f PLN, month %.0f PLN
+\nsrednio %.2f zl na dobe, ok. %.0f zl na miesiac	\naverage %.2f PLN a day, about %.0f PLN a month
+\nDzien %d:00-%d:00, noc %d:00-%d:00	\nDay %d:00-%d:00, night %d:00-%d:00
+kg/dobe	kg/day
+Podtrz. dzis	Idle today
+Praca dzis	Burn today
+Podtrz. 30d	Idle 30d
+Praca 30d	Burn 30d
+Podtrzymanie = ponad %d min miedzy podaniami. kg/dobe = gdyby piec tak pracowal cala dobe.	Idle = more than %d min between feeds. kg/day = if the boiler ran like that all day.
+jutro rano	tomorrow morning
+bez daty	no date
+spalony w calosci	all burned
+zostalo	left
+Licznik A	Counter A
+Licznik B	Counter B
+Od poczatku	All time
+od poczatku	all time
+poczatku	the start
+, %u zal.\nod	, %u feeds\nsince
+Pompa CO razem:	Heating pump total:
+\n%u zalaczen	\n%u starts
+POMIAR - podajnik pracuje	MEASURING - feeder running
+POMIAR - czekam na podajnik	MEASURING - waiting for feeder
+Pomiar zatrzymany	Measurement stopped
+Gotowe do pomiaru	Ready to measure
+\npraca %.1f s, %u zal.	\nran %.1f s, %u feeds
+->  %.1f g/zal.	->  %.1f g/feed
+\nteraz w ustawieniach: %.1f g/zal.	\nnow in settings: %.1f g/feed
+\nteraz w ustawieniach: %.2f g/s	\nnow in settings: %.2f g/s
+PIEC CHYBA ZGASL, woda	FIRE MAY BE OUT, water
+Podajnik nie rusza, woda	Feeder not starting, water
+pali,	burning,
+podtrzymuje,	idle,
+stoi,	stopped,
+Czekam na dane z modulu...	Waiting for module data...
+nastepny czujnik	next sensor
+Harmonogram: WLACZONY	Schedule: ON
+Harmonogram: wylaczony	Schedule: off
+Teraz	Now
+DHT 2	=
+od początku	all time
+Dziennik zdarzen	Event log
+stan zasobnika	hopper level
+zasobnik pusty	hopper empty
+popiol zwazony	ash weighed
+popielnik oprozniony	ash bin emptied
+usuniecie zasypu	refill removal
+Polecenie z	Command from
+Wysylam...	Sending...
+Zapisane w module	Saved in module
+Modul odrzucil polecenie	Module rejected the command
+Brak potwierdzenia - sprawdz	No confirmation - check it
+Czekaj, wysylam...	Wait, sending...
+Brak polaczenia z modulem	No connection to the module
+Polecenie zapisane w module	Command saved in module
+Polecenie:	Command:
+: juz w porzadku	: back to normal
+Odpowiedz:	Reply:
+EKRAN	SCREEN
+Motyw	Theme
+Jasnosc max	Max brightness
+Jasnosc automatyczna	Auto brightness
+Jasnosc w ciemnosci	Night brightness
+Czujnik swiatla	Light sensor
+%.2f V,  ekran %.0f %%	%.2f V,  screen %.0f %%
+Ekran gasnie sam	Screen turns off
+OSZCZEDZANIE	POWER SAVING
+Oszczedzanie	Power saving
+Bateria w module	Battery in module
+Bateria: przygasa po	Battery: dim after
+Bateria: gasnie po	Battery: off after
+Bateria: zasypia po	Battery: sleep after
+We snie sprawdza co	Asleep, check every
+Oszczedne Wi-Fi	Wi-Fi power saving
+Zasilacz: przygasa po	Mains: dim after
+Zasilacz: gasnie po	Mains: off after
+Jasnosc przygaszonego	Dimmed brightness
+Pobor pradu	Current draw
+Dotkniecie budzi ekran i nic nie naciska. Uspiony modul znika z sieci i nie pokazuje ostrzezen; budzi go dotkniecie (kilkanascie sekund) albo budzik. Pobor: pelny / przygaszony / zgaszony / sen. Czasy dzialaja, gdy \"Ekran gasnie sam\" jest wlaczone.	A touch wakes the screen and presses nothing. A sleeping module leaves the network and shows no warnings; a touch (10-20 seconds) or an alarm wakes it. Draw: full / dimmed / off / asleep. The times work when \"Screen turns off\" is on.
+DOTYK, OBROT, DIODA	TOUCH, ROTATION, LED
+Dotyk, dioda	Touch, LED
+Obrot o 180 stopni	Rotate 180 degrees
+Obrot o 180 st.	Rotate 180 deg
+Obroc	Rotate
+Dotyk trafia obok? Przytrzymaj przycisk BOOT na plytce 2 sekundy - wlaczy sie nastepny tryb.	Touch misses? Hold the BOOT button on the board for 2 seconds to switch to the next mode.
+Dotyk trafia obok? Przytrzymaj przycisk BOOT 2 s - nastepny tryb.	Touch misses? Hold BOOT for 2 s - next mode.
+Dioda sygnalizacyjna	Status LED
+Dioda: czerwona = brak Wi-Fi, zolta = brak Home Assistanta, fioletowa = brak odczytu czujnika.	LED: red = no Wi-Fi, yellow = no Home Assistant, purple = no sensor reading.
+Sterownik ekranu	Screen driver
+DZWIEK	SOUND
+Dzwiek	Sound
+Test glosnika (13 dzwiekow)	Speaker test (13 sounds)
+Graj	Play
+Zatrzymaj dzwiek	Stop the sound
+Glosnosc	Volume
+Dzwiek dotkniecia	Touch sound
+Glosnik	Speaker
+zlacze SPEAK, sygnal IO26	SPEAK port, signal IO26
+brak - zlacze zajmuje czujnik	none - port used by a sensor
+Do zlacza SPEAK pasuje glosniczek 8 omow, 1-2 W (wzmacniacz jest na plytce) albo buzzer pasywny. Modul nie potrafi sprawdzic, czy jest podlaczony - trzeba posluchac testu. Zacznij od glosnosci 10 %. Budzik ma swoja glosnosc.	The SPEAK port takes an 8 ohm, 1-2 W speaker (the amplifier is on the board) or a passive buzzer. The module cannot tell if one is connected - listen to the test. Start at 10 % volume. The alarm has its own volume.
+DZWIEK OSTRZEZEN	WARNING SOUND
+Alarmy	Warnings
+Duze okno na ekranie	Large window
+Dzwiek ostrzezen	Warning sound
+Glosnosc ostrzezen	Warning volume
+Cisza nocna	Quiet hours
+Cisza od godziny	Quiet from
+Cisza do godziny	Quiet until
+Gra przy nowym ostrzezeniu z tego albo innego modulu (np. piec zgasl) i przypomina co 15 minut. W ciszy nocnej milczy i nie zapala ekranu.	Plays on a new warning from this or another module (e.g. fire out) and repeats every 15 minutes. In quiet hours it stays silent and keeps the screen off.
+Otworz	Open
+Zapisane urzadzenia	Saved devices
+tak (start bez szukania)	yes (no search at start)
+nie (szuka sam)	no (searches itself)
+Czujnik 1 - temp.	Sensor 1 - temp.
+Czujnik 1 - wilg.	Sensor 1 - hum.
+Czujnik 2 - temp.	Sensor 2 - temp.
+Czujnik 2 - wilg.	Sensor 2 - hum.
+Dotyczy DHT22: porownaj z dobrym termometrem i wpisz roznice.	For DHT22: compare with a good thermometer and enter the difference.
+%u MB, wolne %u MB	%u MB, %u MB free
+brak karty	no card
+Sprawdz karte	Check card
+Sprawdz	Check
+Pomiary co minute	Log every minute
+Dziennik i pomiary (CSV do Excela) w katalogu modulu. Karta FAT32, mozna ja wkladac i wyjmowac w czasie pracy.	Log and readings (CSV for Excel) in the module folder. FAT32 card; you can insert and remove it while running.
+Wczytaj ustawienia	Load settings
+Wybierz	Choose
+MODUL	MODULE
+Modul	Module
+Wersja	Version
+Strona WWW	Web page
+Wl. / wyl.	On / off
+Haslo WWW (login admin)	Web password (user admin)
+Haslo WWW	Web password
+Wroc do domyslnego hasla	Restore default password
+domyslne	default
+wlasne	custom
+Usun	Delete
+Historia pomiarow	Reading history
+Wyczysc	Clear
+Uruchom ponownie	Restart module
+Czerwone przyciski dzialaja po przytrzymaniu. Wyczysc kasuje wykresy czujnikow tego modulu; liczniki pieca zostaja.	Hold the red buttons to use them. Clear erases this module's sensor charts; boiler counters stay.
+PAMIEC RAM	RAM MEMORY
+Wolna pamiec	Free memory
+%u kB, najmniej %u kB	%u kB, lowest %u kB
+Strona WWW na zadanie	Web page on demand
+Wykres tylko, gdy widoczny	Chart only when visible
+Gry tylko podczas gry	Games only in play
+Historia 7 dni we flashu	7-day history in flash
+Dane kotla na zadanie	Boiler data on demand
+Bez pozycji kotla w HA	No boiler items in HA
+TAK = oszczedza pamiec. Strona WWW gasnie sama po 15 minutach; Home Assistant i aktualizacje dzialaja bez niej. Historia, dane i pozycje kotla zmieniaja sie po restarcie.	YES = saves memory. The web page turns off after 15 minutes; Home Assistant and updates work without it. History, boiler data and items change after a restart.
+AKWARIUM	AQUARIUM
+Czujnik DS1	Sensor DS1
+Czujnik DS2	Sensor DS2
+Czujnik DS3	Sensor DS3
+Czujnik DS4	Sensor DS4
+Woda najmniej	Water min
+Woda najwiecej	Water max
+%.1f st.	%.1f C
+%.0f st.	%.0f C
+CZUJNIKI REKUPERACJI	VENTILATION SENSORS
+BIEGI (jak w rekuperatorze)	SPEEDS (as in the HRV unit)
+Biegi	Speeds
+Bieg 1	Speed 1
+Bieg 2	Speed 2
+Bieg 3	Speed 3
+BOOST I OBLODZENIE	BOOST AND ICING
+Boost od wilgotnosci	Boost by humidity
+Wilgotnosc wyciagu od	Extract humidity from
+Oblodzenie: wyrzut pon.	Icing: exhaust below
+Przekazniki	Relays
+Podlaczone (przytrzymaj)	Connected (hold)
+REKUPERATOR W SIECI	HRV UNIT ON NETWORK
+brak w sieci	offline
+(lacze...)	(connecting...)
+Zmiany ida do rekuperatora w sieci (podpisane kluczem modulow) i sa tam zapisywane. Czujniki: wybor z czujnikow rekuperatora.	Changes go to the HRV unit on the network (signed with the module key) and are saved there. Sensors: chosen from those on the HRV unit.
+RAPORT DNIA	DAILY REPORT
+Raport dnia	Daily report
+Raport rano o godzinie	Morning report at
+Pokaz raport teraz	Show the report now
+Pokaz	Show
+Wegiel z nocy, pogoda i do kiedy dosypac, w oknie na wszystkich modulach. Rano wysyla go modul kotla. OK na jednym ekranie zamyka okno wszedzie.	Coal used at night, weather and when to refill, in a window on all modules. The boiler module sends it in the morning. OK on one screen closes it everywhere.
+co tydzien	every week
+co 2 tygodnie	every 2 weeks
+co 3 tygodnie	every 3 weeks
+co 4 tygodnie	every 4 weeks
+za tydzien	in a week
+za 2 tyg.	in 2 weeks
+za 3 tyg.	in 3 weeks
+najblizszy	the next one
+Filtry:	Filters:
+Popiol:	Ash:
+Komin:	Chimney:
+PRZYPOMNIENIA	REMINDERS
+Przypomnienia	Reminders
+O godzinie	At
+Smieci: dzien odbioru	Waste: collection day
+Smieci: jak czesto	Waste: how often
+Smieci: pierwszy odbior	Waste: first collection
+Zrobione	Done
+Okno pojawia sie na wszystkich modulach. Ustaw to na jednym module, ktory jest stale wlaczony. O smieciach przypomina dzien wczesniej.	The window appears on all modules. Set this on one module that is always on. Waste is announced the day before.
+Podajnik	Feeder
+Odwrocone wejscie	Inverted input
+Liczenie wegla	Coal counting
+Impulsy	Pulses
+Gramy na zalaczenie	Grams per feed
+Wydajnosc (czas)	Feed rate (time)
+Zasilanie	Power
+CZUJNIKI DS18B20	DS18B20 SENSORS
+Czujniki DS	DS sensors
+Woda (zasilanie)	Water (flow)
+Powrot	Return
+Spaliny	Flue gas
+ZASOBNIK I POPIELNIK	HOPPER AND ASH BIN
+Zasobnik	Hopper
+Pojemnosc zasobnika	Hopper capacity
+Prognoza ze sredniej	Forecast average
+%.0f dni	%.0f days
+Pojemnosc popielnika	Ash bin capacity
+Popiol z wegla	Ash from coal
+OSTRZEZENIA	WARNINGS
+Ostrzezenia	Warnings
+Wegla na mniej niz	Coal for less than
+%.1f dnia	%.1f days
+Podajnik stoi ponad	Feeder idle over
+Piec zgasl: woda pon.	Fire out: water below
+KOSZT OGRZEWANIA	HEATING COST
+Cena wegla	Coal price
+Cena wegla za tone	Coal price per tonne
+%.0f zl	%.0f PLN
+DZIEN, NOC, PODTRZYMANIE	DAY, NIGHT, IDLE
+Dzien i noc	Day and night
+Podtrzymanie: przerwa >	Idle: gap >
+Dzien od godziny	Day from
+Dzien do godziny	Day until
+Wiadomosc:	Message:
+Wiadomosc odrzucona:	Message rejected:
+Raport dnia: brak danych kotla	Daily report: no boiler data
+Domownik %d zapisany	Person %d saved
+Domownik %d: blad	Person %d: error
+PIN skasowany z Home Assistanta	PIN cleared from Home Assistant
+PIN: nie ma takiej osoby	PIN: no such person
+Panel %d: przycisk %d zapisany	Panel %d: button %d saved
+Panel %d: przycisk %d - blad	Panel %d: button %d - error
+Obudzony ze snu	Woke from sleep
+Bateria: sen %.2f V, %.1f mA	Battery: sleep %.2f V, %.1f mA
+bateria, przygaszony	battery, dimmed
+bateria, zgaszony	battery, off
+Bateria %.2f V - modul usypia, budzi dotkniecie	Battery %.2f V - module goes to sleep, touch to wake
+Nieuzywany - modul zasypia, budzi dotkniecie	Not in use - module goes to sleep, touch to wake
+Bateria %.2f V - usypiam	Battery %.2f V - going to sleep
+Siec dodana przez WPS - restart	Network added by WPS - restarting
+Budzik dzwoni	Alarm ringing
+Ekspander:	Expander:
+Wejscie P%d%d: %s	Input P%d%d: %s
+wysokie (wylaczone)	high (off)
+niskie (wlaczone)	low (on)
+Brak zasilania pieca	Boiler has no power
+Zasilanie pieca wrocilo	Boiler power is back
+po	after
+Polaczono z modulem pieca	Connected to the boiler module
+Brak polaczenia z modulem pieca	No connection to the boiler module
+znowu w sieci	back online
+Za malo pamieci (%u kB) - restart	Low memory (%u kB) - restarting
+Zmieniona rola modulu - restart	Module function changed - restarting
+Nie ma takiego ekranu	No such screen
+Brak Home Assistanta	No Home Assistant
+Wyslane	Sent
+PIN skasowany	PIN cleared
+Nie zapisano	Not saved
+Wczytuje...	Loading...
+Nie da sie wczytac	Cannot load
+Wczytano: %d	Loaded: %d
+Ustawienia z kopii \"%s\": %d	Settings from backup \"%s\": %d
+To obecna siec	This is the current network
+Ta siec jest juz w programie	This network is already built in
+Bez zmian	No changes
+Restart za 5 s...	Restart in 5 s...
+Szukam czujnikow...	Searching for sensors...
+Pobieram...	Downloading...
+Zapisano podlaczone urzadzenia	Connected devices saved
+Urzadzenia: blad zapisu	Devices: write error
+Zapisano	Saved
+Blad zapisu	Write error
+Urzadzenia: zapis usuniety, modul szuka sam	Devices: saved list removed, module searches itself
+Szuka sam	Searches itself
+Ustawienia zapisane na karcie SD	Settings saved to the SD card
+Kopia ustawien: blad zapisu	Settings backup: write error
+Zapisano kopie	Backup saved
+Brak karty SD	No SD card
+Liczy od dzis	Counting from today
+Najpierw otworz ekran Kociol	Open the Boiler screen first
+Raport wyslany	Report sent
+Karta dziala	Card works
+Brak karty	No card
+Haslo domyslne	Default password
+Historia wyczyszczona	History cleared
+Restart z ekranu ustawien	Restart from settings
+Liczniki wyzerowane	Counters reset
+Wpisz nazwe	Type a name
+Haslo ma min. 8 znakow	Password needs 8+ characters
+Dodana siec Wi-Fi - restart	Wi-Fi network added - restarting
+Zapisane, restart...	Saved, restarting...
+Zmiany tylko przy piecu	Changes only at the boiler
+Kalibracja: za krotki pomiar	Calibration: too short
+Kalibracja: %.0f g / %u zal. = %.1f g	Calibration: %.0f g / %u feeds = %.1f g
+Kalibracja: %.0f g w %.1f s = %.2f g/s	Calibration: %.0f g in %.1f s = %.2f g/s
+Odbior	Display only
+Wietrzenie 2	Purge 2
+Wietrzenie 3	Purge 3
+Ciemny	Dark
+Jasny	Light
+Turkusowy	Turquoise
+Metaliczny	Metallic
+Mietowy	Mint
+Morski	Sea
+Srebrny	Silver
+Szary	Grey
+Bursztyn	Amber
+Granat	Navy
+Mieta noc	Mint night
+Morski noc	Sea night
+Srebro noc	Silver night
+1 godz.	1 hour
+1,5 godz.	1.5 hours
+2 godz.	2 hours
+3 godz.	3 hours
+4 godz.	4 hours
+nigdy	never
+wykryj	detect
+jest	present
+nie ma	none
+pelny	full
+przygaszony	dimmed
+zgaszony	off
+sen	asleep
+Czujnik 1	Sensor 1
+Czujnik 2	Sensor 2
+zamiana XY	swap XY
+, odbicie X	, mirror X
+, odbicie Y	, mirror Y
+Pogodynka	Weather
+Dom	Home
+Zewnatrz	Outside
+Start v${wersja} (nr %d): %s	=
+Ekran:	Screen:
+Karta SD: %u MB, wolne %u MB	SD card: %u MB, %u MB free
+Brak karty SD - dziennik tylko w pamieci	No SD card - log kept in memory only
+Brak pamieci RAM na historie pomiarow	Not enough RAM for reading history
+Ekran po %.1f s, start gotowy po %.1f s	Screen after %.1f s, ready after %.1f s
+Restart / wylaczenie	Restart / shutdown
+Wi-Fi polaczone	Wi-Fi connected
+Wi-Fi rozlaczone	Wi-Fi disconnected
+Aktualizacja OTA...	OTA update...
+Zegar zsynchronizowany (NTP)	Clock synchronised (NTP)
+Karta SD wyjeta	SD card removed
+Karta SD wlozona: %u MB, wolne %u MB	SD card inserted: %u MB, %u MB free
+Blad SD:	SD error:
+Karta SD wyjeta lub blad zapisu	SD card removed or write error
+Czujnik %s: %s	Sensor %s: %s
+odczyt OK	reading OK
+brak odczytu	no reading
+Bledne odczyty w godzinie:	Bad readings in an hour:
+%d,%d  (surowe %d,%d)	%d,%d  (raw %d,%d)
+z secrets.yaml	from secrets.yaml
+ustawione	set
+Motyw:	Theme:
+Dotyk: tryb	Touch: mode
+rosa --	dew --
+rosa %.1f°  %.1f g/m3	dew %.1f°  %.1f g/m3
+DHT: brak odczytu	DHT: no reading
+nic nie wykryto	nothing found
+%.2f V  (jasnosc %.0f%%)	%.2f V  (brightness %.0f%%)
+polaczony	connected
+brak synchronizacji	not synchronised
+%d od startu	%d since start
+zamontowana	mounted
+pomiary co 1 min + dziennik	readings every 1 min + log
+tylko dziennik	log only
+melodia: Dla Elizy	tune: Fur Elise
+melodia: Oda do radosci	tune: Ode to Joy
+melodia: kurant zegarowy	tune: clock chimes
+ton niski 440 Hz	low tone 440 Hz
+ton sredni 1050 Hz	medium tone 1050 Hz
+ton wysoki 2100 Hz	high tone 2100 Hz
+ton b. wysoki 3950 Hz	very high tone 3950 Hz
+szybkie pikanie	fast beeping
+podwojny pik co 1 s	double beep every 1 s
+syrena dwutonowa	two-tone siren
+ton narastajacy	rising tone
+dzwonek ding-dong	ding-dong bell
+melodyjka potwierdzenia	confirmation jingle
+%d wpisow,	%d entries,
+zapis na SD	saved to SD
+bez karty SD	no SD card
+Sprawdzenie karty SD: %u MB, wolne %u MB	SD card check: %u MB, %u MB free
+Sprawdzenie karty SD: brak karty	SD card check: no card
+Automatycznie	Automatic
+1: XY	=
+2: XY, odbicie X	2: XY, mirror X
+3: XY, odbicie Y	3: XY, mirror Y
+4: XY, odbicie X i Y	4: XY, mirror X and Y
+5: zamiana XY	5: swap XY
+6: zamiana XY, odbicie X	6: swap XY, mirror X
+7: zamiana XY, odbicie Y	7: swap XY, mirror Y
+8: zamiana XY, odbicie X i Y	8: swap XY, mirror X and Y
+Usunieto haslo panelu WWW - dziala haslo z secrets.yaml po restarcie	Web password removed - the one from secrets.yaml works after a restart
+Wyczyszczono historie pomiarow	Reading history cleared
+Dziennik	Log
+dziennik	log
+Informacje	Information
+Wylaczaj po godzinie	Turn off after an hour
+Zmien	Change
+GLOSNIK / BUZZER (IO26)	SPEAKER / BUZZER (IO26)
+Test dzwieku 1-13	Sound test 1-13
+Kazde nacisniecie Graj - nastepny dzwiek (melodie 1-3, potem dzwieki ok. 3 s), po 13 od nowa.	Each press of Play gives the next sound (tunes 1-3, then sounds of about 3 s), after 13 it starts over.
+KOREKTA CZUJNIKOW	SENSOR CORRECTION
+DIODA RGB	RGB LED
+Sygnalizacja stanu	Status signal
+czerwona - brak Wi-Fi, zolta - brak Home Assistant, fioletowa - brak odczytu czujnika	red - no Wi-Fi, yellow - no Home Assistant, purple - no sensor reading
+Pomiary co 1 min	Log every 1 min
+ZDALNY DOSTEP	REMOTE ACCESS
+Haslo ustawia sie w panelu WWW lub w Home Assistant. Usun = przytrzymaj.	Set the password on the web page or in Home Assistant. Delete = hold.
+Historia (przytrzymaj)	History (hold)
+Restart (przytrzymaj)	Restart (hold)
+Filtry rekuperatora	HRV filters
+Popiol	Ash
+Przeglad komina	Chimney inspection
+Czas wymienic filtry rekuperatora. Zrobione?	Time to replace the HRV filters. Done?
+Czas wyniesc popiol. Zrobione?	Time to take out the ash. Done?
+Czas na przeglad komina. Zrobione?	Time for a chimney inspection. Done?
+wylaczone	off
+tydzien	week
+miesiac	month
+3 miesiace	3 months
+pol roku	half a year
+rok	year
+po terminie	overdue
+za %d dni	in %d days
+Jutro (	Tomorrow (
+) odbior smieci. Wystaw kosz.	) waste collection. Put the bin out.
+Ostatnie 7 dni: %.0f kg	Last 7 days: %.0f kg
+Ostatnie 7 dni: %.0f kg = %.0f zl	Last 7 days: %.0f kg = %.0f PLN
+tyle samo	the same
+\nw porownaniu z poprzednim tygodniem:	\ncompared with the previous week:
+\nprzy takiej samej pogodzie:	\nfor the same weather:
+Zaloz czapke, szalik i rekawiczki	Wear a hat, scarf and gloves
+Zaloz czapke i ciepla kurtke	Wear a hat and a warm jacket
+Zaloz kurtke	Wear a jacket
+Wez bluze	Take a sweatshirt
+Cieplo, wystarczy koszulka	Warm, a T-shirt is enough
+. Bedzie snieg!	. It will snow!
+. Wez parasol	. Take an umbrella
+. Moze padac, wez parasol	. It may rain, take an umbrella
+W nocy	Last night
+wegla.	of coal.
+Na dworze %d st.	Outside %d C
+, dzis od %d do %d	, today %d to %d
+Wegla na %d dni	Coal for %d days
+Dosyp wegla dzis	Refill coal today
+Dosyp do	Refill by
+niedzieli	Sunday
+poniedzialku	Monday
+wtorku	Tuesday
+srody	Wednesday
+czwartku	Thursday
+piatku	Friday
+soboty	Saturday
+Laczenie...	Connecting...
+Brak polaczenia	Not connected
+-- wyl --	-- off --
+Ryzyko oblodzenia: wyrzut %.1f	Icing risk: exhaust %.1f
+Koniec ryzyka oblodzenia	Icing risk is over
+Auto - sterownik rekuperatora	Auto - HRV controller
+Rekuperator OFF	HRV unit OFF
+Bieg %d - %d m3/h	Speed %d - %d m3/h
+Rekuperator ON (	HRV unit ON (
+Wietrzenie: bieg %d na 1 h (	Purge: speed %d for 1 h (
+wlaczony (	on (
+wylaczony (	off (
+ekspander przekaznikow nie odpowiada	relay expander not responding
+ryzyko oblodzenia, wyrzut %.1f°	icing risk, exhaust %.1f°
+, nawiew %.0f°	, supply %.0f°
+Koniec wietrzenia -	Purge finished -
+Boost: wilgotnosc %.0f%% - bieg 3	Boost: humidity %.0f%% - speed 3
+Koniec boost -	Boost finished -
+nie odpowiada od %02d:%02d	not responding since %02d:%02d
+Kociol, podgladow:	Boiler, viewers:
+Innych modulow w sieci:	Other modules online:
+Piec ma inna wersje programu - wgraj te sama	The boiler runs different firmware - install the same version
+Polaczono:	Connected:
+Szukam modulu pieca w sieci...	Looking for the boiler module...
+Brak polaczenia od	No connection for
+IO%d: DHT22 (temperatura i wilgotnosc)	IO%d: DHT22 (temperature and humidity)
+IO%d: DS18B20, sztuk: %d	IO%d: DS18B20, count: %d
+IO%d: nic	IO%d: nothing
+nic	nothing
+IO16/IO17: ekspander wejsc PCF8575 0x%02X	IO16/IO17: PCF8575 input expander 0x%02X
+I2C SDA IO%d, SCL IO%d: %s (bateria)	I2C SDA IO%d, SCL IO%d: %s (battery)
+Karta SD: jest	SD card: present
+Szukanie urzadzen:	Device search:
+0x%02X (bateria)	0x%02X (battery)
+INA3221 0x%02X (bateria)	INA3221 0x%02X (battery)
+INA219 0x%02X (bateria)	INA219 0x%02X (battery)
+- jeszcze nieobslugiwany	- not supported yet
+ekspander PCF8574/8575	PCF8574/8575 expander
+AHT10/AHT20 albo PCF8574A	AHT10/AHT20 or PCF8574A
+ekspander PCF8574A	PCF8574A expander
+wyswietlacz OLED	OLED display
+BH1750 (swiatlo)	BH1750 (light)
+ADS1115 albo LM75	ADS1115 or LM75
+zegar DS3231 albo MPU6050	DS3231 clock or MPU6050
+pamiec EEPROM	EEPROM memory
+Znaleziono teraz:	Found now:
+Stuknij Szukaj: modul sprawdzi wolne piny (ok. 1 s).	Tap Search: the module checks free pins (about 1 s).
+Zapomnij	Forget
+Zapisane	Saved
+- przy starcie modul nie szuka:	- no search at start:
+Nic nie zapisano: modul szuka czujnikow i baterii sam, przy kazdym starcie.	Nothing saved: the module looks for sensors and a battery at every start.
+Zapisz, gdy wszystko jest podlaczone. Przekazniki, glosnik, przyciski i wejscia kotla nie odpowiadaja - te ustawia sie recznie. Zapomnij (przytrzymaj) wraca do szukania przy starcie.	Save when everything is connected. Relays, speaker, buttons and boiler inputs do not answer - set those by hand. Forget (hold) returns to searching at start.
+Wlacz / wylacz	On / off
+Webasto: WLACZONE	Webasto: ON
+Webasto: WYLACZONE	Webasto: OFF
+Temperatura startu: %d C	Start temperature: %d C
+DS%d: brak	DS%d: none
+wylaczony (IO16/IO17 wprost)	off (IO16/IO17 direct)
+brak odpowiedzi (SDA %d, SCL %d)	no response (SDA %d, SCL %d)
+stycznia	January
+lutego	February
+marca	March
+kwietnia	April
+maja	May
+czerwca	June
+lipca	July
+sierpnia	August
+wrzesnia	September
+pazdziernika	October
+listopada	November
+grudnia	December
+niedziela	Sunday
+poniedzialek	Monday
+wtorek	Tuesday
+sroda	Wednesday
+czwartek	Thursday
+piatek	Friday
+sobota	Saturday
+nd	Su
+pn	Mo
+wt	Tu
+sr	We
+cz	Th
+pt	Fr
+sb	Sa
+otwarcie	open
+zapis	write
+zamkniecie	close
+moduly	modules
+wejscia	inputs
+Raz	Once
+Czas pracy:	Uptime:
+ z %d	 of %d
+budziki	alarms
+lacze...	connecting...
+zal.	feeds
+GLOSNIK (KODEK ES8311)	SPEAKER (ES8311 CODEC)
+GLOSNIK (WZMACNIACZ I2S)	SPEAKER (I2S AMPLIFIER)
+Miernik baterii nie odpowiada.\n\nINA219 albo INA3221: SDA do IO18, SCL do IO%d, VCC do 3.3V, GND do GND. Bateria przez VIN+ i VIN- (INA3221: kanal 1). Modul sprawdza tez zamienione SDA i SCL - sam, co 10 sekund.\n\nPo podlaczeniu otworz ten ekran ponownie.	The battery meter is not responding.\n\nINA219 or INA3221: SDA to IO18, SCL to IO%d, VCC to 3.3V, GND to GND. Battery through VIN+ and VIN- (INA3221: channel 1). The module also tries swapped SDA and SCL by itself every 10 seconds.\n\nOpen this screen again after connecting.
+Miernik baterii nie odpowiada.\n\nINA219 albo INA3221: SDA do IO26, SCL do IO%d, VCC do 3.3V, GND do GND. Bateria przez VIN+ i VIN- (INA3221: kanal 1). Modul sprawdza tez zamienione SDA i SCL - sam, co 10 sekund.\n\nPo podlaczeniu otworz ten ekran ponownie.	The battery meter is not responding.\n\nINA219 or INA3221: SDA to IO26, SCL to IO%d, VCC to 3.3V, GND to GND. Battery through VIN+ and VIN- (INA3221: channel 1). The module also tries swapped SDA and SCL by itself every 10 seconds.\n\nOpen this screen again after connecting.
+Nie wykryto czujnikow. DHT22 albo DS18B20 podlacza sie do IO22 i IO21; modul szuka ich sam co 10 sekund.	No sensors found. Connect DHT22 or DS18B20 to IO22 and IO21; the module checks every 10 seconds.
+Wode mierzy DS18B20 (wodoodporny)\nna IO22 albo IO21. Stuknij kafelek,\naby zobaczyc podlaczenia.	Water uses a waterproof DS18B20\non IO22 or IO21. Tap a tile\nto see the wiring.
+kodek ES8311, zlacze SPK\nradio i MP3: Menu - Radio	ES8311 codec, SPK port\nradio and MP3: Menu - Radio
+na plytce (kodek ES8311, zlacze SPK)	on board (ES8311 codec, SPK port)
+na plytce (wzmacniacz I2S, zlacze glosnika)	on board (I2S amplifier, speaker port)
+wzmacniacz I2S, zlacze glosnika\nradio i MP3: Menu - Radio	I2S amplifier, speaker port\nradio and MP3: Menu - Radio
+Na karcie nie ma plikow MP3	No MP3 files on the card
+Szukam plikow MP3...	Searching for MP3 files...
+Wloz karte microSD z plikami MP3	Insert a microSD card with MP3 files
+Karta SD %d/%d	SD card %d/%d
+Gra z Home Assistanta	Playing from Home Assistant
+Szukam informacji o utworze...	Looking up the track...
+Brak tytulu:	No title:
+Stacja %d/%d	Station %d/%d
+Gra	Playing
+Ponownie...	Retrying...
+|  usypianie %d min	|  sleep in %d min
+Usyp. %d	Sleep %d
+Usypianie	Sleep
+Losowo	Shuffle
+Po kolei	In order
+Odswiez liste	Refresh list
+Wszystkie	All
+Na karcie nie ma plikow MP3. Wgraj je (moga byc w katalogach) i nacisnij Odswiez liste.	No MP3 files on the card. Copy some (folders are fine) and press Refresh list.
+Brak karty SD. Wloz karte microSD (FAT32) z plikami MP3.	No SD card. Insert a microSD card (FAT32) with MP3 files.
+(glowny katalog)	(main folder)
+... i %d kolejnych (graja po kolei)	... and %d more (played in order)
+Zlote lata	Oldies
+Złote lata	Oldies
+Spokojne	Calm
+Regionalne	Regional
+Elektronika	Electronic
+Swieta	Christmas
+Święta	Christmas

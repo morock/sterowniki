@@ -21,6 +21,9 @@ import re
 import shutil
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import zamiana  # noqa: E402
+
 TU = pathlib.Path(__file__).resolve().parent
 MOD = TU.parents[1]   # firmware/moduly - wspólny program (pogodynka.yaml + kociol.yaml + *.h)
 POG = KOC = MOD
@@ -31,10 +34,10 @@ WERSJA_7 = "7.03"
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
-    n = tekst.count(stare)
+    wynik, n = zamiana.zamien(tekst, stare, nowe, ile)
     if n != ile:
         sys.exit(f"przygotuj7.py: {nazwa}: oczekiwano {ile} wystąpień, jest {n}:\n{stare}")
-    return tekst.replace(stare, nowe)
+    return wynik
 
 
 # ---------------------------------------------------------------------
@@ -43,7 +46,7 @@ def zamien(nazwa, tekst, stare, nowe, ile=1):
 def pogodynka_yaml(t):
     z = lambda s, n, ile=1: zamien("pogodynka.yaml", t, s, n, ile)
     # plytka7.h jako pierwszy (makra przeliczające ekran), cyfry 7" zaraz po duze_cyfry.h
-    t = z("  includes:\n    - ekran.h\n", "  includes:\n    - plytka7.h\n    - ekran.h\n")
+    t = z("  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - ekran.h\n", "  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - plytka7.h\n    - ekran.h\n")
     t = z("    - duze_cyfry.h\n", "    - duze_cyfry.h\n    - plytka7_cyfry.h\n")
     t = z("  build_flags:\n", "  build_flags:\n    - -DPLYTKA7\n")
     # bez wgrywania sekwencji startowej SPI i bez MADCTL (ekran RGB nie ma sterownika SPI)
@@ -170,9 +173,9 @@ def ekran_h(t):
     # na 7" nie ma sterownika SPI do rozpoznania (te piny to linie obrazu RGB!)
     t = z("  void rozpoznaj() {\n",
           "  void rozpoznaj() {\n#ifdef PLYTKA7\n    surowe_ = \"RGB 800x480\";\n    return;\n#endif\n")
-    t = z("  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + skad_ + \")\"; }",
+    t = z("  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + TL(skad_) + \")\"; }",
           "#ifdef PLYTKA7\n  std::string opis() const { return \"RGB 800x480 (ESP32-8048S070)\"; }\n#else\n"
-          "  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + skad_ + \")\"; }\n#endif")
+          "  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + TL(skad_) + \")\"; }\n#endif")
     return t
 
 

@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.46"
+  wersja: "0.47"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -234,7 +234,7 @@ esphome:
                   if (ts && koc.s->zal[i].ts == ts && koc.s->zal[i].kg > 0) nr = i;
                 if (nr < 0) return false;
               }
-              koc.log(K_INFO, std::string("Polecenie z ") + kto + ": " + CO[co]);
+              koc.log(K_INFO, std::string(TL("Polecenie z ")) + kto + ": " + TL(CO[co]));
               switch (co) {
                 case P_ZASYP: koc.zaladuj(v); break;
                 case P_USTAW_STAN: koc.ustaw_stan(v); break;
@@ -253,8 +253,8 @@ esphome:
               kui.komunikat_do = millis() + (w == W_ZROBIONE ? 2000 : 6000);
               koc.zmiana = true;
               if (id(ekran) >= 6) lv_label_set_text(id(koc_tytul), T[w]);
-              if (w == W_ZROBIONE) koc.log(K_OK, "Polecenie zapisane w module");
-              if (w == W_ODRZUCONE || w == W_BRAK_ODPOWIEDZI || w == W_BRAK_PIECA) koc.log(K_UWAGA, std::string("Polecenie: ") + T[w]);
+              if (w == W_ZROBIONE) koc.log(K_OK, TL("Polecenie zapisane w module"));
+              if (w == W_ODRZUCONE || w == W_BRAK_ODPOWIEDZI || w == W_BRAK_PIECA) koc.log(K_UWAGA, std::string(TL("Polecenie: ")) + TL(T[w]));
             };
             akw.log = koc.log;
             // ogłoszenie tego modułu na liście "Moduly" u innych
@@ -283,12 +283,12 @@ esphome:
             };
             sync_modul.rozumiem = [](const char *k, uint8_t rodzaj) { ostrz.przyjmij(k, rodzaj); };
             sync_modul.alarm = [](const Modul &m, bool jest) {
-              koc.log(jest ? K_ALARM : K_OK, nazwa_modulu(m) + (jest ? std::string(": ") + m.opis : std::string(": juz w porzadku")));
+              koc.log(jest ? K_ALARM : K_OK, nazwa_modulu(m) + (jest ? std::string(": ") + m.opis : std::string(TL(": juz w porzadku"))));
             };
             wiadomosci.wyslij = [](const SyncWiadomosc &w) { sync_modul.wiadomosc_wyslij(w); };
             sync_modul.wiadomosc = [](const SyncWiadomosc &w, const char *kto) { wiadomosci.przyjmij(w, kto, millis()); };
             wiadomosci.odpowiedz = [](const std::string &tekst, uint8_t wynik, const std::string &kto) {
-              koc.log(K_INFO, "Odpowiedz: " + std::string(ODP_TXT[wynik]) + " - " + tekst);
+              koc.log(K_INFO, TL("Odpowiedz: ") + std::string(TL(ODP_TXT[wynik])) + " - " + tekst);
               przyp.odpowiedz(tekst, wynik == ODP_TAK);
               id(wiadomosc_odpowiedz).execute(tekst, std::string(ODP_TXT[wynik]), kto);
             };
@@ -420,6 +420,10 @@ esphome:
             // lista na ekranie "Ustawienia kotła"
             kui.dodaj_poz({"EKRAN", nullptr, nullptr, nullptr, "Ekran"});
             kui.dodaj_poz({"Motyw", nullptr, id(motyw_wybor)});
+            static int jezyk_nowy = jezyk();  // v0.47: jezyk.h
+            static const UstProste JZ = {[] { return (float) jezyk_nowy; },
+                                         [](float v) { if (jezyk_zapisz(jezyk_nowy = v)) id(jezyk_restart).execute(); }, 0, J_ILE - 1, 1, JEZYK_TXT};
+            kui.dodaj_poz({"Jezyk / Language", nullptr, nullptr, nullptr, nullptr, &JZ});
             kui.dodaj_poz({"Jasnosc max", id(jasnosc), nullptr, nullptr, "%.0f %%"});
             kui.dodaj_poz({"Jasnosc automatyczna", nullptr, nullptr, id(auto_jasnosc)});
             kui.dodaj_poz({"Jasnosc w ciemnosci", id(jasnosc_min), nullptr, nullptr, "%.0f %%"});
@@ -451,7 +455,7 @@ esphome:
                 kui.dodaj_poz({"Pobor pradu", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
                   std::string t;
                   for (int i = 0; i < 4; i++) t += (i ? " / " : "") + (bat_pobor.n[i] ? str_sprintf("%.0f", bat_pobor.ma[i]) : std::string("-"));
-                  return t + " mA"; }});
+                  return t + TL(" mA"); }});
               kui.dodaj_poz({"Dotkniecie budzi ekran i nic nie naciska. Uspiony modul znika z sieci i nie pokazuje ostrzezen; budzi go dotkniecie (kilkanascie sekund) "
                              "albo budzik. Pobor: pelny / przygaszony / zgaszony / sen. Czasy dzialaja, gdy \"Ekran gasnie sam\" jest wlaczone.", nullptr, nullptr, nullptr, "?"});
             }
@@ -509,7 +513,7 @@ esphome:
               return pogoda::sd.ok() ? str_sprintf("%u MB, wolne %u MB", (unsigned) pogoda::sd.rozmiar_mb(), (unsigned) pogoda::sd.wolne_mb()) : "brak karty"; }});
             kui.dodaj_poz({"Sprawdz karte", nullptr, nullptr, nullptr, nullptr, nullptr, "Sprawdz", A_SD});
             kui.dodaj_poz({"Pomiary co minute", nullptr, nullptr, id(zapis_sd)});
-            kui.dodaj_poz({"Katalog ${katalog_sd}: dziennik.txt i pomiary w plikach CSV (Excel). Karta FAT32, mozna ja wkladac i wyjmowac w czasie pracy.", nullptr, nullptr, nullptr, "?"});
+            kui.dodaj_poz({"Dziennik i pomiary (CSV do Excela) w katalogu modulu. Karta FAT32, mozna ja wkladac i wyjmowac w czasie pracy.", nullptr, nullptr, nullptr, "?"});
             kui.dodaj_poz({"Kopia ustawien", nullptr, nullptr, nullptr, nullptr, nullptr, "Zapisz", A_KOPIA_ZAPISZ});
             kui.dodaj_poz({"Wczytaj ustawienia", nullptr, nullptr, nullptr, nullptr, nullptr, "Wybierz", A_KOPIA});
             kui.dodaj_poz({"MODUL", nullptr, nullptr, nullptr, "Modul"});
@@ -635,8 +639,8 @@ esphome:
                   {[] { return (float) przyp.u.co[0]; }, [](float v) { przyp.ustaw(0, v); }, 0, PR_OPCJI - 1, 1, PR_DNI_TXT},
                   {[] { return (float) przyp.u.co[1]; }, [](float v) { przyp.ustaw(1, v); }, 0, PR_OPCJI - 1, 1, PR_DNI_TXT},
                   {[] { return (float) przyp.u.co[2]; }, [](float v) { przyp.ustaw(2, v); }, 0, PR_OPCJI - 1, 1, PR_DNI_TXT}};
-              static std::string (*const OP[PR_ILE])() = {[] { return "Filtry: " + przyp.opis(0); }, [] { return "Popiol: " + przyp.opis(1); },
-                                                          [] { return "Komin: " + przyp.opis(2); }};
+              static std::string (*const OP[PR_ILE])() = {[] { return TL("Filtry: ") + przyp.opis(0); }, [] { return TL("Popiol: ") + przyp.opis(1); },
+                                                          [] { return TL("Komin: ") + przyp.opis(2); }};
               kui.dodaj_poz({"PRZYPOMNIENIA", nullptr, nullptr, nullptr, "Przypomnienia"});
               kui.dodaj_poz({"O godzinie", nullptr, nullptr, nullptr, "%.0f:00", &GP});
               kui.dodaj_poz({"Smieci: dzien odbioru", nullptr, nullptr, nullptr, nullptr, &SD});
@@ -804,13 +808,13 @@ api:
             const std::string x = pogoda::bez_ogonkow(std::string(tekst.c_str(), tekst.size()));
             const uint32_t m = minuty <= 0 ? 60 : std::min<int>(minuty, 1440);
             const bool ok = wiadomosci.nadaj(esp_random() | 1, x, pytanie ? WIAD_PYTANIE : WIAD_OK, m, millis());
-            koc.log(ok ? K_INFO : K_UWAGA, (ok ? "Wiadomosc: " : "Wiadomosc odrzucona: ") + x);
+            koc.log(ok ? K_INFO : K_UWAGA, (ok ? TL("Wiadomosc: ") : TL("Wiadomosc odrzucona: ")) + x);
     # raport dnia od razu (v0.32), z modułu, który zna dane kotła
     - action: raport
       then:
         - lambda: |-
             using namespace kolaj;
-            if (!raport_dane() || !raport_wyslij(koc.teraz)) koc.log(K_UWAGA, "Raport dnia: brak danych kotla");
+            if (!raport_dane() || !raport_wyslij(koc.teraz)) koc.log(K_UWAGA, TL("Raport dnia: brak danych kotla"));
     # rekuperacja jak z ekranu, także z innego modułu: co 10 = tryb 0-4 (4 = OFF), 11 = wietrzenie 2 / 3, 12 = ON, 13 = harmonogram 0 / 1
     - action: rekuperacja
       variables:
@@ -834,7 +838,7 @@ api:
       variables:
         nr: int
       then:
-        - lambda: 'kolaj::koc.log(kolaj::K_UWAGA, kolaj::domownicy.kasuj_pin(nr - 1) ? "PIN skasowany z Home Assistanta" : "PIN: nie ma takiej osoby");'
+        - lambda: 'kolaj::koc.log(kolaj::K_UWAGA, kolaj::domownicy.kasuj_pin(nr - 1) ? TL("PIN skasowany z Home Assistanta") : TL("PIN: nie ma takiej osoby"));'
     # przycisk 1-9 w panelu osoby. Encja: np. switch.lampa, automation.ogrod, script.noc, ekran:harmonogram;
     # pusta = tylko zdarzenie esphome.domownik (osoba, nr, napis, encja, modul), oba pola puste = usunięcie
     - action: panel_przycisk
@@ -940,7 +944,7 @@ interval:
             if (!sen_opisany) {
               sen_opisany = true;
               if (bat_sen.oszcz) {
-                koc.log(K_INFO, "Obudzony ze snu" + (bat_sen.nap > 0 ? str_sprintf(", %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad) : std::string()));
+                koc.log(K_INFO, TL("Obudzony ze snu") + (bat_sen.nap > 0 ? str_sprintf(", %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad) : std::string()));
                 bat_sen.oszcz = bat_sen.sam = 0;
               } else if (bat_sen.spi) {
                 koc.log(K_INFO, str_sprintf("Bateria: sen %.2f V, %.1f mA", bat_sen.nap, bat_sen.prad));
@@ -1025,7 +1029,7 @@ interval:
             const bool pora = slaba || st == 3;
             if (!pora) usypia = 0;
             else if (++usypia == 1) {
-              koc.log(slaba ? K_ALARM : K_INFO, slaba ? str_sprintf("Bateria %.2f V - modul usypia, budzi dotkniecie", bateria.v) : std::string("Nieuzywany - modul zasypia, budzi dotkniecie"));
+              koc.log(slaba ? K_ALARM : K_INFO, slaba ? str_sprintf("Bateria %.2f V - modul usypia, budzi dotkniecie", bateria.v) : std::string(TL("Nieuzywany - modul zasypia, budzi dotkniecie")));
               if (slaba) id(komunikat).execute(str_sprintf("Bateria %.2f V - usypiam", bateria.v));
             } else if (usypia > 3) {
               csv("sen");
@@ -1053,7 +1057,7 @@ interval:
           if (wps.tick() && wps.stan() == Wps::UDANE) {
             uklad.dodaj_siec(wps.ssid, wps.haslo);
             wps.haslo.clear();
-            koc.log(K_OK, "Siec dodana przez WPS - restart");
+            koc.log(K_OK, TL("Siec dodana przez WPS - restart"));
             id(restart_wifi).execute();
           }
           {  // raport dnia: rano, z modułu kotła; na pogodę czeka najwyżej 3 minuty
@@ -1110,7 +1114,7 @@ interval:
             lv_async_call(przebuduj, nullptr);
           // budzik: ekran się zapala i zasłania wszystko, melodia gra aż do wyłączenia
           if (ok && uklad.budz(ts)) {
-            koc.log(K_INFO, "Budzik dzwoni");
+            koc.log(K_INFO, TL("Budzik dzwoni"));
             pogoda::przygaszony = 0;
             bud_pokaz();
             auto c = id(backlight).turn_on();
@@ -1148,7 +1152,7 @@ interval:
             static int byl = -1;
             if (wejscia.potrzebny() && !wejscia.wprost() && millis() > 10000) {
               int jest = wejscia.adres ? 1 : 0;
-              if (jest != byl) koc.log(jest ? K_OK : K_ALARM, "Ekspander: " + wejscia.opis());
+              if (jest != byl) koc.log(jest ? K_OK : K_ALARM, TL("Ekspander: ") + wejscia.opis());
               byl = jest;
             }
 
@@ -1160,7 +1164,7 @@ interval:
                 bool zajete = false;
                 for (auto &w : wejscia.wejscie) zajete |= w == i;
                 if (!zajete && ((m ^ maska_ost) >> i & 1))
-                  koc.log(K_INFO, str_sprintf("Wejscie P%d%d: %s", i / 8, i % 8, (m >> i & 1) ? "wysokie (wylaczone)" : "niskie (wlaczone)"));
+                  koc.log(K_INFO, str_sprintf("Wejscie P%d%d: %s", i / 8, i % 8, (m >> i & 1) ? TL("wysokie (wylaczone)") : TL("niskie (wlaczone)")));
               }
               maska_ost = m;
             } else {
@@ -1174,11 +1178,11 @@ interval:
               int jest = wejscia.praca[R_ZASILANIE] ? 1 : 0;
               if (jest != zasilanie) {
                 if (!jest) {
-                  koc.log(K_ALARM, "Brak zasilania pieca");
+                  koc.log(K_ALARM, TL("Brak zasilania pieca"));
                   zanik = ts;
                 } else if (zasilanie == 0) {
-                  koc.log(K_OK, "Zasilanie pieca wrocilo" +
-                                (ok && zanik ? " po " + koc_czas_pracy((uint32_t) (ts - zanik)) : std::string("")));
+                  koc.log(K_OK, TL("Zasilanie pieca wrocilo") +
+                                (ok && zanik ? TL(" po ") + koc_czas_pracy((uint32_t) (ts - zanik)) : std::string("")));
                 }
                 zasilanie = jest;
                 koc.zmiana = true;
@@ -1202,12 +1206,12 @@ interval:
             static int bylo = -1;
             int jest = sync_modul.polaczony() ? 1 : 0;
             if (sync_modul.rola == M_ODBIOR && sync_modul.chce_kociol) {
-              if (jest != bylo && (jest || bylo == 1)) koc.log(jest ? K_OK : K_UWAGA, jest ? "Polaczono z modulem pieca" : "Brak polaczenia z modulem pieca");
+              if (jest != bylo && (jest || bylo == 1)) koc.log(jest ? K_OK : K_UWAGA, jest ? TL("Polaczono z modulem pieca") : TL("Brak polaczenia z modulem pieca"));
               if (jest || bylo != -1) bylo = jest;
             }
           }
           sync_modul.pilnuj(wifi::global_wifi_component->is_connected(), ok ? ts : 0, [](const Modul &m, bool cisza) {
-            koc.log(cisza ? K_UWAGA : K_OK, nazwa_modulu(m) + ": " + (cisza ? m.straz.opis() : std::string("znowu w sieci")));
+            koc.log(cisza ? K_UWAGA : K_OK, nazwa_modulu(m) + ": " + (cisza ? m.straz.opis() : std::string(TL("znowu w sieci"))));
           });
           bool wlasny = false;
           const std::string opis_teraz = opis_wlasny(wlasny);
@@ -1388,7 +1392,7 @@ script:
       - lambda: |-
           if (!id(koc_gotowy)) return;
           if (id(rola_modulu).active_index().value_or(0) == kolaj::sync_modul.rola) return;
-          kolaj::koc.log(kolaj::K_UWAGA, "Zmieniona rola modulu - restart");
+          kolaj::koc.log(kolaj::K_UWAGA, TL("Zmieniona rola modulu - restart"));
           App.safe_reboot();
   - id: koc_ustawienia
     then:
@@ -1452,6 +1456,13 @@ script:
           if (nr == kolaj::E_USTAWIENIA) kolaj::kui.grupa = -1;
           if (nr) id(koc_otworz).execute(nr);
           else id(wroc).execute();
+  # v0.47: nowy język; 3 s na przeklikanie do właściwego, potem restart
+  - id: jezyk_restart
+    mode: restart
+    then:
+      - lambda: 'lv_label_set_text(id(koc_tytul), "Zapisane, restart...");'
+      - delay: 3s
+      - lambda: 'App.safe_reboot();'
   - id: restart_wifi
     then:
       - delay: 2s
@@ -1540,21 +1551,21 @@ script:
                 const std::string e = p.encja + 6;
                 const int nr = e == "harmonogram" ? E_HARM : e == "budziki" ? E_BUDZIKI : e == "webasto" ? E_WEBASTO : e == "gry" ? E_GRY : 0;
                 if (nr) return otworz(nr);
-                return tytul("Nie ma takiego ekranu");
+                return tytul(TL("Nie ma takiego ekranu"));
               }
-              if (!api::global_api_server->is_connected()) return tytul("Brak Home Assistanta");
+              if (!api::global_api_server->is_connected()) return tytul(TL("Brak Home Assistanta"));
               id(panel_nacisniety).execute(std::string(domownicy.u.o[domownicy.osoba].imie), i + 1, std::string(p.napis), std::string(p.encja));
               return tytul(LV_SYMBOL_OK " Wyslane");
             }
             if (!domownicy.moze_zmieniac()) return;
             if (a < A_DOM_KASUJ0) { wpis_otworz(W_IMIE, a - A_DOM_IMIE0); return otworz(E_WPIS); }
-            tytul(domownicy.kasuj_pin(a - A_DOM_KASUJ0) ? "PIN skasowany" : "Nie zapisano");
+            tytul(domownicy.kasuj_pin(a - A_DOM_KASUJ0) ? TL("PIN skasowany") : TL("Nie zapisano"));
             return;
           }
           if (a >= A_KOP_WSP0 && a < A_AKW0) {  // kopia z karty: wspólne albo wszystko
             static int nr;
             nr = a - A_KOP_WSP0;
-            tytul("Wczytuje...");
+            tytul(TL("Wczytuje..."));
             lv_async_call([](void *) {
               const int n = kopia_wczytaj(kopie[nr % 8], nr >= 8);
               lv_label_set_text(id(koc_tytul), n < 0 ? "Nie da sie wczytac" : str_sprintf("Wczytano: %d", n).c_str());
@@ -1587,8 +1598,8 @@ script:
           }
           if (a >= A_SIEC0 && a < A_SIEC_USUN0) {
             const SiecWidoczna &w = wifi_lista[a - A_SIEC0];
-            if (kui.ssid == w.ssid) return tytul("To obecna siec");
-            if (wifi_zapisana(w.ssid)) return tytul("Ta siec jest juz w programie");
+            if (kui.ssid == w.ssid) return tytul(TL("To obecna siec"));
+            if (wifi_zapisana(w.ssid)) return tytul(TL("Ta siec jest juz w programie"));
             wpis_otworz(W_HASLO, 0, w.ssid);
             otworz(E_WPIS);
             return;
@@ -1614,10 +1625,10 @@ script:
             auto c = id(rola_modulu).make_call();
             c.set_index(nowa);
             c.perform();
-            if (nowa == sync_modul.rola) return tytul("Bez zmian");
+            if (nowa == sync_modul.rola) return tytul(TL("Bez zmian"));
             uklad.u.glowny = nowa == M_ODBIOR ? G_ZEGAR : G_WLASNY;
             uklad.zmien();
-            return tytul("Restart za 5 s...");
+            return tytul(TL("Restart za 5 s..."));
           }
           if (a >= A_GLOWNY0 && a < A_ROLA0) {
             uklad.u.glowny = a - A_GLOWNY0;
@@ -1688,9 +1699,9 @@ script:
             case A_PROGNOZA: otworz(E_POGODA); return;
             case A_MIASTO: wpis_otworz(W_MIASTO); otworz(E_WPIS); return;
             case A_SIEC_NAZWA: wpis_otworz(W_SIEC); otworz(E_WPIS); return;
-            case A_SZUKAJ_CZ: pogoda::czujniki.szukaj(); id(czytaj_czujniki).execute(); return tytul("Szukam czujnikow...");
+            case A_SZUKAJ_CZ: pogoda::czujniki.szukaj(); id(czytaj_czujniki).execute(); return tytul(TL("Szukam czujnikow..."));
             case A_ODSWIEZ:
-              if (id(ekran) == E_POGODA) { internet.pobierz(uklad.u.lat, uklad.u.lon); return tytul("Pobieram..."); }
+              if (id(ekran) == E_POGODA) { internet.pobierz(uklad.u.lat, uklad.u.lon); return tytul(TL("Pobieram...")); }
               if (id(ekran) == E_WIFI) wifi_szukaj();
               else sync_modul.szukaj_modulow();
               lv_async_call(przebuduj, nullptr);
@@ -1719,7 +1730,7 @@ script:
             case A_KOPIA: otworz(E_KOPIA); return;
             case A_URZ: otworz(E_URZ); return;
             case A_URZ_SZUKAJ:
-              tytul("Szukam...");
+              tytul(TL("Szukam..."));
               lv_async_call([](void *) {
                 urzadzenia.szukaj();
                 id(koc_otworz).execute(E_URZ);
@@ -1727,36 +1738,36 @@ script:
               return;
             case A_URZ_ZAPISZ: {
               const bool ok = urzadzenia.zapisz(id(czas).now().is_valid() ? id(czas).now().timestamp : 0);
-              koc.log(ok ? K_OK : K_UWAGA, ok ? "Zapisano podlaczone urzadzenia" : "Urzadzenia: blad zapisu");
+              koc.log(ok ? K_OK : K_UWAGA, ok ? TL("Zapisano podlaczone urzadzenia") : TL("Urzadzenia: blad zapisu"));
               otworz(E_URZ);
-              return tytul(ok ? "Zapisano" : "Blad zapisu");
+              return tytul(ok ? TL("Zapisano") : TL("Blad zapisu"));
             }
             case A_URZ_ZAPOMNIJ:
               urzadzenia.zapomnij();
-              koc.log(K_INFO, "Urzadzenia: zapis usuniety, modul szuka sam");
+              koc.log(K_INFO, TL("Urzadzenia: zapis usuniety, modul szuka sam"));
               otworz(E_URZ);
-              return tytul("Szuka sam");
+              return tytul(TL("Szuka sam"));
             case A_KOPIA_ZAPISZ: {
               const bool ok = kopia_zapisz();
-              koc.log(ok ? K_OK : K_UWAGA, ok ? "Ustawienia zapisane na karcie SD" : "Kopia ustawien: blad zapisu");
-              return tytul(ok ? "Zapisano kopie" : pogoda::sd.ok() ? "Blad zapisu" : "Brak karty SD");
+              koc.log(ok ? K_OK : K_UWAGA, ok ? TL("Ustawienia zapisane na karcie SD") : TL("Kopia ustawien: blad zapisu"));
+              return tytul(ok ? TL("Zapisano kopie") : pogoda::sd.ok() ? TL("Blad zapisu") : TL("Brak karty SD"));
             }
             case A_TEST: id(test_dzwieku).execute(); odswiez_podrzedna(); return;
             case A_TEST_STOP: id(glosnik).stop(); return;
-            case A_PRZYP0: case A_PRZYP0 + 1: case A_PRZYP0 + 2: przyp.zrobione(a - A_PRZYP0); odswiez_podrzedna(); return tytul("Liczy od dzis");
+            case A_PRZYP0: case A_PRZYP0 + 1: case A_PRZYP0 + 2: przyp.zrobione(a - A_PRZYP0); odswiez_podrzedna(); return tytul(TL("Liczy od dzis"));
             case A_RAPORT:
-              if (!raport_dane()) return tytul("Najpierw otworz ekran Kociol");
-              return tytul(raport_wyslij(koc.teraz) ? "Raport wyslany" : "Nie udalo sie");
-            case A_SD: id(sprawdz_sd).execute(); odswiez_podrzedna(); return tytul(pogoda::sd.ok() ? "Karta dziala" : "Brak karty");
-            case A_HASLO: id(usun_haslo_www).press(); odswiez_podrzedna(); return tytul("Haslo domyslne");
-            case A_HISTORIA: id(wyczysc_historie).press(); return tytul("Historia wyczyszczona");
-            case A_RESTART: koc.log(K_INFO, "Restart z ekranu ustawien"); tytul("Restart..."); id(restart_wifi).execute(); return;
+              if (!raport_dane()) return tytul(TL("Najpierw otworz ekran Kociol"));
+              return tytul(raport_wyslij(koc.teraz) ? TL("Raport wyslany") : TL("Nie udalo sie"));
+            case A_SD: id(sprawdz_sd).execute(); odswiez_podrzedna(); return tytul(pogoda::sd.ok() ? TL("Karta dziala") : TL("Brak karty"));
+            case A_HASLO: id(usun_haslo_www).press(); odswiez_podrzedna(); return tytul(TL("Haslo domyslne"));
+            case A_HISTORIA: id(wyczysc_historie).press(); return tytul(TL("Historia wyczyszczona"));
+            case A_RESTART: koc.log(K_INFO, TL("Restart z ekranu ustawien")); tytul("Restart..."); id(restart_wifi).execute(); return;
             case A_BATERIA: otworz(E_BATERIA); return;
             case A_BATCYKLE: otworz(E_BATCYKLE); return;
             case A_WSTECZ: id(wstecz).execute(); return;
             case A_BATDET: otworz(E_BATERIA); return;
             case A_BATWYKRES: otworz(bateria.jest() ? E_BATWYKRES : E_BATERIA); return;
-            case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul("Liczniki wyzerowane");
+            case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul(TL("Liczniki wyzerowane"));
             case A_BATUST: otworz(E_BATUST); return;
             case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;
             case A_BAT_VZERO: bateria.bez_poprawki(); odswiez_podrzedna(); return;
@@ -1784,32 +1795,32 @@ script:
                 if (!domownicy.moze_zmieniac()) return;
                 bool sa = false;
                 for (int i = 0; i < OSOB; i++) sa |= domownicy.jest(i) && domownicy.u.o[i].serwis;
-                if (!domownicy.ustaw_osobe(wpis.nr, wpis.t, sa ? -1 : 1)) return tytul("Nie zapisano");
+                if (!domownicy.ustaw_osobe(wpis.nr, wpis.t, sa ? -1 : 1)) return tytul(TL("Nie zapisano"));
                 return otworz(E_SERWIS);
               }
               if (wpis.co == W_KLAWISZ) {
-                if (!domownicy.nazwij(wpis.nr, wpis.t)) return tytul("Nie zapisano");
+                if (!domownicy.nazwij(wpis.nr, wpis.t)) return tytul(TL("Nie zapisano"));
                 return otworz(E_PANEL);
               }
               if (wpis.co == W_MIASTO) {
-                if (wpis.t.size() < 2) return tytul("Wpisz nazwe");
+                if (wpis.t.size() < 2) return tytul(TL("Wpisz nazwe"));
                 internet.szukaj(wpis.t);
                 otworz(E_MIASTA);
                 return;
               }
               if (wpis.co == W_SIEC) {
-                if (wpis.t.empty()) return tytul("Wpisz nazwe");
+                if (wpis.t.empty()) return tytul(TL("Wpisz nazwe"));
                 std::string s = wpis.t;
                 wpis_otworz(W_HASLO, 0, s);
                 otworz(E_WPIS);
                 return;
               }
               if (wpis.co == W_HASLO) {
-                if (!wpis.t.empty() && wpis.t.size() < 8) return tytul("Haslo ma min. 8 znakow");
-                if (!uklad.dodaj_siec(wpis.siec, wpis.t)) return tytul("Nie zapisano");
+                if (!wpis.t.empty() && wpis.t.size() < 8) return tytul(TL("Haslo ma min. 8 znakow"));
+                if (!uklad.dodaj_siec(wpis.siec, wpis.t)) return tytul(TL("Nie zapisano"));
                 wpis.t.clear();
-                koc.log(K_INFO, "Dodana siec Wi-Fi - restart");
-                tytul("Zapisane, restart...");
+                koc.log(K_INFO, TL("Dodana siec Wi-Fi - restart"));
+                tytul(TL("Zapisane, restart..."));
                 id(restart_wifi).execute();
                 return;
               }
@@ -1918,7 +1929,7 @@ script:
           if (koc.kalibracja) koc.kal_stop();
           float w = koc.kal_wynik();
           if (std::isnan(w)) {
-            koc.log(K_UWAGA, "Kalibracja: za krotki pomiar");
+            koc.log(K_UWAGA, TL("Kalibracja: za krotki pomiar"));
             return;
           }
           bool imp = koc.ust.metoda == 1;
@@ -2288,7 +2299,7 @@ text_sensor:
     lambda: |-
       if (!kolaj::ma_piec()) return {};
       time_t t = kolaj::koc.nastepny_zaladunek();
-      return t ? kolaj::koc_data(t) : std::string("brak danych");
+      return t ? kolaj::koc_data(t) : std::string(TL("brak danych"));
     web_server: { sorting_group_id: grp_kociol }
   - platform: template
     name: "Połączenie modułów"

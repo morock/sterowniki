@@ -17,6 +17,7 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include "jezyk.h"
 #include "nvs.h"
 #include "esp_random.h"
 #include "mbedtls/md.h"
@@ -218,7 +219,7 @@ class Domownicy {
       pierwszy_.clear();
       if (!zgodne) {
         etap = NOWY;
-        uwaga_ = "Inny niz pierwszy, od nowa";
+        uwaga_ = TL("Inny niz pierwszy, od nowa");
         return false;
       }
       const uint32_t s = esp_random();
@@ -232,7 +233,7 @@ class Domownicy {
     licz_(o.sol, p, x);
     for (int i = 0; i < 8; i++) rozne |= x[i] ^ o.skrot[i];
     if (!rozne) return wpusc_();
-    uwaga_ = "Zly PIN";
+    uwaga_ = TL("Zly PIN");
     if (++bledy_ >= 5) {  // po 5 pomyłkach minuta przerwy
       bledy_ = 0;
       stop_od_ = ms ? ms : 1;
@@ -285,7 +286,7 @@ class Domownicy {
   void odswiez_pin() {
     if (!kui.a[0]) return;
     const uint32_t ms = esphome::millis();
-    std::string t = etap == NOWY ? "Wymysl PIN:  " : etap == POWTORZ ? "Powtorz PIN:  " : "PIN:  ";
+    std::string t = etap == NOWY ? TL("Wymysl PIN:  ") : etap == POWTORZ ? TL("Powtorz PIN:  ") : "PIN:  ";
     for (int i = 0; i < 4; i++) t += i < (int) bufor_.size() ? "* " : "_ ";
     if (czeka_(ms)) t = esphome::str_sprintf("Za duzo pomylek, czekaj %u s", (unsigned) ((60000 - (ms - stop_od_)) / 1000 + 1));
     else if (!uwaga_.empty() && bufor_.empty()) t = uwaga_;

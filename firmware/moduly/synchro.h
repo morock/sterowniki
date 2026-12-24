@@ -24,6 +24,7 @@
 #include <cstring>
 #include <functional>
 #include <string>
+#include "jezyk.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "akwarium.h"
@@ -254,7 +255,7 @@ class Synchro {
 
   std::string opis() const {
     if (!podglad) {
-      std::string t = "Kociol, podgladow: " + std::to_string(ile_podgladow());
+      std::string t = TL("Kociol, podgladow: ") + std::to_string(ile_podgladow());
       for (const auto &p : podglady_)
         if (p.ost) t += "\n" + std::string(p.nazwa) + " (" + ip_(p.adres) + ")";
       return t;
@@ -262,12 +263,12 @@ class Synchro {
     if (!chce_kociol) {
       int n = 0;
       for (const auto &m : moduly) n += obecny(m);
-      return "Innych modulow w sieci: " + std::to_string(n);
+      return TL("Innych modulow w sieci: ") + std::to_string(n);
     }
-    if (zla_wersja_) return "Piec ma inna wersje programu - wgraj te sama";
-    if (polaczony()) return "Polaczono: " + std::string(nazwa_pieca_) + " " + std::string(b.program) + "\n" + ip_(piec_);
-    if (!ost_odbior_) return "Szukam modulu pieca w sieci...";
-    return "Brak polaczenia od " + koc_czas_pracy((esphome::millis() - ost_odbior_) / 1000);
+    if (zla_wersja_) return TL("Piec ma inna wersje programu - wgraj te sama");
+    if (polaczony()) return TL("Polaczono: ") + std::string(nazwa_pieca_) + " " + std::string(b.program) + "\n" + ip_(piec_);
+    if (!ost_odbior_) return TL("Szukam modulu pieca w sieci...");
+    return TL("Brak polaczenia od ") + koc_czas_pracy((esphome::millis() - ost_odbior_) / 1000);
   }
   int ile_podgladow() const {
     int n = 0;

@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include "jezyk.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lwip/netdb.h"
@@ -35,8 +36,8 @@ struct Miasto {
 };
 
 inline const char *pogoda_opis(int k) {  // kody WMO
-  return k < 0 ? "" : k == 0 ? "bezchmurnie" : k <= 2 ? "czesc. chmury" : k == 3 ? "pochmurno" : k <= 48 ? "mgla" : k <= 57 ? "mzawka" : k <= 67 ? "deszcz"
-         : k <= 77 ? "snieg" : k <= 82 ? "deszcz" : k <= 86 ? "snieg" : "burza";
+  return k < 0 ? "" : k == 0 ? TL("bezchmurnie") : k <= 2 ? TL("czesc. chmury") : k == 3 ? TL("pochmurno") : k <= 48 ? TL("mgla") : k <= 57 ? TL("mzawka") : k <= 67 ? TL("deszcz")
+         : k <= 77 ? TL("snieg") : k <= 82 ? TL("deszcz") : k <= 86 ? TL("snieg") : TL("burza");
 }
 
 class Internet {

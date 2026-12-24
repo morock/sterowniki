@@ -17,6 +17,7 @@
 #include <ctime>
 #include <functional>
 #include <string>
+#include "jezyk.h"
 #include "esp_system.h"
 #include "nvs.h"
 #include "esphome/core/hal.h"
@@ -157,8 +158,8 @@ inline std::string koc_data(time_t t, bool z_godzina = true) {
   struct tm a;
   localtime_r(&t, &a);
   if (z_godzina)
-    return esphome::str_sprintf("%s %02d.%02d %02d:%02d", DNI[a.tm_wday], a.tm_mday, a.tm_mon + 1, a.tm_hour, a.tm_min);
-  return esphome::str_sprintf("%s %02d.%02d", DNI[a.tm_wday], a.tm_mday, a.tm_mon + 1);
+    return esphome::str_sprintf("%s %02d.%02d %02d:%02d", TL(DNI[a.tm_wday]), a.tm_mday, a.tm_mon + 1, a.tm_hour, a.tm_min);
+  return esphome::str_sprintf("%s %02d.%02d", TL(DNI[a.tm_wday]), a.tm_mday, a.tm_mon + 1);
 }
 struct KocDane {
   KocStan s;
@@ -463,7 +464,7 @@ class Kociol {
     if (d->cal_od) d->cal_kg += kg;
     zmien_();
     zapisz(true);
-    loguj_(K_OK, "Zaladunek " + koc_kg(kg) + " - w zasobniku " + koc_kg(s->zasobnik_kg));
+    loguj_(K_OK, TL("Zaladunek ") + koc_kg(kg) + TL(" - w zasobniku ") + koc_kg(s->zasobnik_kg));
   }
 
   // Kalibracja z zasypu: zasobnik jest właśnie pusty. Wynik = wszystko, co zasypano od
@@ -479,9 +480,9 @@ class Kociol {
     float w = zasyp_wynik();
     if (!std::isnan(w))
       loguj_(K_OK, esphome::str_sprintf("Kalibracja z zasypu: %.0f kg / %u zal. = %.1f %s", d->cal_kg, (unsigned) d->cal_imp, w,
-                                        ust.metoda == 1 ? "g na zalaczenie" : "g/s"));
+                                        ust.metoda == 1 ? TL("g na zalaczenie") : "g/s"));
     else
-      loguj_(K_INFO, "Zasobnik pusty - poczatek pomiaru zasypu");
+      loguj_(K_INFO, TL("Zasobnik pusty - poczatek pomiaru zasypu"));
     d->cal_od = czas_ok ? (uint32_t) teraz : 1;
     d->cal_kg = 0;
     d->cal_imp = d->cal_sek = 0;
@@ -499,7 +500,7 @@ class Kociol {
     s->pusty_zgloszony = 0;
     zmien_();
     zapisz(true);
-    loguj_(K_INFO, "Korekta stanu zasobnika: " + koc_kg(kg));
+    loguj_(K_INFO, TL("Korekta stanu zasobnika: ") + koc_kg(kg));
   }
 
   void usun_zaladunek(int i) {
@@ -511,8 +512,8 @@ class Kociol {
     memset(&s->zal[KOC_ZAL - 1], 0, sizeof(KocZaladunek));
     zmien_();
     zapisz(true);
-    loguj_(K_UWAGA, "Usunieto zaladunek " + (z.ts ? koc_data(z.ts) : std::string("")) + " " + koc_kg(z.kg) +
-                        " (zostalo " + koc_kg(z.zostalo) + ")");
+    loguj_(K_UWAGA, TL("Usunieto zaladunek ") + (z.ts ? koc_data(z.ts) : std::string("")) + " " + koc_kg(z.kg) +
+                        TL(" (zostalo ") + koc_kg(z.zostalo) + ")");
   }
 
   // zważony popiół -> wyliczamy % popiołu z węgla spalonego od ostatniego opróżnienia
@@ -536,7 +537,7 @@ class Kociol {
 
   void popiol_oprozniony() {
     if (tylko_podglad || !sa_dane()) return;
-    loguj_(K_INFO, "Popielnik oprozniony (szacowano " + koc_kg(popiol_kg()) + ")");
+    loguj_(K_INFO, TL("Popielnik oprozniony (szacowano ") + koc_kg(popiol_kg()) + ")");
     s->popiol_wegiel_kg = 0;
     s->popiol_od = czas_ok ? (uint32_t) teraz : 0;
     s->alarm_pop = 0;
@@ -547,7 +548,7 @@ class Kociol {
   void reset_licznika(int i) {
     if (i < 0 || i > 2 || tylko_podglad || !sa_dane()) return;
     static const char *const N[3] = {"A", "B", "calkowity"};
-    loguj_(K_INFO, std::string("Reset licznika ") + N[i] + " (bylo " + koc_kg(s->licz[i].kg) + ")");
+    loguj_(K_INFO, std::string(TL("Reset licznika ")) + TL(N[i]) + TL(" (bylo ") + koc_kg(s->licz[i].kg) + ")");
     s->licz[i].od = czas_ok ? (uint32_t) teraz : 0;
     s->licz[i].kg = 0;
     s->licz[i].sek = 0;
@@ -573,7 +574,7 @@ class Kociol {
     if (czas_ok) nowa_godzina_();
     zmien_();
     zapisz(true);
-    loguj_(K_UWAGA, "Statystyki spalania wyzerowane");
+    loguj_(K_UWAGA, TL("Statystyki spalania wyzerowane"));
   }
 
   void kal_start() {
@@ -581,7 +582,7 @@ class Kociol {
     kalibracja = true;
     kal_ms = 0;
     kal_imp = 0;
-    loguj_(K_INFO, "Kalibracja podajnika: start (wegiel nie jest liczony)");
+    loguj_(K_INFO, TL("Kalibracja podajnika: start (wegiel nie jest liczony)"));
     zmien_();
   }
   void kal_stop() {
@@ -720,7 +721,7 @@ class Kociol {
         s->zasobnik_kg = 0;
         if (!s->pusty_zgloszony) {
           s->pusty_zgloszony = 1;
-          loguj_(K_UWAGA, "Zasobnik pusty wg obliczen - wpisz zaladunek albo popraw wydajnosc podajnika");
+          loguj_(K_UWAGA, TL("Zasobnik pusty wg obliczen - wpisz zaladunek albo popraw wydajnosc podajnika"));
         }
       }
       zuzyj_z_zaladunkow_(kg);
@@ -860,7 +861,7 @@ class Kociol {
     if (zas && !s->alarm_zas && czas_ok) {
       s->alarm_zas = 1;
       float x = dni_do_konca();
-      loguj_(K_ALARM, "Malo wegla: " + koc_kg(s->zasobnik_kg) +
+      loguj_(K_ALARM, TL("Malo wegla: ") + koc_kg(s->zasobnik_kg) +
                           (std::isnan(x) ? std::string("") : esphome::str_sprintf(", na %.1f dnia", x)));
       brudne_ = true;
     } else if (!zas && s->alarm_zas) {
@@ -875,7 +876,7 @@ class Kociol {
     if (dlugo != nie_rusza) {
       nie_rusza = dlugo;
       loguj_(dlugo ? K_ALARM : K_OK,
-             dlugo ? "Podajnik nie ruszyl od " + koc_czas_pracy(od_podania()) : std::string("Podajnik znowu podaje"));
+             dlugo ? TL("Podajnik nie ruszyl od ") + koc_czas_pracy(od_podania()) : std::string(TL("Podajnik znowu podaje")));
     }
     // piec zgasł: od pół godziny podaje bez przerwy, a woda jest chłodna i dalej stygnie
     bool pali = czas_ok && d->ost_tryb == T_PALI && d->tryb_od && (uint32_t) teraz > d->tryb_od + 1800;
@@ -890,12 +891,12 @@ class Kociol {
     }
     if (zgasl && (std::isnan(woda) || woda > ust.zgasl_temp + 3 || woda_trend > 2.0f)) {
       zgasl = false;
-      loguj_(K_OK, "Woda znowu sie grzeje");
+      loguj_(K_OK, TL("Woda znowu sie grzeje"));
     }
     bool pop = popiol_kg() >= ust.popiel_poj;
     if (pop && !s->alarm_pop) {
       s->alarm_pop = 1;
-      loguj_(K_ALARM, "Popielnik pelny (szacunek " + koc_kg(popiol_kg()) + ") - czas oproznic");
+      loguj_(K_ALARM, TL("Popielnik pelny (szacunek ") + koc_kg(popiol_kg()) + TL(") - czas oproznic"));
       brudne_ = true;
     }
   }
@@ -999,7 +1000,7 @@ class Pompa {
 
   // "pracuje / stoi" + krótki opis do kafelka
   std::string opis() const {
-    return std::string(aktywny ? "PRACUJE" : "stoi") + "   dzis " + koc_czas_pracy(s.sek_dzis) +
+    return std::string(aktywny ? TL("PRACUJE") : TL("stoi")) + TL("   dzis ") + koc_czas_pracy(s.sek_dzis) +
            esphome::str_sprintf(", %u zal.", (unsigned) s.zal_dzis);
   }
 

@@ -13,6 +13,7 @@
 #pragma once
 #include <cstring>
 #include <string>
+#include "jezyk.h"
 #include "bateria.h"
 #include "ekrany.h"
 #include "wejscia.h"
@@ -117,7 +118,7 @@ class Urzadzenia {
       w.bat = 1, w.bat_sda = bateria.sda, w.bat_scl = bateria.scl, w.bat_adres = bateria.adres, w.bat_trzy = bateria.trzy;
       t += esphome::str_sprintf("I2C SDA IO%d, SCL IO%d: %s (bateria)\n", bateria.sda, bateria.scl, bateria.uklad());
     }
-    if (pogoda::sd.ok()) t += "Karta SD: jest\n";
+    if (pogoda::sd.ok()) t += TL("Karta SD: jest\n");
     if (!t.empty() && t.back() == '\n') t.pop_back();
     Uklad::ustaw(w.opis, sizeof(w.opis), t);
     szukano = true;
@@ -127,7 +128,7 @@ class Urzadzenia {
       bateria.wl = true;
       bateria.ustal(w.bat_sda, w.bat_scl, w.bat_adres, w.bat_trzy);
     }
-    koc.log(K_INFO, "Szukanie urzadzen: " + t);
+    koc.log(K_INFO, TL("Szukanie urzadzen: ") + t);
   }
 
  private:
@@ -167,19 +168,19 @@ class Urzadzenia {
     if ((x == 0x76 || x == 0x77) && m.czytaj(x, 0xD0, a)) {
       const uint8_t id = a >> 8;
       return esphome::str_sprintf("%s 0x%02X", id == 0x60 ? "BME280" : id == 0x58 ? "BMP280" : id == 0x61 ? "BME680" : "BMP/BME?", x) +
-             " - jeszcze nieobslugiwany";
+             TL(" - jeszcze nieobslugiwany");
     }
-    const char *n = x >= 0x20 && x <= 0x27 ? "ekspander PCF8574/8575"
-                    : x == 0x38            ? "AHT10/AHT20 albo PCF8574A"
-                    : x >= 0x39 && x <= 0x3B ? "ekspander PCF8574A"
-                    : x == 0x3C || x == 0x3D ? "wyswietlacz OLED"
-                    : x == 0x23 || x == 0x5C ? "BH1750 (swiatlo)"
+    const char *n = x >= 0x20 && x <= 0x27 ? TL("ekspander PCF8574/8575")
+                    : x == 0x38            ? TL("AHT10/AHT20 albo PCF8574A")
+                    : x >= 0x39 && x <= 0x3B ? TL("ekspander PCF8574A")
+                    : x == 0x3C || x == 0x3D ? TL("wyswietlacz OLED")
+                    : x == 0x23 || x == 0x5C ? TL("BH1750 (swiatlo)")
                     : x == 0x44 || x == 0x45 ? "SHT3x / SHT4x"
-                    : x >= 0x48 && x <= 0x4B ? "ADS1115 albo LM75"
-                    : x == 0x68             ? "zegar DS3231 albo MPU6050"
-                    : x == 0x57             ? "pamiec EEPROM"
-                                            : "nieznany";
-    return esphome::str_sprintf("%s 0x%02X", n, x) + (strcmp(n, "nieznany") ? " - jeszcze nieobslugiwany" : "");
+                    : x >= 0x48 && x <= 0x4B ? TL("ADS1115 albo LM75")
+                    : x == 0x68             ? TL("zegar DS3231 albo MPU6050")
+                    : x == 0x57             ? TL("pamiec EEPROM")
+                                            : TL("nieznany");
+    return esphome::str_sprintf("%s 0x%02X", n, x) + (strcmp(n, TL("nieznany")) ? TL(" - jeszcze nieobslugiwany") : "");
   }
 };
 inline Urzadzenia urzadzenia;
@@ -200,7 +201,7 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
     lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SAVE " Zapisz", akcja_cb, LV_EVENT_CLICKED, A_URZ_ZAPISZ, 0x2E7D32, F12), 96, 30);
   if (z) lv_obj_set_size(u_przycisk(r, "Zapomnij", akcja_cb, LV_EVENT_LONG_PRESSED, A_URZ_ZAPOMNIJ, 0xB23A3A, F12), 96, 30);
   if (z) {
-    u_opis(l, ("Zapisane " + koc_data(urzadzenia.u.kiedy) + " - przy starcie modul nie szuka:").c_str(), 0xC8D0D8);
+    u_opis(l, (TL("Zapisane ") + koc_data(urzadzenia.u.kiedy) + TL(" - przy starcie modul nie szuka:")).c_str(), 0xC8D0D8);
     u_opis(l, urzadzenia.u.opis[0] ? urzadzenia.u.opis : "nic", 0xE0E6EC);
   } else {
     u_opis(l, "Nic nie zapisano: modul szuka czujnikow i baterii sam, przy kazdym starcie.");

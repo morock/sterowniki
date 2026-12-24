@@ -26,6 +26,7 @@
 #include <ctime>
 #include <functional>
 #include <string>
+#include "jezyk.h"
 #include "driver/gpio.h"
 #ifdef PLYTKA35
 #include "driver/rtc_io.h"
@@ -605,7 +606,7 @@ class Bateria {
     }
     if (!ok) {
       if (++bledy_ < 5) return false;
-      if (log) log(K_UWAGA, std::string("Bateria: ") + uklad() + " przestal odpowiadac");
+      if (log) log(K_UWAGA, std::string(TL("Bateria: ")) + uklad() + TL(" przestal odpowiadac"));
       adres = 0;
       v = i = w = proc = sr_i = NAN;
       ost_ = 0;

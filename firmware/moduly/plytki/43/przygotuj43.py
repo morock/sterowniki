@@ -33,6 +33,9 @@ import re
 import shutil
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import zamiana  # noqa: E402
+
 TU = pathlib.Path(__file__).resolve().parent
 DOM = pathlib.Path.home() / "dev"
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else DOM / "esphome-kociol43").resolve()
@@ -51,10 +54,10 @@ BAT_SDA, BAT_SCL = 26, 27
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
-    n = tekst.count(stare)
+    wynik, n = zamiana.zamien(tekst, stare, nowe, ile)
     if n != ile:
         sys.exit(f"przygotuj43.py: {nazwa}: oczekiwano {ile} wystąpień, jest {n}:\n{stare}")
-    return tekst.replace(stare, nowe)
+    return wynik
 
 
 def wytnij(nazwa, tekst, wzor, nowe):
@@ -71,7 +74,7 @@ def pogodynka_yaml(t):
     z = lambda s, n, ile=1: zamien("pogodynka.yaml", t, s, n, ile)
     w = lambda wz, n: wytnij("pogodynka.yaml", t, wz, n)
     # plytka43.h jako pierwszy (makra przeliczające ekran), cyfry 4,3" zaraz po duze_cyfry.h
-    t = z("  includes:\n    - ekran.h\n", "  includes:\n    - plytka43.h\n    - ekran.h\n")
+    t = z("  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - ekran.h\n", "  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - plytka43.h\n    - ekran.h\n")
     t = z("    - duze_cyfry.h\n", "    - duze_cyfry.h\n    - plytka43_cyfry.h\n")
     t = z("  build_flags:\n", "  build_flags:\n    - -DPLYTKA43\n    - -Wl,--wrap=ppa_register_client\n")  # skrzynka43.h: obrót ekranu bez PPA
     # bez sekwencji startowej SPI (ekran DSI ma własną w modelu JC4880P443)
@@ -183,9 +186,9 @@ def ekran_h(t):
     # na 4,3" nie ma sterownika SPI do rozpoznania
     t = z("  void rozpoznaj() {\n",
           "  void rozpoznaj() {\n#ifdef PLYTKA43\n    surowe_ = \"MIPI-DSI 480x800\";\n    return;\n#endif\n")
-    t = z("  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + skad_ + \")\"; }",
+    t = z("  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + TL(skad_) + \")\"; }",
           "#ifdef PLYTKA43\n  std::string opis() const { return \"DSI 480x800 ST7701 (JC4880P443)\"; }\n#else\n"
-          "  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + skad_ + \")\"; }\n#endif")
+          "  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + TL(skad_) + \")\"; }\n#endif")
     # rejestry GPIO ESP32 (tylko w nieużywanym rozpoznawaniu) -> funkcje sterownika (ESP32-P4 ma inne rejestry)
     t = z("      GPIO.out_w1ts = 1UL << CLK;\n", "      gpio_set_level(CLK, 1);\n", 2)
     t = z("      GPIO.out_w1tc = 1UL << CLK;\n", "      gpio_set_level(CLK, 0);\n", 2)

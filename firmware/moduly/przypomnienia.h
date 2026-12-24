@@ -7,6 +7,7 @@
 //  Dni są numerami od 1970 (czas lokalny). Sama logika. Test: narzedzia/test_przypomnienia.cpp
 // =====================================================================
 #pragma once
+#include "jezyk.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -84,12 +85,12 @@ class Przypomnienia {
   // ile dni do terminu (ujemne = po terminie)
   int za_ile(int i) const { return u.zrobione[i] + PR_DNI[u.co[i] % PR_OPCJI] - dzis; }
   std::string opis(int i) const {
-    if (!u.co[i]) return "wylaczone";
+    if (!u.co[i]) return TL("wylaczone");
     if (!dzis || !u.zrobione[i]) return "--";
     const int n = za_ile(i);
     char t[32];
-    if (n <= 0) return n ? "po terminie" : "dzis";
-    snprintf(t, sizeof(t), n == 1 ? "jutro" : "za %d dni", n);
+    if (n <= 0) return n ? TL("po terminie") : TL("dzis");
+    snprintf(t, sizeof(t), n == 1 ? TL("jutro") : TL("za %d dni"), n);
     return t;
   }
 
@@ -101,7 +102,7 @@ class Przypomnienia {
       if (u.co[i] && !u.zrobione[i]) u.zrobione[i] = dzis, zmiana = 3;
     if (godzina < u.godz || godzina >= u.godz + OKNO_H) return false;
     if (u.smieci && u.smieci_ost != dzis && odbior(dzis + 1) == dzis + 1) {
-      tekst = std::string("Jutro (") + PR_DZIEN[u.smieci % 8] + ") odbior smieci. Wystaw kosz.";
+      tekst = std::string(TL("Jutro (")) + TL(PR_DZIEN[u.smieci % 8]) + TL(") odbior smieci. Wystaw kosz.");
       pytanie = false;
       ktore = -1;
       return true;
@@ -161,18 +162,18 @@ inline std::string koszt_tygodnia(float kg7, float kg14, float zl_kg, float sd7,
   if (std::isnan(kg7)) return "";
   char t[96];
   std::string s;
-  if (std::isnan(zl_kg)) snprintf(t, sizeof(t), "Ostatnie 7 dni: %.0f kg", kg7);
-  else snprintf(t, sizeof(t), "Ostatnie 7 dni: %.0f kg = %.0f zl", kg7, kg7 * zl_kg);
+  if (std::isnan(zl_kg)) snprintf(t, sizeof(t), TL("Ostatnie 7 dni: %.0f kg"), kg7);
+  else snprintf(t, sizeof(t), TL("Ostatnie 7 dni: %.0f kg = %.0f zl"), kg7, kg7 * zl_kg);
   s = t;
   if (std::isnan(kg14) || kg14 < 1) return s;
   auto zmiana = [&t](float x) {
     const int p = (int) lroundf((x - 1) * 100);
-    if (!p) return std::string("tyle samo");
-    snprintf(t, sizeof(t), "%d%% %s", p < 0 ? -p : p, p < 0 ? "mniej" : "wiecej");
+    if (!p) return std::string(TL("tyle samo"));
+    snprintf(t, sizeof(t), "%d%% %s", p < 0 ? -p : p, p < 0 ? TL("mniej") : TL("wiecej"));
     return std::string(t);
   };
-  s += "\nw porownaniu z poprzednim tygodniem: " + zmiana(kg7 / kg14);
-  if (!std::isnan(sd7) && !std::isnan(sd14) && sd7 > 0 && sd14 > 0) s += "\nprzy takiej samej pogodzie: " + zmiana(kg7 / sd7 / (kg14 / sd14));
+  s += TL("\nw porownaniu z poprzednim tygodniem: ") + zmiana(kg7 / kg14);
+  if (!std::isnan(sd7) && !std::isnan(sd14) && sd7 > 0 && sd14 > 0) s += TL("\nprzy takiej samej pogodzie: ") + zmiana(kg7 / sd7 / (kg14 / sd14));
   return s;
 }
 
@@ -184,9 +185,9 @@ inline std::string ubranie(float teraz, float mx, int kod, int opad) {
   const bool snieg = (kod >= 71 && kod <= 77) || kod == 85 || kod == 86;
   const bool deszcz = !snieg && ((kod >= 51 && kod <= 82) || kod >= 95 || opad >= 60);
   const float t = std::isnan(mx) ? teraz : (teraz + mx) / 2;
-  std::string s = t < 0 ? "Zaloz czapke, szalik i rekawiczki" : t < 8 ? "Zaloz czapke i ciepla kurtke" : t < 15 ? "Zaloz kurtke" : t < 21 ? "Wez bluze" : "Cieplo, wystarczy koszulka";
-  if (snieg) s += ". Bedzie snieg!";
-  else if (deszcz) s += t < 21 ? ". Wez parasol" : ". Moze padac, wez parasol";
+  std::string s = t < 0 ? TL("Zaloz czapke, szalik i rekawiczki") : t < 8 ? TL("Zaloz czapke i ciepla kurtke") : t < 15 ? TL("Zaloz kurtke") : t < 21 ? TL("Wez bluze") : TL("Cieplo, wystarczy koszulka");
+  if (snieg) s += TL(". Bedzie snieg!");
+  else if (deszcz) s += t < 21 ? TL(". Wez parasol") : TL(". Moze padac, wez parasol");
   return s;
 }
 

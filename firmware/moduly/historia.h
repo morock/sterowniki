@@ -20,6 +20,7 @@
 #include <cstring>
 #include <ctime>
 #include <string>
+#include "jezyk.h"
 #include "nvs.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
@@ -791,7 +792,7 @@ inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h
     lv_label_set_text(sz.os_gora, esphome::str_sprintf("%d%s", (int) (hi / 10), jedn).c_str());
     lv_label_set_text(sz.os_dol, esphome::str_sprintf("%d%s", (int) (lo / 10), jedn).c_str());
   }
-  std::string i = w.od ? "Dane od " + kiedy(w.od, teraz) : std::string("Brak danych w tym okresie");
+  std::string i = w.od ? TL("Dane od ") + kiedy(w.od, teraz) : std::string(TL("Brak danych w tym okresie"));
   lv_label_set_text(info, i.c_str());
 }
 

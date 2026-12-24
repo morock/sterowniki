@@ -9,6 +9,7 @@
 //  Po dobie moduł znika z listy (widocznie został odłączony celowo).
 //  Sama logika. Test: narzedzia/test_straznik.cpp
 // =====================================================================
+#include "jezyk.h"
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
@@ -38,11 +39,11 @@ struct Obecnosc {
   bool milczy() const { return znany() && cisza >= STRAZ_CISZA_S; }
   // stały przez całą ciszę: "Rozumiem" potwierdza ostrzeżenie po treści
   std::string opis() const {
-    if (!ostatnio) return "nie odpowiada";
+    if (!ostatnio) return TL("nie odpowiada");
     struct tm a;
     localtime_r(&ostatnio, &a);
     char t[32];
-    snprintf(t, sizeof(t), "nie odpowiada od %02d:%02d", a.tm_hour % 24, a.tm_min % 60);
+    snprintf(t, sizeof(t), TL("nie odpowiada od %02d:%02d"), a.tm_hour % 24, a.tm_min % 60);
     return t;
   }
 };

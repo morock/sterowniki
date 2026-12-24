@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include "jezyk.h"
 #include "esphome/components/number/number.h"
 #include "esphome/components/select/select.h"
 #include "esphome/components/switch/switch.h"
@@ -301,7 +302,7 @@ inline lv_obj_t *u_pasek(lv_obj_t *r, int h) {
   return b;
 }
 inline void u_txt(lv_obj_t *o, const std::string &t) {  // bez zmiany tekstu nie ma przerysowania
-  if (o && strcmp(lv_label_get_text(o), t.c_str()) != 0) lv_label_set_text(o, t.c_str());
+  if (o && strcmp(lv_label_get_text(o), TL(t.c_str())) != 0) lv_label_set_text(o, t.c_str());
 }
 inline void u_kolor(lv_obj_t *o, uint32_t c) {
   if (!o) return;
@@ -365,7 +366,7 @@ inline void mini_rysuj(lv_event_t *e);
 // ---------------------------------------------------------------------
 // polecenie z ekranu: do własnego modułu wprost, do innego przez sieć
 inline void rek_polec(int co, float v, uint32_t ts = 0) {
-  if (sync_modul.rola == M_REKUPERACJA) rek.wykonaj(co, v, ts, "ekran");
+  if (sync_modul.rola == M_REKUPERACJA) rek.wykonaj(co, v, ts, TL("ekran"));
   else sync_modul.polec(co, v, ts);
   koc.zmiana = true;
 }
@@ -392,7 +393,7 @@ struct RekZdalne {
   Zmiana z[ILE] = {};
   void ustaw(int co, uint32_t ts, float v) {
     if (sync_modul.rola == M_REKUPERACJA) {
-      rek.wykonaj(co, v, ts, "ekran");
+      rek.wykonaj(co, v, ts, TL("ekran"));
       return;
     }
     Zmiana *w = nullptr;
@@ -616,7 +617,7 @@ inline bool wyk_temp = false;
 // dzień tygodnia / data z numeru dnia od 1970 (czas lokalny)
 inline const char *dzien_tyg(int32_t d) {
   static const char *const DNI[7] = {"nd", "pn", "wt", "sr", "cz", "pt", "sb"};
-  return DNI[(d + 4) % 7];
+  return TL(DNI[(d + 4) % 7]);
 }
 inline std::string data_dnia(int32_t d) {
   time_t t = (time_t) d * 86400;
@@ -762,7 +763,7 @@ inline void wyk_prost(lv_layer_t *l, int x1, int y1, int x2, int y2, uint32_t ko
 inline void wyk_napis(lv_layer_t *l, int x, int y, int szer, lv_text_align_t wyr, const char *t, uint32_t kolor) {
   lv_draw_label_dsc_t d;
   lv_draw_label_dsc_init(&d);
-  d.text = t;
+  d.text = TL(t);
   d.text_local = 1;  // tekst ze stosu - LVGL robi sobie kopię
   d.font = &lv_font_montserrat_12;
   d.color = barwa(kolor);
@@ -965,7 +966,7 @@ inline void odswiez_mini() {
   float lo = 999, hi = -999;
   for (int i = 0; i < n.ile; i++)
     if (n.s[i].jest_w) lo = std::min(lo, n.s[i].woda), hi = std::max(hi, n.s[i].woda);
-  u_txt(kui.mini_l, std::string(punkt(kui.akw_cz).nazwa) + ", 24 h");
+  u_txt(kui.mini_l, std::string(TL(punkt(kui.akw_cz).nazwa)) + ", 24 h");
   u_txt(kui.mini_p, lo > hi ? std::string("--") : esphome::str_sprintf("%.1f - %.1f°", lo, hi));
   if (wyk_nowy(robocza) || pierwszy) lv_obj_invalidate(kui.mini);
 }
@@ -1198,20 +1199,20 @@ inline void odswiez_zasyp() {
   float sr = k.srednia(), dni = k.dni_do_konca(), pop = k.popiol_kg();
   u_txt(kui.a[0], koc_kg(k.s->zasobnik_kg) + esphome::str_sprintf("  z %.0f kg", k.ust.zasobnik_poj));
   u_bar(kui.bar, proc_zasobnika(), kolor_zasobnika(proc_zasobnika()));
-  std::string t = std::isnan(dni) ? std::string("prognoza: brak danych")
+  std::string t = std::isnan(dni) ? std::string(TL("prognoza: brak danych"))
                                   : esphome::str_sprintf("na %.1f dnia, do ", dni) + koc_data(k.nastepny_zaladunek());
-  t += std::isnan(sr) ? std::string("\nsrednio: brak danych")
-                      : "\nsrednio " + koc_kg(sr) + "/dobe" +
-                            (k.dni_sredniej() ? esphome::str_sprintf(" (z %d dni)", k.dni_sredniej()) : std::string(" (z dzis)"));
-  if (k.s->zal[0].kg > 0) t += "\nost. zaladunek " + koc_data(k.s->zal[0].ts) + "  " + koc_kg(k.s->zal[0].kg);
+  t += std::isnan(sr) ? std::string(TL("\nsrednio: brak danych"))
+                      : TL("\nsrednio ") + koc_kg(sr) + TL("/dobe") +
+                            (k.dni_sredniej() ? esphome::str_sprintf(" (z %d dni)", k.dni_sredniej()) : std::string(TL(" (z dzis)")));
+  if (k.s->zal[0].kg > 0) t += TL("\nost. zaladunek ") + koc_data(k.s->zal[0].ts) + "  " + koc_kg(k.s->zal[0].kg);
   u_txt(kui.a[1], t);
   if (k.d->cal_kg <= 0) {
-    t = k.d->cal_od ? "Zasobnik byl pusty - czekam na zasyp" : "Pomiar zacznie sie, gdy zaznaczysz pusty zasobnik";
+    t = k.d->cal_od ? TL("Zasobnik byl pusty - czekam na zasyp") : TL("Pomiar zacznie sie, gdy zaznaczysz pusty zasobnik");
   } else {
-    t = esphome::str_sprintf("Zasypano %.0f kg", k.d->cal_kg) + (k.d->cal_od > 1 ? ", od " + koc_data(k.d->cal_od) : std::string("")) +
+    t = esphome::str_sprintf("Zasypano %.0f kg", k.d->cal_kg) + (k.d->cal_od > 1 ? TL(", od ") + koc_data(k.d->cal_od) : std::string("")) +
         esphome::str_sprintf("\npodan: %u", (unsigned) k.d->cal_imp);
     float zw = k.zasyp_wynik();
-    if (!std::isnan(zw)) t += esphome::str_sprintf("\ngdyby skonczyl sie teraz: %.1f %s", zw, k.ust.metoda == 1 ? "g na podanie" : "g/s");
+    if (!std::isnan(zw)) t += esphome::str_sprintf("\ngdyby skonczyl sie teraz: %.1f %s", zw, k.ust.metoda == 1 ? TL("g na podanie") : "g/s");
     t += k.ust.metoda == 1 ? esphome::str_sprintf("\nteraz liczone: %.1f g na podanie", k.ust.g_imp)
                            : esphome::str_sprintf("\nteraz liczone: %.1f g/s", k.ust.g_s);
   }
@@ -1220,7 +1221,7 @@ inline void odswiez_zasyp() {
   u_txt(kui.a[3], koc_kg(pop) + esphome::str_sprintf("  z %.0f kg", k.ust.popiel_poj));
   u_kolor(kui.a[3], pop >= k.ust.popiel_poj ? 0xFF5050 : 0xFFFFFF);
   u_txt(kui.a[4], esphome::str_sprintf("wegiel od oproznienia %.0f kg, popiol %.1f%%", k.s->popiol_wegiel_kg, k.ust.popiol_proc) +
-                      (k.s->popiol_od ? "\noprozniony " + koc_data(k.s->popiol_od) : std::string("")));
+                      (k.s->popiol_od ? TL("\noprozniony ") + koc_data(k.s->popiol_od) : std::string("")));
   if (kui.pop_wpis) u_txt(kui.a[5], esphome::str_sprintf("%.1f kg", kui.pop_wpis->state));
 }
 
@@ -1246,12 +1247,12 @@ inline void odswiez_spalanie() {
   std::string t;
   int w = wyk().wybrany;
   if (!k.czas_ok) {
-    t = "Czekam na zegar...";
+    t = TL("Czekam na zegar...");
   } else if (w < 0 && wyk().temp) {
-    t = "Temperatura wody i powrotu, praca pompy";
+    t = TL("Temperatura wody i powrotu, praca pompy");
   } else if (w < 0) {
     static const char *const CO[4] = {"kg na godzine", "kg na godzine", "kg na 3 godziny", "kg w dzien i w nocy"};
-    t = std::string(CO[wyk_okres]) + ", razem " + koc_kg(dz + nc);
+    t = std::string(TL(CO[wyk_okres])) + TL(", razem ") + koc_kg(dz + nc);
   } else {
     int32_t g = wyk().od + w * wyk().krok;
     const Slupek &s = wyk().s[w];
@@ -1260,9 +1261,9 @@ inline void odswiez_spalanie() {
     if (wyk().temp) {
       t += s.jest_w ? esphome::str_sprintf("  %.1f°", s.woda) : std::string("  --");
       t += s.jest_p ? esphome::str_sprintf(" / %.1f°", s.powrot) : std::string(" / --");
-      t += s.pompa < 3600 ? esphome::str_sprintf(", pompa %u min", (unsigned) (s.pompa / 60)) : ", pompa " + koc_czas_pracy(s.pompa);
+      t += s.pompa < 3600 ? esphome::str_sprintf(", pompa %u min", (unsigned) (s.pompa / 60)) : TL(", pompa ") + koc_czas_pracy(s.pompa);
     } else if (!s.jest) {
-      t += "  brak danych";
+      t += TL("  brak danych");
     } else {
       t += "  " + koc_kg(s.dzien + s.noc);
       if (wyk().krok == 24) t += esphome::str_sprintf(" (noc %.1f)", s.noc);
@@ -1290,17 +1291,17 @@ inline void odswiez_spalanie() {
     }
     static const char *const N[2] = {"woda ", "powrot "};
     for (int i = 0; i < 2; i++)
-      u_txt(kui.a[1 + i], N[i] + (lo[i] > hi[i] ? std::string("--") : esphome::str_sprintf("%.0f-%.0f°", lo[i], hi[i])));
+      u_txt(kui.a[1 + i], TL(N[i]) + (lo[i] > hi[i] ? std::string("--") : esphome::str_sprintf("%.0f-%.0f°", lo[i], hi[i])));
     u_txt(kui.a[3], esphome::str_sprintf("pompa %.1f h", pom / 3600.0f));
   } else {
-    u_txt(kui.a[1], "dzien " + koc_kg(dz));
-    u_txt(kui.a[2], "noc " + koc_kg(nc));
-    u_txt(kui.a[3], std::isnan(sr) ? std::string("sr. --") : "sr. " + koc_kg(sr) + "/dobe");
+    u_txt(kui.a[1], TL("dzien ") + koc_kg(dz));
+    u_txt(kui.a[2], TL("noc ") + koc_kg(nc));
+    u_txt(kui.a[3], std::isnan(sr) ? std::string(TL("sr. --")) : TL("sr. ") + koc_kg(sr) + TL("/dobe"));
   }
   u_kolor(kui.a[3], wyk().temp ? 0x60C060 : 0xC8D0D8);
 
   // podsumowanie
-  std::string c[5] = {"\nDzis\nWczoraj\n7 dni\n30 dni\nTen miesiac", "razem", "dzien", "noc", ""};
+  std::string c[5] = {TL("\nDzis\nWczoraj\n7 dni\n30 dni\nTen miesiac"), TL("razem"), TL("dzien"), TL("noc"), ""};
   auto wiersz = [&](float razem, float noc) {
     c[1] += "\n" + liczba_kg(razem);
     c[2] += "\n" + liczba_kg(std::max(0.0f, razem - noc));
@@ -1313,12 +1314,12 @@ inline void odswiez_spalanie() {
   int m = k.czas_ok ? k.dzien_miesiaca() : 0;
   wiersz(k.suma_dni(m), k.suma_noc(m));
   for (int i = 0; i < 4; i++) u_txt(kui.tab[0][i], c[i]);
-  t = "Podajnik dzis: " + koc_czas_pracy(k.dzis_sek()) + esphome::str_sprintf(", %u zal.\n", (unsigned) k.dzis_imp());
+  t = TL("Podajnik dzis: ") + koc_czas_pracy(k.dzis_sek()) + esphome::str_sprintf(", %u zal.\n", (unsigned) k.dzis_imp());
   if (wejscia.wejscie[R_POMPA] != WEJ_BRAK)
-    t += "Pompa dzis: " + koc_czas_pracy(pompa.s.sek_dzis) + esphome::str_sprintf(", %u zal.\n", (unsigned) pompa.s.zal_dzis);
-  t += "Od poczatku liczenia: " + koc_kg(k.s->licz[2].kg) + "\n";
+    t += TL("Pompa dzis: ") + koc_czas_pracy(pompa.s.sek_dzis) + esphome::str_sprintf(", %u zal.\n", (unsigned) pompa.s.zal_dzis);
+  t += TL("Od poczatku liczenia: ") + koc_kg(k.s->licz[2].kg) + "\n";
   if (std::isnan(k.zl(1))) {
-    t += "Koszt: wpisz cene wegla w Ustaw.";
+    t += TL("Koszt: wpisz cene wegla w Ustaw.");
   } else {
     t += esphome::str_sprintf("Koszt: dzis %.2f zl, miesiac %.0f zl", k.zl(k.dzis_kg()), k.zl(k.miesiac_kg()));
     if (!std::isnan(sr)) t += esphome::str_sprintf("\nsrednio %.2f zl na dobe, ok. %.0f zl na miesiac", k.zl(sr), k.zl(sr) * 30);
@@ -1333,7 +1334,7 @@ inline void odswiez_spalanie() {
   u_txt(kui.a[4], t);
 
   // podtrzymanie i praca ciągła
-  std::string q[5] = {"", "kg/h", "kg/dobe", "czas", "kg"};
+  std::string q[5] = {"", "kg/h", TL("kg/dobe"), TL("czas"), "kg"};
   struct WierszT {
     const char *n;
     int dni, t;
@@ -1355,10 +1356,10 @@ inline void odswiez_spalanie() {
 
   // ostatnie pełne dni
   c[0] = "";
-  c[1] = "razem";
-  c[2] = "dzien";
-  c[3] = "noc";
-  c[4] = "zal.";
+  c[1] = TL("razem");
+  c[2] = TL("dzien");
+  c[3] = TL("noc");
+  c[4] = TL("zal.");
   for (int i = 1; i <= 14; i++) {
     int32_t d = k.dzis() - i;
     if (!k.jest_dzien(d)) continue;
@@ -1367,7 +1368,7 @@ inline void odswiez_spalanie() {
     c[4] += esphome::str_sprintf("\n%u", (unsigned) k.imp_dnia(d));
   }
   if (c[0].empty()) {
-    c[0] = "jutro rano";
+    c[0] = TL("jutro rano");
     for (int i = 1; i < 5; i++) c[i].clear();
   }
   for (int i = 0; i < 5; i++) u_txt(kui.tab[1][i], c[i]);
@@ -1378,22 +1379,22 @@ inline void odswiez_liczniki() {
   for (int j = 0; j < KOC_ZAL && !zal_zmienione; j++) {
     const KocZaladunek &z = k.s->zal[j];
     if (!kui.zal[j] || z.kg <= 0) continue;
-    u_txt(kui.zal[j], (z.ts ? koc_data(z.ts) : std::string("bez daty")) + "   " + koc_kg(z.kg) + "\n" +
-                          (z.zostalo <= 0.05f ? std::string("spalony w calosci") : "zostalo " + koc_kg(z.zostalo)));
+    u_txt(kui.zal[j], (z.ts ? koc_data(z.ts) : std::string(TL("bez daty"))) + "   " + koc_kg(z.kg) + "\n" +
+                          (z.zostalo <= 0.05f ? std::string(TL("spalony w calosci")) : TL("zostalo ") + koc_kg(z.zostalo)));
   }
   static const char *const N[3] = {"Licznik A", "Licznik B", "Od poczatku"};
   for (int j = 0; j < 3; j++) {
     const KocLicznik &l = k.s->licz[j];
-    u_txt(kui.a[j], std::string(N[j]) + ":  " + koc_kg(l.kg) + "\n" + koc_czas_pracy(l.sek) +
-                        esphome::str_sprintf(", %u zal.\nod ", (unsigned) l.imp) + (l.od ? koc_data(l.od) : std::string("poczatku")));
+    u_txt(kui.a[j], std::string(TL(N[j])) + ":  " + koc_kg(l.kg) + "\n" + koc_czas_pracy(l.sek) +
+                        esphome::str_sprintf(", %u zal.\nod ", (unsigned) l.imp) + (l.od ? koc_data(l.od) : std::string(TL("poczatku"))));
   }
-  u_txt(kui.a[3], "Pompa CO razem:\n" + koc_czas_pracy(pompa.s.sek_razem) +
+  u_txt(kui.a[3], TL("Pompa CO razem:\n") + koc_czas_pracy(pompa.s.sek_razem) +
                       esphome::str_sprintf("\n%u zalaczen", (unsigned) pompa.s.zal_razem));
 
   bool imp = k.ust.metoda == 1;
   float w = k.kal_wynik();
-  std::string t = k.kalibracja ? (k.aktywny ? "POMIAR - podajnik pracuje" : "POMIAR - czekam na podajnik")
-                               : (k.kal_ms || k.kal_imp ? "Pomiar zatrzymany" : "Gotowe do pomiaru");
+  std::string t = k.kalibracja ? (k.aktywny ? TL("POMIAR - podajnik pracuje") : TL("POMIAR - czekam na podajnik"))
+                               : (k.kal_ms || k.kal_imp ? TL("Pomiar zatrzymany") : TL("Gotowe do pomiaru"));
   t += esphome::str_sprintf("\npraca %.1f s, %u zal.", k.kal_ms_teraz() / 1000.0f, (unsigned) k.kal_imp);
   if (!std::isnan(w)) t += imp ? esphome::str_sprintf("  ->  %.1f g/zal.", w) : esphome::str_sprintf("  ->  %.2f g/s", w);
   t += imp ? esphome::str_sprintf("\nteraz w ustawieniach: %.1f g/zal.", k.ust.g_imp)
@@ -1419,14 +1420,14 @@ inline std::string opis_wlasny(bool &alarm) {
     alarm = rek.alarm();
     return rek.skrot();
   }
-  if (sync_modul.rola != M_KOCIOL) return opis_pogody.empty() ? "brak czujnikow" : opis_pogody;
+  if (sync_modul.rola != M_KOCIOL) return opis_pogody.empty() ? TL("brak czujnikow") : opis_pogody;
   const Kociol &k = koc;
   alarm = k.zgasl || k.nie_rusza || k.malo_wegla();
-  if (k.zgasl) return "PIEC CHYBA ZGASL, woda " + stopnie(k.woda);
-  if (k.nie_rusza) return "Podajnik nie rusza, woda " + stopnie(k.woda);
-  if (k.malo_wegla()) return "Malo wegla: " + koc_kg(k.s->zasobnik_kg);
+  if (k.zgasl) return TL("PIEC CHYBA ZGASL, woda ") + stopnie(k.woda);
+  if (k.nie_rusza) return TL("Podajnik nie rusza, woda ") + stopnie(k.woda);
+  if (k.malo_wegla()) return TL("Malo wegla: ") + koc_kg(k.s->zasobnik_kg);
   static const char *const T[4] = {"", "pali, ", "podtrzymuje, ", "stoi, "};
-  return std::string(T[k.tryb()]) + "woda " + stopnie(k.woda) + ", wegiel " + koc_kg(k.s->zasobnik_kg);
+  return std::string(TL(T[k.tryb()])) + TL("woda ") + stopnie(k.woda) + TL(", wegiel ") + koc_kg(k.s->zasobnik_kg);
 }
 
 
@@ -1443,14 +1444,14 @@ inline void odswiez_akw() {
     if (!lv_color_eq(lv_obj_get_style_bg_color(kui.okres[i], LV_PART_MAIN), c)) lv_obj_set_style_bg_color(kui.okres[i], c, 0);
   }
   const Punkt c = punkt(kui.akw_cz);
-  std::string t = std::string(c.nazwa) + "  " + stopnie(c.t);
+  std::string t = std::string(TL(c.nazwa)) + "  " + stopnie(c.t);
   if (wyk().wybrany >= 0) {
     int32_t g = wyk().od + wyk().wybrany * wyk().krok;
     const Slupek &s = wyk().s[wyk().wybrany];
     t = std::string(dzien_tyg(g / 24)) + esphome::str_sprintf(" %d:00-%d:00  ", (int) (g % 24), (int) (g % 24 + wyk().krok)) +
-        (s.jest_w ? "srednio " + stopnie(s.woda) : std::string("brak danych"));
+        (s.jest_w ? TL("srednio ") + stopnie(s.woda) : std::string(TL("brak danych")));
   } else if (!sync_modul.swieze(rola_widoku())) {
-    t = "Czekam na dane z modulu...";
+    t = TL("Czekam na dane z modulu...");
   }
   u_txt(kui.a[0], t);
   float lo = 999, hi = -999, suma = 0;
@@ -1464,8 +1465,8 @@ inline void odswiez_akw() {
     }
   u_txt(kui.a[1], ile ? "max " + stopnie(hi) : std::string("max --"));
   u_txt(kui.a[2], ile ? "min " + stopnie(lo) : std::string("min --"));
-  u_txt(kui.a[3], ile ? "srednio " + stopnie(suma / ile) : std::string("srednio --"));
-  u_txt(kui.a[4], std::string(c.nazwa) + "   " LV_SYMBOL_RIGHT " nastepny czujnik");
+  u_txt(kui.a[3], ile ? TL("srednio ") + stopnie(suma / ile) : std::string(TL("srednio --")));
+  u_txt(kui.a[4], std::string(TL(c.nazwa)) + "   " LV_SYMBOL_RIGHT + TL(" nastepny czujnik"));
 }
 
 inline void u_przycisk_kolor(lv_obj_t *b, uint32_t kolor) {
@@ -1479,14 +1480,14 @@ inline std::string harm_opis() {
   localtime_r(&koc.teraz, &a);
   int od, n, nt;
   if (harm_teraz(u, a.tm_hour * 60 + a.tm_min, od, n, nt) < 0) return "";
-  return "o " + hhmm(n) + " " + tryb_txt(nt);
+  return "o " + hhmm(n) + " " + TL(tryb_txt(nt));
 }
 inline void odswiez_harm() {
   const RekUst &u = rek.d.u;
-  u_txt(kui.a[0], u.harm_wl ? "Harmonogram: WLACZONY" : "Harmonogram: wylaczony");
+  u_txt(kui.a[0], u.harm_wl ? TL("Harmonogram: WLACZONY") : TL("Harmonogram: wylaczony"));
   if (kui.a[0]) u_przycisk_kolor(lv_obj_get_parent(kui.a[0]), u.harm_wl ? 0x1E88E5 : 0x37474F);
   std::string h = harm_opis();
-  u_txt(kui.a[1], std::string("Teraz ") + tryb_txt(rek.d.u.tryb) + (h.empty() ? "" : ",  " + h));
+  u_txt(kui.a[1], std::string(TL("Teraz ")) + TL(tryb_txt(rek.d.u.tryb)) + (h.empty() ? "" : ",  " + h));
   static const uint32_t K[5] = {0x1E88E5, 0x37474F, 0x37474F, 0x37474F, 0xB23A3A};
   for (int i = 0; i < HARM_N; i++) {
     if (!kui.zal[i]) return;

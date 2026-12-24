@@ -19,6 +19,9 @@ import re
 import shutil
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import zamiana  # noqa: E402
+
 TU = pathlib.Path(__file__).resolve().parent
 MOD = TU.parents[1]
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol35r").resolve()
@@ -32,10 +35,10 @@ _s.loader.exec_module(P7)
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
-    n = tekst.count(stare)
+    wynik, n = zamiana.zamien(tekst, stare, nowe, ile)
     if n != ile:
         sys.exit(f"przygotuj35r.py: {nazwa}: oczekiwano {ile} wystąpień, jest {n}:\n{stare}")
-    return tekst.replace(stare, nowe)
+    return wynik
 
 
 def wytnij(nazwa, tekst, wzor, nowe):
@@ -48,7 +51,7 @@ def wytnij(nazwa, tekst, wzor, nowe):
 def pogodynka_yaml(t):
     z = lambda s, n, ile=1: zamien("pogodynka.yaml", t, s, n, ile)
     w = lambda wz, n: wytnij("pogodynka.yaml", t, wz, n)
-    t = z("  includes:\n    - ekran.h\n", "  includes:\n    - plytka35.h\n    - ekran.h\n")
+    t = z("  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - ekran.h\n", "  includes:\n    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf\n    - jezyk_en.h\n    - plytka35.h\n    - ekran.h\n")
     t = z("    - duze_cyfry.h\n", "    - duze_cyfry.h\n    - plytka35r_cyfry.h\n")
     t = z("  build_flags:\n", "  build_flags:\n    - -DPLYTKA35R\n")
     # ST7796: sekwencja startowa i obrót z ESPHome, bez rozpoznawania sterownika
@@ -103,7 +106,7 @@ def pogodynka_yaml(t):
 def ekran_h(t):
     z = lambda s, n: zamien("ekran.h", t, s, n)
     t = z("  void rozpoznaj() {\n", "  void rozpoznaj() {\n#ifdef PLYTKA35R\n    surowe_ = \"ST7796 320x480\";\n    return;\n#endif\n")
-    return z("  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + skad_ + \")\"; }",
+    return z("  std::string opis() const { return std::string(EK_TXT[uzyty_]) + \" (\" + TL(skad_) + \")\"; }",
              "  std::string opis() const { return \"ST7796 320x480 (ESP32-3248S035R)\"; }")
 
 

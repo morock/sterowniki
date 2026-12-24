@@ -16,6 +16,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include "jezyk.h"
 #include "driver/gpio.h"
 #include "soc/gpio_struct.h"
 #include "esphome/core/hal.h"
@@ -166,7 +167,7 @@ class Ekran {
   Sterownik uzyty() const { return uzyty_; }
   Sterownik wykryty() const { return wykryty_; }
   const std::string &surowe() const { return surowe_; }
-  std::string opis() const { return std::string(EK_TXT[uzyty_]) + " (" + skad_ + ")"; }
+  std::string opis() const { return std::string(EK_TXT[uzyty_]) + " (" + TL(skad_) + ")"; }
 
  private:
   static constexpr gpio_num_t CLK = GPIO_NUM_14, MOSI = GPIO_NUM_13, MISO = GPIO_NUM_12, CS = GPIO_NUM_15,

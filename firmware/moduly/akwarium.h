@@ -13,6 +13,7 @@
 #include <cstring>
 #include <functional>
 #include <string>
+#include "jezyk.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "historia.h"
@@ -129,8 +130,8 @@ class Akwarium {
   }
 
   static std::string opis_alarmu(const AkwCzujnik &c) {
-    if (c.alarm == 3) return std::string(c.nazwa) + ": brak odczytu";
-    return esphome::str_sprintf("%s %.1f° - za %s", c.nazwa, c.t, c.alarm == 1 ? "zimno" : "cieplo");
+    if (c.alarm == 3) return std::string(TL(c.nazwa)) + TL(": brak odczytu");
+    return esphome::str_sprintf("%s %.1f° - za %s", TL(c.nazwa), c.t, c.alarm == 1 ? TL("zimno") : TL("cieplo"));
   }
   bool alarm() const {
     for (const auto &c : d.c)
@@ -145,8 +146,8 @@ class Akwarium {
     for (int proba = 0; proba < 2 && t.empty(); proba++)
       for (const auto &c : d.c)
         if (c.jest && (c.pilnowany || proba) && !std::isnan(c.t) && t.size() < 24)
-          t += esphome::str_sprintf("%s%s %.1f°", t.empty() ? "" : ", ", proba ? c.nazwa : "woda", c.t);
-    return t.empty() ? std::string("brak czujnikow") : t;
+          t += esphome::str_sprintf("%s%s %.1f°", t.empty() ? "" : ", ", proba ? TL(c.nazwa) : TL("woda"), c.t);
+    return t.empty() ? std::string(TL("brak czujnikow")) : t;
   }
 
  private:
@@ -167,7 +168,7 @@ class Akwarium {
     if (++od_[i] < (teraz == 3 ? 300 : 120)) return;
     od_[i] = 0;
     c.alarm = teraz;
-    if (log) log(teraz ? K_ALARM : K_OK, teraz ? opis_alarmu(c) : std::string(c.nazwa) + ": temperatura w normie");
+    if (log) log(teraz ? K_ALARM : K_OK, teraz ? opis_alarmu(c) : std::string(TL(c.nazwa)) + TL(": temperatura w normie"));
   }
   static const uint32_t MAGIC = 0x414B5731;  // "AKW1"
   void zapisz_() {

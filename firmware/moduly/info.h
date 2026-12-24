@@ -11,6 +11,7 @@
 #include <cstring>
 #include <ctime>
 #include <string>
+#include "jezyk.h"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_heap_caps.h"
@@ -58,7 +59,7 @@ inline void info_zloz(void *) {
       for (char c : info_d->txt[p]) t += c == '#' ? '/' : c;
       t += "#";
     }
-    if (strcmp(lv_label_get_text(k.wart), t.c_str()) != 0) lv_label_set_text(k.wart, t.c_str());
+    if (strcmp(lv_label_get_text(k.wart), TL(t.c_str())) != 0) lv_label_set_text(k.wart, t.c_str());
   }
 }
 inline void info_odswiez() {  // raz na koniec obiegu, a nie po każdym polu
@@ -131,18 +132,18 @@ inline void info_utworz(lv_obj_t *lista) {
   }
   lv_obj_set_scroll_dir(lista, LV_DIR_VER);
   if (info_naglowek) info_naglowek(lista);
-  info_pola(info_karta(lista, "CZUJNIKI", 0xFF9F80),
-            {{I_DHT1, io1_txt}, {I_DHT2, "IO27"}, {I_SWIATLO, "Swiatlo"}, {I_DOTYK, "Dotyk"}, {I_DOTYK_TRYB, "Dotyk-tryb"}});
-  info_pola(info_karta(lista, "URZADZENIE", 0x8AB4F8),
-            {{I_NAZWA, "Nazwa"}, {I_PROGRAM, "Program"}, {I_KOMPILACJA, "Kompilacja"}, {I_ESPHOME, "ESPHome"}, {I_PLYTKA, "Plytka"},
-             {I_EKRAN, "Ekran"}, {I_UKLAD, "Uklad"}, {I_FLASH, "Pamiec"}, {I_RAM, "Wolny RAM"}, {I_TEMP, "Temp."}});
-  info_pola(info_karta(lista, "PRACA", 0x9BE38F),
-            {{I_START, "Ost. start"}, {I_UPTIME, "Czas pracy"}, {I_PRZYCZYNA, "Przyczyna"}, {I_RESTARTY, "Starty"}, {I_CZAS, "Zegar"}});
-  info_pola(info_karta(lista, "SIEC", 0xFFD166),
-            {{I_SSID, "Wi-Fi"}, {I_POLACZONO, "Polaczono"}, {I_SYGNAL, "Sygnal"}, {I_IP, "Adres IP"}, {I_MAC, "MAC"},
-             {I_HA, "Home Assist."}, {I_ROZLACZENIA, "Zaniki Wi-Fi"}});
-  info_pola(info_karta(lista, "KARTA SD", 0x8FD3FF),
-            {{I_SD_STAN, "Stan"}, {I_SD_KARTA, "Karta"}, {I_SD_POJ, "Pojemnosc"}, {I_SD_WOLNE, "Wolne"}, {I_SD_ZAPIS, "Zapis"}});
+  info_pola(info_karta(lista, TL("CZUJNIKI"), 0xFF9F80),
+            {{I_DHT1, io1_txt}, {I_DHT2, "IO27"}, {I_SWIATLO, TL("Swiatlo")}, {I_DOTYK, TL("Dotyk")}, {I_DOTYK_TRYB, TL("Dotyk-tryb")}});
+  info_pola(info_karta(lista, TL("URZADZENIE"), 0x8AB4F8),
+            {{I_NAZWA, TL("Nazwa")}, {I_PROGRAM, TL("Program")}, {I_KOMPILACJA, TL("Kompilacja")}, {I_ESPHOME, "ESPHome"}, {I_PLYTKA, TL("Plytka")},
+             {I_EKRAN, TL("Ekran")}, {I_UKLAD, TL("Uklad")}, {I_FLASH, TL("Pamiec")}, {I_RAM, TL("Wolny RAM")}, {I_TEMP, "Temp."}});
+  info_pola(info_karta(lista, TL("PRACA"), 0x9BE38F),
+            {{I_START, TL("Ost. start")}, {I_UPTIME, TL("Czas pracy")}, {I_PRZYCZYNA, TL("Przyczyna")}, {I_RESTARTY, TL("Starty")}, {I_CZAS, TL("Zegar")}});
+  info_pola(info_karta(lista, TL("SIEC"), 0xFFD166),
+            {{I_SSID, "Wi-Fi"}, {I_POLACZONO, TL("Polaczono")}, {I_SYGNAL, TL("Sygnal")}, {I_IP, TL("Adres IP")}, {I_MAC, "MAC"},
+             {I_HA, "Home Assist."}, {I_ROZLACZENIA, TL("Zaniki Wi-Fi")}});
+  info_pola(info_karta(lista, TL("KARTA SD"), 0x8FD3FF),
+            {{I_SD_STAN, TL("Stan")}, {I_SD_KARTA, TL("Karta")}, {I_SD_POJ, TL("Pojemnosc")}, {I_SD_WOLNE, TL("Wolne")}, {I_SD_ZAPIS, TL("Zapis")}});
   motyw_obiekt(lista, motyw);  // przejścia tonalne motywu metalicznego
 }
 
@@ -183,16 +184,16 @@ inline std::string data_godzina(time_t t) {
 
 inline const char *przyczyna_startu() {
   switch (esp_reset_reason()) {
-    case ESP_RST_POWERON: return "wlaczenie zasilania";
-    case ESP_RST_SW: return "restart programowy";
-    case ESP_RST_PANIC: return "blad programu";
+    case ESP_RST_POWERON: return TL("wlaczenie zasilania");
+    case ESP_RST_SW: return TL("restart programowy");
+    case ESP_RST_PANIC: return TL("blad programu");
     case ESP_RST_INT_WDT:
     case ESP_RST_TASK_WDT:
     case ESP_RST_WDT: return "watchdog";
-    case ESP_RST_BROWNOUT: return "spadek napiecia";
-    case ESP_RST_EXT: return "przycisk RST";
-    case ESP_RST_DEEPSLEEP: return "wybudzenie";
-    default: return "nieznana";
+    case ESP_RST_BROWNOUT: return TL("spadek napiecia");
+    case ESP_RST_EXT: return TL("przycisk RST");
+    case ESP_RST_DEEPSLEEP: return TL("wybudzenie");
+    default: return TL("nieznana");
   }
 }
 
@@ -231,10 +232,10 @@ inline std::string opis_sygnalu(float rssi, uint32_t &kolor) {
   if (std::isnan(rssi)) { kolor = 0x8A949E; return "--"; }
   int proc = std::max(0, std::min(100, 2 * ((int) rssi + 100)));
   const char *ocena;
-  if (rssi >= -55) { ocena = "doskonaly"; kolor = 0x60C060; }
-  else if (rssi >= -67) { ocena = "dobry"; kolor = 0x9BE38F; }
-  else if (rssi >= -75) { ocena = "sredni"; kolor = 0xFFD166; }
-  else { ocena = "slaby"; kolor = 0xFF5050; }
+  if (rssi >= -55) { ocena = TL("doskonaly"); kolor = 0x60C060; }
+  else if (rssi >= -67) { ocena = TL("dobry"); kolor = 0x9BE38F; }
+  else if (rssi >= -75) { ocena = TL("sredni"); kolor = 0xFFD166; }
+  else { ocena = TL("slaby"); kolor = 0xFF5050; }
   return esphome::str_sprintf("%.0f dBm %d%% %s", rssi, proc, ocena);
 }
 

@@ -16,6 +16,7 @@
 #include <atomic>
 #include <cstdint>
 #include <string>
+#include "jezyk.h"
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -93,7 +94,7 @@ class Wejscia {
   int stan(int rola) const { return czytaj_(wejscie[rola]); }
 
   std::string opis() const {
-    if (wprost_) return "wylaczony (IO16/IO17 wprost)";
+    if (wprost_) return TL("wylaczony (IO16/IO17 wprost)");
     uint8_t a = adres;
     if (a) return esphome::str_sprintf("PCF8575 0x%02X", a);
     // bez ekspandera obie linie trzyma w górze jego rezystor (albo słaby w ESP32)

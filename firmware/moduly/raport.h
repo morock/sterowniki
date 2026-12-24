@@ -7,6 +7,7 @@
 //  Sama logika. Test: narzedzia/test_raport.cpp
 // =====================================================================
 #pragma once
+#include "jezyk.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -35,31 +36,31 @@ inline std::string raport_tekst(const DaneRaportu &d, time_t teraz) {
   static const char *const DO_DNIA[7] = {"niedzieli", "poniedzialku", "wtorku", "srody", "czwartku", "piatku", "soboty"};
   std::string s;
   char t[64];
-  if (!std::isnan(d.noc_kg)) s += "W nocy " + rap_kg(d.noc_kg) + " wegla. ";
+  if (!std::isnan(d.noc_kg)) s += TL("W nocy ") + rap_kg(d.noc_kg) + TL(" wegla. ");
   if (!std::isnan(d.dwor)) {
-    snprintf(t, sizeof(t), "Na dworze %d st.", rap_st(d.dwor));
+    snprintf(t, sizeof(t), TL("Na dworze %d st."), rap_st(d.dwor));
     s += t;
     if (!std::isnan(d.min) && !std::isnan(d.max)) {
-      snprintf(t, sizeof(t), ", dzis od %d do %d", rap_st(d.min), rap_st(d.max));
+      snprintf(t, sizeof(t), TL(", dzis od %d do %d"), rap_st(d.min), rap_st(d.max));
       s += t;
     }
     if (!d.niebo.empty()) s += ", " + d.niebo;
     s += s.back() == '.' ? " " : ". ";
   }
   if (!std::isnan(d.dni)) {
-    const std::string ile = std::isnan(d.zostalo_kg) ? "" : " (zostalo " + rap_kg(d.zostalo_kg) + ")";
+    const std::string ile = std::isnan(d.zostalo_kg) ? "" : TL(" (zostalo ") + rap_kg(d.zostalo_kg) + ")";
     // dosypać trzeba pół dnia wcześniej, niż się skończy
     const time_t kiedy = teraz + (time_t) ((d.dni - 0.5f) * 86400);
     struct tm a, b;
     localtime_r(&teraz, &a);
     localtime_r(&kiedy, &b);
     if (d.dni > 6.4f) {
-      snprintf(t, sizeof(t), "Wegla na %d dni", (int) d.dni);
+      snprintf(t, sizeof(t), TL("Wegla na %d dni"), (int) d.dni);
       s += t;
     } else if (d.dni <= 0.5f || (a.tm_yday == b.tm_yday && a.tm_year == b.tm_year)) {
-      s += "Dosyp wegla dzis";
+      s += TL("Dosyp wegla dzis");
     } else {
-      s += std::string("Dosyp do ") + DO_DNIA[b.tm_wday % 7];
+      s += std::string(TL("Dosyp do ")) + TL(DO_DNIA[b.tm_wday % 7]);
     }
     s += ile + ".";
   }

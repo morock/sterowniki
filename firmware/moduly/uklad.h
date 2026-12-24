@@ -18,6 +18,7 @@
 #include <ctime>
 #include <functional>
 #include <string>
+#include "jezyk.h"
 #include "nvs.h"
 #include "pamiec.h"
 #include "pogoda.h"
@@ -141,7 +142,7 @@ class Uklad {
   void nazwy_czujnikow() {
     for (int i = 0; i < pogoda::CZUJNIKI; i++) {
       if (!domyslne_[i]) domyslne_[i] = pogoda::NAZWY[i];
-      pogoda::NAZWY[i] = u.cz[i][0] ? u.cz[i] : domyslne_[i];
+      pogoda::NAZWY[i] = u.cz[i][0] ? u.cz[i] : TL(domyslne_[i]);
     }
   }
 

@@ -11,6 +11,7 @@
 // =====================================================================
 #pragma once
 #include <vector>
+#include "jezyk.h"
 #include "esp_wifi.h"
 #include "esphome/components/wifi/wifi_component.h"
 #include "kociol_ui.h"
@@ -74,13 +75,13 @@ inline std::string godz_txt(time_t t) {
 inline std::string bud_txt(time_t t) {  // "pt 06:30"
   struct tm a;
   localtime_r(&t, &a);
-  return std::string(DZIEN2[a.tm_wday]) + " " + godz_txt(t);
+  return std::string(TL(DZIEN2[a.tm_wday])) + " " + godz_txt(t);
 }
 static const char *const FUNKCJA_TXT[M_ROL] = {"Kociol", "brak", "Akwarium", "Rekuperacja"};
 // nazwa nadana przez użytkownika; starsze wersje jej nie wysyłają, wtedy funkcja albo nazwa sieciowa
 inline std::string nazwa_modulu(const Modul &m) {
   if (m.wysw[0]) return m.wysw;
-  if (m.rola != M_ODBIOR && m.rola < M_ROL) return FUNKCJA_TXT[m.rola];
+  if (m.rola != M_ODBIOR && m.rola < M_ROL) return TL(FUNKCJA_TXT[m.rola]);
   std::string t = m.nazwa;
   if (!t.empty()) t[0] = toupper(t[0]);
   return t;
@@ -103,11 +104,11 @@ inline int widok_glowny() {
 // --- własne czujniki ---
 // co ten moduł pokazuje - krótko, na listę w innych modułach
 inline std::string co_pokazuje() {
-  if (uklad.u.glowny == G_ZEGAR) return "zegar";
-  if (uklad.u.glowny == G_WLASNY) return sync_modul.rola == M_ODBIOR ? "czujniki" : "wlasny";
+  if (uklad.u.glowny == G_ZEGAR) return TL("zegar");
+  if (uklad.u.glowny == G_WLASNY) return sync_modul.rola == M_ODBIOR ? TL("czujniki") : TL("wlasny");
   const Modul *m = sync_modul.wybrany_modul();
   if (!m) m = sync_modul.znajdz(uklad.u.odczyt);
-  return m ? nazwa_modulu(*m) : std::string(FUNKCJA_TXT[uklad.u.odczyt % M_ROL]);
+  return m ? nazwa_modulu(*m) : std::string(TL(FUNKCJA_TXT[uklad.u.odczyt % M_ROL]));
 }
 // pusty kafelek: miejsce na czujnik, stuknięcie otwiera rozpiskę podłączeń
 inline void karta_pusta(Karta &k, const std::string &n, const char *co) {
@@ -139,12 +140,12 @@ inline std::string inne_tekst(int wierszy, uint8_t bez, uint32_t &kolor) {
   for (const auto &m : sync_modul.moduly) {
     if (!wierszy || !sync_modul.obecny(m) || m.rola == M_ODBIOR || m.rola >= M_ROL || m.rola == bez) continue;
     std::string x = m.opis;
-    for (auto &z : {std::pair<const char *, const char *>{"podtrzymuje", "podtrz."}, {", wegiel ", ", "}})
+    for (auto &z : {std::pair<const char *, const char *>{"podtrzymuje", TL("podtrz.")}, {", wegiel ", ", "}, {", coal ", ", "}})
       if (size_t i = x.find(z.first); i != std::string::npos) x.replace(i, strlen(z.first), z.second);
     static const char *const N[M_ROL] = {"Piec: ", "", "Akwarium: ", "Rekuperacja: "};
     int takich = sync_modul.rola == m.rola;  // dwa moduły z tą samą funkcją: nazwa zamiast funkcji
     for (const auto &y : sync_modul.moduly) takich += sync_modul.obecny(y) && y.rola == m.rola;
-    t += (t.empty() ? "" : "\n") + (takich > 1 ? nazwa_modulu(m) + ": " : std::string(N[m.rola])) + x;
+    t += (t.empty() ? "" : "\n") + (takich > 1 ? nazwa_modulu(m) + ": " : std::string(TL(N[m.rola]))) + x;
     if (m.alarm) kolor = 0xFF5050;
     wierszy--;
   }
@@ -169,7 +170,7 @@ inline void karta_pogody(Karta &k, int i) {
   k = {};
   k.akcja = A_PROGNOZA;
   if (i == 0) {
-    k.n = "Na dworze";
+    k.n = TL("Na dworze");
     k.o = pogoda_opis(p.kod);
     k.w = stopnie(p.teraz);
     return;
@@ -177,7 +178,7 @@ inline void karta_pogody(Karta &k, int i) {
   struct tm a;
   const time_t t = koc.teraz + (i - 1) * 86400;
   localtime_r(&t, &a);
-  k.n = i == 1 ? std::string("Dzis") : i == 2 ? std::string("Jutro") : std::string(DZIEN_TXT[a.tm_wday]);
+  k.n = i == 1 ? std::string(TL("Dzis")) : i == 2 ? std::string(TL("Jutro")) : std::string(TL(DZIEN_TXT[a.tm_wday]));
   if (!k.n.empty()) k.n[0] = toupper(k.n[0]);
   k.o = pogoda_opis(p.kod_dnia[i - 1]);
   if (p.opad[i - 1] >= 20) k.o += esphome::str_sprintf(" %d%%", p.opad[i - 1]);
@@ -203,12 +204,12 @@ inline bool obcy_alarm(Strona &s) {
 inline void podpisz(Strona &s, uint8_t rola, const char *domyslna) {
   if (sync_modul.rola == rola) {
     s.nazwa = uklad.u.nazwa;
-    s.tryb = "wlasny";
+    s.tryb = TL("wlasny");
     return;
   }
   const Modul *m = sync_modul.znajdz(rola);
   s.nazwa = m ? nazwa_modulu(*m) : std::string(domyslna);
-  s.tryb = "odczyt";
+  s.tryb = TL("odczyt");
 }
 
 // ---------------------------------------------------------------------
@@ -234,7 +235,7 @@ inline std::string koc_duze(float kg) { return std::isnan(kg) ? "--" : esphome::
 inline void dane_kociol(Strona &s) {
   const Kociol &k = koc;
   const Odczyty &o = kui.o;
-  podpisz(s, M_KOCIOL, "Kociol");
+  podpisz(s, M_KOCIOL, TL("Kociol"));
   s.dol = D_DOBY;
   s.adol = A_SPALANIE;
   s.ad = A_ZASYP;
@@ -252,12 +253,12 @@ inline void dane_kociol(Strona &s) {
     s.stan = s.stan.substr(0, s.stan.find('\n'));
     s.ks = 0xFFD166;
   } else if (wejscia.potrzebny() && !wejscia.adres) {
-    s.stan = "EKSPANDER NIE ODPOWIADA";
+    s.stan = TL("EKSPANDER NIE ODPOWIADA");
   } else if (wejscia.stan(R_ZASILANIE) >= 0 && !wejscia.praca[R_ZASILANIE]) {
-    s.stan = "BRAK ZASILANIA PIECA";
+    s.stan = TL("BRAK ZASILANIA PIECA");
   } else if (obcy_alarm(s)) {
   } else if (std::isnan(dni)) {
-    s.stan = "za malo danych na prognoze";
+    s.stan = TL("za malo danych na prognoze");
     s.ks = 0xC8D0D8;
   } else if (k.malo_wegla()) {
     s.stan = dni < 2 ? esphome::str_sprintf("DOSYP: zostalo %.0f h", dni * 24) : esphome::str_sprintf("DOSYP: zostalo %.0f dni", dni);
@@ -265,8 +266,8 @@ inline void dane_kociol(Strona &s) {
     time_t t = k.nastepny_zaladunek();
     struct tm a;
     localtime_r(&t, &a);
-    s.stan = "wystarczy do " + (dni < 6 ? std::string(DZIEN2[a.tm_wday]) + esphome::str_sprintf(" %02d:00", a.tm_hour)
-                                        : esphome::str_sprintf("%d ", a.tm_mday) + MIES_TXT[a.tm_mon]);
+    s.stan = TL("wystarczy do ") + (dni < 6 ? std::string(TL(DZIEN2[a.tm_wday])) + esphome::str_sprintf(" %02d:00", a.tm_hour)
+                                        : esphome::str_sprintf("%d ", a.tm_mday) + TL(MIES_TXT[a.tm_mon]));
     s.ks = s.kd;
   }
 
@@ -275,47 +276,47 @@ inline void dane_kociol(Strona &s) {
   static const char *const TR[4] = {"--", "PALI", "PODTRZYMUJE", "STOI"};
   static const uint32_t TK[4] = {0x8A949E, 0xFF9F80, 0x9BE38F, 0xFF5050};
   const Tryb tr = k.tryb();
-  t.n = !gotowe ? "--" : !wej ? "BRAK WEJSCIA" : k.kalibracja ? "KALIBRACJA" : k.zgasl ? "CHYBA ZGASL" : TR[tr];
+  t.n = !gotowe ? "--" : !wej ? TL("BRAK WEJSCIA") : k.kalibracja ? TL("KALIBRACJA") : k.zgasl ? TL("CHYBA ZGASL") : TR[tr];
   t.kn = !gotowe ? 0x8A949E : !wej || k.zgasl || k.nie_rusza ? 0xFF5050 : k.kalibracja ? 0x8FD3FF : TK[tr];
-  if (k.czas_ok && k.d->tryb_od && (uint32_t) k.teraz >= k.d->tryb_od) t.o = "od " + trwa((uint32_t) k.teraz - k.d->tryb_od);
+  if (k.czas_ok && k.d->tryb_od && (uint32_t) k.teraz >= k.d->tryb_od) t.o = TL("od ") + trwa((uint32_t) k.teraz - k.d->tryb_od);
   int prog = prognoza.minut;
   if (sync_modul.podglad) {
     const Modul *m = sync_modul.znajdz(M_KOCIOL);
     prog = m ? m->prognoza : -1;
   }
   if (prog >= 0 && !k.zgasl && (tr == T_PALI || tr == T_PODTRZYMUJE))
-    t.w = std::string(tr == T_PALI ? "koniec za" : "pali za")  /* krótko: obok stoi PODTRZYMUJE */ + (prog < 60 ? esphome::str_sprintf("\nok. %d min", prog)
+    t.w = std::string(tr == T_PALI ? TL("koniec za") : TL("pali za"))  /* krótko: obok stoi PODTRZYMUJE */ + (prog < 60 ? esphome::str_sprintf("\nok. %d min", prog)
                                                                               : esphome::str_sprintf("\nok. %d h %02d", prog / 60, prog % 60));
   else if (k.s->ost_start)
-    t.w = k.aktywny ? "teraz\npodaje" : "podano\n" + godz_txt(k.s->ost_start);
+    t.w = k.aktywny ? TL("teraz\npodaje") : TL("podano\n") + godz_txt(k.s->ost_start);
   t.kw = 0xC8D0D8;
   t.akcja = A_SPALANIE;
   Karta &w = s.lewa();
-  w = {"Woda", "powrot " + stopnie(o.powrot), stopnie(o.woda)};
+  w = {TL("Woda"), TL("powrot ") + stopnie(o.powrot), stopnie(o.woda)};
   w.akcja = A_WODA;
-  if (!sync_modul.podglad && std::isnan(o.woda)) karta_pusta(w, "Woda", "podlacz czujnik");
-  if (!sync_modul.podglad && !wej) t.akcja = A_PODLACZ, t.w = "stuknij:\npodlaczenia";
+  if (!sync_modul.podglad && std::isnan(o.woda)) karta_pusta(w, TL("Woda"), TL("podlacz czujnik"));
+  if (!sync_modul.podglad && !wej) t.akcja = A_PODLACZ, t.w = TL("stuknij:\npodlaczenia");
 
   // spalanie: dziś z porównaniem, dwa poprzednie pełne dni
   Karta &d = s.prawa();
-  d = {"Dzis", "", gotowe ? esphome::str_sprintf("%.1f kg", k.dzis_kg()) : std::string("--")};
+  d = {TL("Dzis"), "", gotowe ? esphome::str_sprintf("%.1f kg", k.dzis_kg()) : std::string("--")};
   d.akcja = A_SPALANIE;
   const float wcz = wczoraj_do_teraz(k);
   if (!std::isnan(wcz) && wcz >= 0.3f) {
     const int p = (int) lroundf((k.dzis_kg() / wcz - 1) * 100);
-    d.o = p == 0 ? std::string("jak wczoraj") : esphome::str_sprintf(p < 0 ? "%d%% mniej" : "%d%% wiecej", abs(p));
+    d.o = p == 0 ? std::string(TL("jak wczoraj")) : esphome::str_sprintf(p < 0 ? "%d%% mniej" : "%d%% wiecej", abs(p));
   } else if (!std::isnan(k.zl(1))) {
     d.o = esphome::str_sprintf("%.2f zl", k.zl(k.dzis_kg()));
   }
   for (int i = 1; i <= 2; i++) {
     Karta &x = s.prawa();
     const int32_t nr = k.dzis() - i;
-    x.n = !gotowe ? "--" : i == 1 ? std::string("Wczoraj, ") + dzien_tyg(nr) : std::string(DZIEN_TXT[(nr + 4) % 7]);
+    x.n = !gotowe ? "--" : i == 1 ? std::string(TL("Wczoraj, ")) + dzien_tyg(nr) : std::string(TL(DZIEN_TXT[(nr + 4) % 7]));
     if (i == 2 && !x.n.empty()) x.n[0] = toupper(x.n[0]);
     x.akcja = A_SPALANIE;
     if (!gotowe || !k.jest_dzien(nr)) {
       x.w = "--";
-      x.o = gotowe ? "brak danych" : "";
+      x.o = gotowe ? TL("brak danych") : "";
       continue;
     }
     const float kg = k.kg_dnia(nr), noc = k.noc_dnia(nr);
@@ -326,16 +327,16 @@ inline void dane_kociol(Strona &s) {
   Karta &c = s.prawa();
   const float pop = k.popiol_kg();
   if (gotowe && k.ust.popiel_poj > 0 && pop >= 0.9f * k.ust.popiel_poj) {
-    c = {"Popielnik", "oproznij", koc_kg(pop), pop >= k.ust.popiel_poj ? 0xFF5050u : 0xFFD166u};
+    c = {TL("Popielnik"), TL("oproznij"), koc_kg(pop), pop >= k.ust.popiel_poj ? 0xFF5050u : 0xFFD166u};
     c.akcja = A_ZASYP;
   } else if (wejscia.wejscie[R_POMPA] != WEJ_BRAK) {
-    c = {"Pompa CO", "dzis " + esphome::str_sprintf("%u h %02u", (unsigned) (pompa.s.sek_dzis / 3600), (unsigned) (pompa.s.sek_dzis / 60 % 60)),
-         pompa.aktywny ? "pracuje" : "stoi", pompa.aktywny ? 0x9BE38Fu : 0xFFFFFFu};
+    c = {TL("Pompa CO"), TL("dzis ") + esphome::str_sprintf("%u h %02u", (unsigned) (pompa.s.sek_dzis / 3600), (unsigned) (pompa.s.sek_dzis / 60 % 60)),
+         pompa.aktywny ? TL("pracuje") : TL("stoi"), pompa.aktywny ? 0x9BE38Fu : 0xFFFFFFu};
     c.akcja = A_WODA;
   } else {
     c = {kui.nazwa_dht, std::isnan(o.wilg) ? std::string("") : esphome::str_sprintf("wilg. %.0f%%", o.wilg), stopnie(o.dht)};
     c.akcja = A_DHT;
-    if (!sync_modul.podglad && std::isnan(o.dht)) karta_pusta(c, kui.nazwa_dht, "podlacz DHT22");
+    if (!sync_modul.podglad && std::isnan(o.dht)) karta_pusta(c, kui.nazwa_dht, TL("podlacz DHT22"));
   }
 }
 
@@ -353,7 +354,7 @@ inline void doby_rysuj(lv_event_t *e) {
     const int x0 = a.x1 + 4 + n * 83, y1 = a.y2 - 4;
     wyk_prost(l, x0, a.y1 + 3, x0 + 79, a.y2 - 3, 0x0E1217);
     const int32_t d = k.dzis() - 2 + n;
-    std::string t = n == 2 ? "dzis" : std::string(dzien_tyg(d)) + " " + data_dnia(d);
+    std::string t = n == 2 ? TL("dzis") : std::string(dzien_tyg(d)) + " " + data_dnia(d);
     wyk_napis(l, x0 + 4, a.y1 + 3, 74, LV_TEXT_ALIGN_LEFT, t.c_str(), n == 2 ? 0xFFD166 : 0xC8D0D8);
     for (int g = 0; g < 24; g++) {
       const int32_t nr = pocz + n * 24 + g;
@@ -372,7 +373,7 @@ inline void doby_rysuj(lv_event_t *e) {
 inline void dane_akwarium(Strona &s) {
   const AkwDane &d = akw.d;
   const bool ok = sync_modul.swieze(M_AKWARIUM), wlasne = sync_modul.rola == M_AKWARIUM;
-  podpisz(s, M_AKWARIUM, "Akwarium");
+  podpisz(s, M_AKWARIUM, TL("Akwarium"));
   s.dol = D_LINIA;
   s.adol = A_AKW_WYKRES;
   int g = -1;
@@ -381,10 +382,10 @@ inline void dane_akwarium(Strona &s) {
   s.duze = ok && g >= 0 ? stopnie(d.c[g].t) : std::string("--");
   s.ad = A_AKW_WYKRES;
   if (!ok) {
-    s.stan = sync_modul.znajdz(M_AKWARIUM) ? "lacze z modulem..." : "szukam modulu w sieci...";
+    s.stan = sync_modul.znajdz(M_AKWARIUM) ? TL("lacze z modulem...") : TL("szukam modulu w sieci...");
     s.ks = 0xFFD166;
   } else if (g < 0) {
-    s.stan = wlasne ? "podlacz czujnik wody" : "brak czujnikow";
+    s.stan = wlasne ? TL("podlacz czujnik wody") : TL("brak czujnikow");
     s.ks = 0xFFD166;
   } else if (akw.alarm()) {
     s.stan = akw.skrot();
@@ -394,15 +395,15 @@ inline void dane_akwarium(Strona &s) {
     s.stan = esphome::str_sprintf("w normie %.0f - %.0f°", d.prog_min, d.prog_max);
     s.ks = 0x9BE38F;
   } else {
-    s.stan = "wybierz czujnik wody";
+    s.stan = TL("wybierz czujnik wody");
     s.ks = 0xFFD166;
   }
   if (ok && g >= 0 && !std::isnan(d.c[g].tmin)) {
-    s.lewa() = {"Max dzis", "", stopnie(d.c[g].tmax)};
-    s.lewa() = {"Min dzis", "", stopnie(d.c[g].tmin)};
+    s.lewa() = {TL("Max dzis"), "", stopnie(d.c[g].tmax)};
+    s.lewa() = {TL("Min dzis"), "", stopnie(d.c[g].tmin)};
   } else {
-    s.lewa() = {"Max dzis", "", "--", 0x8A949E};
-    s.lewa() = {"Min dzis", "", "--", 0x8A949E};
+    s.lewa() = {TL("Max dzis"), "", "--", 0x8A949E};
+    s.lewa() = {TL("Min dzis"), "", "--", 0x8A949E};
   }
   for (int i = 0; ok && i < 4; i++) {
     if (i == g || !d.c[i].jest) continue;
@@ -412,18 +413,18 @@ inline void dane_akwarium(Strona &s) {
     k.akcja = A_AKW0 + i;
   }
   if (ok && !std::isnan(d.pow_t))
-    s.prawa() = {"Powietrze", std::isnan(d.pow_h) ? std::string("") : esphome::str_sprintf("wilg. %.0f%%", d.pow_h), stopnie(d.pow_t)};
+    s.prawa() = {TL("Powietrze"), std::isnan(d.pow_h) ? std::string("") : esphome::str_sprintf("wilg. %.0f%%", d.pow_h), stopnie(d.pow_t)};
   if (wlasne && s.np && !std::isnan(d.pow_t)) s.p[s.np - 1].akcja = A_SZCZ0 + (cz_jest(0) ? 0 : 1);  // wykres własnego DHT
   // wolne miejsca na czujniki widać od razu, także w module bez żadnego czujnika
   if (wlasne) {
     const int wolne = g < 0 ? 2 : 3 - s.np;
     for (int i = 0; i < wolne && s.np < 3; i++)
-      karta_pusta(s.prawa(), g < 0 && i == 0 ? std::string("Woda") : "Czujnik " + std::to_string(i + 2), "podlacz DS18B20");
-    if (std::isnan(d.pow_t) && s.np < 4) karta_pusta(s.prawa(), "Powietrze", "podlacz DHT22");
+      karta_pusta(s.prawa(), g < 0 && i == 0 ? std::string(TL("Woda")) : TL("Czujnik ") + std::to_string(i + 2), TL("podlacz DS18B20"));
+    if (std::isnan(d.pow_t) && s.np < 4) karta_pusta(s.prawa(), TL("Powietrze"), TL("podlacz DHT22"));
     if (g < 0) {
       s.ad = s.adol = A_PODLACZ;
       s.dol = D_TEKST;
-      s.tekst = "Wode mierzy DS18B20 (wodoodporny)\nna IO22 albo IO27. Stuknij kafelek,\naby zobaczyc podlaczenia.";
+      s.tekst = TL("Wode mierzy DS18B20 (wodoodporny)\nna IO22 albo IO27. Stuknij kafelek,\naby zobaczyc podlaczenia.");
     }
   }
 }
@@ -433,18 +434,18 @@ inline void dane_akwarium(Strona &s) {
 // ---------------------------------------------------------------------
 inline void dane_czujniki(Strona &s) {
   s.nazwa = uklad.u.nazwa;
-  s.tryb = "czujniki";
+  s.tryb = TL("czujniki");
   s.dol = D_LINIA;
   const int g = cz_glowny();
   if (g < 0) {
     s.duze = "--";
-    s.stan = "podlacz czujnik";
+    s.stan = TL("podlacz czujnik");
     s.ks = 0xFFD166;
     s.ad = A_PODLACZ;
-    s.lewa() = {"Max dzis", "", "--", 0x8A949E};
-    s.lewa() = {"Min dzis", "", "--", 0x8A949E};
-    karta_pusta(s.prawa(), pogoda::io1_txt, "DHT22 albo DS18B20");
-    karta_pusta(s.prawa(), "IO27", "DHT22 albo DS18B20");
+    s.lewa() = {TL("Max dzis"), "", "--", 0x8A949E};
+    s.lewa() = {TL("Min dzis"), "", "--", 0x8A949E};
+    karta_pusta(s.prawa(), pogoda::io1_txt, TL("DHT22 albo DS18B20"));
+    karta_pusta(s.prawa(), "IO27", TL("DHT22 albo DS18B20"));
     s.p[0].w = s.p[1].w = "";
     s.dol = D_TEKST;
     s.tekst = inne_tekst(3, M_ROL, s.kt);
@@ -458,17 +459,17 @@ inline void dane_czujniki(Strona &s) {
   obcy_alarm(s);
   auto w = cz_dzis(g);
   if (w.t_ok) {
-    s.lewa() = {"Max dzis", "", stopnie(w.tmax)};
-    s.lewa() = {"Min dzis", "", stopnie(w.tmin)};
+    s.lewa() = {TL("Max dzis"), "", stopnie(w.tmax)};
+    s.lewa() = {TL("Min dzis"), "", stopnie(w.tmin)};
   }
   for (int i = 0; i < pogoda::CZUJNIKI && s.np < 5; i++)
     if (i != g && cz_jest(i)) karta_czujnika(s.prawa(), i);
   if (s.np < 3 && !std::isnan(kui.wh[g])) {
-    s.prawa() = {"Wilgotnosc", w.h_ok ? esphome::str_sprintf("%.0f - %.0f%%", w.hmin, w.hmax) : std::string(""), esphome::str_sprintf("%.0f%%", kui.wh[g])};
-    s.prawa() = {"Punkt rosy", "", stopnie(pogoda::punkt_rosy(kui.wt[g], kui.wh[g]))};
+    s.prawa() = {TL("Wilgotnosc"), w.h_ok ? esphome::str_sprintf("%.0f - %.0f%%", w.hmin, w.hmax) : std::string(""), esphome::str_sprintf("%.0f%%", kui.wh[g])};
+    s.prawa() = {TL("Punkt rosy"), "", stopnie(pogoda::punkt_rosy(kui.wt[g], kui.wh[g]))};
   }
   for (int p = 0; p < 2 && s.np < 2; p++)  // wolne złącza
-    if (pogoda::czujniki.tryb(p) == pogoda::PIN_SZUKAM) karta_pusta(s.prawa(), p ? "IO27" : pogoda::io1_txt, "wolne zlacze"), s.p[s.np - 1].w = "";
+    if (pogoda::czujniki.tryb(p) == pogoda::PIN_SZUKAM) karta_pusta(s.prawa(), p ? "IO27" : pogoda::io1_txt, TL("wolne zlacze")), s.p[s.np - 1].w = "";
 }
 
 // ---------------------------------------------------------------------
@@ -480,20 +481,20 @@ inline void dane_zdalne(Strona &s) {
   const uint32_t temu = esphome::millis() - sync_modul.ost_obce;
   const bool ok = sync_modul.ost_obce != 0;  // także stare dane: moduł mógł zniknąć z sieci (np. odjechał)
   s.nazwa = m ? nazwa_modulu(*m) : std::string(uklad.u.zrodlo);
-  s.tryb = "odczyt";
+  s.tryb = TL("odczyt");
   s.dol = D_LINIA;
   s.adol = s.ad = A_MODULY;
   auto st = [](int16_t v) { return v == SYNC_BRAK ? std::string("--") : esphome::str_sprintf("%.1f°", v / 10.0f); };
   if (!ok || d.glowny < 0) {
     s.duze = "--";
-    s.stan = !m ? "szukam modulu w sieci..." : ok ? "modul nie ma czujnikow" : "czekam na dane...";
+    s.stan = !m ? TL("szukam modulu w sieci...") : ok ? TL("modul nie ma czujnikow") : TL("czekam na dane...");
     s.ks = 0xFFD166;
-    s.lewa() = {"Max dzis", "", "--", 0x8A949E};
-    s.lewa() = {"Min dzis", "", "--", 0x8A949E};
-    s.prawa() = {"Czujniki", m ? m->opis : "modul poza siecia", ""};
+    s.lewa() = {TL("Max dzis"), "", "--", 0x8A949E};
+    s.lewa() = {TL("Min dzis"), "", "--", 0x8A949E};
+    s.prawa() = {TL("Czujniki"), m ? m->opis : TL("modul poza siecia"), ""};
     s.p[0].akcja = A_MODULY;
     s.dol = D_TEKST;
-    s.tekst = m && !ok ? "Jesli dane nie przyjda, modul ma starsza\nwersje programu (potrzebna v0.20)." : "";
+    s.tekst = m && !ok ? TL("Jesli dane nie przyjda, modul ma starsza\nwersje programu (potrzebna v0.20).") : "";
     return;
   }
   const SyncCzujnik &g = d.c[d.glowny];
@@ -502,14 +503,14 @@ inline void dane_zdalne(Strona &s) {
   s.ks = 0x8FD3FF;
   if (g.h != SYNC_BRAK) s.stan += esphome::str_sprintf(", wilg. %.0f%%", g.h / 10.0f);
   if (temu > 20000) {
-    s.stan = "brak od " + trwa(temu / 1000);
+    s.stan = TL("brak od ") + trwa(temu / 1000);
     s.ks = 0xFFD166;
     s.kd = 0x8A949E;
   } else {
     obcy_alarm(s);
   }
-  s.lewa() = {"Max dzis", "", st(g.tmax)};
-  s.lewa() = {"Min dzis", "", st(g.tmin)};
+  s.lewa() = {TL("Max dzis"), "", st(g.tmax)};
+  s.lewa() = {TL("Min dzis"), "", st(g.tmin)};
   for (int i = 0; i < pogoda::CZUJNIKI && s.np < 5; i++) {
     const SyncCzujnik &c = d.c[i];
     if (i == d.glowny || c.t == SYNC_BRAK) continue;
@@ -517,8 +518,8 @@ inline void dane_zdalne(Strona &s) {
                       : c.tmin != SYNC_BRAK ? esphome::str_sprintf("%.1f - %.1f", c.tmin / 10.0f, c.tmax / 10.0f) : std::string(""), st(c.t)};
   }
   if (!s.np && g.h != SYNC_BRAK) {
-    s.prawa() = {"Wilgotnosc", "", esphome::str_sprintf("%.0f%%", g.h / 10.0f)};
-    s.prawa() = {"Punkt rosy", "", stopnie(pogoda::punkt_rosy(g.t / 10.0f, g.h / 10.0f))};
+    s.prawa() = {TL("Wilgotnosc"), "", esphome::str_sprintf("%.0f%%", g.h / 10.0f)};
+    s.prawa() = {TL("Punkt rosy"), "", stopnie(pogoda::punkt_rosy(g.t / 10.0f, g.h / 10.0f))};
   }
 }
 // odpowiedź dla modułu, który pokazuje nasze czujniki
@@ -572,14 +573,14 @@ inline std::string bateria_czas(int m) {
 }
 // dwa wiersze: pomiary i co się dzieje
 inline std::string bateria_opis() {
-  if (!bateria.jest()) return "miernik nie odpowiada\nstuknij: co sprawdzic";
-  if (bateria.adc) return esphome::str_sprintf("%.2f V\n", bateria.v) + (bateria.z_baterii() ? "pracuje z baterii" : bateria.laduje() ? "laduje sie" : "na ladowarce");
+  if (!bateria.jest()) return TL("miernik nie odpowiada\nstuknij: co sprawdzic");
+  if (bateria.adc) return esphome::str_sprintf("%.2f V\n", bateria.v) + (bateria.z_baterii() ? TL("pracuje z baterii") : bateria.laduje() ? TL("laduje sie") : TL("na ladowarce"));
   std::string t = esphome::str_sprintf("%.2f V   %.0f mA   %.2f W\n", bateria.v, fabsf(bateria.i), fabsf(bateria.w));
-  if (!bateria.ogniw()) return t + "to nie jest napiecie ogniwa";
-  if (fabsf(bateria.sr_i) < 15) return t + (bateria.proc > 99 ? "naladowana, na ladowarce" : "zasilanie z ladowarki");
+  if (!bateria.ogniw()) return t + TL("to nie jest napiecie ogniwa");
+  if (fabsf(bateria.sr_i) < 15) return t + (bateria.proc > 99 ? TL("naladowana, na ladowarce") : TL("zasilanie z ladowarki"));
   const int m = bateria.zostalo();
-  if (bateria.laduje()) return t + (m >= 0 ? "naladowanie za " + bateria_czas(m) : std::string("laduje sie"));
-  return t + (m >= 0 ? "jeszcze " + bateria_czas(m) : std::string("pracuje z baterii"));
+  if (bateria.laduje()) return t + (m >= 0 ? TL("naladowanie za ") + bateria_czas(m) : std::string(TL("laduje sie")));
+  return t + (m >= 0 ? TL("jeszcze ") + bateria_czas(m) : std::string(TL("pracuje z baterii")));
 }
 inline std::string bateria_proc_txt() { return bateria.jest() && !std::isnan(bateria.proc) ? esphome::str_sprintf("%.0f%%", bateria.proc) : std::string("--"); }
 inline void odswiez_bat_pasek() {
@@ -594,21 +595,21 @@ inline void odswiez_bat_pasek() {
 // ---------------------------------------------------------------------
 inline void dane_zegar(Strona &s) {
   s.nazwa = uklad.u.nazwa;
-  s.tryb = "zegar";
+  s.tryb = TL("zegar");
   s.ad = A_BUDZIKI;
   s.duze = "--:--";
-  s.stan = "czekam na czas z sieci";
+  s.stan = TL("czekam na czas z sieci");
   if (koc.czas_ok) {
     struct tm a;
     localtime_r(&koc.teraz, &a);
     s.duze = godz_txt(koc.teraz);
-    s.stan = std::string(DZIEN_TXT[a.tm_wday]) + esphome::str_sprintf(", %d ", a.tm_mday) + MIES_TXT[a.tm_mon];
+    s.stan = std::string(TL(DZIEN_TXT[a.tm_wday])) + esphome::str_sprintf(", %d ", a.tm_mday) + TL(MIES_TXT[a.tm_mon]);
     s.ks = 0x8FD3FF;
   }
   // pod datą: najbliższy budzik, stan własnej funkcji albo drugi budzik
   time_t b[BUDZIKOW] = {};
   for (int i = 0; koc.czas_ok && i < BUDZIKOW; i++) b[i] = uklad.nastepny(i, koc.teraz);
-  auto budzik = [&](Karta &k, int i) { k = {i ? "Nastepny" : "Budzik", "", bud_txt(b[i]), 0xFFD166}; k.akcja = A_BUDZIKI; };
+  auto budzik = [&](Karta &k, int i) { k = {i ? TL("Nastepny") : TL("Budzik"), "", bud_txt(b[i]), 0xFFD166}; k.akcja = A_BUDZIKI; };
   int n = 0;
   if (b[0]) budzik(s.lewa(), n++);
   bool al = false;
@@ -618,9 +619,9 @@ inline void dane_zegar(Strona &s) {
     s.lewa() = {T[koc.tryb()], koc_kg(koc.s->zasobnik_kg), stopnie(kui.o.woda)};
   } else if (r == M_AKWARIUM) {
     for (const auto &c : akw.d.c)
-      if (c.jest && c.pilnowany) { s.lewa() = {"Akwarium", "", stopnie(c.t), c.alarm ? 0xFF5050u : 0x9BE38Fu}; break; }
+      if (c.jest && c.pilnowany) { s.lewa() = {TL("Akwarium"), "", stopnie(c.t), c.alarm ? 0xFF5050u : 0x9BE38Fu}; break; }
   } else if (r == M_REKUPERACJA) {
-    s.lewa() = {"Rekuperacja", std::isnan(rek.d.sprawnosc) ? std::string("") : esphome::str_sprintf("odzysk %.0f%%", rek.d.sprawnosc), tryb_txt(rek.d.u.tryb)};
+    s.lewa() = {TL("Rekuperacja"), std::isnan(rek.d.sprawnosc) ? std::string("") : esphome::str_sprintf("odzysk %.0f%%", rek.d.sprawnosc), TL(tryb_txt(rek.d.u.tryb))};
   }
   if (r != M_ODBIOR && s.nl > n) {
     opis_wlasny(al);
@@ -629,7 +630,7 @@ inline void dane_zegar(Strona &s) {
   }
   if (s.nl < 2 && b[n]) budzik(s.lewa(), n), n++;
   if (!s.nl) {
-    s.lewa() = {"Budzik", "", "brak", 0x8A949E};
+    s.lewa() = {TL("Budzik"), "", TL("brak"), 0x8A949E};
     s.l[0].akcja = A_BUDZIKI;
   }
   // prawa strona: czujniki, moduły albo budziki; "auto" = to, co jest
@@ -647,21 +648,21 @@ inline void dane_zegar(Strona &s) {
     } else if (ile == 1 && !std::isnan(kui.wh[j])) {
       auto w = cz_dzis(j);
       s.p[0].o = cz_zakres(j);
-      s.prawa() = {"Wilgotnosc", w.h_ok ? esphome::str_sprintf("%.0f - %.0f%%", w.hmin, w.hmax) : std::string(""), esphome::str_sprintf("%.0f%%", kui.wh[j])};
+      s.prawa() = {TL("Wilgotnosc"), w.h_ok ? esphome::str_sprintf("%.0f - %.0f%%", w.hmin, w.hmax) : std::string(""), esphome::str_sprintf("%.0f%%", kui.wh[j])};
       s.p[1].akcja = A_SZCZ0 + j;
     }
   }
   if ((co == Z_POGODA || (co == Z_AUTO && !s.np)) && internet.jest())
     for (int i = 0; i < (co == Z_POGODA ? 4 : 3); i++) karta_pogody(s.prawa(), i);
-  if (co == Z_POGODA && !s.np) s.prawa() = {"Pogoda", uklad.u.miasto, "--"}, s.p[0].akcja = A_PROGNOZA;
+  if (co == Z_POGODA && !s.np) s.prawa() = {TL("Pogoda"), uklad.u.miasto, "--"}, s.p[0].akcja = A_PROGNOZA;
   if (co == Z_MODULY || (co == Z_AUTO && !s.np))
     for (int i = 0; i < Synchro::MODULOW && s.np < 4; i++)
       if (sync_modul.obecny(sync_modul.moduly[i]) && sync_modul.moduly[i].rola != M_ODBIOR) karta_modulu(s.prawa(), i);
   if (co == Z_BUDZIKI || (co == Z_AUTO && !s.np))
     for (; n < BUDZIKOW && b[n] && s.np < 5; n++) budzik(s.prawa(), n);
-  if (!s.np) karta_pusta(s.prawa(), "Czujniki", "podlacz DHT / DS18"), s.p[0].w = "";
+  if (!s.np) karta_pusta(s.prawa(), TL("Czujniki"), TL("podlacz DHT / DS18")), s.p[0].w = "";
   s.tekst = inne_tekst(3, M_ROL, s.kt);
-  if (s.tekst.empty()) s.tekst = "Brak innych modulow w sieci";
+  if (s.tekst.empty()) s.tekst = TL("Brak innych modulow w sieci");
   if (bateria.wl) {  // moduł z baterią: jej stan zamiast opisu innych modułów
     s.dol = D_BATERIA;
     s.adol = A_BATERIA;
@@ -672,8 +673,8 @@ inline void dane_zegar(Strona &s) {
     s.dol = D_TEKST;
     s.adol = A_PROGNOZA;
     s.kt = 0xFFD166;
-    s.tekst = internet.jest() ? ubranie(internet.p.teraz, internet.p.max[0], internet.p.kod_dnia[0], internet.p.opad[0]) : std::string("Milego dnia!");
-    if (bateria.slaba()) s.tekst = "Slaba bateria - popros o ladowarke", s.kt = 0xFF5050;
+    s.tekst = internet.jest() ? ubranie(internet.p.teraz, internet.p.max[0], internet.p.kod_dnia[0], internet.p.opad[0]) : std::string(TL("Milego dnia!"));
+    if (bateria.slaba()) s.tekst = TL("Slaba bateria - popros o ladowarke"), s.kt = 0xFF5050;
   }
 }
 
@@ -715,7 +716,7 @@ inline void utworz_duze(lv_obj_t *s) {
 }
 inline void odswiez_duze(const Strona &s) {
   kui.akc[0] = s.ad;
-  if (strcmp(lv_label_get_text(kui.duze), s.duze.c_str()) != 0 || strcmp(lv_label_get_text(kui.jedn), s.jedn.c_str()) != 0) {
+  if (strcmp(lv_label_get_text(kui.duze), TL(s.duze.c_str())) != 0 || strcmp(lv_label_get_text(kui.jedn), TL(s.jedn.c_str())) != 0) {
     const int a = szer_tekstu(&pogoda::cyfry_48, s.duze), b = s.jedn.empty() ? 0 : szer_tekstu(&lv_font_montserrat_20, s.jedn) + 5;
     const int x = std::max(0, (158 - a - b) / 2);
     u_txt(kui.duze, s.duze);
@@ -858,10 +859,10 @@ inline void odswiez_rekuperacje() {
   const RekDane &d = rek.d;
   const bool ok = sync_modul.swieze(M_REKUPERACJA);
   Strona s;
-  podpisz(s, M_REKUPERACJA, "Rekuperacja");
+  podpisz(s, M_REKUPERACJA, TL("Rekuperacja"));
   // nagłówek: co robi teraz i co dalej
   std::string h = harm_opis();
-  s.tryb = !ok ? std::string("brak danych") : d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : d.boost ? std::string("boost") : std::string(tryb_txt(d.u.tryb));
+  s.tryb = !ok ? std::string(TL("brak danych")) : d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : d.boost ? std::string("boost") : std::string(TL(tryb_txt(d.u.tryb)));
   if (ok && !h.empty()) s.tryb += ", " + h;
   podpisz_naglowek(s);
 
@@ -885,13 +886,13 @@ inline void odswiez_rekuperacje() {
     st = kui.komunikat;
     ks = 0xFFD166;
   } else if (!ok) {
-    st = sync_modul.znajdz(M_REKUPERACJA) ? "lacze..." : "szukam w sieci...";
+    st = sync_modul.znajdz(M_REKUPERACJA) ? TL("lacze...") : TL("szukam w sieci...");
     ks = 0xFFD166;
   } else if (d.u.przekazniki && !d.ekspander) {
-    st = "EKSPANDER!";
+    st = TL("EKSPANDER!");
     ks = 0xFF5050;
   } else if (d.obl) {
-    st = "OBLODZENIE!";
+    st = TL("OBLODZENIE!");
     ks = 0xFF5050;
   } else if (obcy_alarm(s)) {
     st = s.stan;
@@ -905,12 +906,12 @@ inline void odswiez_rekuperacje() {
   const RekDod &x = rek.dod;
   u_txt(kui.rk_w[5], ok && !std::isnan(x.bmp_p) ? esphome::str_sprintf("%.0f", x.bmp_p) : std::string("--"));
   u_txt(kui.rk_o[5], ok && !std::isnan(x.bmp_p) ? "hPa" + (std::isnan(x.bmp_t) ? std::string("") : esphome::str_sprintf(",  %.1f°", x.bmp_t))
-                                                 : std::string("brak BMP"));
+                                                 : std::string(TL("brak BMP")));
 
   // przyciski
   for (int i = 0; i < 4; i++) u_przycisk_kolor(kui.rb[i], d.u.tryb == i ? 0x1E88E5 : 0x37474F);
   u_przycisk_kolor(kui.rb[4], d.u.tryb == TRYB_OFF ? 0xB23A3A : 0x37474F);
-  u_txt(lv_obj_get_child(kui.rb[4], 0), d.u.tryb == TRYB_OFF ? "Wlacz" : "OFF");
+  u_txt(lv_obj_get_child(kui.rb[4], 0), d.u.tryb == TRYB_OFF ? TL("Wlacz") : "OFF");
   for (int i = 2; i <= 3; i++) {
     u_przycisk_kolor(kui.rb[3 + i], d.wietrz == i ? 0x1E88E5 : 0x37474F);
     u_txt(lv_obj_get_child(kui.rb[3 + i], 0), d.wietrz == i ? esphome::str_sprintf("%u:%02u", (unsigned) (d.wietrz_s / 60), (unsigned) (d.wietrz_s % 60))
@@ -1017,10 +1018,10 @@ inline void buduj_menu(lv_obj_t *l) {
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
   const Modul *m = uklad.u.zrodlo[0] ? sync_modul.wybrany_modul() : sync_modul.znajdz(uklad.u.odczyt);
-  u_kafel_opis(r, 98, 42, "Zegar", "i pogodynka", A_GLOWNY0 + G_ZEGAR, uklad.u.glowny == G_ZEGAR);
-  u_kafel_opis(r, 98, 42, "Odczyt", m ? nazwa_modulu(*m) : uklad.u.zrodlo[0] ? std::string(uklad.u.zrodlo) : std::string(FUNKCJA_TXT[uklad.u.odczyt % M_ROL]), A_GLOWNY0 + G_ODCZYT,
+  u_kafel_opis(r, 98, 42, TL("Zegar"), TL("i pogodynka"), A_GLOWNY0 + G_ZEGAR, uklad.u.glowny == G_ZEGAR);
+  u_kafel_opis(r, 98, 42, TL("Odczyt"), m ? nazwa_modulu(*m) : uklad.u.zrodlo[0] ? std::string(uklad.u.zrodlo) : std::string(TL(FUNKCJA_TXT[uklad.u.odczyt % M_ROL])), A_GLOWNY0 + G_ODCZYT,
                uklad.u.glowny == G_ODCZYT);
-  u_kafel_opis(r, 98, 42, "Wlasny", sync_modul.rola == M_ODBIOR ? "czujniki" : FUNKCJA_TXT[sync_modul.rola], A_GLOWNY0 + G_WLASNY,
+  u_kafel_opis(r, 98, 42, TL("Wlasny"), sync_modul.rola == M_ODBIOR ? TL("czujniki") : FUNKCJA_TXT[sync_modul.rola], A_GLOWNY0 + G_WLASNY,
                uklad.u.glowny == G_WLASNY);
   static const Przycisk U[3] = {{"Ustaw zegar", A_BUDZIKI, 0}, {"Wybierz modul", A_MODULY, 0}, {"Ustaw funkcje", A_FUNKCJA, 0}};
   u_menu(l, U, 3, 28, &lv_font_montserrat_12);
@@ -1132,11 +1133,11 @@ inline void buduj_funkcje(lv_obj_t *l) {
   int cz = 0;
   for (int i = 0; i < pogoda::CZUJNIKI; i++) cz += cz_jest(i);
   r = u_rzad(l, 40);
-  u_kafel_opis(r, 149, 40, "Czujniki", esphome::str_sprintf("dzialaja: %d", cz), A_CZUJNIKI, false);
-  u_kafel_opis(r, 149, 40, "Magistrala", !magistrala_wlasna() ? std::string("nieuzywana") : wejscia.adres ? esphome::str_sprintf("ekspander 0x%02X", (unsigned) wejscia.adres) : std::string("ekspander: brak"), A_MAG, false);
+  u_kafel_opis(r, 149, 40, TL("Czujniki"), esphome::str_sprintf("dzialaja: %d", cz), A_CZUJNIKI, false);
+  u_kafel_opis(r, 149, 40, TL("Magistrala"), !magistrala_wlasna() ? std::string(TL("nieuzywana")) : wejscia.adres ? esphome::str_sprintf("ekspander 0x%02X", (unsigned) wejscia.adres) : std::string(TL("ekspander: brak")), A_MAG, false);
   r = u_rzad(l, 40);
-  u_kafel_opis(r, 149, 40, "Ustawienia funkcji", FUNKCJA_TXT[sync_modul.rola], A_UST_FUNKCJI, false);
-  u_kafel_opis(r, 149, 40, "Nazwa i opis", uklad.u.nazwa, A_NAZWA, false);
+  u_kafel_opis(r, 149, 40, TL("Ustawienia funkcji"), FUNKCJA_TXT[sync_modul.rola], A_UST_FUNKCJI, false);
+  u_kafel_opis(r, 149, 40, TL("Nazwa i opis"), uklad.u.nazwa, A_NAZWA, false);
   r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_SZUKAJ_CZ), 149, 28);
   lv_obj_set_size(u_przycisk(r, "Podlaczenia", akcja_cb, LV_EVENT_CLICKED, A_PODLACZ, 0x1E88E5), 149, 28);
@@ -1184,21 +1185,21 @@ inline void buduj_magistrale(lv_obj_t *l) {
   if (n) u_menu(l, p, n);
 }
 inline void odswiez_magistrale() {
-  if (!magistrala_wlasna()) return u_txt(kui.a[0], "nieuzywana w tym module");
-  u_txt(kui.a[0], std::string(wejscia.opis()) + "\n" + wejscia.bity() + "\nkazda cyfra to jedno wejscie: 0 = wlaczone, 1 = wylaczone");
+  if (!magistrala_wlasna()) return u_txt(kui.a[0], TL("nieuzywana w tym module"));
+  u_txt(kui.a[0], std::string(wejscia.opis()) + "\n" + wejscia.bity() + TL("\nkazda cyfra to jedno wejscie: 0 = wlaczone, 1 = wylaczone"));
 }
 
 // ---------------------------------------------------------------------
 //  Budziki
 // ---------------------------------------------------------------------
 inline std::string dni_txt(uint8_t d) {
-  if (!d) return "raz";
-  if (d == 0x7F) return "codziennie";
-  if (d == 0x1F) return "pn - pt";
-  if (d == 0x60) return "sb nd";
+  if (!d) return TL("raz");
+  if (d == 0x7F) return TL("codziennie");
+  if (d == 0x1F) return TL("pn - pt");
+  if (d == 0x60) return TL("sb nd");
   std::string t;
   for (int i = 0; i < 7; i++)
-    if (d >> i & 1) t += (t.empty() ? "" : " ") + std::string(DZIEN2[(i + 1) % 7]);
+    if (d >> i & 1) t += (t.empty() ? "" : " ") + std::string(TL(DZIEN2[(i + 1) % 7]));
   return t;
 }
 inline void buduj_budziki(lv_obj_t *l) {
@@ -1231,13 +1232,13 @@ inline void odswiez_budziki() {
     u_txt(kui.zal[i], esphome::str_sprintf("%02d:%02d", b.g, b.m));
     u_kolor(kui.zal[i], b.wl ? 0xFFFFFF : 0x8A949E);
     u_txt(kui.a[i], dni_txt(b.dni));
-    u_txt(kui.wart[i], b.wl ? "TAK" : "NIE");
+    u_txt(kui.wart[i], b.wl ? TL("TAK") : TL("NIE"));
     u_przycisk_kolor(lv_obj_get_parent(kui.wart[i]), b.wl ? 0x1E88E5 : 0x37474F);
   }
   u_txt(kui.wart[BUDZIKOW], esphome::str_sprintf("Melodia\n%d", uklad.u.bud_mel % MELODII + 1));
   u_txt(kui.wart[BUDZIKOW + 1], esphome::str_sprintf("Glosnosc\n%d%%", uklad.u.bud_glos));
   u_txt(kui.wart[BUDZIKOW + 2], esphome::str_sprintf("Drzemka\n%d min", uklad.drzemka_min()));
-  u_txt(kui.wart[BUDZIKOW + 3], std::string("Obok\n") + PRAWA_TXT[uklad.u.prawa % Z_ILE]);
+  u_txt(kui.wart[BUDZIKOW + 3], std::string(TL("Obok\n")) + TL(PRAWA_TXT[uklad.u.prawa % Z_ILE]));
 }
 // zmiana jednego budzika: 0-3 = godzina -/+, minuta -/+; 10-16 dni tygodnia; 20 włącznik
 inline void budzik_cb(lv_event_t *e) {
@@ -1280,9 +1281,9 @@ inline void odswiez_budzik() {
   u_txt(kui.a[0], esphome::str_sprintf("%02d:%02d", b.g, b.m));
   for (int i = 0; i < 7; i++) u_przycisk_kolor(kui.wart[i], b.dni >> i & 1 ? 0x1E88E5 : 0x37474F);
   time_t t = koc.czas_ok ? Uklad::kiedy(b, koc.teraz) : 0;
-  u_txt(kui.a[1], std::string(b.dni ? "Dzwoni: " + dni_txt(b.dni) : "Bez wybranych dni dzwoni jeden raz") + (t ? "\nNajblizej: " + koc_data(t) : std::string("\n")) +
-                      "\nDzwiek wymaga glosnika, ekran zapali sie zawsze.");
-  u_txt(kui.a[2], b.wl ? "Budzik: WLACZONY" : "Budzik: wylaczony");
+  u_txt(kui.a[1], std::string(b.dni ? TL("Dzwoni: ") + dni_txt(b.dni) : TL("Bez wybranych dni dzwoni jeden raz")) + (t ? TL("\nNajblizej: ") + koc_data(t) : std::string("\n")) +
+                      TL("\nDzwiek wymaga glosnika, ekran zapali sie zawsze."));
+  u_txt(kui.a[2], b.wl ? TL("Budzik: WLACZONY") : TL("Budzik: wylaczony"));
   u_przycisk_kolor(lv_obj_get_parent(kui.a[2]), b.wl ? 0x1E88E5 : 0x37474F);
 }
 // dzwoniący budzik zasłania cały ekran, niezależnie od tego, co jest otwarte
@@ -1337,7 +1338,7 @@ inline bool ostrzezenia(bool wlasne, const std::string &opis) {
   ostrz.poczatek(esphome::millis());
   if (wlasne) ostrz.dodaj(sync_modul.nazwa, uklad.u.nazwa, opis, 1);
   // "bateria" = bateria tego modułu, tylko tutaj
-  if (bateria.slaba()) ostrz.dodaj("bateria", "Bateria", "slaba, " + bateria_proc_txt() + " - podlacz ladowarke", 1);
+  if (bateria.slaba()) ostrz.dodaj("bateria", TL("Bateria"), TL("slaba, ") + bateria_proc_txt() + TL(" - podlacz ladowarke"), 1);
   for (int i = 0; i < Synchro::MODULOW && !dzieci; i++) {
     const auto &m = sync_modul.moduly[i];
     if (sync_modul.obecny(m) && m.alarm) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.opis, 2u << i, m.alarm);
@@ -1527,8 +1528,8 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   lv_obj_add_event_cb(k, klaw_cb, LV_EVENT_VALUE_CHANGED, nullptr);
   wpis_pokaz();
   static std::string tytul;
-  tytul = wpis.co == W_NAZWA ? "Nazwa modulu" : wpis.co == W_OPIS ? "Opis modulu" : wpis.co == W_CZUJNIK ? "Nazwa czujnika"
-          : wpis.co == W_IMIE ? "Imie (puste = usun)" : wpis.co == W_KLAWISZ ? "Nazwa przycisku" : wpis.co == W_MIASTO ? "Szukaj miasta" : wpis.co == W_SIEC ? "Nazwa sieci" : "Haslo: " + wpis.siec;
+  tytul = wpis.co == W_NAZWA ? TL("Nazwa modulu") : wpis.co == W_OPIS ? TL("Opis modulu") : wpis.co == W_CZUJNIK ? TL("Nazwa czujnika")
+          : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
   return tytul.c_str();
 }
 
@@ -1602,8 +1603,8 @@ inline void buduj_wifi(lv_obj_t *l) {
   for (int i = 0; i < wifi_ile; i++) {
     const SiecWidoczna &w = wifi_lista[i];
     const bool ta = kui.ssid == w.ssid, wl = uklad.zapisana(w.ssid);
-    std::string o = ta ? "polaczono" : wl ? w.rssi == -127 ? "zapisana, nie widac (przytrzymaj: usun)" : "zapisana (przytrzymaj: usun)" : wifi_zapisana(w.ssid) ? "zapisana w programie" : w.haslo ? "nowa, z haslem" : "nowa, bez hasla";
-    o += w.rssi == -127 ? "" : w.rssi > -60 ? ", zasieg dobry" : w.rssi > -75 ? ", zasieg sredni" : ", zasieg slaby";
+    std::string o = ta ? TL("polaczono") : wl ? w.rssi == -127 ? TL("zapisana, nie widac (przytrzymaj: usun)") : TL("zapisana (przytrzymaj: usun)") : wifi_zapisana(w.ssid) ? TL("zapisana w programie") : w.haslo ? TL("nowa, z haslem") : TL("nowa, bez hasla");
+    o += w.rssi == -127 ? "" : w.rssi > -60 ? TL(", zasieg dobry") : w.rssi > -75 ? TL(", zasieg sredni") : TL(", zasieg slaby");
     lv_obj_t *k = u_kafel_opis(l, 304, 36, pogoda::bez_ogonkow(w.ssid), o, A_SIEC0 + i, ta);
     lv_obj_remove_event_cb(k, akcja_cb);
     lv_obj_add_event_cb(k, akcja_cb, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) (A_SIEC0 + i));
@@ -1615,7 +1616,7 @@ inline void buduj_wifi(lv_obj_t *l) {
 }
 inline void odswiez_wifi() {
   if (wifi_odbierz()) lv_async_call(przebuduj, nullptr);
-  u_txt(kui.a[0], wifi_od ? std::string("Szukam sieci...") : "Teraz: " + (kui.ssid.empty() ? std::string("brak polaczenia") : pogoda::bez_ogonkow(kui.ssid)) +
+  u_txt(kui.a[0], wifi_od ? std::string(TL("Szukam sieci...")) : TL("Teraz: ") + (kui.ssid.empty() ? std::string(TL("brak polaczenia")) : pogoda::bez_ogonkow(kui.ssid)) +
                                                                   esphome::str_sprintf(".  Widac sieci: %d", wifi_ile));
 }
 
@@ -1640,7 +1641,7 @@ inline void odswiez_pogode() {
   const PogodaNet &p = internet.p;
   const bool ok = internet.jest();
   u_txt(kui.a[0], ok ? stopnie(p.teraz) : std::string("--"));
-  u_txt(kui.a[1], std::string(uklad.u.miasto) + (ok ? std::string("\n") + pogoda_opis(p.kod) + esphome::str_sprintf(", wiatr %.0f km/h", p.wiatr) : std::string("\nczekam na dane...")));
+  u_txt(kui.a[1], std::string(uklad.u.miasto) + (ok ? std::string("\n") + pogoda_opis(p.kod) + esphome::str_sprintf(", wiatr %.0f km/h", p.wiatr) : std::string(TL("\nczekam na dane..."))));
   for (int i = 0; ok && i < 3; i++) {
     Karta k;
     karta_pogody(k, i + 1);
@@ -1655,7 +1656,7 @@ inline void buduj_miasta(lv_obj_t *l) {
     u_kafel_opis(l, 304, 34, internet.wyniki[i].nazwa, internet.wyniki[i].region, A_MIASTO0 + i, false);
 }
 inline void odswiez_miasta() {
-  u_txt(kui.a[0], internet.szuka ? "Szukam..." : internet.blad ? "Brak odpowiedzi - sprawdz internet" : internet.ile ? "Wybierz miasto:" : "Nie znaleziono. Wroc i wpisz inaczej.");
+  u_txt(kui.a[0], internet.szuka ? TL("Szukam...") : internet.blad ? TL("Brak odpowiedzi - sprawdz internet") : internet.ile ? TL("Wybierz miasto:") : TL("Nie znaleziono. Wroc i wpisz inaczej."));
 }
 
 inline void buduj_wps(lv_obj_t *l) {
@@ -1670,7 +1671,7 @@ inline void odswiez_wps() {
   static const char *const T[5] = {"", "Przygotowuje radio...", "Nacisnij WPS w routerze", "Polaczono, restart...", "Nie udalo sie"};
   u_txt(kui.a[0], T[wps.stan()]);
   u_txt(kui.a[1], wps.trwa() ? esphome::str_sprintf("Zostalo %d s", wps.zostalo())
-                  : wps.stan() == Wps::UDANE ? "Siec: " + pogoda::bez_ogonkow(wps.ssid) : std::string("Wracam do dotychczasowej sieci."));
+                  : wps.stan() == Wps::UDANE ? TL("Siec: ") + pogoda::bez_ogonkow(wps.ssid) : std::string(TL("Wracam do dotychczasowej sieci.")));
 }
 
 // ---------------------------------------------------------------------
@@ -1678,7 +1679,7 @@ inline void odswiez_wps() {
 // ---------------------------------------------------------------------
 inline void buduj_podlaczenia(lv_obj_t *l) {
   const std::string gl = "IO" + std::to_string(kui.io_glosnik);
-  const std::string P[5] = {pogoda::io1_txt, "IO27", "IO16 IO17", gl, "Karta SD"};
+  const std::string P[5] = {pogoda::io1_txt, "IO27", "IO16 IO17", gl, TL("Karta SD")};
   for (int i = 0; i < 5; i++) {
     lv_obj_t *r = u_rzad(l, 29, &st_wiersz);
     lv_obj_set_width(u_napis(r, P[i].c_str(), &lv_font_montserrat_12, 0xFFD166), 66);
@@ -1691,48 +1692,48 @@ inline void buduj_podlaczenia(lv_obj_t *l) {
   static const Przycisk B[3] = {{LV_SYMBOL_REFRESH " Szukaj", A_SZUKAJ_CZ, 0x1E88E5}, {"Czujniki", A_CZUJNIKI, 0}, {"Magistrala", A_MAG, 0}};
   u_menu(l, B, 3, 26, &lv_font_montserrat_12);
 }
-inline std::string stopnie_bat() { return bateria.jest() ? esphome::str_sprintf("%.2f V, ", bateria.v) + bateria_proc_txt() : std::string("nie odpowiada"); }
+inline std::string stopnie_bat() { return bateria.jest() ? esphome::str_sprintf("%.2f V, ", bateria.v) + bateria_proc_txt() : std::string(TL("nie odpowiada")); }
 inline void odswiez_podlaczenia() {
   for (int p = 0; p < 2; p++) {
     std::string t;
     const auto tr = pogoda::czujniki.tryb(p);
     if (pogoda::czujniki.zajety(p)) {
-      u_txt(kui.wart[p], std::string("bateria: ") + bateria.uklad() + " (razem z IO23)\n" + stopnie_bat());
+      u_txt(kui.wart[p], std::string(TL("bateria: ")) + bateria.uklad() + TL(" (razem z IO23)\n") + stopnie_bat());
       u_kolor(kui.wart[p], 0x9BE38F);
       continue;
     }
     if (tr == pogoda::PIN_DHT) {
-      t = "DHT22 " + std::string(pogoda::NAZWY[p]) + ": " + stopnie(kui.wt[p]) + "\nzlacze zajete";
+      t = "DHT22 " + std::string(pogoda::NAZWY[p]) + ": " + stopnie(kui.wt[p]) + TL("\nzlacze zajete");
     } else if (tr == pogoda::PIN_DS) {
       int n = 0;
       std::string o;
       for (int i = 0; i < 4; i++)
         if (pogoda::czujniki.ds_wykryty(i) && pogoda::czujniki.ds_pin(i) == p) n++, o += " " + stopnie(kui.wt[pogoda::DS_PIERWSZY + i]);
-      t = esphome::str_sprintf("DS18B20 x%d:", n) + o + (n < 4 ? "\nmozna dolozyc kolejne na tym samym zlaczu" : "\nkomplet");
+      t = esphome::str_sprintf("DS18B20 x%d:", n) + o + (n < 4 ? TL("\nmozna dolozyc kolejne na tym samym zlaczu") : TL("\nkomplet"));
     } else {
-      t = "wolne\npodlacz: DHT22 albo do 4 x DS18B20";
+      t = TL("wolne\npodlacz: DHT22 albo do 4 x DS18B20");
     }
     u_txt(kui.wart[p], t);
     u_kolor(kui.wart[p], tr == pogoda::PIN_SZUKAM ? 0xC8D0D8 : 0x9BE38F);
   }
   std::string t;
   if (!magistrala_wlasna()) {
-    t = "nieuzywane w tej funkcji\ndla Kotla i Rekuperacji";
+    t = TL("nieuzywane w tej funkcji\ndla Kotla i Rekuperacji");
   } else if (!wejscia.adres) {
-    t = "ekspander PCF8575: brak odpowiedzi\npodlacz: SDA do IO16, SCL do IO17";
+    t = TL("ekspander PCF8575: brak odpowiedzi\npodlacz: SDA do IO16, SCL do IO17");
   } else if (sync_modul.rola == M_KOCIOL) {
     auto we = [](int r) {
       const int x = wejscia.wejscie[r];
-      return x < 16 ? esphome::str_sprintf("P%d%d", x / 8, x % 8) : x == WEJ_BRAK ? std::string("-") : x == WEJ_IO35 ? std::string("IO35") : std::string("wprost");
+      return x < 16 ? esphome::str_sprintf("P%d%d", x / 8, x % 8) : x == WEJ_BRAK ? std::string("-") : x == WEJ_IO35 ? std::string("IO35") : std::string(TL("wprost"));
     };
-    t = esphome::str_sprintf("PCF8575 0x%02X, podajnik ", (unsigned) wejscia.adres) + we(R_PODAJNIK) + "\npompa " + we(R_POMPA) + ", zasilanie " + we(R_ZASILANIE);
+    t = esphome::str_sprintf("PCF8575 0x%02X, podajnik ", (unsigned) wejscia.adres) + we(R_PODAJNIK) + TL("\npompa ") + we(R_POMPA) + TL(", zasilanie ") + we(R_ZASILANIE);
   } else {
     t = esphome::str_sprintf("PCF8575 0x%02X\nP00-P02 biegi, P03 zasilanie", (unsigned) wejscia.adres);
   }
   u_txt(kui.wart[2], t);
   u_kolor(kui.wart[2], magistrala_wlasna() && wejscia.adres ? 0x9BE38F : 0xC8D0D8);
-  u_txt(kui.wart[3], kui.io_glosnik == 26 ? "glosnik na zlaczu SPEAK\nmodul nie wie, czy jest podlaczony" : "glosnika nie ma\nzlacze SPEAK zajmuje czujnik");
-  u_txt(kui.wart[4], pogoda::sd.ok() ? esphome::str_sprintf("jest, wolne %u MB\nzapis pomiarow i Dziennika", (unsigned) pogoda::sd.wolne_mb()) : std::string("brak karty\nmicroSD, format FAT32"));
+  u_txt(kui.wart[3], kui.io_glosnik == 26 ? TL("glosnik na zlaczu SPEAK\nmodul nie wie, czy jest podlaczony") : TL("glosnika nie ma\nzlacze SPEAK zajmuje czujnik"));
+  u_txt(kui.wart[4], pogoda::sd.ok() ? esphome::str_sprintf("jest, wolne %u MB\nzapis pomiarow i Dziennika", (unsigned) pogoda::sd.wolne_mb()) : std::string(TL("brak karty\nmicroSD, format FAT32")));
   u_kolor(kui.wart[4], pogoda::sd.ok() ? 0x9BE38F : 0xC8D0D8);
 }
 
@@ -1743,7 +1744,7 @@ inline int bat_punktow() { return kui.bat_okres == 1 ? Bateria::PUNKTOW_3D : kui
 // jedna linia pod wykresem: zakres z wybranego okresu
 inline void bat_podpis() {
   if (kui.otwarty != E_BATWYKRES || !kui.a[0]) return;
-  if (!bateria.jest()) return u_txt(kui.a[0], "miernik nie odpowiada");
+  if (!bateria.jest()) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
   float lo = 1e9f, hi = -1;
   for (int i = Bateria::PUNKTOW - bat_punktow(); i < Bateria::PUNKTOW; i++) {
     const int x = !bateria.wykres || !bateria.wykres_p ? 0 : kui.bat_volty ? bateria.wykres[i] : bateria.wykres_p[i];
@@ -1804,7 +1805,7 @@ inline void bat_rysuj(lv_event_t *e) {
       if (ost >= 0 && nr != ost) {
         const int x = x0 + (int) ((i - od) * sx);
         wyk_prost(l, x, y0, x, y1 + 3, 0x2C3642);
-        const std::string n = kui.bat_okres ? std::string(DN[t.tm_wday]) + esphome::str_sprintf(" %d", t.tm_mday) : esphome::str_sprintf("%d:00", t.tm_hour);
+        const std::string n = kui.bat_okres ? std::string(TL(DN[t.tm_wday])) + esphome::str_sprintf(" %d", t.tm_mday) : esphome::str_sprintf("%d:00", t.tm_hour);
         wyk_napis(l, std::min(x - 20, (int) a.x2 - 41), y1 + 4, 40, LV_TEXT_ALIGN_CENTER, n.c_str(), 0x8A949E);
       }
       ost = nr;
@@ -1832,7 +1833,7 @@ inline void bat_rysuj(lv_event_t *e) {
     d.p1 = d.p2;
     byl = true;
   }
-  if (!jakis) wyk_napis(l, x0, (y0 + y1) / 2 - 7, x1 - x0, LV_TEXT_ALIGN_CENTER, "pierwszy punkt za kilka sekund", 0x8A949E);
+  if (!jakis) wyk_napis(l, x0, (y0 + y1) / 2 - 7, x1 - x0, LV_TEXT_ALIGN_CENTER, TL("pierwszy punkt za kilka sekund"), 0x8A949E);
 }
 inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej: tu wszystko na jednym ekranie
   const lv_font_t *F12 = &lv_font_montserrat_12;
@@ -1876,10 +1877,10 @@ inline std::string bateria_podsumowanie() {
     }
     if (!ost) continue;
     if (!t.empty()) t += "\n";
-    t += std::string(tryb == 2 ? "Ostatnio z baterii: " : "Ostatnie ladowanie: ") + bateria_czas(ost->sek / 60) + esphome::str_sprintf(", %.0f mAh", ost->mah);
+    t += std::string(tryb == 2 ? TL("Ostatnio z baterii: ") : TL("Ostatnie ladowanie: ")) + bateria_czas(ost->sek / 60) + esphome::str_sprintf(", %.0f mAh", ost->mah);
     if (n > 1) t += esphome::str_sprintf("\n  srednio z %d: ", n) + bateria_czas((int) (sek / n / 60)) + esphome::str_sprintf(", %.0f mAh, %.0f mA", mah / n, ma / n);
   }
-  return t.empty() ? std::string("Jeszcze zadnego pelnego cyklu. Pojawi sie po podlaczeniu albo odlaczeniu ladowarki.") : t;
+  return t.empty() ? std::string(TL("Jeszcze zadnego pelnego cyklu. Pojawi sie po podlaczeniu albo odlaczeniu ladowarki.")) : t;
 }
 inline void buduj_batcykle(lv_obj_t *l) {
   for (int i = 0; i < Bateria::CYKLOW; i++) {
@@ -1891,12 +1892,12 @@ inline void buduj_batcykle(lv_obj_t *l) {
 inline void odswiez_batcykle() {
   for (int i = 0; i < Bateria::CYKLOW; i++) {
     if (i >= bateria.ile_cykli()) {
-      u_txt(kui.wart[10 + i], i ? std::string("") : std::string("Brak zapisanych cykli"));
-      u_txt(kui.wart[i], i ? std::string("") : std::string("Cykl ladowania albo pracy pojawi sie po zmianie kierunku pradu."));
+      u_txt(kui.wart[10 + i], i ? std::string("") : std::string(TL("Brak zapisanych cykli")));
+      u_txt(kui.wart[i], i ? std::string("") : std::string(TL("Cykl ladowania albo pracy pojawi sie po zmianie kierunku pradu.")));
       continue;
     }
     const Bateria::Cykl &c = bateria.cykl(i);
-    u_txt(kui.wart[10 + i], c.tryb == 1 ? "Ladowanie" : "Praca z baterii");
+    u_txt(kui.wart[10 + i], c.tryb == 1 ? TL("Ladowanie") : TL("Praca z baterii"));
     u_kolor(kui.wart[10 + i], c.tryb == 1 ? 0x8FD3FF : 0x60C060);
     u_txt(kui.wart[i], koc_data(c.start) + "\n" + koc_czas_pracy(c.sek) + "  " +
                         esphome::str_sprintf("%.3f Ah", c.mah / 1000.0f) +
@@ -1947,8 +1948,8 @@ inline lv_obj_t *u_wiersz_pm(lv_obj_t *l, const char *nazwa, int mniej, int wiec
   return w;
 }
 inline void buduj_batust(lv_obj_t *l) {
-  kui.a[0] = u_wiersz_pm(l, "Napiecie wg miernika", A_BAT_VM, A_BAT_VP);
-  kui.a[1] = u_wiersz_pm(l, "Pojemnosc baterii", A_BAT_MNIEJ, A_BAT_WIECEJ);
+  kui.a[0] = u_wiersz_pm(l, TL("Napiecie wg miernika"), A_BAT_VM, A_BAT_VP);
+  kui.a[1] = u_wiersz_pm(l, TL("Pojemnosc baterii"), A_BAT_MNIEJ, A_BAT_WIECEJ);
   static const Przycisk P[3] = {{"Odwroc prad", A_BAT_KIER, 0}, {"Bez poprawki", A_BAT_VZERO, 0}, {"Gotowe", A_BATDET, 0x1E88E5}};
   u_menu(l, P, 3, 30, &lv_font_montserrat_12);
   kui.a[2] = u_opis(l, "", 0xC8D0D8);
@@ -1958,15 +1959,15 @@ inline void odswiez_batust() {
   u_txt(kui.a[0], bateria.jest() ? esphome::str_sprintf("%.2f V", bateria.v) : std::string("--"));
   u_txt(kui.a[1], esphome::str_sprintf("%u mAh", (unsigned) bateria.u.pojemnosc));
   const float p = (bateria.mnoznik() - 1) * 100;
-  u_txt(kui.a[2], (fabsf(p) < 0.05f ? std::string("Bez poprawki napiecia") : esphome::str_sprintf("Poprawka napiecia %+.1f%%", p)) +
-                      (bateria.jest() && !bateria.adc ? esphome::str_sprintf("\nPrad %.0f mA: %s", fabsf(bateria.i), fabsf(bateria.i) < 15 ? "zasilanie z ladowarki" : bateria.i < 0 ? "ladowanie" : "praca z baterii") : std::string("")));
+  u_txt(kui.a[2], (fabsf(p) < 0.05f ? std::string(TL("Bez poprawki napiecia")) : esphome::str_sprintf("Poprawka napiecia %+.1f%%", p)) +
+                      (bateria.jest() && !bateria.adc ? esphome::str_sprintf("\nPrad %.0f mA: %s", fabsf(bateria.i), fabsf(bateria.i) < 15 ? TL("zasilanie z ladowarki") : bateria.i < 0 ? TL("ladowanie") : TL("praca z baterii")) : std::string("")));
 }
 inline void odswiez_baterie() {
   if (!kui.a[2] || !bateria.jest()) return;
   if (bateria.adc) {
     u_txt(kui.a[2], esphome::str_sprintf("Napiecie %.2f V\nMin %.2f V\nMax %.2f V", bateria.v, bateria.vmin, bateria.vmax));
-    u_txt(kui.a[3], bateria.z_baterii() ? "Pracuje z baterii" : bateria.laduje() ? "Laduje sie" : "Na ladowarce");
-    u_txt(kui.a[4], "Ta plytka mierzy tylko napiecie, bez pradu i mAh. Procent i ladowanie sa z niego oszacowane.");
+    u_txt(kui.a[3], bateria.z_baterii() ? TL("Pracuje z baterii") : bateria.laduje() ? TL("Laduje sie") : TL("Na ladowarce"));
+    u_txt(kui.a[4], TL("Ta plytka mierzy tylko napiecie, bez pradu i mAh. Procent i ladowanie sa z niego oszacowane."));
     return;
   }
   const int n = bateria.ogniw();
@@ -1997,10 +1998,10 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       if (kui.tylko_funkcja && !funkcji) continue;
       p[n++] = {x.format ? x.format + (funkcji ? 1 : 0) : x.nazwa, A_GRUPA0 + i, 0};
     }
-    if (!kui.tylko_funkcja) p[n++] = {"Siec Wi-Fi", A_WIFI, 0};
-    if (!kui.tylko_funkcja) p[n++] = {"Pogoda", A_PROGNOZA, 0};
-    if (!kui.tylko_funkcja && bateria.wl) p[n++] = {"Bateria", A_BATERIA, 0};
-    if (!kui.tylko_funkcja) p[n++] = {"Obroc ekran", A_OBROC, 0x1E88E5};
+    if (!kui.tylko_funkcja) p[n++] = {TL("Siec Wi-Fi"), A_WIFI, 0};
+    if (!kui.tylko_funkcja) p[n++] = {TL("Pogoda"), A_PROGNOZA, 0};
+    if (!kui.tylko_funkcja && bateria.wl) p[n++] = {TL("Bateria"), A_BATERIA, 0};
+    if (!kui.tylko_funkcja) p[n++] = {TL("Obroc ekran"), A_OBROC, 0x1E88E5};
     if (n) u_menu(l, p, n, n > 12 ? 30 : 32, F12);
     else u_opis(l, "Ten modul nie ma funkcji - tylko mierzy i pokazuje. Funkcje wybiera sie w Menu -> Ustaw funkcje.");
     if (kui.tylko_funkcja) return;
@@ -2063,10 +2064,10 @@ inline void odswiez_ustawienia() {
   if (kui.a[0]) {
     auto st = [](int r, bool pracuje) {
       int x = wejscia.stan(r);
-      return x < 0 ? std::string("--") : std::string(x ? "wysoki" : "niski") + (pracuje ? " (wlaczone)" : " (wylaczone)");
+      return x < 0 ? std::string("--") : std::string(x ? TL("wysoki") : TL("niski")) + (pracuje ? TL(" (wlaczone)") : TL(" (wylaczone)"));
     };
-    u_txt(kui.a[0], wejscia.opis() + "\nPodajnik: " + st(R_PODAJNIK, koc.aktywny) + "   Pompa: " + st(R_POMPA, pompa.aktywny) +
-                        "\nZasilanie pieca: " + st(R_ZASILANIE, wejscia.praca[R_ZASILANIE]));
+    u_txt(kui.a[0], wejscia.opis() + TL("\nPodajnik: ") + st(R_PODAJNIK, koc.aktywny) + TL("   Pompa: ") + st(R_POMPA, pompa.aktywny) +
+                        TL("\nZasilanie pieca: ") + st(R_ZASILANIE, wejscia.praca[R_ZASILANIE]));
   }
   for (int i = 0; i < kui.ile_poz; i++) {
     Pozycja &p = kui.poz[i];
@@ -2074,7 +2075,7 @@ inline void odswiez_ustawienia() {
     if (p.tekst) u_txt(kui.wart[i], p.tekst());
     if (p.liczba) u_txt(kui.wart[i], esphome::str_sprintf(p.format, p.liczba->state));
     if (p.wybor) u_txt(kui.wart[i], pogoda::bez_ogonkow(p.wybor->current_option().c_str()));
-    if (p.wl) u_txt(kui.wart[i], p.wl->state ? "TAK" : "NIE");
+    if (p.wl) u_txt(kui.wart[i], p.wl->state ? TL("TAK") : TL("NIE"));
     if (p.u) u_txt(kui.wart[i], p.u->opcje ? std::string(p.u->opcje[(int) p.u->get()]) : esphome::str_sprintf(p.format, p.u->get()));
   }
 }
@@ -2086,40 +2087,40 @@ inline void buduj_kopie(lv_obj_t *l);  // kopia.h
 inline void buduj_urzadzenia(lv_obj_t *l);  // urzadzenia.h
 inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
   switch (ekran) {
-    case E_ZASYP: buduj_zasyp(lista); return "Zasyp i popiol";
-    case E_SPALANIE: buduj_spalanie(lista); return "Spalanie";
-    case E_LICZNIKI: buduj_liczniki(lista); return "Liczniki";
-    case E_AKW: buduj_akw(lista); return kui.co == V_REKUPERACJA ? "Rekuperacja" : "Akwarium";
-    case E_HARM: buduj_harm(lista); return "Harmonogram";
-    case E_MODULY: buduj_moduly(lista); return "Wybierz modul";
+    case E_ZASYP: buduj_zasyp(lista); return TL("Zasyp i popiol");
+    case E_SPALANIE: buduj_spalanie(lista); return TL("Spalanie");
+    case E_LICZNIKI: buduj_liczniki(lista); return TL("Liczniki");
+    case E_AKW: buduj_akw(lista); return kui.co == V_REKUPERACJA ? TL("Rekuperacja") : TL("Akwarium");
+    case E_HARM: buduj_harm(lista); return TL("Harmonogram");
+    case E_MODULY: buduj_moduly(lista); return TL("Wybierz modul");
     case E_MENU: buduj_menu(lista); return "Menu";
-    case E_GRY: gry.buduj(lista); return "Gry";
+    case E_GRY: gry.buduj(lista); return TL("Gry");
     case E_WEBASTO: webasto.buduj(lista); return "Webasto";
-    case E_REK_HTTP: rek_http.buduj(lista); return "Rekuperacja";
-    case E_FUNKCJA: buduj_funkcje(lista); return "Funkcja modulu";
-    case E_CZUJNIKI: buduj_czujniki(lista); return "Czujniki";
-    case E_MAG: buduj_magistrale(lista); return "Magistrala";
-    case E_BUDZIKI: buduj_budziki(lista); return "Zegar i budziki";
-    case E_BUDZIK: buduj_budzik(lista); return "Budzik";
+    case E_REK_HTTP: rek_http.buduj(lista); return TL("Rekuperacja");
+    case E_FUNKCJA: buduj_funkcje(lista); return TL("Funkcja modulu");
+    case E_CZUJNIKI: buduj_czujniki(lista); return TL("Czujniki");
+    case E_MAG: buduj_magistrale(lista); return TL("Magistrala");
+    case E_BUDZIKI: buduj_budziki(lista); return TL("Zegar i budziki");
+    case E_BUDZIK: buduj_budzik(lista); return TL("Budzik");
     case E_WPIS: return buduj_wpis(lista);
-    case E_DOM: domownicy.buduj_osoby(lista); return "Domownicy";
+    case E_DOM: domownicy.buduj_osoby(lista); return TL("Domownicy");
     case E_PIN: domownicy.buduj_pin(lista); return domownicy.tytul_pin();
     case E_PANEL: domownicy.buduj_panel(lista); return domownicy.tytul_panel();
-    case E_SERWIS: domownicy.buduj_serwis(lista); return "Serwis";
-    case E_WIFI: buduj_wifi(lista); return "Siec Wi-Fi";
-    case E_POGODA: buduj_pogode(lista); return "Pogoda";
-    case E_MIASTA: buduj_miasta(lista); return "Wyniki";
-    case E_PODLACZ: buduj_podlaczenia(lista); return "Podlaczenia";
-    case E_BATERIA: buduj_baterie(lista); return "Bateria";
-    case E_BATUST: buduj_batust(lista); return "Bateria - ustawienia";
-    case E_BATCYKLE: buduj_batcykle(lista); return "Bateria - cykle";
-    case E_BATWYKRES: buduj_batwykres(lista); return "Bateria - wykres";
-    case E_KOPIA: buduj_kopie(lista); return "Kopia ustawien";
-    case E_URZ: buduj_urzadzenia(lista); return "Szukaj urzadzen";
-    case E_WPS: buduj_wps(lista); return "Laczenie przez WPS";
+    case E_SERWIS: domownicy.buduj_serwis(lista); return TL("Serwis");
+    case E_WIFI: buduj_wifi(lista); return TL("Siec Wi-Fi");
+    case E_POGODA: buduj_pogode(lista); return TL("Pogoda");
+    case E_MIASTA: buduj_miasta(lista); return TL("Wyniki");
+    case E_PODLACZ: buduj_podlaczenia(lista); return TL("Podlaczenia");
+    case E_BATERIA: buduj_baterie(lista); return TL("Bateria");
+    case E_BATUST: buduj_batust(lista); return TL("Bateria - ustawienia");
+    case E_BATCYKLE: buduj_batcykle(lista); return TL("Bateria - cykle");
+    case E_BATWYKRES: buduj_batwykres(lista); return TL("Bateria - wykres");
+    case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
+    case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
+    case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
     default: break;
   }
-  const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? "Ustawienia funkcji" : "Ustawienia";
+  const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : TL("Ustawienia");
   buduj_ustawienia(lista);
   return t;
 }

@@ -21,6 +21,9 @@ import re
 import shutil
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import zamiana  # noqa: E402
+
 TU = pathlib.Path(__file__).resolve().parent
 MOD = TU.parents[1]
 CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol35").resolve()
@@ -47,10 +50,10 @@ def z35(t):
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
-    n = tekst.count(stare)
+    wynik, n = zamiana.zamien(tekst, stare, nowe, ile)
     if n != ile:
         sys.exit(f"przygotuj35.py: {nazwa}: oczekiwano {ile} wystąpień, jest {n}:\n{stare}")
-    return tekst.replace(stare, nowe)
+    return wynik
 
 
 def wytnij(nazwa, tekst, wzor, nowe):

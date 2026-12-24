@@ -77,6 +77,8 @@ esphome:
     name: esptool.pogodynka
     version: ${wersja}
   includes:
+    - jezyk.h  # pierwszy: podmienia lv_label_set_text i str_sprintf
+    - jezyk_en.h
     - ekran.h
     - motywy.h
     - pogoda.h
@@ -166,14 +168,14 @@ esphome:
           if (pogoda::sd.zamontuj()) pogoda::dziennik.wczytaj_z_sd();
           pogoda::loguj(pogoda::K_INFO, str_sprintf("Start v${wersja} (nr %d): %s", id(licznik_startow),
                         pogoda::przyczyna_startu()), 0);
-          pogoda::loguj(pogoda::K_INFO, "Ekran: " + pogoda::wyswietlacz.opis(), 0);
+          pogoda::loguj(pogoda::K_INFO, TL("Ekran: ") + pogoda::wyswietlacz.opis(), 0);
           if (pogoda::sd.ok())
             pogoda::loguj(pogoda::K_OK, str_sprintf("Karta SD: %u MB, wolne %u MB", (unsigned) pogoda::sd.rozmiar_mb(),
                           (unsigned) pogoda::sd.wolne_mb()), 0);
           else
-            pogoda::loguj(pogoda::K_UWAGA, "Brak karty SD - dziennik tylko w pamieci", 0);
+            pogoda::loguj(pogoda::K_UWAGA, TL("Brak karty SD - dziennik tylko w pamieci"), 0);
           if (!pogoda::historia.gotowe())
-            pogoda::loguj(pogoda::K_ALARM, "Brak pamieci RAM na historie pomiarow", 0);
+            pogoda::loguj(pogoda::K_ALARM, TL("Brak pamieci RAM na historie pomiarow"), 0);
           pogoda::loguj(pogoda::K_INFO, str_sprintf("Ekran po %.1f s, start gotowy po %.1f s",
                         id(start_ekran_ms) / 1000.0f, millis() / 1000.0f), 0);
           id(ui_gotowe) = true;
@@ -187,7 +189,7 @@ esphome:
     then:
       - lambda: |-
           auto t = id(czas).now();
-          pogoda::loguj(pogoda::K_INFO, "Restart / wylaczenie", t.is_valid() ? t.timestamp : 0);
+          pogoda::loguj(pogoda::K_INFO, TL("Restart / wylaczenie"), t.is_valid() ? t.timestamp : 0);
           pogoda::historia.zapisz();
           pogoda::dziennik.zapisz();
 
@@ -242,12 +244,12 @@ wifi:
     - lambda: |-
         id(wifi_od) = millis() / 1000.0f;
         auto t = id(czas).now();
-        pogoda::loguj(pogoda::K_OK, "Wi-Fi polaczone", t.is_valid() ? t.timestamp : 0);
+        pogoda::loguj(pogoda::K_OK, TL("Wi-Fi polaczone"), t.is_valid() ? t.timestamp : 0);
   on_disconnect:
     - lambda: |-
         if (!std::isnan(id(wifi_od))) {
           auto t = id(czas).now();
-          pogoda::loguj(pogoda::K_UWAGA, "Wi-Fi rozlaczone", t.is_valid() ? t.timestamp : 0);
+          pogoda::loguj(pogoda::K_UWAGA, TL("Wi-Fi rozlaczone"), t.is_valid() ? t.timestamp : 0);
           id(wifi_zaniki) += 1;
         }
         id(wifi_od) = NAN;
@@ -300,7 +302,7 @@ ota:
     on_begin:
       - lambda: |-
           auto t = id(czas).now();
-          pogoda::loguj(pogoda::K_INFO, "Aktualizacja OTA...", t.is_valid() ? t.timestamp : 0);
+          pogoda::loguj(pogoda::K_INFO, TL("Aktualizacja OTA..."), t.is_valid() ? t.timestamp : 0);
           pogoda::historia.zapisz();
           pogoda::dziennik.zapisz();
 
@@ -320,7 +322,7 @@ time:
           pogoda::dziennik.ustal_czas(t.timestamp);
           if (pierwszy) {
             pierwszy = false;
-            pogoda::loguj(pogoda::K_OK, "Zegar zsynchronizowany (NTP)", t.timestamp);
+            pogoda::loguj(pogoda::K_OK, TL("Zegar zsynchronizowany (NTP)"), t.timestamp);
             // pierwsza próbka historii od razu, żeby min/max były widoczne bez czekania
             float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
             float H[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
@@ -416,7 +418,7 @@ interval:
           pogoda::dziennik.co_minute();
           // karta SD: wyjęta / włożona?
           int zm = pogoda::sd.sprawdz_okresowo();
-          if (zm < 0) pogoda::loguj(pogoda::K_UWAGA, "Karta SD wyjeta", t.timestamp);
+          if (zm < 0) pogoda::loguj(pogoda::K_UWAGA, TL("Karta SD wyjeta"), t.timestamp);
           if (zm > 0) {
             pogoda::loguj(pogoda::K_OK, str_sprintf("Karta SD wlozona: %u MB, wolne %u MB",
                           (unsigned) pogoda::sd.rozmiar_mb(), (unsigned) pogoda::sd.wolne_mb()), t.timestamp);
@@ -431,9 +433,9 @@ interval:
           if (id(zapis_sd).state)
             pogoda::zapisz_pomiar(t.timestamp, T, H, U, pogoda::czujniki.jest_ds(), id(swiatlo).state);
           std::string blad;
-          if (pogoda::sd.wez_blad(blad)) pogoda::loguj(pogoda::K_UWAGA, "Blad SD: " + blad, t.timestamp);
+          if (pogoda::sd.wez_blad(blad)) pogoda::loguj(pogoda::K_UWAGA, TL("Blad SD: ") + blad, t.timestamp);
           if (sd_bylo && !pogoda::sd.ok())
-            pogoda::loguj(pogoda::K_UWAGA, "Karta SD wyjeta lub blad zapisu", t.timestamp);
+            pogoda::loguj(pogoda::K_UWAGA, TL("Karta SD wyjeta lub blad zapisu"), t.timestamp);
           sd_bylo = pogoda::sd.ok();
 
           // awarie / powrót czujników
@@ -444,7 +446,7 @@ interval:
             bool ok = !std::isnan(T[i]);
             if (ok != bylo_ok[i])
               pogoda::loguj(ok ? pogoda::K_OK : pogoda::K_UWAGA,
-                            str_sprintf("Czujnik %s: %s", pogoda::NAZWY[i], ok ? "odczyt OK" : "brak odczytu"),
+                            str_sprintf("Czujnik %s: %s", pogoda::NAZWY[i], ok ? TL("odczyt OK") : TL("brak odczytu")),
                             t.timestamp);
             bylo_ok[i] = ok;
           }
@@ -466,7 +468,7 @@ interval:
               if (pogoda::bledy_ds[i]) bl += str_sprintf("  %s %d", pogoda::NAZWY[i + 2], pogoda::bledy_ds[i]);
               pogoda::bledy_ds[i] = 0;
             }
-            if (!bl.empty()) pogoda::loguj(pogoda::K_CYKL, "Bledne odczyty w godzinie:" + bl, t.timestamp);
+            if (!bl.empty()) pogoda::loguj(pogoda::K_CYKL, TL("Bledne odczyty w godzinie:") + bl, t.timestamp);
           }
       - script.execute: odswiez_minmax
       - if:
@@ -679,7 +681,7 @@ script:
           int stary = pogoda::motyw;
           int nowy = (int) id(motyw_wybor).active_index().value_or(0);
           if (nowy < 0 || nowy >= pogoda::MOTYWOW) nowy = 0;
-          lv_label_set_text(id(lbl_u_motyw), (std::string("Motyw: ") + pogoda::MOTYW_TXT[nowy]).c_str());
+          lv_label_set_text(id(lbl_u_motyw), (std::string(TL("Motyw: ")) + TL(pogoda::MOTYW_TXT[nowy])).c_str());
           pogoda::motyw = nowy;
           pogoda::motyw_styl(id(tile), 0x1E2630);
           pogoda::motyw_styl(id(karta), 0x1E2630);
@@ -715,7 +717,7 @@ script:
           cycle: true
       - script.execute:
           id: komunikat
-          tekst: !lambda 'return "Dotyk: tryb " + pogoda::opis_dotyku((int) id(dotyk_tryb).active_index().value_or(1));'
+          tekst: !lambda 'return TL("Dotyk: tryb ") + pogoda::opis_dotyku((int) id(dotyk_tryb).active_index().value_or(1));'
 
   # Komunikat na wierzchu ekranu przez 4 s
   - id: komunikat
@@ -841,7 +843,7 @@ script:
           std::string hm = "--:--", data = "";
           if (t.is_valid()) {
             hm = t.strftime("%H:%M");
-            data = std::string(DNI[t.day_of_week - 1]) + " " + t.strftime("%d.%m");
+            data = std::string(TL(DNI[t.day_of_week - 1])) + " " + t.strftime("%d.%m");
           }
           lv_label_set_text(id(lbl_czas), hm.c_str());
           lv_label_set_text(id(lbl_data), data.c_str());
@@ -867,7 +869,7 @@ script:
             lv_label_set_text(LH[k], std::isnan(H[i]) ? "-- %" : str_sprintf("%.0f %%", H[i]).c_str());
             float r = pogoda::punkt_rosy(T[i], H[i]);
             float a = pogoda::wilg_bezwzgledna(T[i], H[i]);
-            std::string x = std::isnan(r) ? std::string("rosa --") :
+            std::string x = std::isnan(r) ? std::string(TL("rosa --")) :
                 str_sprintf("rosa %.1f°  %.1f g/m3", r, a);
             lv_label_set_text(LX[k], x.c_str());
           }
@@ -960,7 +962,7 @@ script:
               s = str_sprintf("%dx DS:", n) + s;
             } else if (std::isnan(IT[p])) {
               dobrze = false;
-              s = czujniki.tryb(p) == PIN_DHT ? "DHT: brak odczytu" : "nic nie wykryto";
+              s = czujniki.tryb(p) == PIN_DHT ? TL("DHT: brak odczytu") : TL("nic nie wykryto");
             } else {
               s = str_sprintf("%s: %.1f°C  %.0f%%", NAZWY[p], IT[p], IH[p]);
             }
@@ -991,11 +993,11 @@ script:
           info_ustaw(I_PRZYCZYNA, przyczyna_startu());
           info_ustaw(I_RESTARTY, str_sprintf("%d", id(licznik_startow)));
           if (t.is_valid()) info_ustaw(I_CZAS, data_godzina(t.timestamp) + (ntp ? "  NTP" : "  HA"));
-          else info_ustaw(I_CZAS, "brak synchronizacji");
+          else info_ustaw(I_CZAS, TL("brak synchronizacji"));
           info_kolor(I_CZAS, ntp ? 0x9BE38F : 0xFFD166);
 
           bool wifi = id(wifi_comp).is_connected();
-          info_ustaw(I_SSID, wifi ? bez_ogonkow(id(wifi_ssid).state) : std::string("brak polaczenia"));
+          info_ustaw(I_SSID, wifi ? bez_ogonkow(id(wifi_ssid).state) : std::string(TL("brak polaczenia")));
           info_kolor(I_SSID, wifi ? 0xFFFFFF : 0xFF5050);
           float od = id(wifi_od);
           if (wifi && !std::isnan(od) && t.is_valid()) {
@@ -1010,18 +1012,18 @@ script:
           info_ustaw(I_IP, wifi ? id(wifi_ip).state : std::string("--"));
           info_ustaw(I_MAC, id(wifi_mac).state);
           bool ha = id(api_srv).is_connected();
-          info_ustaw(I_HA, ha ? "polaczony" : "brak polaczenia");
+          info_ustaw(I_HA, ha ? TL("polaczony") : TL("brak polaczenia"));
           info_kolor(I_HA, ha ? 0x9BE38F : 0xFFD166);
           info_ustaw(I_ROZLACZENIA, str_sprintf("%d od startu", id(wifi_zaniki)));
 
           bool sdok = sd.ok();
-          info_ustaw(I_SD_STAN, sdok ? "zamontowana" : "brak karty");
+          info_ustaw(I_SD_STAN, sdok ? TL("zamontowana") : TL("brak karty"));
           info_kolor(I_SD_STAN, sdok ? 0x9BE38F : 0xFFD166);
           info_ustaw(I_SD_KARTA, sdok ? sd.opis_karty() : std::string("--"));
           info_ustaw(I_SD_POJ, sdok ? str_sprintf("%.2f GB", sd.rozmiar_mb() / 1024.0f) : std::string("--"));
           info_ustaw(I_SD_WOLNE, sdok ? str_sprintf("%.2f GB (%.0f%%)", sd.wolne_mb() / 1024.0f,
                      sd.rozmiar_mb() ? 100.0f * sd.wolne_mb() / sd.rozmiar_mb() : 0.0f) : std::string("--"));
-          info_ustaw(I_SD_ZAPIS, id(zapis_sd).state ? "pomiary co 1 min + dziennik" : "tylko dziennik");
+          info_ustaw(I_SD_ZAPIS, id(zapis_sd).state ? TL("pomiary co 1 min + dziennik") : TL("tylko dziennik"));
 
   # --- ustawienia ---
   - id: otworz_ustawienia
@@ -1084,7 +1086,7 @@ script:
           pogoda::sd.odswiez_miejsce();
           std::string sdt = pogoda::sd.ok()
               ? str_sprintf("%.1f / %.1f GB", pogoda::sd.wolne_mb() / 1024.0f, pogoda::sd.rozmiar_mb() / 1024.0f)
-              : std::string("brak karty");
+              : std::string(TL("brak karty"));
           lv_label_set_text(id(lbl_u_sd), sdt.c_str());
           lv_obj_set_style_text_color(id(lbl_u_sd), pogoda::barwa(pogoda::sd.ok() ? 0x9BE38F : 0xFFD166), 0);
 
@@ -1117,7 +1119,7 @@ script:
           lv_label_set_text(l, pogoda::dziennik.na_ekran(t.timestamp, t.is_valid(), 60, lv_obj_get_style_text_font(l, LV_PART_MAIN), szer).c_str());
           id(dziennik_pokazany) = pogoda::dziennik.zmiana();
           std::string g = str_sprintf("%d wpisow, ", pogoda::dziennik.ile());
-          g += pogoda::sd.ok() ? "zapis na SD" : "bez karty SD";
+          g += pogoda::sd.ok() ? TL("zapis na SD") : TL("bez karty SD");
           lv_label_set_text(id(lbl_dz_stan), g.c_str());
 
   - id: sprawdz_sd
@@ -1130,10 +1132,10 @@ script:
                           (unsigned) pogoda::sd.rozmiar_mb(), (unsigned) pogoda::sd.wolne_mb()), ts);
             pogoda::dziennik.zapisz_na_sd(ts);
           } else {
-            pogoda::loguj(pogoda::K_UWAGA, "Sprawdzenie karty SD: brak karty", ts);
+            pogoda::loguj(pogoda::K_UWAGA, TL("Sprawdzenie karty SD: brak karty"), ts);
           }
           std::string blad;
-          if (pogoda::sd.wez_blad(blad)) pogoda::loguj(pogoda::K_UWAGA, "Blad SD: " + blad, ts);
+          if (pogoda::sd.wez_blad(blad)) pogoda::loguj(pogoda::K_UWAGA, TL("Blad SD: ") + blad, ts);
       - script.execute: odswiez_ustawienia
 
   # --- szczegóły czujnika ---
@@ -1816,7 +1818,7 @@ button:
     on_press:
       - lambda: |-
           id(g_web_haslo).clear();
-          pogoda::loguj(pogoda::K_UWAGA, "Usunieto haslo panelu WWW - dziala haslo z secrets.yaml po restarcie",
+          pogoda::loguj(pogoda::K_UWAGA, TL("Usunieto haslo panelu WWW - dziala haslo z secrets.yaml po restarcie"),
                         id(czas).now().timestamp);
       - script.execute: zdalne_zastosuj
   - platform: template
@@ -1833,7 +1835,7 @@ button:
     on_press:
       - lambda: |-
           pogoda::historia.wyczysc();
-          pogoda::loguj(pogoda::K_UWAGA, "Wyczyszczono historie pomiarow", id(czas).now().timestamp);
+          pogoda::loguj(pogoda::K_UWAGA, TL("Wyczyszczono historie pomiarow"), id(czas).now().timestamp);
       - script.execute: odswiez_minmax
   - platform: restart
     name: "Uruchom ponownie"
@@ -2680,7 +2682,7 @@ lvgl:
                             on_long_press:
                               then:
                                 - lambda: |-
-                                    pogoda::loguj(pogoda::K_INFO, "Restart z ekranu ustawien", id(czas).now().timestamp);
+                                    pogoda::loguj(pogoda::K_INFO, TL("Restart z ekranu ustawien"), id(czas).now().timestamp);
                                     App.safe_reboot();
 
     # ================= DZIENNIK =================

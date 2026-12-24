@@ -139,7 +139,7 @@ if MODUL:
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 # tylko pliki .h, których używa sama Pogodynka (w firmware/moduly leżą też pliki kotła)
-for h in re.findall(r"^    - (\w+\.h)$", src, re.M):
+for h in re.findall(r"^    - (\w+\.h)\b", src, re.M):
     shutil.copy2(SRC_DIR / h, OUT_DIR / h)
 (OUT_DIR / "bociek-pogodynka.yaml").write_text(
     "# WYGENEROWANE przez firmware/publiczny/generuj_pogodynka.py - nie edytuj ręcznie\n" + src,

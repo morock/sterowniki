@@ -18,6 +18,7 @@
 #include <cstring>
 #include <functional>
 #include <string>
+#include "jezyk.h"
 #include "nvs.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
@@ -189,7 +190,7 @@ class Rekuperator {
     bool obl = !std::isnan(wy) && wy < d.u.prog_obl + (d.obl ? 0.5f : 0.0f);
     if (obl != (bool) d.obl) {
       d.obl = obl;
-      loguj_(obl ? K_ALARM : K_OK, obl ? esphome::str_sprintf("Ryzyko oblodzenia: wyrzut %.1f", wy) : std::string("Koniec ryzyka oblodzenia"));
+      loguj_(obl ? K_ALARM : K_OK, obl ? esphome::str_sprintf("Ryzyko oblodzenia: wyrzut %.1f", wy) : std::string(TL("Koniec ryzyka oblodzenia")));
     }
     d.ekspander = wejscia.adres;
 
@@ -220,13 +221,13 @@ class Rekuperator {
       case P_REK_TRYB:
         if (n < 0 || n > TRYB_OFF) return false;
         d.boost = d.wietrz = 0;
-        loguj_(K_INFO, (n == 0 ? std::string("Auto - sterownik rekuperatora") : n == TRYB_OFF ? std::string("Rekuperator OFF")
+        loguj_(K_INFO, (n == 0 ? std::string(TL("Auto - sterownik rekuperatora")) : n == TRYB_OFF ? std::string(TL("Rekuperator OFF"))
                                : esphome::str_sprintf("Bieg %d - %d m3/h", n, d.u.przeplyw[n - 1])) + " (" + kto + ")");
         ustaw_(n);
         return true;
       case P_REK_ON:
         if (d.u.tryb != TRYB_OFF) return true;
-        loguj_(K_INFO, "Rekuperator ON (" + kto + ")");
+        loguj_(K_INFO, TL("Rekuperator ON (") + kto + ")");
         ustaw_(d.u.ost_bieg);
         return true;
       case P_REK_WIETRZ:
@@ -245,7 +246,7 @@ class Rekuperator {
       case P_REK_HARM_WL:
         d.u.harm_wl = n ? 1 : 0;
         harm_ost_ = -2;
-        loguj_(K_INFO, std::string("Harmonogram ") + (n ? "wlaczony (" : "wylaczony (") + kto + ")");
+        loguj_(K_INFO, std::string(TL("Harmonogram ")) + (n ? TL("wlaczony (") : TL("wylaczony (")) + kto + ")");
         zmien();
         return true;
       case P_REK_HARM: {
@@ -260,7 +261,7 @@ class Rekuperator {
       case P_REK_ZRODLO:
         if (ts >= REK_PUNKTOW || n < 0 || n >= ZRODEL) return false;
         d.u.zrodlo[ts] = n;
-        loguj_(K_INFO, std::string(PUNKT_TXT[ts]) + ": " + ZRODLO_TXT[n] + " (" + kto + ")");
+        loguj_(K_INFO, std::string(TL(PUNKT_TXT[ts])) + ": " + ZRODLO_TXT[n] + " (" + kto + ")");
         zmien();
         return true;
       case P_REK_PRZEPLYW:
@@ -270,7 +271,7 @@ class Rekuperator {
         return true;
       case P_REK_BOOST_WL:
         d.u.boost_wl = n ? 1 : 0;
-        loguj_(K_INFO, std::string("Boost ") + (n ? "wlaczony (" : "wylaczony (") + kto + ")");
+        loguj_(K_INFO, std::string("Boost ") + (n ? TL("wlaczony (") : TL("wylaczony (")) + kto + ")");
         zmien();
         return true;
       case P_REK_PROG_BOOST:
@@ -309,9 +310,9 @@ class Rekuperator {
 
   bool alarm() const { return d.obl || (d.u.przekazniki && !d.ekspander && licznik_ > 10); }
   std::string skrot() const {
-    if (d.u.przekazniki && !d.ekspander && licznik_ > 10) return "ekspander przekaznikow nie odpowiada";
+    if (d.u.przekazniki && !d.ekspander && licznik_ > 10) return TL("ekspander przekaznikow nie odpowiada");
     if (d.obl) return esphome::str_sprintf("ryzyko oblodzenia, wyrzut %.1f°", d.p[PR_WYRZUT].t);
-    std::string t = d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : std::string(tryb_txt(d.u.tryb));
+    std::string t = d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : std::string(TL(tryb_txt(d.u.tryb)));
     if (d.boost) t = "boost";
     if (!std::isnan(d.sprawnosc)) t += esphome::str_sprintf(", odzysk %.0f%%", d.sprawnosc);
     if (!std::isnan(d.p[PR_NAWIEW].t)) t += esphome::str_sprintf(", nawiew %.0f°", d.p[PR_NAWIEW].t);
@@ -342,7 +343,7 @@ class Rekuperator {
       int m = harm_teraz(d.u, minuta_(), od, n, nt);
       if (m >= 0) cel = harm_ost_ = m;
     }
-    loguj_(K_INFO, std::string("Koniec wietrzenia - ") + tryb_txt(cel));
+    loguj_(K_INFO, std::string(TL("Koniec wietrzenia - ")) + TL(tryb_txt(cel)));
     ustaw_(cel);
   }
   void harmonogram_() {
@@ -350,7 +351,7 @@ class Rekuperator {
     int od = 0, n, nt, m = harm_teraz(d.u, minuta_(), od, n, nt);
     if (m < 0 || m == harm_ost_) return;
     harm_ost_ = m;
-    loguj_(K_INFO, "Harmonogram " + hhmm(od) + ": " + tryb_txt(m));
+    loguj_(K_INFO, TL("Harmonogram ") + hhmm(od) + ": " + TL(tryb_txt(m)));
     if (d.wietrz) return;  // po wietrzeniu i tak wróci do harmonogramu
     if (d.boost && m != TRYB_OFF) {
       przed_boost_ = m;
@@ -380,7 +381,7 @@ class Rekuperator {
       boost_n_ = 0;
     } else if (++boost_n_ >= 10) {  // 10 x 30 s
       d.boost = 0;
-      loguj_(K_INFO, std::string("Koniec boost - ") + tryb_txt(przed_boost_));
+      loguj_(K_INFO, std::string(TL("Koniec boost - ")) + TL(tryb_txt(przed_boost_)));
       ustaw_(przed_boost_);
     }
   }

@@ -406,6 +406,7 @@ esphome:
   includes:
     - bez_ekranu/lvgl.h
     - bez_ekranu/dziennik.h
+    - ../moduly/jezyk.h
     - ../moduly/pogoda.h
     - ../moduly/pamiec.h
     - ../moduly/oszcz.h

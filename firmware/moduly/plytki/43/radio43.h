@@ -304,7 +304,7 @@ class Radio43 {
     if (!mp) return;
     const int n = (int) sdm::pliki.size();
     if (n == 0) {
-      komunikat_ = sdm::karta() ? "Na karcie nie ma plikow MP3" : "Brak karty SD";
+      komunikat_ = sdm::karta() ? TL("Na karcie nie ma plikow MP3") : TL("Brak karty SD");
       odswiez();
       return;
     }
@@ -430,23 +430,23 @@ class Radio43 {
     std::string zr, tyt, info;
     if (u.tryb_sd) {
       const int n = (int) sdm::pliki.size();
-      zr = n ? pogoda::bez_ogonkow(sdm::nazwa(u.sd_nr)) : std::string("Karta SD");
-      tyt = n ? pogoda::bez_ogonkow(sdm::katalog(u.sd_nr)) : std::string(sdm::karta() ? (sdm::skan_trwa ? "Szukam plikow MP3..." : "Na karcie nie ma plikow MP3") : "Wloz karte microSD z plikami MP3");
-      info = n ? esphome::str_sprintf("Karta SD %d/%d", u.sd_nr + 1, n) : std::string("Karta SD");
+      zr = n ? pogoda::bez_ogonkow(sdm::nazwa(u.sd_nr)) : std::string(TL("Karta SD"));
+      tyt = n ? pogoda::bez_ogonkow(sdm::katalog(u.sd_nr)) : std::string(sdm::karta() ? (sdm::skan_trwa ? TL("Szukam plikow MP3...") : TL("Na karcie nie ma plikow MP3")) : TL("Wloz karte microSD z plikami MP3"));
+      info = n ? esphome::str_sprintf("Karta SD %d/%d", u.sd_nr + 1, n) : std::string(TL("Karta SD"));
       if (chce_ && g) info += esphome::str_sprintf("  |  %u:%02u", (unsigned) ((esphome::millis() - od_ms_) / 60000), (unsigned) ((esphome::millis() - od_ms_) / 1000 % 60));
     } else {
       zr = pogoda::bez_ogonkow(radio::STACJE[u.stacja].nazwa);
       auto m = radio::kopia_meta();
       const bool ta = m.stacja == u.stacja && chce_;
-      if (!chce_) tyt = g ? "Gra z Home Assistanta" : "";
-      else if (!ta || (m.tekst.empty() && m.blad.empty())) tyt = "Szukam informacji o utworze...";
-      else if (m.tekst.empty()) tyt = "Brak tytulu: " + m.blad;
+      if (!chce_) tyt = g ? TL("Gra z Home Assistanta") : "";
+      else if (!ta || (m.tekst.empty() && m.blad.empty())) tyt = TL("Szukam informacji o utworze...");
+      else if (m.tekst.empty()) tyt = TL("Brak tytulu: ") + m.blad;
       else tyt = m.tekst;
       tyt = pogoda::bez_ogonkow(tyt);
       info = esphome::str_sprintf("Stacja %d/%d", u.stacja + 1, radio::LICZBA);
       if (ta && m.kbps > 0) info += esphome::str_sprintf("  |  %d kbps", m.kbps);
     }
-    const char *stan = g ? "Gra" : chce_ ? (gral_ ? "Ponownie..." : "Laczenie...") : "Stop";
+    const char *stan = g ? TL("Gra") : chce_ ? (gral_ ? TL("Ponownie...") : TL("Laczenie...")) : "Stop";
     info = std::string(stan) + "  |  " + info;
     if (usyp_min_) info += esphome::str_sprintf("  |  usypianie %d min", (int) ((usyp_do_ - esphome::millis()) / 60000) + 1);
     if (!komunikat_.empty()) info = komunikat_;
@@ -460,7 +460,7 @@ class Radio43 {
     u_txt(l_glos_, esphome::str_sprintf("%d%%", (int) std::lround(mp->volume * 100.0f)));
     lv_obj_set_style_bg_color(b_radio_, barwa(u.tryb_sd ? 0x2C3846 : 0x1E88E5), 0);
     lv_obj_set_style_bg_color(b_sd_, barwa(u.tryb_sd ? 0x1E88E5 : 0x2C3846), 0);
-    u_txt(lv_obj_get_child(b_usyp_, 0), usyp_min_ ? esphome::str_sprintf("Usyp. %d", usyp_min_) : std::string("Usypianie"));
+    u_txt(lv_obj_get_child(b_usyp_, 0), usyp_min_ ? esphome::str_sprintf("Usyp. %d", usyp_min_) : std::string(TL("Usypianie")));
     if (b_los_) u_txt(lv_obj_get_child(b_los_, 0), u.losowo ? LV_SYMBOL_SHUFFLE " Losowo" : LV_SYMBOL_SHUFFLE " Po kolei");
     // zaznaczenie grającej pozycji
     const int akt = u.tryb_sd ? u.sd_nr : u.stacja;
@@ -582,7 +582,7 @@ class Radio43 {
     }
     const int ile = std::min((int) sdm::pliki.size(), sdm::MAKS_NA_LISCIE);
     if (ile == 0) {
-      lv_obj_t *l = u_opis(kont_, sdm::karta() ? (sdm::skan_trwa ? "Szukam plikow MP3..." : "Na karcie nie ma plikow MP3. Wgraj je (moga byc w katalogach) i nacisnij Odswiez liste.")
+      lv_obj_t *l = u_opis(kont_, sdm::karta() ? (sdm::skan_trwa ? TL("Szukam plikow MP3...") : "Na karcie nie ma plikow MP3. Wgraj je (moga byc w katalogach) i nacisnij Odswiez liste.")
                                               : "Brak karty SD. Wloz karte microSD (FAT32) z plikami MP3.");
       (void) l;
       return;
@@ -592,7 +592,7 @@ class Radio43 {
       const std::string k = sdm::katalog(i);
       if (k != ost) {
         ost = k;
-        lv_obj_t *h = u_napis(kont_, k.empty() ? "(glowny katalog)" : pogoda::bez_ogonkow(k).c_str(), &lv_font_montserrat_12, 0x8AB4F8);
+        lv_obj_t *h = u_napis(kont_, k.empty() ? TL("(glowny katalog)") : pogoda::bez_ogonkow(k).c_str(), &lv_font_montserrat_12, 0x8AB4F8);
         lv_obj_set_style_pad_top(h, 4, 0);
       }
       w_sd_[i] = wiersz_(kont_, pogoda::bez_ogonkow(sdm::nazwa(i)), K_PLIK0 + i);

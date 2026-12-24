@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <string>
+#include "jezyk.h"
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
 
@@ -177,9 +178,9 @@ inline std::string minmax_txt(bool ok, float mx, float mn, bool wilg) {
 // Opis trybu dotyku (8 wariantów: zamiana osi x odbicie X x odbicie Y)
 inline std::string opis_dotyku(int m) {
   std::string s = esphome::str_sprintf("%d/8: ", m + 1);
-  s += (m & 4) ? "zamiana XY" : "XY";
-  if (m & 1) s += ", odbicie X";
-  if (m & 2) s += ", odbicie Y";
+  s += (m & 4) ? TL("zamiana XY") : "XY";
+  if (m & 1) s += TL(", odbicie X");
+  if (m & 2) s += TL(", odbicie Y");
   return s;
 }
 

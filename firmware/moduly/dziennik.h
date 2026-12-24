@@ -9,6 +9,7 @@
 //  Ostatnie wpisy (32, z PSRAM 64) są we flashu (strony.h), więc zostają po restarcie także bez karty.
 // =====================================================================
 #pragma once
+#include "jezyk.h"
 #include "motywy.h"
 #include <algorithm>
 #include <cerrno>
@@ -330,7 +331,7 @@ class Dziennik {
   std::string na_ekran(time_t teraz, bool czas_ok, int max_wpisow, const lv_font_t *czcionka, int szer) {
     std::string s;
     max_wpisow = std::min(max_wpisow, ile());
-    if (!max_wpisow) return "Brak wpisow";
+    if (!max_wpisow) return TL("Brak wpisow");
     s.reserve(max_wpisow * 64);
     time_t start = czas_ok ? teraz - (time_t) (esphome::millis() / 1000) : 0;
     int n = 0;
@@ -435,8 +436,8 @@ inline bool ds_dobry(int i, float x) {
 // "Home Assistant polaczony" albo "Podglad z komputera 192.168.1.13: start"
 inline std::string opis_klienta(const std::string &info, const std::string &adres, bool polaczony) {
   if (info.find("Home Assistant") != std::string::npos)
-    return polaczony ? "Home Assistant polaczony" : "Home Assistant rozlaczony";
-  return "Podglad z komputera " + adres + (polaczony ? ": start" : ": koniec");
+    return polaczony ? TL("Home Assistant polaczony") : TL("Home Assistant rozlaczony");
+  return TL("Podglad z komputera ") + adres + (polaczony ? ": start" : TL(": koniec"));
 }
 
 // Wiersz pomiarów do CSV (przecinek dziesiętny dla polskiego Excela)

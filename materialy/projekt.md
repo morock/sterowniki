@@ -120,6 +120,11 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
 - **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
   Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
+- **Język ekranu (v0.47, `jezyk.h`):** napisy w programie piszemy po polsku, angielskie są w `firmware/moduly/jezyki/en.tsv` (polski, tabulator, angielski).
+  Po każdej zmianie napisu: `python3 narzedzia/jezyk.py` (sprawdza `%d` / `%s`, znaki i skróty, robi `jezyk_en.h`); `--brak` pokazuje napisy bez tłumaczenia.
+  Cały napis dla `lv_label_set_text` i wzór `str_sprintf` tłumaczą się same, kawałki sklejane przez `+` trzeba objąć `TL("...")`. Nie tłumaczyć porównań,
+  kluczy zapisu, plików CSV ani nazw dla Home Assistanta. `jezyk.h` musi być pierwszy w `includes`. Napis z podstawieniem `${...}` nie zostanie znaleziony w tabeli.
+  A16 i panel WWW modułu są nadal po polsku. Skrypty płytek pomijają `TL()` przy szukaniu (`plytki/zamiana.py`).
 - **Oszczędzanie baterii (v0.46, `oszczedzanie.h`):** po godzinie bez dotykania moduł na baterii śpi i nie ma go w sieci. Przed wgrywaniem przez Wi-Fi
   dotknąć ekranu albo podłączyć ładowarkę. Logikę sprawdza `narzedzia/test_oszczedzanie.cpp`.
 - **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa na CYD 2,8"; na 3,5" JC3248W535 napisane, niesprawdzone. Na 3,5" JC3248W535 układ ładowania ma na schemacie
