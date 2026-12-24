@@ -15,6 +15,7 @@ import json
 import pathlib
 import re
 import shutil
+import zipfile
 import subprocess
 import sys
 from collections import OrderedDict
@@ -395,6 +396,22 @@ for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo
 for kat in ("img", "font", "stl"):
     if (KATALOG / kat).is_dir():
         shutil.copytree(KATALOG / kat, WYJSCIE / kat, dirs_exist_ok=True)
+
+# wszystkie obudowy w jednej paczce, folder na projekt
+def paczka_obudow():
+    ob = json.loads((KATALOG / "obudowy.json").read_text(encoding="utf-8"))["obudowy"]
+    opis = ["Obudowy do druku 3D - Bociek", ADRES + "obudowy.html", "Projekty bez oznaczenia 'sprawdzona' nie byly jeszcze testowane w praktyce.", ""]
+    with zipfile.ZipFile(WYJSCIE / "stl" / "obudowy-wszystkie.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for n, o in enumerate(ob, 1):
+            kat = f"{n:02d}-{o['id']}"
+            for f in o["pliki"]:
+                z.write(KATALOG / f, f"{kat}/{f.split('/')[-1]}")
+            opis += [f"{kat}: {o['pl']}" + (" (sprawdzona)" if o["sprawdzona"] else "")]
+            opis += ["    " + t for t in (o.get("wymiary"), o.get("uwaga_pl")) if t]
+        z.writestr("CZYTAJ.txt", "\ufeff" + "\r\n".join(opis) + "\r\n")
+
+
+paczka_obudow()
 
 
 def demo_dane():
