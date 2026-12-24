@@ -50,9 +50,9 @@ PLIKI = {
 }
 
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
-MENU = ["plytki", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
+MENU = ["plytki", "obudowy", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
 NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
-             "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje", "obudowy": "plytki"}
+             "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje"}
 # przycisk „Dalej” na dole strony
 DALEJ = {
     "plytki": "wiedza", "wiedza": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
@@ -64,7 +64,7 @@ PRZEKIEROWANIA = {"sprzet.html": "plytki.html"}
 JEZYKI = {
     "pl": {
         "root": "",
-        "menu": {"plytki": "Płytki", "wiedza": "Wiedza", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
+        "menu": {"plytki": "Płytki", "obudowy": "Obudowy", "wiedza": "Wiedza", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
                  "plany": "Plany", "wesprzyj": "Wesprzyj", "start": "Start",
                  "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł", "radio": "Radio",
                  "pogodynka7": "Pogodynka 7\"", "moduly28": "Moduły 2,8\"",
@@ -102,7 +102,7 @@ JEZYKI = {
     },
     "en": {
         "root": "../",
-        "menu": {"plytki": "Boards", "wiedza": "Know-how", "aplikacje": "Apps", "instalacja": "Install",
+        "menu": {"plytki": "Boards", "obudowy": "Cases", "wiedza": "Know-how", "aplikacje": "Apps", "instalacja": "Install",
                  "plany": "Roadmap", "wesprzyj": "Support", "start": "Home",
                  "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler", "radio": "Radio",
                  "pogodynka7": "Weather station 7\"", "moduly28": "2.8\" modules",
