@@ -301,6 +301,25 @@
    }
   },
   {
+   "id": "p4-io26",
+   "temat": "wgrywanie",
+   "pewnosc": "dok",
+   "plytki": [
+    "ESP32-P4 4,3\" (JC4880P443C)"
+   ],
+   "plytki_en": [
+    "ESP32-P4 4.3\" (JC4880P443C)"
+   ],
+   "pl": {
+    "tytul": "ESP32-P4: piny IO26 i IO27 są na starcie częścią USB",
+    "tekst": "Zanim użyjesz ich jako zwykłych pinów, np. do I2C, przełącz je w programie: gpio_func_sel(pin, PIN_FUNC_GPIO). Samo ustawienie kierunku pinu nie odłącza wbudowanego USB."
+   },
+   "en": {
+    "tytul": "ESP32-P4: IO26 and IO27 belong to USB at start-up",
+    "tekst": "Before using them as ordinary pins, for example for I2C, switch them in code: gpio_func_sel(pin, PIN_FUNC_GPIO). Setting the pin direction alone does not detach the built-in USB."
+   }
+  },
+  {
    "id": "bufory-wifi",
    "temat": "wgrywanie",
    "pewnosc": "czesc",
