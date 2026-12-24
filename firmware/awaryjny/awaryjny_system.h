@@ -26,7 +26,8 @@ inline bool aw_sprawdz_program() {
   esp_image_metadata_t d = {};
   bool ok = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &m, &d) == ESP_OK;
   esp_app_desc_t o;  // druga kopia programu awaryjnego to nie program główny
-  if (ok && esp_ota_get_partition_description(p, &o) == ESP_OK && !memcmp(o.app_elf_sha256, esp_app_get_description()->app_elf_sha256, 32)) ok = false;
+  awaryjny.kopia = ok && esp_ota_get_partition_description(p, &o) == ESP_OK && !memcmp(o.app_elf_sha256, esp_app_get_description()->app_elf_sha256, 32);
+  if (awaryjny.kopia) ok = false;
   awaryjny.miejsce_kb = p->size / 1024;
   awaryjny.prog_kb = ok ? d.image_len / 1024 : 0;
   return awaryjny.fakty.program_ok = ok;
@@ -45,6 +46,35 @@ inline void aw_zbierz_fakty() {
   nvs_stats_t n;
   if (nvs_get_stats(nullptr, &n) == ESP_OK) awaryjny.nvs_uzyte = n.used_entries, awaryjny.nvs_razem = n.total_entries;
   awaryjny.ustal();
+}
+// v1.1: nowa wersja programu awaryjnego trafia przez Wi-Fi w miejsce głównego i stąd sama przepisuje się na swoje stałe miejsce.
+// Przerwana w dowolnej chwili zaczyna od nowa: do końca kopiowania startuje ta, która działa teraz.
+inline bool aw_trzeba_przeniesc() { return !awaryjny.fakty.stary_podzial && !awaryjny.fakty.na_miejscu; }
+inline bool aw_przenies() {
+  const esp_partition_t *ja = esp_ota_get_running_partition();
+  const esp_partition_t *cel = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, nullptr);
+  if (!ja || !cel || ja == cel) return false;
+  esp_ota_mark_app_valid_cancel_rollback();
+  const esp_partition_pos_t m = {ja->address, ja->size};
+  esp_image_metadata_t d = {};
+  if (esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &m, &d) != ESP_OK || d.image_len > cel->size) return false;
+  static uint8_t b[4096];
+  awaryjny.strona = AS_WGRYWANIE;
+  awaryjny.blad_wgrywania = false;
+  for (uint32_t i = 0; i < d.image_len; i += sizeof(b)) {
+    if (esp_partition_read(ja, i, b, sizeof(b)) != ESP_OK || esp_partition_erase_range(cel, i, sizeof(b)) != ESP_OK || esp_partition_write(cel, i, b, sizeof(b)) != ESP_OK) return false;
+    esphome::App.feed_wdt();
+    const int proc = (int) ((uint64_t) i * 100 / d.image_len);
+    if (proc / 5 != awaryjny.procent / 5 || !i) {
+      awaryjny.procent = proc;
+      if (aw_przerysuj) aw_przerysuj();
+    }
+  }
+  const esp_partition_pos_t c = {cel->address, cel->size};
+  if (esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &c, &d) != ESP_OK || esp_ota_set_boot_partition(cel) != ESP_OK) return false;
+  ESP_LOGW("awaryjny", "Program awaryjny przepisany na swoje miejsce, restart");
+  esphome::App.safe_reboot();
+  return true;
 }
 inline void aw_uruchom_glowny(bool samo) {
   const esp_partition_t *p = aw_glowny();
@@ -121,6 +151,9 @@ inline void aw_stan_sieci() {
     awaryjny.siec = w->wifi_ssid_to(s);
     awaryjny.rssi = w->wifi_rssi();
   }
+  const bool zanik = !awaryjny.ip.empty() && ip.empty();
+  awaryjny.zaniki += zanik;
+  awaryjny.w_siec.dodaj(ip.empty() ? AwWykres::BRAK : awaryjny.rssi, zanik);
   if (ip != awaryjny.ip) awaryjny.ip = ip, awaryjny.brudny = true;
 }
 #else

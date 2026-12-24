@@ -73,6 +73,26 @@ class WykDni {
     ost_ = teraz / 600;
     zmian++;
   }
+  // program awaryjny nie zna godziny: wykres kończy się na najnowszym zapisie
+  bool ostatni_zapis() {
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz(PRZESTRZEN, NVS_READONLY, &h) != ESP_OK) return false;
+    Dzien *x = nowy_();
+    for (int i = 0; x && i < DNI; i++) {
+      char k[16];
+      size_t r = rozmiar_();
+      if (nvs_get_blob(h, slot_(k, i), x, &r) != ESP_OK || r != rozmiar_() || x->znak != ZNAK || (int) (x->dzien % DNI) != i) continue;
+      if (d_ && d_->dzien > x->dzien) continue;
+      if (!d_ && !(d_ = nowy_())) break;
+      memcpy(d_, x, rozmiar_());
+    }
+    free(x);
+    nvs_close(h);
+    if (!d_) return false;
+    for (int i = 0; i < P; i++)
+      if (d_->b[i]) ost_ = d_->dzien * P + i;
+    return znany_ = ost_ > 0;
+  }
   void zapisz() {
     nowych_ = 0;
     if (!znany_ || !d_ || !brudny_ || pogoda::pamiec.ciasno()) return;

@@ -151,6 +151,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Pakiet diagnostyczny na karcie SD (bez haseł, nazwy zamazane). Zamazywanie sprawdzone testem, na module jeszcze nie.
   Program awaryjny uruchomił się pierwszy raz na prawdziwej płytce (Mobilna1). Przycisk "Tryb awaryjny" i powrót też działają.
   v0.52: wykresy baterii i Wi-Fi oraz historia czujników z 30 dni, dziennik ze 128 wpisami; wykresy zeszły z RAM do flasha. Na Mobilna1 bez błędów, wykresy przeniosły się raz i zostały po restarcie. Najmniej wolnego RAM 36 kB (0.51: 38 kB), czyli zysku na razie nie widać.
+  Program awaryjny 1.1: bateria, zasięg z wykresem, sieci w okolicy, test połączenia i aktualizacja samego siebie przez Wi-Fi. Sprawdzone w emulatorze (także brak prądu w połowie przepisywania); na płytce jeszcze nie.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

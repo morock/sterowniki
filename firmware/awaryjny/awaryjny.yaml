@@ -6,7 +6,7 @@
 #  Moduł podaje: device_name i friendly_name (te same co w programie głównym).
 # =====================================================================
 substitutions:
-  wersja_awaryjna: "1.0"
+  wersja_awaryjna: "1.1"
   sprzet_plik: awaryjny_cyd.yaml
   haslo_www: !secret web_password
 
@@ -84,5 +84,6 @@ interval:
           aw_stan_sieci();
           awaryjny.ram_kb = esp_get_free_heap_size() / 1024;
           if (awaryjny.strona == AS_DIAG) awaryjny.brudny = true;
+          if (id(sekundy) == 5 && aw_trzeba_przeniesc() && !aw_przenies()) aw_wgrywanie(-1);
           if (awaryjny.sekunda()) aw_uruchom_glowny(true);
           if (id(sekundy) % 30 == 0) ESP_LOGI("awaryjny", "%s / %s / RAM %u kB", awaryjny.tytul(), awaryjny.plan().c_str(), (unsigned) awaryjny.ram_kb);

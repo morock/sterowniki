@@ -11,12 +11,14 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 #include "awaryjny_wspolny.h"
 
 namespace kolaj {
 
-enum AwStrona : uint8_t { AS_POWOD, AS_NAPRAWA, AS_DIAG, AS_TESTY, AS_KOLORY, AS_DOTYK, AS_WGRYWANIE };
-enum AwAkcja : uint8_t { AA_NIC, AA_POWOD, AA_NAPRAWA, AA_DIAG, AA_TESTY, AA_START, AA_STOP, AA_SPRAWDZ, AA_KOLORY, AA_DOTYK, AA_DZWIEK, AA_DIODA, AA_RAM, AA_FLASH, AA_JASNOSC, AA_WYJDZ };
+enum AwStrona : uint8_t { AS_POWOD, AS_NAPRAWA, AS_DIAG, AS_SIEC, AS_TESTY, AS_KOLORY, AS_DOTYK, AS_WGRYWANIE, AS_BATERIA, AS_LISTA };
+enum AwAkcja : uint8_t { AA_NIC, AA_POWOD, AA_NAPRAWA, AA_DIAG, AA_SIEC, AA_TESTY, AA_START, AA_STOP, AA_SPRAWDZ, AA_KOLORY, AA_DOTYK, AA_DZWIEK, AA_DIODA, AA_RAM, AA_FLASH, AA_JASNOSC, AA_WYJDZ,
+                         AA_OKRES, AA_OKRES1, AA_OKRES2, AA_OKRES3, AA_SKANUJ, AA_POLACZENIE, AA_BATERIA };
 
 struct AwPrzycisk {
   int16_t x, y, w, h;
@@ -38,8 +40,126 @@ inline const char *aw_reset_txt(uint8_t r) {  // esp_reset_reason_t
   }
 }
 
+// Wykres: jeden punkt = jedna kolumna ekranu, ostatni = najnowszy
+struct AwWykres {
+  static constexpr int ILE = 288;
+  static constexpr int16_t BRAK = INT16_MIN;
+  int16_t w[ILE];
+  uint8_t zanik[ILE];  // czerwona kreska: rozłączenie
+  int punktow = 0;
+  AwWykres() { czysc(); }
+  void czysc() {
+    std::fill(w, w + ILE, BRAK);
+    memset(zanik, 0, sizeof(zanik));
+    punktow = 0;
+  }
+  void dodaj(int16_t v, bool z = false) {
+    memmove(w, w + 1, sizeof(w) - sizeof(w[0]));
+    memmove(zanik, zanik + 1, ILE - 1);
+    w[ILE - 1] = v, zanik[ILE - 1] = z;
+    if (punktow < ILE) punktow++;
+  }
+};
+struct AwBateria {
+  bool jest = false;
+  const char *uklad = "";
+  float v = 0, ma = 0;  // ma > 0: moduł bierze prąd z baterii
+  int poj = 0;          // mAh z ustawień
+  std::string kanaly;   // INA3221: napięcia trzech kanałów
+  int proc() const {    // z samego napięcia, więc przy ładowaniu trochę za dużo
+    static const float N[12] = {3.0f, 3.3f, 3.5f, 3.6f, 3.7f, 3.75f, 3.8f, 3.87f, 3.95f, 4.05f, 4.15f, 4.2f};
+    static const uint8_t P[12] = {0, 3, 10, 20, 40, 50, 58, 68, 78, 90, 98, 100};
+    if (v <= N[0]) return 0;
+    for (int k = 1; k < 12; k++)
+      if (v <= N[k]) return (int) (P[k - 1] + (v - N[k - 1]) / (N[k] - N[k - 1]) * (P[k] - P[k - 1]));
+    return 100;
+  }
+  bool slaba() const { return jest && v < 3.45f && ma > -20; }
+  std::string stan() const {
+    if (!jest) return "nie widać miernika INA";
+    char t[48];
+    snprintf(t, sizeof(t), "%.2f V, ok. %d %%, %s", v, proc(), uklad);
+    return t;
+  }
+  std::string prad() const {
+    if (!jest) return "nieznany";
+    char t[64];
+    if (ma > 5 && poj > 0) {
+      const int m = (int) (poj * proc() / 100.0f / ma * 60);
+      snprintf(t, sizeof(t), m < 120 ? "praca z baterii, %.0f mA, ok. %d min" : "praca z baterii, %.0f mA, ok. %d h", ma, m < 120 ? m : m / 60);
+    } else {
+      snprintf(t, sizeof(t), ma > 5 ? "praca z baterii, %.0f mA" : ma < -5 ? "ładowanie, %.0f mA" : "bateria odpoczywa", ma < 0 ? -ma : ma);
+    }
+    return t;
+  }
+};
+inline const char *aw_sygnal(int dbm) { return dbm >= -60 ? "bardzo dobry" : dbm >= -67 ? "dobry" : dbm >= -75 ? "średni" : "słaby"; }
+
+struct AwFala {
+  std::string nazwa;
+  int kanal, dbm;
+};
+// sieci w okolicy, od najsilniejszej, i rada co do kanału
+inline std::string aw_opis_sieci(std::vector<AwFala> s, const std::string &moja) {
+  if (s.empty()) return "Nie widać żadnej sieci 2,4 GHz.\nRouter może nadawać tylko 5 GHz albo być\nza daleko.";
+  for (size_t i = 1; i < s.size(); i++)
+    for (size_t j = i; j > 0 && s[j].dbm > s[j - 1].dbm; j--) std::swap(s[j], s[j - 1]);
+  std::string t;
+  char b[96];
+  int kanal = 0;
+  for (size_t i = 0; i < s.size(); i++) {
+    if (!kanal && !moja.empty() && s[i].nazwa == moja) kanal = s[i].kanal;
+    if (i >= 6) continue;
+    snprintf(b, sizeof(b), "%d dBm, kanał %d: ", s[i].dbm, s[i].kanal);
+    t += b + (s[i].nazwa.empty() ? "(ukryta)" : s[i].nazwa.substr(0, 20)) + (!moja.empty() && s[i].nazwa == moja ? " *" : "") + "\n";
+  }
+  auto tlok = [&](int k) {  // cudze sieci na tym kanale i sąsiednich, silniejsze liczą się bardziej
+    int x = 0;
+    for (auto &f : s)
+      if (f.nazwa != moja && f.kanal > k - 4 && f.kanal < k + 4) x += std::max(0, f.dbm + 95);
+    return x;
+  };
+  int naj = 1;
+  for (int k : {6, 11})
+    if (tlok(k) < tlok(naj)) naj = k;
+  if (!kanal) snprintf(b, sizeof(b), "Sieci: %d. Najluźniejszy kanał: %d.", (int) s.size(), naj);
+  else if (tlok(kanal) <= tlok(naj) + 25) snprintf(b, sizeof(b), "Sieci: %d. Twój kanał %d jest w porządku.", (int) s.size(), kanal);
+  else snprintf(b, sizeof(b), "Sieci: %d. Twój kanał %d jest zatłoczony,\nw routerze lepszy będzie %d.", (int) s.size(), kanal, naj);
+  return t + b;
+}
+struct AwLacze {
+  int wyslane = 0, wrocily = 0, ms = 0;  // ms = średnio
+};
+inline std::string aw_opis_lacza(const std::string &router, const AwLacze &r, const AwLacze &i, int dns_ms, int dbm) {
+  char b[96];
+  std::string t;
+  auto wiersz = [&](const char *n, const AwLacze &x) {
+    if (x.wrocily) snprintf(b, sizeof(b), "%s: %d z %d odpowiedzi, średnio %d ms\n", n, x.wrocily, x.wyslane, x.ms);
+    else snprintf(b, sizeof(b), "%s: brak odpowiedzi\n", n);
+    t += b;
+  };
+  t = "Router " + router + "\n";
+  wiersz("Router", r);
+  wiersz("Internet", i);
+  if (dns_ms >= 0) snprintf(b, sizeof(b), "Nazwy stron (DNS): działa, %d ms\n\n", dns_ms);
+  else snprintf(b, sizeof(b), "Nazwy stron (DNS): nie działa\n\n");
+  t += b;
+  if (!r.wrocily && !i.wrocily) return t + "Router nie odpowiada. Uruchom go ponownie\nalbo przestaw moduł bliżej.";
+  if (r.wrocily && r.wrocily < r.wyslane - 1) return t + (dbm < -70 ? "Połączenie gubi dane, bo zasięg jest słaby.\nPrzestaw moduł bliżej routera." : "Połączenie gubi dane mimo dobrego zasięgu.\nSprawdź Sieci w okolicy i kanał routera.");
+  if (!i.wrocily) return t + "Sieć w domu działa, nie działa internet.\nDo wgrania programu to nie przeszkadza.";
+  if (dns_ms < 0) return t + "Internet działa, ale router nie tłumaczy\nnazw stron. Pomoże restart routera.";
+  return t + "Wszystko działa.";
+}
+
 class Awaryjny {
  public:
+  AwBateria bat;
+  AwWykres w_siec, w_bat, w_stary;  // co sekundę z 5 minut; z pamięci modułu
+  int okres = 0;                    // 0 = teraz, 1 = 24 h, 2 = 7 dni, 3 = 30 dni
+  std::string stary_do;             // do kiedy jest stary wykres
+  int zaniki = 0;                   // rozłączenia od startu
+  bool kopia = false;               // w miejscu programu głównego jest nowsza wersja awaryjnego
+  std::string lista, lista_tytul;
   AwNota nota{};
   AwFakty fakty{};
   AwPowod powod = AW_USZKODZONY;
@@ -77,7 +197,7 @@ class Awaryjny {
       case AW_NA_PROSBE: return "Włączony na prośbę";
       case AW_AKTUALIZACJA: return "Czeka na nowy program";
       case AW_PODZIAL: return "Zmiana podziału pamięci";
-      case AW_USZKODZONY: return "Program główny jest uszkodzony";
+      case AW_USZKODZONY: return kopia ? "Czeka na program główny" : "Program główny jest uszkodzony";
       case AW_PIERWSZY: return "Nowa wersja nie wystartowała";
       default: return "Program nie może się uruchomić";
     }
@@ -88,7 +208,8 @@ class Awaryjny {
       case AW_AKTUALIZACJA: return "Moduł jest gotowy na wgranie programu\nz komputera albo z telefonu.";
       case AW_PODZIAL: return fakty.na_miejscu ? "Program awaryjny jest na swoim miejscu.\nTeraz komputer zmieni podział pamięci\ni wgra program główny. Nie odłączaj prądu."
                                                  : "Pierwsza instalacja: komputer wgra teraz\nprogram awaryjny drugi raz, na jego\nstałe miejsce. Nie odłączaj prądu.";
-      case AW_USZKODZONY: return "Najczęściej to przerwane wgrywanie, np. brak\nprądu. Ustawienia i historia zostały.\nTrzeba wgrać program jeszcze raz.";
+      case AW_USZKODZONY: if (kopia) return "Program awaryjny jest już zaktualizowany.\nTeraz trzeba wgrać program główny.\nUstawienia i historia zostały.";
+        return "Najczęściej to przerwane wgrywanie, np. brak\nprądu. Ustawienia i historia zostały.\nTrzeba wgrać program jeszcze raz.";
       case AW_PIERWSZY:
         if (fakty.brak_pradu) return "Zabrakło prądu w pierwszej minucie po\nwgraniu wersji " + wersja() + ".\nProgram jest cały.";
         return "Wersja " + wersja() + " zawiesiła się w pierwszej\nminucie po wgraniu.";
@@ -131,11 +252,14 @@ class Awaryjny {
     switch (strona) {
       case AS_NAPRAWA: naprawa_(d); break;
       case AS_DIAG: diag_(d); break;
+      case AS_SIEC: siec_(d); break;
+      case AS_BATERIA: bateria_(d); break;
+      case AS_LISTA: d.napis(8, 34, true, AK_BIALY, lista_tytul, false), linie_(d, 60, AK_SZARY, lista, 17); break;
       case AS_TESTY: testy_(d); break;
       default: powod_(d); break;
     }
-    static const char *const Z[4] = {"Powód", "Naprawa", "Stan", "Testy"};
-    for (int i = 0; i < 4; i++) przycisk_(d, 4 + i * 79, 204, 75, 32, Z[i], strona == i ? AK_NIEB : AK_KARTA, (AwAkcja) (AA_POWOD + i));
+    static const char *const Z[5] = {"Powód", "Naprawa", "Stan", "Sieć", "Testy"};
+    for (int i = 0; i < 5; i++) przycisk_(d, 4 + i * 63, 204, 60, 32, Z[i], strona == i ? AK_NIEB : AK_KARTA, (AwAkcja) (AA_POWOD + i));
   }
   AwAkcja trafiony(int x, int y) const {
     for (int i = 0; i < ile_; i++) {
@@ -147,10 +271,10 @@ class Awaryjny {
 
  private:
   uint32_t za_ = 0;
-  AwPrzycisk przyciski_[12];
+  AwPrzycisk przyciski_[16];
   int ile_ = 0;
   void dodaj_(int x, int y, int w, int h, AwAkcja a) {
-    if (a != AA_NIC && ile_ < 12) przyciski_[ile_++] = {(int16_t) x, (int16_t) y, (int16_t) w, (int16_t) h, a};
+    if (a != AA_NIC && ile_ < 16) przyciski_[ile_++] = {(int16_t) x, (int16_t) y, (int16_t) w, (int16_t) h, a};
   }
   template<typename D> void przycisk_(D &d, int x, int y, int w, int h, const char *t, uint32_t kolor, AwAkcja a) {
     d.prostokat(x, y, w, h, kolor);
@@ -189,7 +313,8 @@ class Awaryjny {
       d.napis(8, y, false, AK_ZOLTY, "2. Otwórz http://192.168.4.1", false);
       y = linie_(d, y + 17, AK_SZARY, "Wybierz plik .bin i naciśnij Wyślij.", 20);
     }
-    d.napis(8, y, false, AK_ZOLTY, "3. Nie odłączaj prądu przez ok. 2 minuty.", false);
+    if (bat.slaba()) d.napis(8, y, false, AK_CZERW, "3. Bateria słaba: najpierw podłącz ładowarkę!", false);
+    else d.napis(8, y, false, AK_ZOLTY, "3. Nie odłączaj prądu przez ok. 2 minuty.", false);
     linie_(d, y + 17, AK_SZARY, "Ustawienia zostają. Gdy się nie uda, ten ekran\nwróci i można spróbować od nowa.", 17);
   }
   template<typename D> void diag_(D &d) {
@@ -205,15 +330,71 @@ class Awaryjny {
     snprintf(t, sizeof(t), "%u z %u kB", (unsigned) prog_kb, (unsigned) miejsce_kb);
     w("Miejsce", t, AK_BIALY);
     w("Starty", starty(), AK_BIALY);
-    if (!ip.empty()) snprintf(t, sizeof(t), "%s, %d dBm", siec.substr(0, 20).c_str(), rssi);
-    else snprintf(t, sizeof(t), "brak połączenia");
-    w("Wi-Fi", t, ip.empty() ? AK_ZOLTY : AK_BIALY);
-    w("Adres", ip.empty() ? "192.168.4.1 (sieć " + siec_awaryjna + ")" : ip, AK_BIALY);
+    w("Bateria", bat.stan(), !bat.jest ? AK_SZARY : bat.slaba() ? AK_CZERW : AK_BIALY);
+    w("Prąd", bat.prad(), bat.jest ? AK_BIALY : AK_SZARY);
     snprintf(t, sizeof(t), "%u kB wolne", (unsigned) ram_kb);
     w("RAM", t, AK_BIALY);
     snprintf(t, sizeof(t), "zajęte %u %% z 448 kB", nvs_razem ? (unsigned) (nvs_uzyte * 100 / nvs_razem) : 0u);
     w("EEPROM", t, AK_BIALY);
-    przycisk_(d, 4, 164, 312, 32, wynik.empty() ? "Sprawdź program jeszcze raz" : wynik.c_str(), AK_KARTA, AA_SPRAWDZ);
+    przycisk_(d, 4, 164, 154, 32, wynik.empty() ? "Sprawdź program" : wynik.c_str(), AK_KARTA, AA_SPRAWDZ);
+    przycisk_(d, 162, 164, 154, 32, "Wykres baterii", AK_KARTA, AA_BATERIA);
+  }
+  // wykres 288 x 62 punkty i przyciski okresu pod nim
+  template<typename D> void wykres_(D &d, const AwWykres &w, int lo, int hi, bool volty, uint32_t (*kolor)(int)) {
+    static const int X = 30, Y = 68, H = 62;
+    char t[16];
+    d.prostokat(X, Y, AwWykres::ILE, H + 1, 0x141B22);
+    for (int i = 0; i <= 2; i++) {
+      const int y = Y + H - H * i / 2, v = lo + (hi - lo) * i / 2;
+      d.prostokat(X, y, AwWykres::ILE, 1, 0x2C3642);
+      if (volty) snprintf(t, sizeof(t), "%.1f", v / 1000.0f);
+      else snprintf(t, sizeof(t), "%d", v);
+      d.napis(2, y - (i == 2 ? 3 : 8), false, 0x8A949E, t, false);
+    }
+    int bylo = -1, jest = 0;
+    for (int i = 0; i < AwWykres::ILE; i++) {
+      if (w.zanik[i]) d.prostokat(X + i, Y + H - 12, 1, 12, 0xFF5050);
+      if (w.w[i] == AwWykres::BRAK) {
+        bylo = -1;
+        continue;
+      }
+      const int y = Y + H - 2 - (std::max(lo, std::min(hi, (int) w.w[i])) - lo) * (H - 2) / (hi - lo);
+      const int a = bylo < 0 ? y : std::min(y, bylo), b = bylo < 0 ? y : std::max(y, bylo);
+      d.prostokat(X + i, a, 1, b - a + 2, kolor(w.w[i]));
+      bylo = y;
+      jest++;
+    }
+    if (!jest) d.napis(X + AwWykres::ILE / 2, Y + 24, false, 0x8A949E, okres ? "Moduł nie ma jeszcze takiego zapisu" : volty && !bat.jest ? "Brak pomiaru" : "Zbieram dane...", true);
+    static const char *const O[4] = {"5 minut", "24 h", "7 dni", "30 dni"};
+    for (int i = 0; i < 4; i++) przycisk_(d, 4 + i * 79, 136, 75, 26, O[i], okres == i ? AK_NIEB : AK_KARTA, (AwAkcja) (AA_OKRES + i));
+  }
+  template<typename D> void siec_(D &d) {
+    char t[96];
+    if (ip.empty()) {
+      d.napis(8, 32, false, AK_ZOLTY, "Brak połączenia z Wi-Fi", false);
+      d.napis(8, 49, false, AK_SZARY, "Własna sieć modułu: " + siec_awaryjna, false);
+    } else {
+      snprintf(t, sizeof(t), "%s: %d dBm, %s", siec.substr(0, 18).c_str(), rssi, aw_sygnal(rssi));
+      d.napis(8, 32, false, AK_BIALY, t, false);
+      snprintf(t, sizeof(t), "Adres %s, zaniki: %d", ip.c_str(), zaniki);
+      d.napis(8, 49, false, AK_SZARY, okres && !stary_do.empty() ? "Zapis programu głównego do " + stary_do : t, false);
+    }
+    wykres_(d, okres ? w_stary : w_siec, -100, -30, false, [](int v) -> uint32_t { return v >= -67 ? 0x60C060 : v >= -75 ? 0xFFD166 : 0xFF7A59; });
+    przycisk_(d, 4, 167, 154, 32, "Sieci w okolicy", AK_KARTA, AA_SKANUJ);
+    przycisk_(d, 162, 167, 154, 32, "Test połączenia", AK_KARTA, AA_POLACZENIE);
+  }
+  template<typename D> void bateria_(D &d) {
+    d.napis(8, 32, false, bat.slaba() ? AK_CZERW : AK_BIALY, "Bateria: " + bat.stan(), false);
+    d.napis(8, 49, false, AK_SZARY, okres && !stary_do.empty() ? "Zapis programu głównego do " + stary_do : bat.jest ? "Teraz: " + bat.prad() : "Bez miernika moduł nie zna napięcia.", false);
+    const AwWykres &w = okres ? w_stary : w_bat;
+    int lo = 32767, hi = 0;
+    for (int16_t v : w.w)
+      if (v != AwWykres::BRAK) lo = std::min(lo, (int) v), hi = std::max(hi, (int) v);
+    if (lo > hi) lo = 3000, hi = 4200;
+    lo = (lo - 20) / 100 * 100, hi = (hi + 119) / 100 * 100;
+    if (hi - lo < 200) hi = lo + 200;
+    wykres_(d, w, lo, hi, true, [](int v) -> uint32_t { return v >= 3700 ? 0x60C060 : v >= 3500 ? 0xFFD166 : 0xFF7A59; });
+    d.napis(8, 174, false, AK_SZARY, bat.kanaly, false);
   }
   template<typename D> void testy_(D &d) {
     static const struct { const char *t; AwAkcja a; } T[8] = {{"Kolory", AA_KOLORY}, {"Dotyk", AA_DOTYK}, {"Dźwięk", AA_DZWIEK}, {"Dioda", AA_DIODA},

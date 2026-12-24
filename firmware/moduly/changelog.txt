@@ -3,6 +3,11 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+Program awaryjny 1.1 (Mobilna1)
+  - Bateria: czy widać miernik, napięcie, prąd, na ile wystarczy, wykres. Ostrzeżenie przy wgrywaniu na słabej baterii.
+  - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
+  - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
+
 v0.53 - w budowie (Mobilna1)
   - Info pokazuje wolne miejsce na program i w EEPROM (ustawienia i wykresy).
   - Log: kiedy i na którym ekranie wolny RAM spada poniżej 45 kB.

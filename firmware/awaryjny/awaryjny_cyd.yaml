@@ -10,6 +10,11 @@ esphome:
   includes:
     - ../moduly/jezyk.h
     - ../moduly/ekran.h
+    - ../moduly/pamiec.h
+    - ../moduly/trwaly.h
+    - ../moduly/miekkie_i2c.h
+    - awaryjny_bateria.h
+    - awaryjny_siec.h
     - sprzet_cyd.h
   on_boot:
     # sieci zapisane na module (te same co w programie głównym) i dwie z pliku; przed startem Wi-Fi
@@ -48,6 +53,7 @@ esphome:
             sprzet.start(awaryjny.nota.ekran, awaryjny.nota.obrot);
             aw_przerysuj = [] { sprzet.rysuj(awaryjny); awaryjny.brudny = false; };
             aw_przerysuj();
+            aw_miernik.start();
 
 esp32:
   board: esp32dev
@@ -118,6 +124,14 @@ script:
       - light.turn_off: dioda
 
 interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          aw_miernik.sekunda(awaryjny.bat, id(sekundy));
+          awaryjny.w_bat.dodaj(awaryjny.bat.jest ? (int16_t) (awaryjny.bat.v * 1000) : AwWykres::BRAK);
+          aw_test_lacza_odbierz();
+          if (awaryjny.strona == AS_SIEC || awaryjny.strona == AS_BATERIA) awaryjny.brudny = true;
   - interval: 40ms
     then:
       - lambda: |-
@@ -136,10 +150,26 @@ interval:
               case AA_POWOD: awaryjny.strona = AS_POWOD; break;
               case AA_NAPRAWA: awaryjny.strona = AS_NAPRAWA, awaryjny.blad_wgrywania = false; break;
               case AA_DIAG: awaryjny.strona = AS_DIAG; break;
+              case AA_SIEC: awaryjny.strona = AS_SIEC, awaryjny.okres = 0; break;
+              case AA_BATERIA: awaryjny.strona = AS_BATERIA, awaryjny.okres = 0; break;
+              case AA_OKRES: case AA_OKRES1: case AA_OKRES2: case AA_OKRES3:
+                awaryjny.okres = a - AA_OKRES;
+                aw_stary_wykres(awaryjny.strona == AS_BATERIA);
+                break;
+              case AA_SKANUJ:
+                awaryjny.strona = AS_LISTA, awaryjny.lista_tytul = "Sieci w okolicy", awaryjny.lista = "Szukam, ok. 2 sekundy...";
+                aw_przerysuj();
+                awaryjny.lista = aw_skanuj();
+                break;
+              case AA_POLACZENIE:
+                awaryjny.strona = AS_LISTA, awaryjny.lista_tytul = "Test połączenia";
+                if (awaryjny.ip.empty()) awaryjny.lista = "Moduł nie jest połączony z Wi-Fi.\nZobacz Sieci w okolicy: czy Twoja sieć\njest na liście i ma więcej niż -75 dBm.";
+                else awaryjny.lista = "Sprawdzam router, internet i nazwy,\nzwykle 5 sekund, najwyżej pół minuty...", aw_test_lacza_start();
+                break;
               case AA_TESTY: case AA_WYJDZ: awaryjny.strona = AS_TESTY; break;
               case AA_START: aw_uruchom_glowny(false); break;
               case AA_STOP: awaryjny.wstrzymaj(); break;
-              case AA_SPRAWDZ: awaryjny.wynik = aw_sprawdz_program() ? "Program jest cały" : "Program jest uszkodzony"; awaryjny.ustal(); awaryjny.nie_spiesz(); break;
+              case AA_SPRAWDZ: awaryjny.wynik = aw_sprawdz_program() ? "Program cały" : "Program uszkodzony"; awaryjny.ustal(); awaryjny.nie_spiesz(); break;
               case AA_KOLORY:
                 if (awaryjny.strona == AS_KOLORY && ++awaryjny.kolor >= 6) awaryjny.strona = AS_TESTY;
                 else if (awaryjny.strona != AS_KOLORY) awaryjny.strona = AS_KOLORY, awaryjny.kolor = 0;

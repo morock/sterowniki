@@ -115,6 +115,7 @@ esphome:
     - oszczedzanie.h
     - ogniwo.h
     - trwaly.h
+    - miekkie_i2c.h
     - bateria.h
     - kociol_ui.h
     - ekrany.h

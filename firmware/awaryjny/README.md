@@ -1,9 +1,10 @@
 # Program awaryjny
 
-Mały osobny program (ok. 0,8 MB), który siedzi w pamięci obok głównego. Uruchamia się sam, gdy główny
+Mały osobny program (ok. 0,87 MB z 1 MB), który siedzi w pamięci obok głównego. Uruchamia się sam, gdy główny
 nie działa, albo na życzenie: *Ustawienia → Tryb awaryjny*, przycisk lub akcja `tryb_awaryjny` w HA.
 
-Na ekranie: **Powód** (dlaczego i co będzie dalej), **Naprawa** (jak wgrać program), **Stan** (diagnostyka)
+Na ekranie: **Powód** (dlaczego i co będzie dalej), **Naprawa** (jak wgrać program), **Stan** (diagnostyka,
+bateria), **Sieć** (zasięg na żywo i z 24 h / 7 / 30 dni, sieci w okolicy, test routera i internetu)
 i **Testy** (kolory, dotyk, dźwięk, dioda, RAM, pamięć flash, jasność). Przycisk BOOT = uruchom program główny.
 
 ## Podział pamięci (4 MB)
@@ -47,6 +48,20 @@ zwykłe `esphome upload` na ten sam adres. Można też wgrać plik `firmware.ota
 
 Przez USB zapisuje się `firmware.ota.bin` głównego pod adres **0x110000**. Nie używać
 `firmware.factory.bin` programu głównego: trafiłby w miejsce awaryjnego.
+
+## Aktualizacja samego programu awaryjnego (od wersji 1.1, przez Wi-Fi)
+
+W trybie awaryjnym `esphome upload <moduł>.yaml` z **tego** katalogu. Nowa wersja trafia w miejsce programu
+głównego, po 5 s sama przepisuje się na swoje stałe miejsce i startuje stamtąd z napisem „Czeka na program
+główny". Potem wgrać zwykły program główny. Brak prądu w trakcie nie szkodzi: przepisywanie zaczyna się od nowa.
+Potrzebny jest podział z programem awaryjnym; wersja, która już jest na module, może być stara (1.0).
+
+## Bateria i sieć
+
+Miernik INA219 / INA3221 na tych samych pinach co w programie głównym (SDA IO23, SCL IO22 albo IO19); kalibracja
+i pojemność z jego ustawień, tylko do odczytu. Procent liczony z samego napięcia. Wykresy 24 h, 7 i 30 dni to
+zapis programu głównego (0.52 lub nowszy) i kończą się na jego ostatnim wpisie, a „5 minut" jest z tej chwili.
+Test połączenia pyta router i 1.1.1.1 oraz sprawdza DNS na `example.com`.
 
 ## Sprawdzanie
 
