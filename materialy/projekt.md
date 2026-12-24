@@ -150,8 +150,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   (24.12 znów restart z przyczyną „watchdog”), więc nie w nim był powód. Zapis "SKRZYNKA" z 24.12 (5:00 i 6:19, ten sam ślad): `loopTask` stoi w `ppa_do_operation`,
   czyli obrót ekranu 90° przez PPA w sterowniku LVGL nie dostaje końca pracy. Od 43.06 obraca procesor (`--wrap=ppa_register_client`), do sprawdzenia na płytce.
 - **Pamięć flash / PSRAM odczytana z płytek:** T-Display 16 MB / brak (2 szt.; programy ustawiają na razie 4 MB), JC3248W535C 16 / 8 MB (2 szt.),
-  C3 OLED 4 MB, S2 Mini 4 / 2 MB, ESP8266 i Wemos D1 mini 4 MB. Z oznaczenia modułu: 4,3" 16 / 32 MB, 7" 16 / 8 MB.
-  Bez odczytu (na stronie z gwiazdką): CYD 2,8", 3,5" rezystancyjny, DevKit, KC868-A6 i A16.
+  7" 16 / 8 MB, 4,3" 16 MB (PSRAM 32 MB z oznaczenia modułu), C3 OLED 4 MB, S2 Mini 4 / 2 MB (PSRAM z oznaczenia), CYD 2,8", 3,5" rezystancyjny,
+  DevKit, KC868-A6, ESP8266 i Wemos D1 mini 4 MB / brak. Bez odczytu (na stronie z gwiazdką): KC868-A16, esptool pokazał „Unknown”.
 - **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
 - **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. INA219 na IO33 (SDA) / IO32 (SCL), VCC z 3,3 V, nie z 5 V na złączach UART (podciągnięcia SDA/SCL).

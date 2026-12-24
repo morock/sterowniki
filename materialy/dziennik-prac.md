@@ -113,6 +113,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Kreator obudowy z 6 obudowami na gałęzi `kreator-obudow`; na stronę po przymiarce.
 - **24.12, po południu.** Strona: 31 nowych zdjęć właściciela przejrzanych, nowe zdjęcia C3, S2 Mini, D1 R1, T-Display, KC868-A6, Wemosa z OLED i tyłu 4,3".
   Nowe części na stronie płytek: czujniki i dodatki (433 MHz, PCA9685, BMP280, LCD 20x4, DHT22, DS18B20, PCF8575) oraz baterie i głośniki.
+  Kolumna z pamięcią Flash / PSRAM w tabeli płytek; odczyty zebrane z obu komputerów, bez odczytu został tylko KC868-A16.
+  Przejrzane wszystkie zdjęcia płytek na dysku właściciela pod kątem adresów IP.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
