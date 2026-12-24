@@ -20,6 +20,7 @@
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
 #include "motywy.h"
+#include "pamiec.h"
 
 namespace pogoda {
 
@@ -217,7 +218,9 @@ inline std::string opis_ukladu() {
 inline std::string opis_pamieci() {
   uint32_t flash = 0;
   esp_flash_get_size(nullptr, &flash);
-  return esphome::str_sprintf("flash %u MB, bez PSRAM", (unsigned) (flash >> 20));
+  unsigned ile, z;
+  if (pamiec.zajete(ile, z)) return esphome::str_sprintf("flash %u MB, EEPROM %u%% z %u kB", (unsigned) (flash >> 20), ile * 100 / z, z / 1024);
+  return esphome::str_sprintf("flash %u MB", (unsigned) (flash >> 20));
 }
 
 // wolny RAM teraz / najmniej od startu / największy wolny blok

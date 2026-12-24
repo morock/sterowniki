@@ -1319,3 +1319,4 @@ Pakiet diagnostyczny zapisany na karcie SD	Diagnostic file saved on the SD card
 Pakiet diagnostyczny: blad zapisu	Diagnostic file: write error
 Zapisano pakiet.txt	pakiet.txt saved
 30 dni	30 days
+flash %u MB, EEPROM %u%% z %u kB	flash %u MB, EEPROM %u%% of %u kB

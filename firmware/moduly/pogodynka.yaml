@@ -406,6 +406,7 @@ interval:
                    (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
                    (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
                    (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
+          if (unsigned ile, z; pogoda::pamiec.zajete(ile, z)) ESP_LOGI("pamiec", "EEPROM zajete %u B z %u B", ile, z);
           float T[6] = {id(t1).state, id(t2).state, id(ds1).state, id(ds2).state, id(ds3).state, id(ds4).state};
           float H[6] = {id(h1).state, id(h2).state, NAN, NAN, NAN, NAN};
           for (int i = 0; i < 6; i++) pogoda::trendy.dodaj(i, T[i], H[i]);

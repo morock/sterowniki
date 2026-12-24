@@ -8,6 +8,7 @@ v0.52 - w budowie (Mobilna1)
   - Historia czujników z 30 dni: nowy przycisk 30d (min, max, średnia, wykres co 6 godzin). Zaczyna od zapisanych 7 dni i rośnie.
   - Dziennik: 128 ostatnich wpisów zamiast ok. 28, na stronach (strzałki u góry).
   - Wykresy są w pamięci flash, a w RAM tylko dzisiejszy dzień: ok. 3,4 kB RAM mniej na stałe. Stare zapisy przenoszą się same.
+  - Info i log pokazują, ile zajęte jest w pamięci na ustawienia i wykresy (EEPROM).
 
 v0.51 - w budowie (Mobilna1)
   - Pakiet diagnostyczny: Ustawienia, KARTA SD, "Pakiet diagnostyczny" zapisuje na karcie pakiet.txt z wersją, pamięcią,

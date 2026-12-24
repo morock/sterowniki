@@ -32,6 +32,15 @@ class PamiecHistorii {
     return etykieta_ ? nvs_open_from_partition(etykieta_, nazwa, tryb, h) : nvs_open(nazwa, tryb, h);
   }
 
+  // zajęte i cała pamięć w bajtach (wpis = 32 B)
+  bool zajete(unsigned &ile, unsigned &z) {
+    przygotuj_();
+    nvs_stats_t n;
+    if (nvs_get_stats(etykieta_, &n) != ESP_OK) return false;
+    ile = n.used_entries * 32, z = n.total_entries * 32;
+    return z > 0;
+  }
+
  private:
   void przygotuj_() {
     if (gotowe_) return;
