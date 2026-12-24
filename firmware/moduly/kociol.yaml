@@ -99,6 +99,7 @@ esphome:
     - wps.h
     - oszczedzanie.h
     - ogniwo.h
+    - trwaly.h
     - bateria.h
     - kociol_ui.h
     - ekrany.h
@@ -699,6 +700,7 @@ esphome:
           kolaj::pompa.zapisz(true);
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA) kolaj::rek.zapisz();
           if (kolaj::bateria.jest()) kolaj::bateria.koniec();
+          kolaj::zasieg.zapisz();
 
 # ---------------------------------------------------------------------
 # Piny: IO16 / IO17 oddane magistrali I2C (zielony i niebieski diody odłączone)
@@ -940,6 +942,7 @@ interval:
           if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
           uklad.tick();
           bateria.tick(ts, ok);
+          zasieg.tick(ts, ok, millis(), wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN, !bateria.test.trwa());
           {  // ochrona baterii (v0.29) i oszczędzanie (v0.46, oszczedzanie.h): zapis na kartę, przygaszanie, uśpienie
             static bool sen_opisany = false;
             if (!sen_opisany) {
@@ -1836,6 +1839,7 @@ script:
             case A_BATWYKRES: otworz(bateria.jest() ? E_BATWYKRES : E_BATERIA); return;
             case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul(TL("Liczniki wyzerowane"));
             case A_BATUST: otworz(E_BATUST); return;
+            case A_SIECWYK: kui.skad = id(ekran); otworz(E_SIECWYK); return;
             case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;
             case A_BAT_VZERO: bateria.bez_poprawki(); odswiez_podrzedna(); return;
             case A_BAT_KIER: bateria.odwroc(); odswiez_podrzedna(); return;

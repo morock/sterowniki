@@ -87,6 +87,7 @@ esphome:
     - dziennik.h
     - pamiec.h
     - oszcz.h
+    - duzy.h
     - historia.h
     - info.h
     - czujniki.h

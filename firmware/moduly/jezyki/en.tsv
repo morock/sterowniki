@@ -1255,3 +1255,28 @@ ekran przygaszony	screen dimmed
 ekran zgaszony	screen off
 oszczedne Wi-Fi	low-power Wi-Fi
 bez Wi-Fi	no Wi-Fi
+Zasieg Wi-Fi: pierwszy punkt za chwile	Wi-Fi signal: first point in a moment
+Zasieg Wi-Fi	Wi-Fi signal
+najslabszy %.0f, najlepszy %.0f dBm	weakest %.0f, best %.0f dBm
+Wykres zasiegu z 7 dni	Signal chart, 7 days
+Wnioski	Conclusions
+w nocy	at night
+rano	in the morning
+po poludniu	in the afternoon
+wieczorem	in the evening
+Zbieram dane: punkt co 10 minut, wnioski po kilku godzinach.	Collecting data: a point every 10 minutes, conclusions after a few hours.
+Srednio %.0f dBm: 	Average %.0f dBm: 
+bardzo dobry	very good
+\nNajslabiej 	\nWeakest 
+\nOstatnia doba slabsza o %.0f dB niz wczesniej	\nLast day %.0f dB weaker than before
+\nOstatnia doba lepsza o %.0f dB niz wczesniej	\nLast day %.0f dB better than before
+\nRozlaczenia: %d (czerwone kreski)	\nDisconnections: %d (red marks)
+\nBez rozlaczen	\nNo disconnections
+\nBez sieci: 	\nWithout network: 
+Rada bedzie po 6 godzinach pomiarow.	Advice comes after 6 hours of data.
+Rada: przestaw modul blizej routera albo dodaj wzmacniacz sieci. Nie zaslaniaj anteny metalem.	Advice: move the module closer to the router or add a repeater. Keep metal away from the antenna.
+Rada: przestaw modul o metr albo obroc go, bo zasieg jest na granicy i zrywa polaczenie.	Advice: move the module a metre or turn it; the signal is borderline and drops the connection.
+Rada: wystarcza, ale na granicy. Pomoze obrocenie modulu albo przestawienie o metr.	Advice: enough, but borderline. Turning the module or moving it a metre will help.
+Rada: zasieg jest dobry, a siec sie zrywa. Sprawdz router (kanal, restart w nocy) i zasilanie modulu.	Advice: the signal is good but the network drops. Check the router (channel, night restart) and the module's power.
+Rada: o tej porze cos zakloca siec (sasiedzi, sprzet). Mozna zmienic kanal w routerze.	Advice: something disturbs the network at that time (neighbours, devices). Try another router channel.
+Rada: nic nie trzeba zmieniac.	Advice: nothing to change.

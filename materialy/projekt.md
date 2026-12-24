@@ -129,6 +129,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   dotknąć ekranu albo podłączyć ładowarkę. Logikę sprawdza `narzedzia/test_oszczedzanie.cpp`.
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
   zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).
+- **Wykresy z 7 dni (v0.48, `trwaly.h`):** bateria i zasięg Wi-Fi w NVS `kolaj_wyk` (co godzinę i przed restartem albo snem; na małym NVS 20 kB pomijane). Bajt zasięgu: 7 bitów = −dBm, 127 = bez sieci, najstarszy bit = rozłączenie, 0 = brak danych.
+- **Wykres na cały ekran (`duzy.h`):** przenosi ten sam obiekt LVGL; przed skasowaniem strony wołać `duzy.zamknij()`. Obiekt z `flex_grow` przed przeniesieniem wymaga `lv_obj_update_layout`, inaczej zostaje mu stara wysokość.
+- **Nowe numery ekranów:** `E_RADIO = 43` jest zajęte przez generator 4,3" i 3,5"; wolne od 45. Koniec listy `E_…` jest wzorcem w `przygotuj43.py`.
 - **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa na CYD 2,8"; na 3,5" JC3248W535 napisane, niesprawdzone. Na 3,5" JC3248W535 układ ładowania ma na schemacie
   wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.

@@ -134,6 +134,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   4,3" ma też uchwyt i podstawkę do wersji w fabrycznej obudowie. Jeszcze bez wydruku; pierwsze małe obudówki light są w druku.
   v0.48 (gałąź `v0.48`): moduł z miernikiem sam poznaje pojemność, opór i krzywą swojej baterii, historia cykli bez krótkich podłączeń i odporna na restart i sen,
   test baterii i test ładowarki. Nauka sprawdzona na symulowanym ogniwie 2600 mAh (wynik 2533 po pierwszym pełnym cyklu), na prawdziwej baterii jeszcze nie.
+  Doszedł zasięg Wi-Fi pod antenką (24 h, 3 i 7 dni, wnioski i rada), wykresy baterii i Wi-Fi, które nie giną po restarcie, i wykresy na cały ekran. Obejrzane w symulatorze, na modułach jeszcze nie.
+  Notatki stacjonarki z problemami i rozwiązaniami z 24.12 scalone do `main` i `v0.48` (`problemy-i-rozwiazania.md`).
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

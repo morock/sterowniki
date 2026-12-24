@@ -696,6 +696,10 @@ inline void naglowek(lv_obj_t *s, bool zegar) {
   kui.ik_sd = u_napis_xy(s, 244, 7, LV_SYMBOL_SD_CARD, F14, 0x56606B);
   kui.ik_ha = u_napis_xy(s, 264, 7, LV_SYMBOL_HOME, F14, 0x56606B);
   kui.ik_wifi = u_napis_xy(s, 292, 7, LV_SYMBOL_WIFI, F14, 0xFF5050);
+  lv_obj_t *k = u_pole(s, &st_pusty);  // v0.48: stuknięcie w antenkę = zasięg i wnioski
+  lv_obj_set_pos(k, 281, 0);
+  lv_obj_set_size(k, 39, 30);
+  lv_obj_add_event_cb(k, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) A_SIECWYK);
 }
 inline void podpisz_naglowek(const Strona &s) {
   u_txt(kui.nazwa, s.nazwa);
@@ -1613,6 +1617,7 @@ inline void buduj_wifi(lv_obj_t *l) {
   lv_obj_t *r = u_rzad(l, 30);
   lv_obj_set_size(u_przycisk(r, "Wpisz nazwe sieci", akcja_cb, LV_EVENT_CLICKED, A_SIEC_NAZWA, 0, &lv_font_montserrat_12), 149, 30);
   lv_obj_set_size(u_przycisk(r, "Polacz przez WPS", akcja_cb, LV_EVENT_CLICKED, A_WPS, 0, &lv_font_montserrat_12), 149, 30);
+  u_przycisk_szer(l, "Wykres zasiegu z 7 dni", LV_EVENT_CLICKED, A_SIECWYK, 0x1E88E5, &lv_font_montserrat_12);
 }
 inline void odswiez_wifi() {
   if (wifi_odbierz()) lv_async_call(przebuduj, nullptr);
@@ -1741,21 +1746,37 @@ inline void odswiez_podlaczenia() {
 //  Bateria: wszystkie pomiary, napięcie z 24 h, liczniki i ustawienia
 // ---------------------------------------------------------------------
 inline int bat_punktow() { return kui.bat_okres == 1 ? Bateria::PUNKTOW_3D : kui.bat_okres == 2 ? Bateria::PUNKTOW : Bateria::PUNKTOW_24; }
+// punkt wykresu: % albo V baterii, na ekranie sieci dBm; NAN = brak
+inline float bat_punkt(int i) {
+  if (kui.otwarty == E_SIECWYK) return zasieg.dbm(i);
+  if (!bateria.wykres || !bateria.wykres_p) return NAN;
+  const int x = kui.bat_volty ? bateria.wykres[i] : bateria.wykres_p[i];
+  return !x ? NAN : kui.bat_volty ? x / 1000.0f : x - 1;
+}
+inline uint32_t bat_kolor_punktu(int i) {
+  if (kui.otwarty == E_SIECWYK) return zasieg.dbm(i) >= -67 ? 0x60C060 : zasieg.dbm(i) >= -75 ? 0xFFD166 : 0xFF7A59;
+  return bateria_kolor_proc(bateria.wykres_p[i] ? bateria.wykres_p[i] - 1 : NAN);
+}
 // jedna linia pod wykresem: zakres z wybranego okresu
 inline void bat_podpis() {
-  if (kui.otwarty != E_BATWYKRES || !kui.a[0]) return;
-  if (!bateria.jest()) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
-  float lo = 1e9f, hi = -1;
+  if ((kui.otwarty != E_BATWYKRES && kui.otwarty != E_SIECWYK) || !kui.a[0]) return;
+  const bool siec = kui.otwarty == E_SIECWYK;
+  if (!siec && !bateria.jest()) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
+  float lo = 1e9f, hi = siec ? -1e9f : -1;
   for (int i = Bateria::PUNKTOW - bat_punktow(); i < Bateria::PUNKTOW; i++) {
-    const int x = !bateria.wykres || !bateria.wykres_p ? 0 : kui.bat_volty ? bateria.wykres[i] : bateria.wykres_p[i];
-    if (!x) continue;
-    const float w = kui.bat_volty ? x / 1000.0f : x - 1;
+    const float w = bat_punkt(i);
+    if (std::isnan(w)) continue;
     lo = std::min(lo, w);
     hi = std::max(hi, w);
+  }
+  if (siec) {
+    u_txt(kui.a[0], hi > -200 && lo < 0 ? esphome::str_sprintf("najslabszy %.0f, najlepszy %.0f dBm", lo, hi) : std::string(TL("Zasieg Wi-Fi: pierwszy punkt za chwile")));
+    return duzy.odswiez();
   }
   std::string s = bateria_proc_txt() + esphome::str_sprintf("  %.2f V", bateria.v);
   if (hi >= 0) s += esphome::str_sprintf(kui.bat_volty ? "     najmniej %.2f V, najwiecej %.2f V" : "     najmniej %.0f%%, najwiecej %.0f%%", lo, hi);
   u_txt(kui.a[0], s);
+  duzy.odswiez();
 }
 inline void bat_przyciski() {
   for (int i = 0; i < 4; i++)
@@ -1772,15 +1793,14 @@ inline void bat_rysuj(lv_event_t *e) {
   lv_layer_t *l = lv_event_get_layer(e);
   lv_area_t a;
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
-  const bool volty = kui.bat_volty;
+  const bool siec = kui.otwarty == E_SIECWYK, volty = !siec && kui.bat_volty;
   const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + 10, y1 = a.y2 - 20;
-  if (!bateria.wykres || !bateria.wykres_p) return;
   const int ile = bat_punktow(), od = Bateria::PUNKTOW - ile;
-  float lo = 0, hi = 100;
+  float lo = siec ? -100 : 0, hi = siec ? -20 : 100;
   if (volty) {
     lo = 1e9f, hi = 0;
     for (int i = od; i < Bateria::PUNKTOW; i++)
-      if (const int v = bateria.wykres[i]) lo = std::min(lo, v / 1000.0f), hi = std::max(hi, v / 1000.0f);
+      if (const float v = bat_punkt(i); !std::isnan(v)) lo = std::min(lo, v), hi = std::max(hi, v);
     if (hi <= 0) lo = 3, hi = 4.2f;
     lo -= 0.02f;
     hi += 0.02f;
@@ -1791,7 +1811,7 @@ inline void bat_rysuj(lv_event_t *e) {
     const int y = y1 - (y1 - y0) * i / linii;
     wyk_prost(l, x0, y, x1, y, i ? 0x2C3642 : 0x56606B);
     const float w = lo + (hi - lo) * i / linii;
-    wyk_napis(l, a.x1, y - 7, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf(volty ? "%.2f" : "%.0f%%", w).c_str(), 0x8A949E);
+    wyk_napis(l, a.x1, y - 7, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf(volty ? "%.2f" : siec ? "%.0f" : "%.0f%%", w).c_str(), 0x8A949E);
   }
   const float sx = (float) (x1 - x0) / (ile - 1), sy = (y1 - y0) / (hi - lo);
   if (koc.czas_ok) {  // godziny co 6 h (24 h), a przy 3 i 7 dniach granice dni
@@ -1815,19 +1835,20 @@ inline void bat_rysuj(lv_event_t *e) {
   lv_draw_line_dsc_init(&d);
   d.width = 2;
   // przy 7 dniach punktów jest więcej niż miejsca na ekranie
-  const int krok = std::max(1, ile / std::max(1, (int) (x1 - x0)));
+  const int krok = siec ? 1 : std::max(1, ile / std::max(1, (int) (x1 - x0)));
   bool byl = false, jakis = false;
   for (int i = od + (ile - 1) % krok; i < Bateria::PUNKTOW; i += krok) {
-    const int v = volty ? bateria.wykres[i] : bateria.wykres_p[i];
-    if (!v) {
+    if (siec && zasieg.rozlaczenie(i)) wyk_prost(l, x0 + (int) ((i - od) * sx), y1 - 14, x0 + (int) ((i - od) * sx) + 1, y1 - 1, 0xFF5050);
+    const float v = bat_punkt(i);
+    if (std::isnan(v)) {
       byl = false;
       continue;
     }
     jakis = true;
-    const uint32_t kolor = bateria_kolor_proc(bateria.wykres_p[i] ? bateria.wykres_p[i] - 1 : NAN);
+    const uint32_t kolor = bat_kolor_punktu(i);
     d.color = barwa(kolor);
     d.p2.x = x0 + (int) ((i - od) * sx);
-    d.p2.y = y1 - (int) (((volty ? v / 1000.0f : v - 1) - lo) * sy);
+    d.p2.y = y1 - (int) ((v - lo) * sy);
     if (byl) lv_draw_line(l, &d);
     else wyk_prost(l, d.p2.x - 1, d.p2.y - 1, d.p2.x + 1, d.p2.y + 1, kolor);
     d.p1 = d.p2;
@@ -1943,7 +1964,7 @@ inline void buduj_batwykres(lv_obj_t *l) {
   lv_obj_t *r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_LEFT " Wroc", akcja_cb, LV_EVENT_CLICKED, A_WSTECZ, 0x1E88E5, F12), 72, 28);
   static const char *const T[4] = {"24 h", "3 dni", "7 dni", "Volty"};
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < (kui.otwarty == E_SIECWYK ? 3 : 4); i++) {
     kui.okres[i] = u_przycisk(r, T[i], bat_okres_cb, LV_EVENT_CLICKED, i, 0, F12);
     lv_obj_set_size(kui.okres[i], 53, 28);
   }
@@ -1952,14 +1973,47 @@ inline void buduj_batwykres(lv_obj_t *l) {
   lv_obj_set_width(w, lv_pct(100));
   lv_obj_set_flex_grow(w, 1);
   lv_obj_add_event_cb(w, bat_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
+  lv_obj_add_flag(w, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(w, duzy_cb, LV_EVENT_CLICKED, nullptr);  // stuknięcie: cały ekran
   kui.a[0] = u_opis(l, "", 0xC8D0D8);
 }
 inline void odswiez_batwykres() {
   bat_podpis();
   static uint32_t ost = 0;
-  if (!kui.wykres || bateria.punktow == ost) return;
-  ost = bateria.punktow;
+  const uint32_t n = bateria.punktow + zasieg.punktow;
+  if (!kui.wykres || n == ost) return;
+  ost = n;
   lv_obj_invalidate(kui.wykres);
+}
+// v0.48: zasięg Wi-Fi z 7 dni i wnioski (trwaly.h)
+inline std::string wnioski_txt() {
+  static const char *const PORA[4] = {"w nocy", "rano", "po poludniu", "wieczorem"};
+  const WnioskiWifi r = zasieg.wnioski();
+  if (r.punktow < 2 || std::isnan(r.srednio)) return TL("Zbieram dane: punkt co 10 minut, wnioski po kilku godzinach.");
+  std::string t = esphome::str_sprintf("Srednio %.0f dBm: ", r.srednio) + (r.srednio >= -60 ? TL("bardzo dobry") : r.srednio >= -67 ? TL("dobry") : r.srednio >= -75 ? TL("sredni") : TL("slaby"));
+  if (r.slaba_pora >= 0) t += std::string(TL("\nNajslabiej ")) + TL(PORA[r.slaba_pora]) + esphome::str_sprintf(": %.0f dBm", r.pora[r.slaba_pora]);
+  if (!std::isnan(r.doba) && !std::isnan(r.wczesniej) && fabsf(r.doba - r.wczesniej) >= 5)
+    t += esphome::str_sprintf(r.doba < r.wczesniej ? "\nOstatnia doba slabsza o %.0f dB niz wczesniej" : "\nOstatnia doba lepsza o %.0f dB niz wczesniej", fabsf(r.doba - r.wczesniej));
+  const float dni = std::max(1.0f, r.punktow / 144.0f);
+  t += r.rozlaczen ? esphome::str_sprintf("\nRozlaczenia: %d (czerwone kreski)", r.rozlaczen) : std::string(TL("\nBez rozlaczen"));
+  if (r.bez_sieci) t += TL("\nBez sieci: ") + bateria_czas(r.bez_sieci * 10);
+  t += "\n\n";
+  if (r.punktow < 36) return t + TL("Rada bedzie po 6 godzinach pomiarow.");
+  if (r.srednio < -75) return t + TL("Rada: przestaw modul blizej routera albo dodaj wzmacniacz sieci. Nie zaslaniaj anteny metalem.");
+  if (r.srednio < -67) return t + (r.rozlaczen > 2 * dni ? TL("Rada: przestaw modul o metr albo obroc go, bo zasieg jest na granicy i zrywa polaczenie.") : TL("Rada: wystarcza, ale na granicy. Pomoze obrocenie modulu albo przestawienie o metr."));
+  if (r.rozlaczen > 2 * dni) return t + TL("Rada: zasieg jest dobry, a siec sie zrywa. Sprawdz router (kanal, restart w nocy) i zasilanie modulu.");
+  if (r.slaba_pora >= 0) return t + TL("Rada: o tej porze cos zakloca siec (sasiedzi, sprzet). Mozna zmienic kanal w routerze.");
+  return t + TL("Rada: nic nie trzeba zmieniac.");
+}
+inline void buduj_siecwyk(lv_obj_t *l) {
+  buduj_batwykres(l);
+  lv_obj_set_flex_grow(kui.wykres, 0);
+  lv_obj_set_height(kui.wykres, 124);  // stuknięcie rozwija na cały ekran
+  kui.a[1] = u_opis(u_karta(l, "Wnioski", 0x8AB4F8), "", 0xE0E6EC);
+}
+inline void odswiez_siecwyk() {
+  odswiez_batwykres();
+  u_txt(kui.a[1], wnioski_txt());
 }
 // wiersz "nazwa  -  wartość  +"
 inline lv_obj_t *u_wiersz_pm(lv_obj_t *l, const char *nazwa, int mniej, int wiecej) {
@@ -2149,6 +2203,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_BATUST: buduj_batust(lista); return TL("Bateria - ustawienia");
     case E_BATCYKLE: buduj_batcykle(lista); return TL("Bateria - cykle");
     case E_BATWYKRES: buduj_batwykres(lista); return TL("Bateria - wykres");
+    case E_SIECWYK: buduj_siecwyk(lista); return TL("Zasieg Wi-Fi");
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
@@ -2196,9 +2251,11 @@ inline void odswiez_podrzedna() {
     case E_BATUST: odswiez_batust(); break;
     case E_BATCYKLE: odswiez_batcykle(); break;
     case E_BATWYKRES: odswiez_batwykres(); break;
+    case E_SIECWYK: odswiez_siecwyk(); break;
     case E_WPS: odswiez_wps(); break;
     default: break;
   }
+  duzy.odswiez();
 }
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
@@ -2224,6 +2281,7 @@ inline int poprzedni_() {
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: return E_WIFI;
+    case E_SIECWYK: return kui.skad == E_WIFI ? E_WIFI : 0;
     case E_BATCYKLE: case E_BATUST: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
     case E_URZ: return E_USTAWIENIA;

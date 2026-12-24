@@ -24,6 +24,7 @@
 #include "przypomnienia.h"
 #include "dzwieki.h"
 #include "czujniki.h"
+#include "duzy.h"
 
 namespace kolaj {
 
@@ -33,7 +34,7 @@ using pogoda::barwa;
 enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_LICZNIKI = 8, E_USTAWIENIA = 9, E_AKW = 10, E_MODULY = 11, E_HARM = 12, E_MENU = 13,
                  E_FUNKCJA = 14, E_WPIS = 15, E_WIFI = 16, E_CZUJNIKI = 17, E_BUDZIKI = 18, E_BUDZIK = 19, E_MAG = 23,
                  E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33,
-                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42 };
+                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_SIECWYK = 44 };
 // co pokazuje strona główna
 enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE };
 
@@ -44,7 +45,7 @@ enum Akcja {
   A_MODULY, A_AKW_WYKRES, A_INFO, A_HARM, A_MENU, A_NIC, A_WIFI, A_BUDZIKI, A_FUNKCJA, A_CZUJNIKI, A_MAG,
   A_UST_FUNKCJI, A_NAZWA, A_SZUKAJ_CZ, A_ODSWIEZ, A_WPIS_DRUGI, A_WPIS_OK, A_SIEC_NAZWA, A_BUD_MEL, A_BUD_GLOS, A_PRAWA,
   A_PROGNOZA, A_MIASTO, A_PODLACZ, A_DRZEMKA, A_WPS, A_WPS_STOP,
-  A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO, A_BATCYKLE, A_BAT_TEST, A_BAT_NOWA, A_WSTECZ,
+  A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO, A_BATCYKLE, A_BAT_TEST, A_BAT_NOWA, A_SIECWYK, A_WSTECZ,
   A_KOPIA, A_KOPIA_ZAPISZ, A_URZ, A_URZ_SZUKAJ, A_URZ_ZAPISZ, A_URZ_ZAPOMNIJ,
   A_TEST, A_TEST_STOP, A_RAPORT, A_SD, A_HASLO, A_HISTORIA, A_RESTART,
   A_GRY, A_GRA_BOMBA, A_GRA_POTWORKI, A_GRA_SAPER, A_GRA_MEMORY, A_GRA_WYBOR, A_GRA_RANKING, A_GRA_ZALOGUJ, A_GRA_WYLOGUJ,
@@ -460,6 +461,7 @@ inline int rek_zrodlo(int p) {
 inline lv_obj_t *odsw_rzad() { return kui.odsw ? lv_obj_get_parent(kui.odsw) : nullptr; }
 inline void wyk_zwolnij();
 inline void usun_podrzedna(lv_obj_t *lista) {
+  duzy.zamknij();
   if (!kui.otwarty) return;
   if (kui.wykres) wyk_zwolnij();
   kui.otwarty = 0;
@@ -1006,6 +1008,7 @@ inline void u_tabela(lv_obj_t *k, lv_obj_t **t, const uint8_t *szer, const uint3
   }
 }
 
+inline void duzy_cb(lv_event_t *) { duzy.otworz(kui.wykres, kui.a[0]); }
 // karta z przyciskami okresu, opisem, wykresem i legendą (a[0..3])
 inline void buduj_wykres(lv_obj_t *l, int przyciskow) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
@@ -1021,6 +1024,8 @@ inline void buduj_wykres(lv_obj_t *l, int przyciskow) {
     lv_obj_set_height(b, 28);
     lv_obj_set_flex_grow(b, 1);
   }
+  lv_obj_t *b = u_przycisk(r, LV_SYMBOL_PLUS, duzy_cb, LV_EVENT_CLICKED, 0, 0x1E88E5);  // v0.48: na cały ekran
+  lv_obj_set_size(b, 38, 28);
   kui.a[0] = u_napis(k, "", F12, 0xE0E6EC);
   lv_obj_t *w = kui.wykres = u_pole(k, &st_pusty);
   lv_obj_set_size(w, lv_pct(100), 114);

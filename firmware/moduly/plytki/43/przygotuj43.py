@@ -221,7 +221,7 @@ def kociol_yaml(t):
 
 def kociol_ui_h(t):
     z = lambda s, n: zamien("kociol_ui.h", t, s, n)
-    t = z("E_SERWIS = 42 };", "E_SERWIS = 42, E_RADIO = 43 };")
+    t = z("E_SIECWYK = 44 };", "E_SIECWYK = 44, E_RADIO = 43 };")
     t = z("  A_UST_REK, A_REK_HIST_CZYSC,", "  A_RADIO, A_UST_REK, A_REK_HIST_CZYSC,")
     return t
 

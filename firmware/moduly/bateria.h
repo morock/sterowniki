@@ -49,6 +49,7 @@
 
 #include "oszczedzanie.h"
 #include "ogniwo.h"
+#include "trwaly.h"
 
 namespace kolaj {
 
@@ -450,6 +451,7 @@ class Bateria {
   void koniec() {
     nauka.przed_snem();
     zapisz();
+    if (wczytany_p_) wyk_zapisz("bateria", punkt_czas_, wykres, wykres_p);
   }
   int ile_cykli() const { return cykle_ile_; }
   const Cykl &cykl(int i) const {
@@ -567,6 +569,12 @@ class Bateria {
       punktow++;
       punkt_czas_ = czas_ok ? teraz : 0;
       if (wczytany_) zapisz_wykres(teraz);
+      if (wczytany_p_ && punktow % 6 == 0) wyk_zapisz("bateria", punkt_czas_, wykres, wykres_p);
+    }
+    if (czas_ok && !wczytany_p_ && punkt_) {  // v0.48: z pamięci modułu, także bez karty
+      wczytany_p_ = true;
+      if (!punkt_czas_) punkt_czas_ = teraz - (ms - punkt_) / 1000;
+      if (wyk_wczytaj("bateria", punkt_czas_, wykres, wykres_p)) punktow++;
     }
     if (czas_ok && !wczytany_ && punkt_ && pogoda::sd.ok()) {
       wczytany_ = true;
@@ -696,7 +704,7 @@ class Bateria {
     int64_t czas;  // czas ostatniego punktu
   };
   time_t punkt_czas_ = 0;
-  bool wczytany_ = false;
+  bool wczytany_ = false, wczytany_p_ = false;  // z karty SD, z pamięci modułu
   bool pelna_ = false, czas_znany_ = false;
   void ucz_(time_t teraz, bool czas_ok, uint32_t ms, float dt) {
     if (czas_ok && !czas_znany_) {  // czas snu albo wyłączenia liczymy, gdy znana jest godzina

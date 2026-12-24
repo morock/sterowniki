@@ -28,6 +28,7 @@
 #include "lvgl.h"
 #ifndef BEZ_EKRANU  // KC868-A16 (firmware/czujniki): same obliczenia, bez wykresów LVGL
 #include "motywy.h"
+#include "duzy.h"
 #endif
 #include "pamiec.h"
 #include "oszcz.h"
@@ -629,7 +630,7 @@ struct Szczegoly {
   int czujnik = 0;
   int okres = 0;      // indeks w OKRESY_TXT
   bool wilg = false;  // wykres: false = temperatura, true = wilgotność
-  lv_obj_t *chart = nullptr;
+  lv_obj_t *chart = nullptr, *tytul = nullptr;
   lv_chart_series_t *s_max = nullptr, *s_min = nullptr;
   lv_obj_t *os_gora = nullptr, *os_dol = nullptr, *opis = nullptr;
   lv_obj_t *tab[6][3] = {};
@@ -697,6 +698,18 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
   sz.s_max = lv_chart_add_series(c, barwa(0xFF7A59), LV_CHART_AXIS_PRIMARY_Y);
   sz.s_min = lv_chart_add_series(c, barwa(0x4FA3FF), LV_CHART_AXIS_PRIMARY_Y);
   sz.chart = c;
+  {  // v0.48: + rozwija wykres na cały ekran
+    lv_obj_t *b = lv_button_create(box_t);
+    lv_obj_remove_style_all(b);
+    lv_obj_set_size(b, lv_pct(100), 28);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_bg_color(b, barwa(0x1E88E5), 0);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(b, 6, 0);
+    lv_obj_add_event_cb(b, [](lv_event_t *e) { kolaj::duzy.otworz((lv_obj_t *) lv_event_get_user_data(e), sz.tytul); }, LV_EVENT_CLICKED, box_w);
+    lv_obj_center(etykieta_(b, 0, 0, 0xFFFFFF, maly));
+    lv_label_set_text(lv_obj_get_child(b, 0), LV_SYMBOL_PLUS);
+  }
   sz.os_gora = etykieta_(box_w, 0, 14, 0x8A949E, maly);
   sz.os_dol = etykieta_(box_w, 0, 0, 0x8A949E, maly);
   lv_obj_align(sz.os_dol, LV_ALIGN_BOTTOM_LEFT, 0, -10);
@@ -721,6 +734,7 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
 // Wykres i tabela istnieją tylko przy otwartym ekranie szczegółów (oszczędność RAM).
 inline void usun_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t) {
   if (!sz.chart) return;
+  kolaj::duzy.zamknij();
   sz.chart = nullptr;
   sz.s_max = sz.s_min = nullptr;
   sz.os_gora = sz.os_dol = sz.opis = nullptr;
@@ -732,6 +746,8 @@ inline void usun_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t) {
 
 inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h_teraz, lv_obj_t *tytul,
                               lv_obj_t *teraz_lbl, lv_obj_t *info, lv_obj_t *const *przyciski) {
+  sz.tytul = tytul;
+  kolaj::duzy.odswiez();
   bool ds = sz.czujnik >= DS_PIERWSZY;  // DS18B20 - tylko temperatura
   if (ds) sz.wilg = false;
   if (!sz.chart) return;

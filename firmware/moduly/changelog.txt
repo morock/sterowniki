@@ -14,6 +14,10 @@ v0.48 - w budowie (moduł poznaje swoją baterię; tylko z miernikiem INA219 / I
     Dotknięcie albo ładowarka przerywa test. Pobór we śnie dochodzi z prawdziwego snu.
   - Test ładowarki pół minuty po podłączeniu: prąd, napięcie i moc wchodzące w baterię, za ile i o której będzie pełna.
   - Bateria - ustawienia: "Nowa bateria" (przytrzymać) zaczyna naukę od nowa.
+  - Zasięg Wi-Fi (wszystkie moduły): stuknięcie w antenkę na ekranie głównym pokazuje wykres z 24 h, 3 i 7 dni, czerwone kreski to rozłączenia.
+    Pod wykresem wnioski: średni zasięg, najsłabsza pora dnia, ostatnia doba na tle wcześniejszych, liczba rozłączeń, czas bez sieci i rada (po 6 godzinach pomiarów).
+  - Wykresy baterii i Wi-Fi z 7 dni przetrwają restart, aktualizację i sen. Zapis co godzinę, więc po nagłym zaniku zasilania ginie najwyżej ostatnia godzina.
+  - Wykres na cały ekran: bateria i Wi-Fi po stuknięciu w wykres, pogoda i kocioł przyciskiem "+". X zamyka.
 
 v0.47 - w budowie (ekran po polsku albo po angielsku)
 
