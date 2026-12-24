@@ -2,6 +2,11 @@ EspTool 4,3" - wspólny program modułów 2,8" na płytce Guition JC4880P443C-I-
 Wersja na ekranie: <wersja wspólnego programu>-43.xx (np. 0.27-43.01). Zmiany samego programu: changelog.txt wspólnego programu.
 ==========================================================================
 
+43.07 - 2026-12-24  (miernik baterii, jeszcze niesprawdzony na płytce)
+  - Miernik baterii INA219 / INA3221 na złączu nr 9: IO26 = SDA, IO27 = SCL, GND, zasilanie z 3,3 V. Moduł szuka go sam
+    co 10 s, także z zamienionymi SDA i SCL. IO32 i IO33 zostają na dwa czujniki DHT22 / DS18B20.
+  - Bez miernika nic się nie zmienia. Modułu 4,3" program dalej nie usypia (to przyjdzie osobno).
+
 43.06 - 2026-12-24  (poprawka zawieszeń, jeszcze niesprawdzona na płytce)
   - Obrazu nie obraca już układ PPA, tylko procesor. "SKRZYNKA" pokazała dwa razy (5:00 i 6:19) to samo miejsce:
     główna pętla czekała bez końca, aż PPA skończy obracać fragment ekranu.

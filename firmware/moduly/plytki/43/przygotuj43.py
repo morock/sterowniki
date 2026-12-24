@@ -42,10 +42,12 @@ ZRODLA = ([pathlib.Path(sys.argv[2]).resolve()] if len(sys.argv) > 2
 ZRODLO = ZRODLA[-1]
 
 # wersja warstwy 4,3" (dopisywana do wersji wspólnego programu, np. 0.27-43.01)
-WERSJA_43 = "43.06"
+WERSJA_43 = "43.07"
 
-# piny złącza na czujniki (DHT22 / DS18B20) i miernik baterii (SDA = IO_B, SCL = IO_A)
+# piny złącza na czujniki (DHT22 / DS18B20)
 IO_A, IO_B = 32, 33
+# miernik baterii INA219 / INA3221: złącze nr 9 (4 piny), osobno od czujników
+BAT_SDA, BAT_SCL = 26, 27
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
@@ -242,21 +244,22 @@ def wejscia_h(t):
 
 def urzadzenia_h(t):
     z = lambda s, n: zamien("urzadzenia.h", t, s, n)
-    # IO19 / IO23 to na P4 SDIO i podświetlenie - szukamy I2C tylko na pinach czujników
-    t = z("    piny[ile++] = 23;\n    piny[ile++] = 19;\n", "")
+    # IO19 / IO23 to na P4 SDIO i podświetlenie - szukamy I2C na pinach czujników i na złączu miernika
+    t = z("    piny[ile++] = 23;\n    piny[ile++] = 19;\n", f"    piny[ile++] = {BAT_SDA};\n    piny[ile++] = {BAT_SCL};\n")
     return t
 
 
 def bateria_h(t):
     z = lambda s, n, ile=1: zamien("bateria.h", t, s, n, ile)
-    # miernik baterii: SDA IO33, SCL IO32 (zamiast IO23 / IO22 lub IO19)
-    t = z("  int pin_scl = 22; ", f"  int pin_scl = {IO_A}; ")
-    t = z("  int sda = 23, scl = 22;", f"  int sda = {IO_B}, scl = {IO_A};")
-    t = z("    pin_scl = d == 23 ? c : d;\n", f"    pin_scl = d == {IO_B} ? c : d;\n", 2)
+    # miernik baterii: SDA IO26, SCL IO27 (zamiast IO23 / IO22 lub IO19)
+    t = z("  int pin_scl = 22; ", f"  int pin_scl = {BAT_SCL}; ")
+    t = z("  int sda = 23, scl = 22;", f"  int sda = {BAT_SDA}, scl = {BAT_SCL};")
+    t = z("    pin_scl = d == 23 ? c : d;\n", f"    pin_scl = d == {BAT_SDA} ? c : d;\n", 2)
     t = z("    const int inny = pin_scl == 22 ? 19 : 22;\n", "    const int inny = pin_scl;  // 4,3\": bez drugiego pinu SCL\n")
     t = z("      const int d = zamiana ? scl_ : 23, c = zamiana ? 23 : scl_;\n",
-          f"      const int d = zamiana ? scl_ : {IO_B}, c = zamiana ? {IO_B} : scl_;\n")
-    t = z("nie odpowiada na IO23 / IO%d", f"nie odpowiada na IO{IO_B} / IO%d")
+          f"      const int d = zamiana ? scl_ : {BAT_SDA}, c = zamiana ? {BAT_SDA} : scl_;\n")
+    t = z("nie odpowiada na IO23 / IO%d", f"nie odpowiada na IO{BAT_SDA} / IO%d")
+    t = z('#include "driver/gpio.h"\n', '#include "driver/gpio.h"\n#ifdef PLYTKA43\n#include "esp_private/gpio.h"\n#endif\n')
     # programowe I2C: ESP32-P4 ma inne rejestry GPIO - zwykłe funkcje sterownika (piny tylko dla miernika i czujników)
     stare = re.search(r"  static void wez_\(int p, Pin &z\) \{\n.*?  bool sda\(\) const \{ return GPIO\.in >> sda_ & 1; \}\n", t, re.S)
     if not stare:
@@ -265,6 +268,7 @@ def bateria_h(t):
                   "#ifdef PLYTKA43\n"
                   "  static void wez_(int p, Pin &z) {\n"
                   "    z = {0, 0, 0, false, (bool) gpio_get_level((gpio_num_t) p)};\n"
+                  "    gpio_func_sel((gpio_num_t) p, PIN_FUNC_GPIO);  // IO26 / IO27: odłącza też wbudowane USB\n"
                   "    gpio_set_level((gpio_num_t) p, 1);\n"
                   "    gpio_set_direction((gpio_num_t) p, GPIO_MODE_INPUT_OUTPUT_OD);\n"
                   "    gpio_set_pull_mode((gpio_num_t) p, GPIO_PULLUP_ONLY);\n"
@@ -287,6 +291,7 @@ def ekrany_h(t):
     # szerokość tekstu w jednostkach ekranu 320x240 (porównania i położenia są w tych jednostkach)
     t = z("    x += lv_font_get_glyph_width(f, z, 0);\n  }\n  return x;\n",
           "    x += lv_font_get_glyph_width(f, z, 0);\n  }\n  return p7::lx(x);\n")
+    t = z("INA219 albo INA3221: SDA do IO23, SCL do IO%d", f"INA219 albo INA3221: SDA do IO{BAT_SDA}, SCL do IO%d")
     # ekran Radio (radio43.h): Menu -> Radio
     t = z("#include \"rek_http.h\"\n", "#include \"rek_http.h\"\n#include \"radio43.h\"\n")
     t = z("  static const Przycisk P[] = {{\"Ustawienia\", A_USTAWIENIA, 0}, ",

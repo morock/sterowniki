@@ -157,7 +157,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   DevKit, KC868-A6, ESP8266 i Wemos D1 mini 4 MB / brak. Bez odczytu (na stronie z gwiazdką): KC868-A16, esptool pokazał „Unknown”.
 - **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
-- **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. INA219 na IO33 (SDA) / IO32 (SCL), VCC z 3,3 V, nie z 5 V na złączach UART (podciągnięcia SDA/SCL).
+- **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. Od 43.07 INA219 / INA3221 na złączu nr 9: IO26 = SDA, IO27 = SCL, GND; VCC z 3,3 V, nie z 5 V na tym złączu (podciągnięcia SDA/SCL). IO26/IO27 to na ESP32-P4 domyślnie drugie USB: przed użyciem `gpio_func_sel(..., PIN_FUNC_GPIO)`.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
 - **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).
@@ -167,7 +167,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
 - v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
   przełącznikiem w HA (`switch`) sprawdzone na PogPraca (23.12); sceny jeszcze nie.
-- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.6.0 (piloty 433 MHz), T-Display 0.4.0 (bateria, pilot),
+- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.6.0 (piloty 433 MHz), T-Display 0.4.1 (bateria, pilot),
   raport dnia, ochrona baterii na 3,5" JC3248W535 (budzenie dotykiem IO3).
 - Kreator obudowy jest na stronie od 24.12.2026: dane `strona/obudowy.json`, pliki `strona/stl/` na `main`. Po przymiarce ustawić `sprawdzona: true`.
 - Zigbee odrzucone. Reszta: `pomysly.md`.
