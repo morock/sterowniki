@@ -117,6 +117,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Przejrzane wszystkie zdjęcia płytek na dysku właściciela pod kątem adresów IP.
   Wemos D1 R1: program z 0.1.1 na 0.3.0, 5 minut bez restartów, 14 modułów w sieci. T-Display ma Miernik 0.04 (najnowszy).
   Próba snu 0.46: PogPraca zasnęła po godzinie, prąd ok. 240, potem 125-155, przed snem ok. 120 mA. Mobilna1 nie zasnęła przez 75 minut, przyczyna nieznana.
+  3,5" rezystancyjny: 0.38 na 0.46 przez Wi-Fi, 5 minut bez restartu i błędów, 15 modułów w sieci, najmniej wolnego RAM 41 kB; obraz potwierdza właściciel.
+  Pomysł właściciela: zbiór wiedzy sprawdzonej w praktyce na stronie, dla użytkowników i AI (początek: `materialy/wiedza-plytki.md` na `main`).
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
