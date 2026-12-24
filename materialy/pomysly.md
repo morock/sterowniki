@@ -35,8 +35,11 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
 
 ### Oszczędzanie baterii (24.12.2026, zbieranie pomysłów)
 Tylko moduły z wykrytą baterią i tylko bez ładowarki. Życzenie właściciela: przygaszenie po 20 min, tryb oszczędzania po godzinie nieużywania.
-- [ ] Propozycja, stopnie: 20 min ekran przygaszony; 60 min ekran zgaszony, wolniejszy procesor, oszczędne Wi-Fi, moduł zostaje w sieci
-      i ostrzeżenie zapala ekran; opcjonalnie po kilku godzinach głęboki sen (jest w `bateria.h`: budzi dotyk, dziś tylko przy słabej baterii).
+- [ ] Ustalone z właścicielem 24.12, domyślnie z baterią: 20 min przygaszenie, 40 min ekran zgaszony i oszczędne Wi-Fi (ostrzeżenie zapala ekran),
+      1 h głęboki sen (jest w `bateria.h`: budzi dotyk, dziś tylko przy słabej baterii). Każdy czas do zmiany albo wyłączenia w Ustawieniach.
+- [ ] Bez wykrytej baterii: bez głębokiego snu, dłużej do przygaszenia i zgaszenia (propozycja: 60 i 120 min).
+- [ ] Turkus: wyjątek, traktować jak z baterią, choć jej nie wykrywa. Nie odróżni wtedy ładowarki od baterii, więc zaśnie też na ładowarce.
+      W Ustawieniach przełącznik „Bateria: wykryj sama / jest / nie ma”.
 - [ ] Nie usypiać głęboko: moduł z licznikiem kotła lub innym liczeniem wejść, trwająca aktualizacja. Budzik budzi moduł przed czasem.
 - [ ] Pierwszy dotyk tylko budzi, niczego nie naciska. Podłączenie ładowarki wraca do zwykłej pracy.
 - [ ] Najpierw pomiar poboru (INA219 / INA3221 na PogPraca i Mobilna1): pełny ekran, przygaszony, zgaszony, oszczędne Wi-Fi, głęboki sen.
