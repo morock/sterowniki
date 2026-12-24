@@ -7,6 +7,8 @@
 //  Działa dla wgrywania z komputera i dla aktualizacji ze strony. Po błędzie znika i moduł pracuje dalej.
 //  Wygaszonego ekranu nie zapala (aktualizacja ze strony może przyjść w nocy).
 // =====================================================================
+#include "esp_heap_caps.h"
+
 namespace kolaj {
 
 class OknoAktualizacji {
@@ -62,14 +64,31 @@ inline OknoAktualizacji okno_akt;
 #ifdef USE_OTA_STATE_LISTENER
 class SluchaczAktualizacji : public esphome::ota::OTAGlobalStateListener {
  public:
-  void on_ota_global_state(esphome::ota::OTAState stan, float proc, uint8_t, esphome::ota::OTAComponent *) override {
+  void on_ota_global_state(esphome::ota::OTAState stan, float proc, uint8_t blad, esphome::ota::OTAComponent *) override {
     switch (stan) {
-      case esphome::ota::OTA_STARTED: return okno_akt.pokaz();
-      case esphome::ota::OTA_IN_PROGRESS: return okno_akt.postep(proc);
+      case esphome::ota::OTA_STARTED:
+        pogoda::historia.zwolnij_teraz();
+        proc_ = 0;
+        najmniej_ = wolne_();
+        ESP_LOGI("aktualizacja", "Start, wolny RAM %d kB", najmniej_);
+        return okno_akt.pokaz();
+      case esphome::ota::OTA_IN_PROGRESS:
+        proc_ = proc;
+        najmniej_ = std::min(najmniej_, wolne_());
+        return okno_akt.postep(proc);
       case esphome::ota::OTA_COMPLETED: return okno_akt.gotowe();
-      default: return okno_akt.zamknij();  // błąd albo przerwane
+      case esphome::ota::OTA_ERROR:  // podczas wgrywania nikt nie czyta logu, więc przyczyna idzie do dziennika
+        pogoda::loguj(pogoda::K_UWAGA, esphome::str_sprintf("Aktualizacja przerwana: %d%%, blad %d, RAM najmniej %d kB", (int) proc_, blad,
+                      std::min(najmniej_, wolne_())), koc.czas_ok ? koc.teraz : 0);
+        return okno_akt.zamknij();
+      default: return okno_akt.zamknij();
     }
   }
+
+ private:
+  static int wolne_() { return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024; }
+  float proc_ = 0;
+  int najmniej_ = 0;
 };
 inline SluchaczAktualizacji sluchacz_akt;
 #endif

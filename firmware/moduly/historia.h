@@ -155,6 +155,7 @@ class Historia {
     for (int s = 0; s < CZUJNIKI && !zmiany_; s++) do_flasha_(s);
   }
 
+  void zwolnij_teraz() const { zwolnij_wszystko_(); }  // przed aktualizacją
   // zwalnia historię wczytaną na chwilę, gdy nikt o nią nie pyta
   void zwolnij_nieuzywane() const {
     for (auto &k : kesz_)

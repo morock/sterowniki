@@ -125,6 +125,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   v0.43: zwarta historia i dziennik (`strony.h`, przestrzeń NVS `pogoda_dz`, test `narzedzia/test_dziennik.cpp`) są we flashu, w RAM tylko bieżąca godzina
   i 8 wpisów. `historia.dzis()` można wołać często, `zapytaj()` o starsze godziny wczytuje 1,7 kB na czujnik na 3 s. Zapis do flasha nie częściej niż raz na godzinę.
   Strona WWW gaśnie na 2,8" sama (`panel_www.h`), więc brak odpowiedzi na porcie 80 to nie awaria.
+- **OTA „Unknown error from ESP” (24.12, PogPraca 0.41 → 0.42, 3 próby):** błąd 0xFF w ESPHome to m.in. zerwane przesyłanie danych, nie odrzucony plik.
+  Wi-Fi było dobre (−45 dBm), wolnego RAM 12–19 kB; brak pamięci na bufory Wi-Fi to podejrzenie, niesprawdzone. Od 0.43 przyczyna jest w dzienniku modułu.
 - **Skoki RAM po starcie:** najmniej wolnego jest w pierwszej minucie (Wi-Fi, prognoza, Home Assistant naraz). Log „Dolek RAM” podaje ile i kiedy;
   na resztę modułów 2,8" wersja idzie, gdy na PogPraca zostaje co najmniej 18 kB.
 - **RAM na płytkach bez PSRAM (od v0.38):** ukryte napisy starej Pogodynki są kasowane po starcie, a ich nazwy wskazują na `lbl_n1`
