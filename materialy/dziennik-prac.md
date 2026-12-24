@@ -78,6 +78,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   o 1 mm, docisk płytki o 0,5 mm. 0.38 na PogPraca i Mobilna1: najmniejszy zapas RAM od startu 21 kB (było 11) i 32 kB (było 23). Strona: aktualny stan modułów 2,8", podgląd linku, poprawka na telefonie;
   tag nie publikuje strony sam, tylko uruchamia bieg na `main`.
   Publikacja strony czeka na paczkę i próbuje drugi raz, bo GitHub pokazuje ją z opóźnieniem.
+- **24.12, 0:00–1:10.** 3,5" rezystancyjny na 0.38, rozpoznany jako `ESP32-035`. 0.39 (przypomnienia, koszt tygodnia, tryb dla dzieci) na PogPraca bez
+  restartu. 4,3": 0.38–0.39 zawieszają się po starcie, dopisany zapis stosów (43.05). KC868-A6: OLED i przekaźniki potwierdzone.
+  S2 Mini 0.3.1 i ESP8266 0.3.0 w sieci modułów, C3 OLED sprawdzony. 0.40: mniejsze skoki RAM, kompiluje się na wszystkich ekranach, próba na PogPraca w toku.
 
-**Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

@@ -1,13 +1,13 @@
 # Bociek – ściąga projektu
 
-Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczegóły i pełne opisy pinów są w nagłówkach plików `.yaml`.
+Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczegóły i pełne opisy pinów są w nagłówkach plików `.yaml`.
 
 ## 1. Programy
 
 | Program | Katalog | Wersja | Na czym |
 |---|---|---|---|
 | Wspólny program modułów z ekranem | `firmware/moduly` | 0.33 stabilna na CYD 2,8", na innych ekranach testowa | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
-| Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
+| Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 (S2 Mini 0.3.1, T-Display 0.4.1) | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
 | Rekuperator bez ekranu | `firmware/czujniki` | 0.2.0, z serwami 0.3.0 | ESP32 DevKit, KC868-A6 |
 | KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.6.1 na nr 2: radio 433 MHz odbiera piloty; zapamiętywanie na LCD do sprawdzenia | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
@@ -31,6 +31,7 @@ Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Pogodynka 7 | .4 | 7" | odbiór, wgrywać przez sieć |
 | Turkus | .111 | CYD 2,8" | 23.12 nie odpowiadał, starsza wersja |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
+| C3 OLED / S2 Mini / ESP8266 | .65 / .66 / .103 | małe płytki | czujniki, w sieci modułów; ESP8266 od 24.12 (wcześniej własny program rekuperatora) |
 | rekuTEST / KC868-A6 / KC868-A16 nr 2 | .108 / .113 / .117 | bez ekranu dotykowego | tylko testy |
 
 Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary program. Wpisy w Home Assistancie usuwa sam właściciel.
@@ -124,6 +125,11 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   i P3 = IO21, IO22, IO35, GND, więc to rodzina Sunton 3248S035, a nie LCDWiki E32R35T (tam I2C na IO25/IO32 i bateria na IO34). Napięcia baterii
   nie mierzy. Przy gnieździe BAT jest układ SO-8 z cewką 2,2 uH i przyciskiem SW1, FM5324GA (układ do powerbanków: ładowanie + 5 V; w spisie JLCPCB 2,9 V, 2 A, 4,2 V bez opisu, karty katalogowej nie sprawdzono). Najprostszy pomiar:
   dzielnik 2 x 100 k z BAT+ na wolny IO35 (tryb `ina219: "2"`), do zrobienia i sprawdzenia.
+- **4,3" zawiesza się czasem wkrótce po starcie** (task_wdt, 0.32 i 0.39): główna pętla czeka bez końca, ekran wykluczony. Od 43.05 `skrzynka43.h`
+  wypisuje na USB stosy zadań ("SKRZYNKA"). Podejrzany: łącze SDIO z ESP32-C6, który ma starszą główną wersję esp-hosted niż program (3.1.0).
+- **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
+- **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
+- **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. INA219 na IO33 (SDA) / IO32 (SCL), VCC z 3,3 V, nie z 5 V na złączach UART (podciągnięcia SDA/SCL).
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
 - **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).
