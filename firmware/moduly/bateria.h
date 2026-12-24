@@ -48,6 +48,7 @@
 #include "pamiec.h"
 
 #include "oszczedzanie.h"
+#include "ogniwo.h"
 
 namespace kolaj {
 
@@ -186,6 +187,7 @@ struct BatPobor {
   uint32_t n[4];
 };
 static RTC_DATA_ATTR BatPobor bat_pobor;
+static RTC_DATA_ATTR uint32_t bat_sen_od;  // v0.48: od kiedy śpi, do doliczenia snu; zeruje się po użyciu
 inline void pobor_dodaj(int st, float ma) {
   if (st < 0 || st > 3 || std::isnan(ma)) return;
   auto &n = bat_pobor.n[st];
@@ -372,11 +374,10 @@ class Bateria {
  public:
   static const int PUNKTOW_24 = 144, PUNKTOW_3D = 432, PUNKTOW = 1008;  // wykres: co 10 minut
   static const int CYKLOW = 10;
-  struct Cykl {
-    uint32_t start, sek;
-    float mah, sr_i, min_i, max_i, sr_v, min_v, max_v, sr_w, min_w, max_w;
-    uint8_t tryb;  // 1 = ładowanie, 2 = praca z baterii
-  };
+  using Cykl = BatCykl;
+  Ogniwo nauka;                    // v0.48: pojemność, opór i krzywa poznane z pomiarów (ogniwo.h)
+  TestBaterii test;
+  bool ladowarka_nowa = false;     // świeżo sprawdzona ładowarka: ekran pokazuje wynik
   bool wl = false;                 // włączona w pliku modułu
   BatUst u{};
   float v = NAN, i = NAN, w = NAN;  // V; mA (dodatni = bateria oddaje prąd); W
@@ -422,6 +423,7 @@ class Bateria {
   // przed snem: miejsce miernika do pamięci RTC, INA3221 na długą średnią
   void przed_snem() {
     bat_sen = {1, (uint8_t) sda, (uint8_t) scl, adres, trzy, (uint8_t) kanal, u.odwrotnie, mnoznik(), 0, 0, 0, 0, (uint32_t) ::time(nullptr), 0, 0};
+    bat_sen_od = ::time(nullptr);
     if (!trzy || !adres) return;
     MiekkieI2C m(sda, scl);
     m.pisz(adres, 0, 0x7F27);
@@ -434,9 +436,20 @@ class Bateria {
   // minuty do rozładowania albo naładowania, -1 = nie wiadomo
   int zostalo() const {
     if (!jest() || std::isnan(proc) || std::isnan(sr_i) || fabsf(sr_i) < 15) return -1;
-    const float mah = u.pojemnosc * (sr_i > 0 ? proc : 100 - proc) / 100;
-    const float m = mah / fabsf(sr_i) * 60;
+    if (sr_i < 0) return Ogniwo::do_pelnej(pojemnosc(), proc, -sr_i);
+    const float m = pojemnosc() * proc / 100 / sr_i * 60;
     return m > 30000 ? -1 : (int) m;
+  }
+  // zmierzona, a zanim się uda - wpisana w ustawieniach
+  float pojemnosc() const { return nauka.poznana() ? nauka.z.poj : u.pojemnosc; }
+  void nowa_bateria() {
+    nauka.od_nowa(u.pojemnosc);
+    zmien();
+  }
+  // wyłączenie, restart i sen
+  void koniec() {
+    nauka.przed_snem();
+    zapisz();
   }
   int ile_cykli() const { return cykle_ile_; }
   const Cykl &cykl(int i) const {
@@ -470,6 +483,7 @@ class Bateria {
       u.pojemnosc = 2000;
     }
     wczytaj_cykle_();
+    wczytaj_nauke_();
   }
   void zapisz() {
     if (!wl) return;
@@ -478,9 +492,9 @@ class Bateria {
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_bat", NVS_READWRITE, &h) != ESP_OK) return;
     nvs_set_blob(h, "ust", &u, sizeof(u));
+    if (!adc) nvs_set_blob(h, "nauka", &nauka.z, sizeof(nauka.z));
     nvs_commit(h);
     nvs_close(h);
-    zapisz_cykle_();
   }
   void zmien() { zmiana_ = 5; }
   // v0.31: wykres na karcie SD, żeby nie ginął po restarcie i uśpieniu
@@ -525,16 +539,17 @@ class Bateria {
     if (zmiana_ && --zmiana_ == 0) zapisz();
     const uint32_t ms = esphome::millis();
     if (!(adc ? mierz_adc_(ms) : mierz_(ms))) return;
-    if (!adc) cykl_tick_(teraz, czas_ok, ms, i, v, w, sr_i);
     if (!(v >= vmin)) vmin = v;
     if (!(v <= vmax)) vmax = v;
     if (ost_) {  // zliczanie ładunku
       const float h = (ms - ost_) / 3600000.0f;
-      if (!std::isnan(proc) && u.pojemnosc) proc -= i * h / u.pojemnosc * 100;
+      if (!std::isnan(proc) && u.pojemnosc) proc -= i * h / pojemnosc() * 100;
       if (i > 0) u.zuzyte += i * h, u.energia += w * h;
       else u.wladowane -= i * h;
     }
+    const float dt = ost_ ? (ms - ost_) / 1000.0f : 1;
     ost_ = ms;
+    if (!adc) ucz_(teraz, czas_ok, ms, dt);
     if (czas_ok && !u.od) u.od = teraz;
     if (trzy && ms - opisano_ > 10000) {
       opisano_ = ms;
@@ -672,15 +687,8 @@ class Bateria {
     uint8_t ile, nastepny;
     Cykl cykle[CYKLOW];
   };
-  struct AktywnyCykl {
-    uint8_t tryb = 0;
-    uint32_t start = 0, ost_ms = 0, sek = 0, prob = 0;
-    float mah = 0, suma_i = 0, suma_v = 0, suma_w = 0;
-    float min_i = 0, max_i = 0, min_v = 0, max_v = 0, min_w = 0, max_w = 0;
-  };
   Cykl cykle_[CYKLOW] = {};
   int cykle_ile_ = 0, cykle_nastepny_ = 0;
-  AktywnyCykl akt_;
   static const uint32_t MAGIC = 0x42415431;  // "BAT1"
   static const uint32_t MAGIC_WYKRES = 0x42415757;
   struct NaglWykresu {
@@ -689,6 +697,34 @@ class Bateria {
   };
   time_t punkt_czas_ = 0;
   bool wczytany_ = false;
+  bool pelna_ = false, czas_znany_ = false;
+  void ucz_(time_t teraz, bool czas_ok, uint32_t ms, float dt) {
+    if (czas_ok && !czas_znany_) {  // czas snu albo wyłączenia liczymy, gdy znana jest godzina
+      czas_znany_ = true;
+      const float dziala = ms / 1000.0f;
+      const float spal = bat_sen_od > 1600000000 && teraz > (time_t) bat_sen_od ? std::max(0.0f, teraz - (time_t) bat_sen_od - dziala) : 0;
+      const float ma = bat_pobor.n[3] ? std::max(0.0f, bat_pobor.ma[3]) : 0;
+      nauka.po_starcie(teraz, dziala, spal, ma);
+      if (spal > 0) u.zuzyte += ma * spal / 3600;
+      bat_sen_od = 0;
+    }
+    nauka.krok(czas_ok ? teraz : 0, dt, v, ogniw(), i, sr_i, proc, pelna_);
+  }
+  void wczytaj_nauke_() {
+    size_t rozm = sizeof(nauka.z);
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_bat", NVS_READONLY, &h) == ESP_OK) {
+      if (nvs_get_blob(h, "nauka", &nauka.z, &rozm) != ESP_OK || rozm != sizeof(nauka.z)) nauka.z = {};
+      nvs_close(h);
+    }
+    nauka.wczytany(u.pojemnosc);
+    nauka.cykl = [this](const Cykl &c) { dodaj_cykl_(c); };
+    nauka.zmierzona = [this](float p, float s) {
+      zmien();
+      if (log) log(K_OK, esphome::str_sprintf("Bateria: zmierzona pojemnosc %.0f mAh, srednia %.0f mAh", p, s));
+    };
+    nauka.ladowarka = [this](float, float) { ladowarka_nowa = true; };
+  }
   static std::string plik_wykresu_() { return std::string(pogoda::SD_KATALOG) + "/wykres.bin"; }
   // starsze punkty z karty, przesunięte o czas, jaki minął; punkty zebrane po starcie zostają
   void wczytaj_wykres_() {
@@ -753,71 +789,24 @@ class Bateria {
     zglosil_brak_ = true;
     return false;
   }
-  void cykl_tick_(time_t teraz, bool czas_ok, uint32_t ms, float prad, float napiecie, float moc, float sredni) {
-    const uint8_t nowy = sredni < -15 ? 1 : sredni > 15 ? 2 : 0;
-    if (nowy != akt_.tryb) {
-      zakoncz_cykl_();
-      akt_.tryb = nowy;
-      if (nowy && czas_ok) rozpocznij_cykl_(teraz, ms);
-    } else if (nowy && !akt_.start && czas_ok) {
-      rozpocznij_cykl_(teraz, ms);
-    }
-    if (!akt_.tryb || !akt_.start || std::isnan(prad) || std::isnan(napiecie) || std::isnan(moc)) return;
-    const uint32_t dt = ms - akt_.ost_ms;
-    if (!dt || dt > 10000) {
-      akt_.ost_ms = ms;
-      return;
-    }
-    akt_.ost_ms = ms;
-    akt_.sek += dt / 1000;
-    akt_.prob += dt;
-    const float ai = fabsf(prad), aw = fabsf(moc);
-    akt_.mah += ai * dt / 3600000.0f;
-    akt_.suma_i += ai * dt;
-    akt_.suma_v += napiecie * dt;
-    akt_.suma_w += aw * dt;
-    if (akt_.prob == dt) {
-      akt_.min_i = akt_.max_i = ai;
-      akt_.min_v = akt_.max_v = napiecie;
-      akt_.min_w = akt_.max_w = aw;
-    } else {
-      akt_.min_i = std::min(akt_.min_i, ai);
-      akt_.max_i = std::max(akt_.max_i, ai);
-      akt_.min_v = std::min(akt_.min_v, napiecie);
-      akt_.max_v = std::max(akt_.max_v, napiecie);
-      akt_.min_w = std::min(akt_.min_w, aw);
-      akt_.max_w = std::max(akt_.max_w, aw);
-    }
-  }
-  void rozpocznij_cykl_(time_t teraz, uint32_t ms) {
-    akt_.start = (uint32_t) teraz;
-    akt_.ost_ms = ms;
-    akt_.sek = akt_.prob = 0;
-    akt_.mah = akt_.suma_i = akt_.suma_v = akt_.suma_w = 0;
-    akt_.min_i = akt_.max_i = akt_.min_v = akt_.max_v = akt_.min_w = akt_.max_w = 0;
-  }
-  void zakoncz_cykl_() {
-    if (akt_.start && akt_.sek >= 5 && akt_.prob) {
-      Cykl c{};
-      c.start = akt_.start;
-      c.sek = akt_.sek;
-      c.tryb = akt_.tryb;
-      c.mah = akt_.mah;
-      c.sr_i = akt_.suma_i / akt_.prob;
-      c.min_i = akt_.min_i;
-      c.max_i = akt_.max_i;
-      c.sr_v = akt_.suma_v / akt_.prob;
-      c.min_v = akt_.min_v;
-      c.max_v = akt_.max_v;
-      c.sr_w = akt_.suma_w / akt_.prob;
-      c.min_w = akt_.min_w;
-      c.max_w = akt_.max_w;
-      cykle_[cykle_nastepny_] = c;
-      cykle_nastepny_ = (cykle_nastepny_ + 1) % CYKLOW;
-      cykle_ile_ = std::min(CYKLOW, cykle_ile_ + 1);
-      zapisz_cykle_();
-    }
-    akt_ = AktywnyCykl{};
+  // skończony cykl: do pamięci modułu (10 ostatnich) i na kartę SD (wszystkie)
+  void dodaj_cykl_(const Cykl &c) {
+    cykle_[cykle_nastepny_] = c;
+    cykle_nastepny_ = (cykle_nastepny_ + 1) % CYKLOW;
+    cykle_ile_ = std::min(CYKLOW, cykle_ile_ + 1);
+    zapisz_cykle_();
+    if (!pogoda::sd.ok()) return;
+    char d[24];
+    const time_t s = c.start;
+    struct tm a;
+    localtime_r(&s, &a);
+    strftime(d, sizeof(d), "%Y-%m-%d %H:%M:%S", &a);
+    std::string l = esphome::str_sprintf(";%s;%.1f;%.0f;%d;%d;%.0f;%.0f;%.3f;%.3f;%.3f;%.0f\n", c.tryb == 1 ? "ladowanie" : "praca", c.sek / 60.0f, c.mah,
+                                         c.proc_od ? c.proc_od - 1 : -1, c.proc_do ? c.proc_do - 1 : -1, c.sr_i, c.max_i, c.sr_v, c.min_v, c.max_v,
+                                         nauka.poznana() ? nauka.z.poj : 0);
+    for (char &z : l) if (z == '.') z = ',';
+    pogoda::sd.dopisz(std::string(pogoda::SD_KATALOG) + "/bateria-cykle.csv", d + l,
+                      "start;co;minut;mAh;od_procent;do_procent;sredni_mA;najwiecej_mA;srednie_V;min_V;max_V;zmierzona_pojemnosc_mAh\n");
   }
   void wczytaj_cykle_() {
     CyklNvs x{};
@@ -828,9 +817,15 @@ class Bateria {
                     x.magic == MAGIC_CYKLE && x.ile <= CYKLOW && x.nastepny < CYKLOW;
     nvs_close(h);
     if (!ok) return;
-    cykle_ile_ = x.ile;
-    cykle_nastepny_ = x.nastepny;
-    memcpy(cykle_, x.cykle, sizeof(cykle_));
+    // v0.48: wpisy krótsze niż 5 minut (chwilowe podłączenia ładowarki) znikają
+    cykle_ile_ = cykle_nastepny_ = 0;
+    for (int i = x.ile; i > 0; i--) {
+      const Cykl &c = x.cykle[(x.nastepny - i + CYKLOW) % CYKLOW];
+      if (c.sek < Ogniwo::NAJKROTSZY_S) continue;
+      cykle_[cykle_nastepny_] = c;
+      cykle_nastepny_ = (cykle_nastepny_ + 1) % CYKLOW;
+      cykle_ile_++;
+    }
   }
   void zapisz_cykle_() {
     CyklNvs x{};
@@ -857,7 +852,7 @@ class Bateria {
     if (log) log(K_OK, esphome::str_sprintf("Bateria: %s 0x%02X (SDA IO%d, SCL IO%d)", uklad(), x, d, c));
     ost_ = 0;
   }
-  // Stan ogniwa: podczas ładowania napięcie jest podniesione, więc procent rośnie tylko o wpuszczone
+  // Stan ogniwa: podczas ładowania napięcie jest podniesione, więc procent rośnie głównie o wpuszczone
   // mAh (licznik w tick). Przy pracy z baterii i w spoczynku powoli zbliża się do stanu z napięcia
   // (krzywa Li-Ion z poprawką na spadek przy poborze prądu), ale dopiero 10 minut po ładowaniu.
   void licz_proc_(uint32_t ms) {
@@ -866,11 +861,10 @@ class Bateria {
       proc = NAN;
       return;
     }
-    static const float T[][2] = {{3.0f, 0}, {3.3f, 3}, {3.5f, 10}, {3.6f, 20}, {3.7f, 40}, {3.75f, 50}, {3.8f, 58}, {3.87f, 68}, {3.95f, 78}, {4.05f, 90}, {4.15f, 98}, {4.2f, 100}};
-    const float x = v / n + sr_i / 1000 * 0.1f;
-    float p = x <= T[0][0] ? 0 : 100;
-    for (int k = 1; k < 12; k++)
-      if (x > T[k - 1][0] && x <= T[k][0]) p = T[k - 1][1] + (x - T[k - 1][0]) / (T[k][0] - T[k - 1][0]) * (T[k][1] - T[k - 1][1]);
+    // napięcie bez obciążenia, z oporem i krzywą tego ogniwa; na płytce bez pomiaru prądu zwykłe napięcie
+    const float x = adc || std::isnan(nauka.spoczynkowe()) ? v / n : nauka.spoczynkowe();
+    const float p = nauka.stan(x);
+    pelna_ = false;
     if (sr_i < -15) ladowane_ = ms | 1;
     if (std::isnan(proc)) {
       if (ms < (adc ? 15000 : 5000)) return;
@@ -880,14 +874,20 @@ class Bateria {
       proc += (p - proc) / (ladowarka ? 300 : 60);
     } else if (sr_i < -15) {
       const bool pelna = v / n > 4.15f && -sr_i < u.pojemnosc * 0.05f && -i < u.pojemnosc * 0.05f;  // ładowarka kończy
+      pelna_ = pelna;
       if (pelna) proc = 100;
-      else proc = std::min(proc, 99.0f);
+      else {
+        // licznik mAh prowadzi, a napięcie (po odjęciu oporu) poprawia tylko dużą pomyłkę
+        const float roznica = p - 4 - proc;
+        if (nauka.ladowane_s() > 600 && fabsf(roznica) > 12) proc += roznica / 1800;
+        proc = std::min(proc, 99.0f);
+      }
     } else if (fabsf(sr_i) < 15) {
       // moduł zawsze bierze ponad 100 mA, więc zerowy prąd baterii = działa z ładowarki,
       // a skoro ta już nie ładuje i napięcie jest wysokie - bateria jest pełna
-      if (v / n > 4.05f && fabsf(i) < 30) proc = 100;
+      if (v / n > 4.05f && fabsf(i) < 30) proc = 100, pelna_ = true;
     } else if (!ladowane_ || ms - ladowane_ > 600000) {
-      proc += (p - proc) / (x < 3.4f && p < proc ? 60 : 1200);  // v0.29: pod koniec napięcie spada szybko
+      proc += (p - proc) / (x < 3.4f && p < proc ? 60 : nauka.poznana() ? 2400 : 1200);  // v0.29: pod koniec napięcie spada szybko
     }
     proc = std::min(100.0f, std::max(0.0f, proc));
   }

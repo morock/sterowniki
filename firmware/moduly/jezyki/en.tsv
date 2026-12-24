@@ -1226,3 +1226,32 @@ Regionalne	Regional
 Elektronika	Electronic
 Swieta	Christmas
 Święta	Christmas
+Bateria: zmierzona pojemnosc %.0f mAh, srednia %.0f mAh	Battery: measured capacity %.0f mAh, average %.0f mAh
+Poznana bateria	Learned battery
+Test baterii (1 minuta)	Battery test (1 minute)
+Pojemnosc %.0f mAh (pomiarow: %u)	Capacity %.0f mAh (measurements: %u)
+\nto %.0f%% wpisanej (%u mAh)	\n%.0f%% of the entered one (%u mAh)
+Pojemnosc: jeszcze nieznana. Naladuj do pelna, rozladuj ponizej 40% i znow naladuj.	Capacity: not known yet. Charge fully, discharge below 40% and charge again.
+\nOpor ogniwa z przewodami %.2f oma	\nCell and wire resistance %.2f ohm
+\nOpor ogniwa: jeszcze mierze	\nCell resistance: still measuring
+\nLadowarka: %.0f mA, %.2f V, %.1f W	\nCharger: %.0f mA, %.2f V, %.1f W
+Ladowarka: %.0f mA, %.2f V, %.1f W	Charger: %.0f mA, %.2f V, %.1f W
+Mierze: 	Measuring: 
+Test mierzy pobor pradu: z ekranem, bez ekranu i bez Wi-Fi. Ekran na chwile zgasnie.	The test measures current: with the screen, without it and without Wi-Fi. The screen will go dark for a moment.
+, czas na pelnej baterii:	, time on a full battery:
+\nsen: %.1f mA, 	\nsleep: %.1f mA, 
+Nowa bateria: ucz sie od nowa (trzymaj)	New battery: learn again (hold)
+Test baterii: %.0f / %.0f / %.0f / %.0f / %.0f mA	Battery test: %.0f / %.0f / %.0f / %.0f / %.0f mA
+Test baterii gotowy	Battery test done
+Test baterii przerwany	Battery test stopped
+Test przerwany: podlaczona ladowarka	Test stopped: charger connected
+\nPelna za 	\nFull in 
+, ok. %d:%02d	, about %d:%02d
+Uczy sie od nowa	Learning again
+Odlacz ladowarke	Unplug the charger
+Bateria za slaba	Battery too low
+ekran jasny	screen bright
+ekran przygaszony	screen dimmed
+ekran zgaszony	screen off
+oszczedne Wi-Fi	low-power Wi-Fi
+bez Wi-Fi	no Wi-Fi

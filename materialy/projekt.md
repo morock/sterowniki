@@ -127,6 +127,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   A16 i panel WWW modułu są nadal po polsku. Skrypty płytek pomijają `TL()` przy szukaniu (`plytki/zamiana.py`).
 - **Oszczędzanie baterii (v0.46, `oszczedzanie.h`):** po godzinie bez dotykania moduł na baterii śpi i nie ma go w sieci. Przed wgrywaniem przez Wi-Fi
   dotknąć ekranu albo podłączyć ładowarkę. Logikę sprawdza `narzedzia/test_oszczedzanie.cpp`.
+- **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
+  zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).
 - **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa na CYD 2,8"; na 3,5" JC3248W535 napisane, niesprawdzone. Na 3,5" JC3248W535 układ ładowania ma na schemacie
   wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.

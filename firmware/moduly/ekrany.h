@@ -1858,6 +1858,36 @@ inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej:
   lv_obj_set_size(u_przycisk(r, "Zeruj (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12), 98, 30);
   lv_obj_t *k = u_karta(l, "Podsumowanie", 0x8AB4F8);
   kui.a[4] = u_opis(k, "", 0xE0E6EC);
+  if (bateria.adc) return;
+  k = u_karta(l, "Poznana bateria", 0x8AB4F8);
+  kui.a[5] = u_opis(k, "", 0xE0E6EC);
+  u_przycisk_szer(l, "Test baterii (1 minuta)", LV_EVENT_CLICKED, A_BAT_TEST, 0x1E88E5, F12);
+  kui.a[6] = u_opis(l, "", 0xE0E6EC);
+}
+// v0.48: co moduł zmierzył sam (ogniwo.h)
+inline std::string bateria_poznana() {
+  const auto &o = bateria.nauka;
+  std::string t;
+  if (o.poznana()) {
+    t = esphome::str_sprintf("Pojemnosc %.0f mAh (pomiarow: %u)", o.z.poj, (unsigned) o.z.pomiarow);
+    if (bateria.u.pojemnosc) t += esphome::str_sprintf("\nto %.0f%% wpisanej (%u mAh)", o.z.poj * 100 / bateria.u.pojemnosc, (unsigned) bateria.u.pojemnosc);
+  } else {
+    t = TL("Pojemnosc: jeszcze nieznana. Naladuj do pelna, rozladuj ponizej 40% i znow naladuj.");
+  }
+  t += o.opor_znany() ? esphome::str_sprintf("\nOpor ogniwa z przewodami %.2f oma", o.opor()) : std::string(TL("\nOpor ogniwa: jeszcze mierze"));
+  if (o.z.lad_ma > 0) t += esphome::str_sprintf("\nLadowarka: %.0f mA, %.2f V, %.1f W", o.z.lad_ma, o.z.lad_v, o.z.lad_ma * o.z.lad_v / 1000);
+  return t;
+}
+inline std::string bateria_test_txt() {
+  if (bateria.test.trwa())
+    return std::string(TL("Mierze: ")) + TL(BAT_TEST_TXT[bateria.test.etap]) + esphome::str_sprintf(", %d s", bateria.test.zostalo_s(esphome::millis()));
+  const auto &z = bateria.nauka.z;
+  if (!z.test_czas) return TL("Test mierzy pobor pradu: z ekranem, bez ekranu i bez Wi-Fi. Ekran na chwile zgasnie.");
+  std::string t = std::string(TL("Test ")) + koc_data(z.test_czas) + TL(", czas na pelnej baterii:");
+  for (int k = 0; k < (SEN_UMIE ? BAT_TESTOW : 3); k++)
+    if (z.test_ma[k] > 0) t += std::string("\n") + TL(BAT_TEST_TXT[k]) + esphome::str_sprintf(": %.0f mA, ", z.test_ma[k]) + bateria_czas((int) (bateria.pojemnosc() / z.test_ma[k] * 60));
+  if (bat_pobor.n[3] && bat_pobor.ma[3] > 0.5f) t += esphome::str_sprintf("\nsen: %.1f mA, ", bat_pobor.ma[3]) + bateria_czas((int) (bateria.pojemnosc() / bat_pobor.ma[3] * 60));
+  return t;
 }
 // ostatnie ładowanie, ostatnia praca z baterii i średnie z zapisanych cykli
 inline std::string bateria_podsumowanie() {
@@ -1897,7 +1927,8 @@ inline void odswiez_batcykle() {
       continue;
     }
     const Bateria::Cykl &c = bateria.cykl(i);
-    u_txt(kui.wart[10 + i], c.tryb == 1 ? TL("Ladowanie") : TL("Praca z baterii"));
+    u_txt(kui.wart[10 + i], std::string(c.tryb == 1 ? TL("Ladowanie") : TL("Praca z baterii")) +
+                              (c.proc_od && c.proc_do ? esphome::str_sprintf("  %d%% -> %d%%", c.proc_od - 1, c.proc_do - 1) : std::string("")));
     u_kolor(kui.wart[10 + i], c.tryb == 1 ? 0x8FD3FF : 0x60C060);
     u_txt(kui.wart[i], koc_data(c.start) + "\n" + koc_czas_pracy(c.sek) + "  " +
                         esphome::str_sprintf("%.3f Ah", c.mah / 1000.0f) +
@@ -1953,6 +1984,7 @@ inline void buduj_batust(lv_obj_t *l) {
   static const Przycisk P[3] = {{"Odwroc prad", A_BAT_KIER, 0}, {"Bez poprawki", A_BAT_VZERO, 0}, {"Gotowe", A_BATDET, 0x1E88E5}};
   u_menu(l, P, 3, 30, &lv_font_montserrat_12);
   kui.a[2] = u_opis(l, "", 0xC8D0D8);
+  if (!bateria.adc) u_przycisk_szer(l, "Nowa bateria: ucz sie od nowa (trzymaj)", LV_EVENT_LONG_PRESSED, A_BAT_NOWA, 0xB23A3A, &lv_font_montserrat_12);
   u_opis(l, "Zmierz napiecie na zaciskach baterii, kilka minut po odlaczeniu ladowarki, i ustaw tu taka sama wartosc.");
 }
 inline void odswiez_batust() {
@@ -1981,6 +2013,8 @@ inline void odswiez_baterie() {
   u_txt(kui.a[3], esphome::str_sprintf("Zuzyte %.0f mAh\nWladowane %.0f mAh\nEnergia %.2f Wh\nod ", bateria.u.zuzyte, bateria.u.wladowane, bateria.u.energia) +
                       koc_data(bateria.u.od));
   u_txt(kui.a[4], bateria_podsumowanie());
+  u_txt(kui.a[5], bateria_poznana());
+  u_txt(kui.a[6], bateria_test_txt());
 }
 
 // ---------------------------------------------------------------------

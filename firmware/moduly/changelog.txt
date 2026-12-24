@@ -3,6 +3,20 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.48 - w budowie (moduł poznaje swoją baterię; tylko z miernikiem INA219 / INA3221)
+  - Pojemność mierzona sama: po naładowaniu do pełna i rozładowaniu poniżej 45 % oraz po ładowaniu od takiego stanu do pełna.
+    Głębszy cykl waży więcej, wynik to średnia, liczy się też część zużyta we śnie. Do pierwszego pomiaru obowiązuje pojemność wpisana.
+  - Procent nie skacze przy obciążeniu i ładowaniu: moduł mierzy opór ogniwa ze skoków prądu i liczy napięcie, jakie byłoby bez obciążenia.
+    Po pełnym rozładowaniu poprawia też krzywą napięcia tego ogniwa.
+  - Historia cykli: ładowarka podłączona albo odłączona na mniej niż 3 minuty nie przerywa cyklu, wpisy krótsze niż 5 minut znikają (stare też).
+    Trwający cykl przetrwa restart, aktualizację i sen. Nowe wpisy mają procent na początku i na końcu, a karta SD dostaje wszystkie cykle (bateria-cykle.csv).
+  - "Test baterii" (55 s, bez ładowarki): pobór prądu z ekranem jasnym, przygaszonym, zgaszonym, z oszczędnym Wi-Fi i bez Wi-Fi oraz czas pracy w każdym z tych stanów.
+    Dotknięcie albo ładowarka przerywa test. Pobór we śnie dochodzi z prawdziwego snu.
+  - Test ładowarki pół minuty po podłączeniu: prąd, napięcie i moc wchodzące w baterię, za ile i o której będzie pełna.
+  - Bateria - ustawienia: "Nowa bateria" (przytrzymać) zaczyna naukę od nowa.
+
+v0.47 - w budowie (ekran po polsku albo po angielsku)
+
 v0.46 - w budowie (oszczędzanie baterii i ekranu)
   - Moduł na baterii: po 20 min ekran przygaszony, po 40 min zgaszony i oszczędne Wi-Fi, po godzinie głęboki sen.
     Bez baterii i na ładowarce: przygaszony po godzinie, zgaszony po dwóch, bez snu. Kto miał własne "Gaśnie po", temu na zasilaczu zostaje.

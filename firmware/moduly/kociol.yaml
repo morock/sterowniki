@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.47"
+  wersja: "0.48"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -98,6 +98,7 @@ esphome:
     - internet.h
     - wps.h
     - oszczedzanie.h
+    - ogniwo.h
     - bateria.h
     - kociol_ui.h
     - ekrany.h
@@ -697,7 +698,7 @@ esphome:
           kolaj::koc.zapisz(true);
           kolaj::pompa.zapisz(true);
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA) kolaj::rek.zapisz();
-          if (kolaj::bateria.jest()) kolaj::bateria.zapisz();
+          if (kolaj::bateria.jest()) kolaj::bateria.koniec();
 
 # ---------------------------------------------------------------------
 # Piny: IO16 / IO17 oddane magistrali I2C (zielony i niebieski diody odłączone)
@@ -981,6 +982,72 @@ interval:
                 id(jasnosc_teraz).execute();
               }
             }
+            {  // v0.48: test baterii (ogniwo.h): każdy etap to inny stan ekranu i Wi-Fi
+              static int etap = -1;
+              static wifi_ps_type_t ps = WIFI_PS_MIN_MODEM;
+              const auto wynik = bateria.test.tick(ms, bezczynny, bateria.i);
+              const int e = bateria.test.etap;
+              if (e != etap) {
+                auto swiec = [](float ile) {
+                  auto c = id(backlight).turn_on();
+                  c.set_brightness(ile);
+                  c.set_transition_length(0);
+                  c.perform();
+                };
+                if (e == 0) swiec(1);
+                if (e == 1) swiec(std::max<int>(1, oszczedzanie.u.jasnosc) / 100.0f);
+                if (e == 2) {
+                  auto c = id(backlight).turn_off();
+                  c.set_transition_length(0);
+                  c.perform();
+                }
+                #ifdef SEN_TRZYMA
+                if (e == 3) {
+                  esp_wifi_get_ps(&ps);
+                  esp_wifi_set_ps(WIFI_PS_MAX_MODEM);
+                  App.set_loop_interval(50);
+                }
+                if (e == 4) wifi::global_wifi_component->disable();
+                if (e < 0) {
+                  if (etap == 4) wifi::global_wifi_component->enable();
+                  else if (etap == 3) esp_wifi_set_ps(ps);
+                  if (etap >= 3) App.set_loop_interval(16);
+                }
+                #endif
+                if (e < 0) {
+                  swiec(id(jasnosc).state > 0 ? id(jasnosc).state / 100 : 1);
+                  id(jasnosc_ost) = -1;
+                  id(jasnosc_teraz).execute();
+                }
+                etap = e;
+              }
+              if (wynik == TestBaterii::GOTOWY) {
+                memcpy(bateria.nauka.z.test_ma, bateria.test.ma, sizeof(bateria.test.ma));
+                bateria.nauka.z.test_czas = ok ? ts : 1;
+                bateria.zmien();
+                koc.log(K_INFO, str_sprintf("Test baterii: %.0f / %.0f / %.0f / %.0f / %.0f mA", bateria.test.ma[0], bateria.test.ma[1], bateria.test.ma[2], bateria.test.ma[3], bateria.test.ma[4]));
+                id(komunikat).execute(TL("Test baterii gotowy"));
+              } else if (wynik != TestBaterii::TRWA) {
+                id(komunikat).execute(wynik == TestBaterii::DOTYK ? TL("Test baterii przerwany") : TL("Test przerwany: podlaczona ladowarka"));
+              }
+              if (bateria.ladowarka_nowa) {  // pół minuty po podłączeniu
+                bateria.ladowarka_nowa = false;
+                const auto &z = bateria.nauka.z;
+                std::string t = str_sprintf("Ladowarka: %.0f mA, %.2f V, %.1f W", z.lad_ma, z.lad_v, z.lad_ma * z.lad_v / 1000);
+                const int m = Ogniwo::do_pelnej(bateria.pojemnosc(), bateria.proc, z.lad_ma);
+                if (m >= 0) {
+                  t += TL("\nPelna za ") + bateria_czas(m);
+                  if (ok) {
+                    const time_t o = ts + m * 60;
+                    struct tm g;
+                    localtime_r(&o, &g);
+                    t += str_sprintf(", ok. %d:%02d", g.tm_hour, g.tm_min);
+                  }
+                }
+                koc.log(K_INFO, t);
+                id(komunikat).execute(t);
+              }
+            }
             #ifdef SEN_TRZYMA
             {  // zgaszony ekran na baterii: Wi-Fi odzywa się rzadziej, pętla programu zwalnia
               static bool oszczedne = false;
@@ -998,7 +1065,7 @@ interval:
               static int st_byl = -1;
               static uint32_t st_od = 0;
               if (st != st_byl) st_byl = st, st_od = ms;
-              if (oszczedzanie.bat() && z_niej && !bateria.adc && st < 3 && ms - st_od > 90000 && ms / 1000 % 10 == 0) pobor_dodaj(st, bateria.sr_i);
+              if (oszczedzanie.bat() && z_niej && !bateria.adc && !bateria.test.trwa() && st < 3 && ms - st_od > 90000 && ms / 1000 % 10 == 0) pobor_dodaj(st, bateria.sr_i);
             }
             if (id(osz_zapis) && --id(osz_zapis) == 0) {
               nvs_handle_t h;
@@ -1774,7 +1841,16 @@ script:
             case A_BAT_KIER: bateria.odwroc(); odswiez_podrzedna(); return;
             case A_BAT_MNIEJ: case A_BAT_WIECEJ:
               bateria.u.pojemnosc = std::min(20000, std::max(100, (int) bateria.u.pojemnosc + (a == A_BAT_WIECEJ ? 100 : -100)));
+              if (!bateria.nauka.poznana()) bateria.nauka.od_nowa(bateria.u.pojemnosc);
               bateria.zmien();
+              odswiez_podrzedna();
+              return;
+            case A_BAT_NOWA: bateria.nowa_bateria(); return tytul(TL("Uczy sie od nowa"));
+            case A_BAT_TEST:
+              if (bateria.test.trwa()) return;
+              if (bateria.adc || !bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
+              if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
+              bateria.test.start(millis());
               odswiez_podrzedna();
               return;
             case A_PODLACZ: kui.skad = id(ekran); otworz(E_PODLACZ); return;
