@@ -26,7 +26,9 @@
    "rys": "Rysunek pinów i szczegóły",
    "druk": "Drukuj tę instrukcję",
    "link": "Instaluj",
-   "test": "Program na tę płytkę jest w testach, jeszcze bez prawdziwego rekuperatora."
+   "test": "Program na tę płytkę jest w testach, jeszcze bez prawdziwego rekuperatora.",
+   "ekr": "Jak to wygląda na ekranie",
+   "ekr1": "Ekrany z wersji 2,8\". Na większych płytkach układ może się trochę różnić. Imiona i przyciski są przykładowe."
   },
   "en": {
    "prz": "1. Get ready",
@@ -53,7 +55,9 @@
    "rys": "Pin drawing and details",
    "druk": "Print this guide",
    "link": "Install",
-   "test": "The program for this board is in testing, not yet checked with a real ventilation unit."
+   "test": "The program for this board is in testing, not yet checked with a real ventilation unit.",
+   "ekr": "What it looks like",
+   "ekr1": "Screens from the 2.8\" version. The layout may differ a little on larger boards. Names and buttons are examples. The English menu is still in testing."
   }
  },
  "moduly": [
@@ -1479,6 +1483,44 @@
     }
    ],
    "test": true
+  }
+ ],
+ "ekrany": [
+  {
+   "img": "img/ekran-pin.webp",
+   "img_en": "img/ekran-pin-en.webp",
+   "pl": "Domownicy: dotknij imienia i wpisz PIN. Przy pierwszym wejściu wymyślasz go sam",
+   "en": "People: tap your name and enter the PIN. You choose it on first entry"
+  },
+  {
+   "img": "img/ekran-panel.webp",
+   "img_en": "img/ekran-panel-en.webp",
+   "pl": "Twoje przyciski. Przytrzymaj, aby zmienić nazwę",
+   "en": "Your buttons. Hold one to rename it"
+  },
+  {
+   "img": "img/ekran-nawiew.webp",
+   "img_en": "img/ekran-nawiew-en.webp",
+   "pl": "Wykres: wybierz 24 godziny, 3 albo 7 dni",
+   "en": "Chart: pick 24 hours, 3 or 7 days"
+  },
+  {
+   "img": "img/ekran-gry.webp",
+   "img_en": "img/ekran-gry-en.webp",
+   "pl": "Menu → Gry. Po zalogowaniu wyniki zapisują się na Twoje imię",
+   "en": "Menu → Games. Log in to save scores under your name"
+  },
+  {
+   "img": "img/ekran-wifi.webp",
+   "img_en": "img/ekran-wifi.webp",
+   "pl": "Zasięg Wi-Fi z 7 dni (w testach)",
+   "en": "7 days of Wi-Fi signal (testing)"
+  },
+  {
+   "img": "img/ekran-bateria.webp",
+   "img_en": "img/ekran-bateria.webp",
+   "pl": "Wykres baterii, gdy podłączysz miernik (w testach)",
+   "en": "Battery chart, once a meter is connected (testing)"
   }
  ]
 }

@@ -319,6 +319,9 @@ def instrukcje_html(j):
     model = lambda m: html.escape(plytki[m["id"]].get("model_en" if j == "en" else "model") or plytki[m["id"]].get("model", ""))
     lista = lambda L: "<ul>" + "".join(f"<li>{x}</li>" for x in L) + "</ul>"
     pary = lambda L: [x[j] for x in L]
+    ekrany = f'<h3>{T["ekr"]}</h3><p>{T["ekr1"]}</p><div class="ekrany">' + "".join(
+        f'<figure class="ekran"><img src="{{{{root}}}}{x["img_en" if j == "en" else "img"]}" alt="{html.escape(x[j])}" width="640" height="480" loading="lazy">'
+        f'<figcaption>{html.escape(x[j])}</figcaption></figure>' for x in D["ekrany"]) + "</div>"
     out = ['<div class="choices" id="wybor-instrukcji">']
     out += [f'<a class="choice z-foto" href="#{m["id"]}"><img src="{zdj(m)}" alt="" loading="lazy" width="160" height="120"><b>{nazwa(m)}</b><small>{model(m)}</small></a>'
             for m in D["moduly"]]
@@ -351,6 +354,7 @@ def instrukcje_html(j):
 <h3>{T["pod"]}</h3><p>{T["wyl"]} <a href="{{{{link:plytki}}}}">{T["rys"]}</a></p>
 <div class="table-wrap"><table><thead><tr><th>{T["gdzie"]}</th><th>{T["co"]}</th></tr></thead><tbody>{tab}</tbody></table></div>{lista(pary(m["uwagi"]))}
 <h3>{T["obs"]}</h3>{lista(pary(m["obsluga"]))}
+{ekrany if ekran else ""}
 <h3>{T["ob"]}</h3>{lista([T["ob1"].replace("{n}", str(len(obudowy))).replace("{k}", "{{link:obudowy}}?plytka=" + i), T["ob2"]])}<div class="instr-obudowy">{obud}</div>
 <h3>{T["pr"]}</h3>{lista(pary(m["problemy"]) + [T["pr0"]])}
 </article>""")
