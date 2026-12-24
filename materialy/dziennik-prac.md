@@ -137,7 +137,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Doszedł zasięg Wi-Fi pod antenką (24 h, 3 i 7 dni, wnioski i rada), wykresy baterii i Wi-Fi, które nie giną po restarcie, i wykresy na cały ekran. Obejrzane w symulatorze, na modułach jeszcze nie.
   Notatki stacjonarki z problemami i rozwiązaniami z 24.12 scalone do `main` i `v0.48` (`problemy-i-rozwiazania.md`).
   Na stronie doszły instrukcje krok po kroku do 14 modułów (polski, angielski, do druku); dane w `strona/instrukcje.json`, przy zmianie pinu poprawić też tam.
-  0.48 na Mobilna1: 5 minut bez błędów, najmniej wolnego RAM 41 kB. Turkus po udanym wgraniu (19:21) nie wrócił do sieci, przyczyna nieznana (zasilanie albo program); reszta modułów czeka na wyjaśnienie.
+  0.48 na Mobilna1: 5 minut bez błędów, najmniej wolnego RAM 41 kB. Turkus po udanym wgraniu (19:21) nie wrócił do sieci, najpewniej przez powerbank, który odcina prąd przy małym poborze; potwierdzi to ponowne uruchomienie.
+  W instrukcjach na stronie są też obudowy każdej płytki ze zdjęciem i plikami STL.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

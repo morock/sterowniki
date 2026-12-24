@@ -29,7 +29,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | pog-st7789 | .195 | CYD 2,8" | rekuperacja z ekspanderem PCF8575 |
 | Rybki | .216 | CYD 2,8" | akwarium |
 | Pogodynka 7 | .4 | 7" | odbiór, wgrywać przez sieć |
-| Turkus | .111 | CYD 2,8" | **testowy** od 24.12, odbiór; bateria bez miernika (`bateria_jest: "1"`), więc zasypia też na ładowarce; własny klucz API (`esphome-turkus` na stacjonarce) |
+| Turkus | .111 | CYD 2,8" | **testowy** od 24.12, odbiór; zasilany z powerbanku, który odcina prąd przy małym poborze (ciemny ekran, sen), wtedy znika z sieci i dotknięcie go nie budzi; bateria bez miernika (`bateria_jest: "1"`), więc zasypia też na ładowarce; własny klucz API (`esphome-turkus` na stacjonarce) |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
 | C3 OLED / S2 Mini / ESP8266 | .65 / .66 / .103 | małe płytki | czujniki, w sieci modułów; ESP8266 od 24.12 (wcześniej własny program rekuperatora) |
 | Wemos D1 R1 (duże) | .74 | ESP8266, 4 MB | czujniki 0.3.0 od 24.12, w sieci modułów; bez podłączonych czujników |
