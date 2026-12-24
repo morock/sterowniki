@@ -168,3 +168,12 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [x] Klucz to nazwa modułu, a nie rodzaj ostrzeżenia: po potwierdzeniu „Malo wegla” nie pokaże się okno
       „PIEC CHYBA ZGASL” z tego samego kotła. Potwierdzać osobno każdy rodzaj.
 
+
+## Zanim projekt otworzymy dla ludzi (25.12.2026)
+
+- Prosty początek: jedna polecana płytka, USB, jedno kliknięcie, działa po kilku minutach. Próba z kimś, kto nie zna projektu.
+- Miejsce na pytania i pokazywanie swoich modułów (np. Dyskusje na GitHubie).
+- Obietnica na stronie: bez reklam, bez śledzenia, działa bez internetu i bez naszego serwera.
+- Wydanie stabilne, łatwy powrót do starszej wersji, lista „sprawdzone / jeszcze nie”, ostrzeżenia przy 230 V i kotle.
+- Konta dla obcych dopiero po ustaleniu, kto odpowiada za ich dane.
+- Próba kont na SERV: dom połączony, 16 z 16 modułów na koncie. Następny pomysł: aktualizacja zlecana z konta (tylko wersja ze strony projektu, po zgodzie włączonej w domu).
