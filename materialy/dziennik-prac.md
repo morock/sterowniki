@@ -127,6 +127,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   T-Display: Miernik 0.04 zamieniony na czujniki 0.4.1 (po USB): 5 minut bez restartów, 18 modułów w sieci. Wcześniej ekran nie wstawał, ruszył po resecie przez USB; przyczyna nieznana, mógł po prostu spać.
   4,3" 43.07: miernik baterii na złączu nr 9 (IO26 / IO27), czeka na przylutowanie INA219.
   Turkus: 0.45 na 0.46 przez Wi-Fi o 15:13, 5 minut bez restartu i błędów, 23 ustawienia bez zmian, najmniej wolnego RAM 71 kB.
+- **Portal 0.3.0** (gałąź `portal`): dodatek do Home Assistanta, jeden plik `BociekPortal.exe`, opis dostępu spoza domu. 11 prób, dodatek sprawdzony w Dockerze (amd64 i arm64), exe na Windowsie w GitHub Actions. Czeka na próbę w sieci z modułami.
 >>>>>>> v0.46
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
