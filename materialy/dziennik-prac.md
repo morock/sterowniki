@@ -119,6 +119,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Próba snu 0.46: PogPraca zasnęła po godzinie, prąd ok. 240, potem 125-155, przed snem ok. 120 mA. Mobilna1 nie zasnęła przez 75 minut, bo właściciel jej używał (dotknięcie liczy czas od nowa); jej sen jeszcze do sprawdzenia.
   3,5" rezystancyjny: 0.38 na 0.46 przez Wi-Fi, 5 minut bez restartu i błędów, 15 modułów w sieci, najmniej wolnego RAM 41 kB; obraz potwierdza właściciel.
   Strona: nowa podstrona „Wiedza” (PL i EN), 23 wpisy z oznaczeniem pewności, pamięć płytek, wyszukiwarka oraz wersja dla asystentów AI. Źródło: `strona/wiedza.json` na `main`.
+  Druk 3D: obudówka Wemosa D1 mini z OLED (40,1 x 31,6 x 18,3 mm) i podstawka z regulacją kąta pod ekrany 2,8" i 3,5" (śruba M3 x 25). Kreator obudowy z 8 projektami jest na stronie, wszystko z dopiskiem „jeszcze nietestowana w praktyce”.
 
-**Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

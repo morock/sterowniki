@@ -169,5 +169,5 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   przełącznikiem w HA (`switch`) sprawdzone na PogPraca (23.12); sceny jeszcze nie.
 - Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.6.0 (piloty 433 MHz), T-Display 0.4.0 (bateria, pilot),
   raport dnia, ochrona baterii na 3,5" JC3248W535 (budzenie dotykiem IO3).
-- Kreator doboru obudowy: gałąź `kreator-obudow`, czeka na pliki STL i zdjęcia.
+- Kreator obudowy jest na stronie od 24.12.2026: dane `strona/obudowy.json`, pliki `strona/stl/` na `main`. Po przymiarce ustawić `sprawdzona: true`.
 - Zigbee odrzucone. Reszta: `pomysly.md`.
