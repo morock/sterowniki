@@ -96,7 +96,7 @@ function slupki(lista, nazwa = x => x.nazwa) {
 function wykres(dni) {
   if (dni.length < 2) return `<p class="cicho">Wykres pojawi się po dwóch dniach.</p>`;
   const w = 720, h = 170, l = 34, max = Math.max(4, ...dni.map(d => d.moduly));
-  const x = i => l + i * (w - l - 8) / (dni.length - 1), y = v => 10 + (h - 38) * (1 - v / max);
+  const x = i => l + i * (w - l - 8) / (dni.length - 1), y = v => 18 + (h - 46) * (1 - v / max);
   const os = [0, Math.round(max / 2), max].map(v => `<line x1="${l}" x2="${w - 8}" y1="${y(v)}" y2="${y(v)}"/><text x="${l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
   const krotko = d => new Date(d + "T12:00").toLocaleDateString("pl", { day: "numeric", month: "short" });
   return `<svg class="wykres" viewBox="0 0 ${w} ${h}" role="img" aria-label="Pracujące moduły: od ${dni[0].moduly} do ${dni.at(-1).moduly}">${os}<path d="${dni.map((d, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(d.moduly).toFixed(1)).join("")}"/>
