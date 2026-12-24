@@ -65,3 +65,20 @@ Nazwy trzeba potwierdzić (nie sprawdzałem, czy działają i jakie mają zasady
 | Discord ESPHome | tylko na kanale do pokazywania projektów |
 
 **Przed każdym wpisem:** przeczytać regulamin (autopromocja, linki, dni na chwalenie się), w razie wątpliwości zapytać moderatora. Pisać jako autor, nie wklejać tego samego tekstu wszędzie jednego dnia.
+
+## Decyzje i kierunek (24.12.2026)
+- Filmy z głosem i twarzą autora. Imion, nazwiska i dzieci nie zapisywać w repo bez wyraźnej decyzji.
+- Języki: po polsku głos, po angielsku napisy, tytuły i opisy. Niemiecki i czeski dopiero, gdy ktoś stamtąd się odezwie. Po chińsku nic poza ewentualnym znakiem 鹳 (bocian).
+- Nazwa: do wyboru. „Bociek” zostaje jako nazwa projektu.
+
+## Zarabianie przy darmowym programie (licencja GPL-3.0 zostaje)
+| Etap | Źródło | Uwagi |
+|---|---|---|
+| 1. od razu | dobrowolne wpłaty (Suppi, buycoffee.to, Ko-fi, GitHub Sponsors) | na stronie czeka miejsce „Postaw kawę” |
+| 1. od razu | linki partnerskie do sprawdzonych części (np. AliExpress) | zawsze oznaczone jako partnerskie, tylko rzeczy sprawdzone |
+| 2. z widzami | funkcje na zamówienie, pomoc w uruchomieniu, YouTube | przychód trzeba rozliczać |
+| 2. z widzami | obudowy: pliki STL i gotowe wydruki | tylko własne albo z licencją pozwalającą na sprzedaż |
+| 3. sklep | zestawy i gotowe moduły | najpierw sprawdzić: działalność, podatki, CE, bezpieczeństwo produktów, elektroodpady (BDO); przy 230 V szczególnie |
+
+- GPL pozwala sprzedawać, także innym. Przewagą jest marka, dokumentacja, pomoc i sprawdzony sprzęt.
+- Inżynieria wsteczna: publikować własne opisy i kod, nie cudze programy ani kopie pamięci.
