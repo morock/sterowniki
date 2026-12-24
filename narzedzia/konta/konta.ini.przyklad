@@ -1,0 +1,19 @@
+; Skopiuj jako konta.ini (ten plik i konta.db nie trafiają do repozytorium).
+[konta]
+; adres, który użytkownik wpisuje w przeglądarce; w internecie koniecznie https (tunel)
+adres = http://localhost:8090
+; 127.0.0.1 = tylko ten komputer (tak ma być także za tunelem)
+nasluch = 127.0.0.1
+port = 8090
+; zaproszenie = konto zakłada administrator, otwarta = każdy (wymaga poczty i kontaktu niżej)
+rejestracja = zaproszenie
+; tak = serwer stoi za Cloudflare Tunnel na tym samym komputerze
+za_tunelem = nie
+; kto odpowiada za dane użytkowników i jak się z nim skontaktować (strona Prywatność)
+kontakt =
+; poczta do linków logowania; bez niej link widać tylko w oknie serwera albo daje go administrator
+smtp_serwer =
+smtp_port = 587
+smtp_login =
+smtp_haslo =
+smtp_nadawca =

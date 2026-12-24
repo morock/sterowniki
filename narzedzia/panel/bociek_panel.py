@@ -39,6 +39,7 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from konto_net import BladKonta, Konto
 from pamiec import Pamiec, Sesje
 from siec_modulow import SiecModulow
 
@@ -47,7 +48,7 @@ try:
 except ImportError:   # potrzebny tylko do szukania modułów, nie do --demo i testów
     ServiceBrowser = ServiceStateChange = Zeroconf = None
 
-WERSJA_PANELU = "0.3.0"
+WERSJA_PANELU = "0.4.0"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
@@ -68,6 +69,7 @@ ustawienia = {}
 siec = SiecModulow()
 pamiec = Pamiec(None)
 sesje = Sesje()
+konto = Konto(pamiec, "", WERSJA_PANELU)
 ROZMIAR_ZAPYTANIA = 4096
 CISZA = 180        # tyle sekund bez modułu, zanim powstanie zdarzenie "zniknął"
 
@@ -301,6 +303,11 @@ def spis():
     return sorted(lista, key=lambda x: (x["kanal"] == "inne", x["pokaz"].lower()))
 
 
+def spis_z_blokada():
+    with blokada:
+        return spis()
+
+
 # ---------------------------------------------------------------- zdarzenia
 DO_PAMIECI = ("host", "nazwa", "nazwa_mdns", "ip", "www", "widziany", "projekt", "aplikacja", "program", "build", "plytka", "uklad",
               "board", "wersja", "najnowsza", "zmiany", "esphome", "mac", "kanal", "stan")
@@ -497,7 +504,13 @@ class Obsluga(BaseHTTPRequestHandler):
                 lista = spis()
             self.wyslij(200, {"moduly": lista, "indeks_pobrano": indeks["pobrano"], "indeks_blad": indeks["blad"],
                               "siec_blad": siec.blad, "wersja_panelu": WERSJA_PANELU, "strona": ustawienia["strona"],
-                              "haslo": bool(pamiec.haslo) and not self.z_ha(), "moze_zmieniac": self.moze_zmieniac(), "demo": bool(ustawienia.get("demo"))})
+                              "haslo": bool(pamiec.haslo) and not self.z_ha(), "moze_zmieniac": self.moze_zmieniac(), "demo": bool(ustawienia.get("demo")), "konto": bool(konto.adres)})
+        elif sciezka == "/api/konto":
+            if not self.moze_zmieniac():
+                return self.wyslij(401, {"blad": "Zaloguj się, żeby zobaczyć konto."})
+            with blokada:
+                lista = spis()
+            self.wyslij(200, dict(konto.stan(), podglad=[{k: v for k, v in m.items() if k != "nr"} for m in konto.spis(lista, False, "00")]))
         elif sciezka == "/api/zdarzenia":
             with pamiec.blokada:
                 self.wyslij(200, {"zdarzenia": pamiec.zdarzenia[::-1][:200]})
@@ -561,6 +574,14 @@ class Obsluga(BaseHTTPRequestHandler):
                 pamiec.zapomnij(o["klucz"])
             pamiec.zapisz()
             self.wyslij(200, {"ok": True})
+        elif u.path in ("/api/konto/polacz", "/api/konto/rozlacz"):
+            if ustawienia.get("demo"):
+                return self.wyslij(409, {"blad": "W pokazie nie ma łączenia z kontem."})
+            try:
+                konto.polacz(d.get("anonim") is True) if u.path.endswith("polacz") else konto.rozlacz()
+            except (BladKonta, PermissionError) as e:
+                return self.wyslij(502, {"blad": str(e) or "Serwer kont odmówił."})
+            self.wyslij(200, konto.stan())
         elif u.path == "/api/odswiez":
             if not ustawienia.get("demo"):
                 odswiez_indeks()
@@ -607,7 +628,7 @@ def opcje_ha(katalog):
         raise SystemExit("Hasło portalu musi mieć co najmniej 8 znaków.")
     if h != "" and not (pamiec.haslo and pamiec.haslo_ok(h)) or h == "" and pamiec.haslo:
         pamiec.ustaw_haslo(h)
-    return {"nazwy": o.get("nazwy") or "", "login": o.get("login_modulow") or "", "haslo": o.get("haslo_modulow") or ""}, bool(o.get("dostep_z_sieci"))
+    return {"nazwy": o.get("nazwy") or "", "login": o.get("login_modulow") or "", "haslo": o.get("haslo_modulow") or "", "konta": o.get("serwer_kont") or ""}, bool(o.get("dostep_z_sieci"))
 
 
 def portal_juz_dziala(port):
@@ -662,6 +683,9 @@ def main():
                       strona=a.strona, indeks=a.indeks or urllib.parse.urljoin(a.strona, "firmware/index.json"),
                       login=c.get("login", ""), haslo=c.get("haslo", ""))
 
+    global konto
+    konto = Konto(pamiec, "" if a.demo else c.get("konta", ""), WERSJA_PANELU)
+
     # port najpierw: drugie uruchomienie tylko otwiera stronę i nie rusza pliku z danymi
     try:
         serwer = Serwer((a.adres, a.port), Obsluga)
@@ -681,7 +705,7 @@ def main():
         threading.Thread(target=petla_indeksu, daemon=True).start()
         zc = Zeroconf()
         ServiceBrowser(zc, [TYP_ESPHOME, TYP_BOCIEK], handlers=[Nasluch(zc)])
-        for cel, arg in ((odswiezaj_widzianych, (zc,)), (pilnuj_zadan, ()), (siec.sluchaj, ()), (petla_zdarzen, ())):
+        for cel, arg in ((odswiezaj_widzianych, (zc,)), (pilnuj_zadan, ()), (siec.sluchaj, ()), (petla_zdarzen, ()), (konto.petla, (spis_z_blokada,))):
             threading.Thread(target=cel, args=arg, daemon=True).start()
 
     signal.signal(signal.SIGTERM, przerwij)   # zatrzymanie dodatku: zdarzenia mają się zapisać

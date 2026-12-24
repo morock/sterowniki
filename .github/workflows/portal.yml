@@ -4,7 +4,7 @@ name: Portal domowy
 # Gotowy BociekPortal.exe jest w artefaktach biegu; na stronę trafi po próbie w prawdziwej sieci.
 on:
   push:
-    paths: ["narzedzia/panel/**", ".github/workflows/portal.yml"]
+    paths: ["narzedzia/panel/**", "narzedzia/konta/**", ".github/workflows/portal.yml"]
   workflow_dispatch:
 
 permissions:
@@ -59,4 +59,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cd narzedzia/panel && python3 test_panel.py
+      - run: cd narzedzia/konta && python3 test_konta.py
       - run: bash narzedzia/panel/test_dodatku.sh

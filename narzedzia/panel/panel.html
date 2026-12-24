@@ -33,6 +33,7 @@
   .stan { overflow-wrap:anywhere; } .alarm .stan { color:var(--bad); font-weight:600; }
   .dol { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:auto; }
   dialog { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:20px; width:min(520px,94vw); }
+  #z-zdarzenia { margin-right:auto; }
   dialog::backdrop { background:#000a; }
   dialog h3 { margin:0 0 10px; } dialog label { display:block; margin:10px 0 0; color:var(--muted); font-size:.88rem; }
   dialog input, dialog textarea { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
@@ -65,7 +66,8 @@
   <nav role="tablist">
     <button role="tab" id="z-moduly" aria-selected="true">Moduły</button>
     <button role="tab" id="z-zdarzenia" aria-selected="false">Zdarzenia</button>
-    <button class="drugi" id="sesja" hidden style="margin-left:auto">Zaloguj</button>
+    <button class="drugi" id="konto" hidden>Konto</button>
+    <button class="drugi" id="sesja" hidden>Zaloguj</button>
   </nav>
   <section id="s-moduly">
     <div class="liczniki" id="liczniki"></div>
@@ -164,6 +166,24 @@ function szczegoly(k) {
       <button type="button" class="drugi" data-zamknij>Zamknij</button><button>Zapisz</button></div></form>`);
   $("f-opis").onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); $("okno").close(); zmien("/api/opis", { klucz: k, ...f }); };
 }
+async function kontoOkno() {
+  try {
+    const k = await api("/api/konto"), lista = k.podglad;
+    const pokaz = m => `${esc(m.nazwa)}, ${esc(m.plytka || "płytka nieznana")}, ${esc(m.wersja || "bez wersji")}${m.online ? "" : ", poza siecią"}${m.ostrzezenie ? ", ostrzeżenie" : ""}`;
+    const stan = k.kod ? `<p>Zaloguj się na <a href="${esc(k.adres)}" target="_blank" rel="noopener">${esc(k.serwer)}</a> i wpisz kod (ważny 15 minut):</p><p style="font-size:1.8rem;font-weight:700;letter-spacing:.08em;margin:6px 0">${esc(k.kod)}</p>`
+      : k.polaczony ? `<p>${k.anonim ? "Włączone są tylko anonimowe statystyki." : `Dom jest połączony z kontem na <a href="${esc(k.adres)}" target="_blank" rel="noopener">${esc(k.serwer)}</a>.`} ${k.wyslano ? "Ostatnio wysłano: " + temu(k.wyslano) + "." : ""}</p>`
+      : `<p>Teraz nic nie wychodzi z domu. Po połączeniu zobaczysz swoje moduły także poza domem. Sterować się stamtąd nie da.</p>`;
+    okno(`<h3>Konto w internecie</h3>${stan}${k.blad ? `<p class="zad blad">${esc(k.blad)}</p>` : ""}<div class="zad blad" id="zle"></div>
+      <details><summary>Co dokładnie jest wysyłane</summary><p class="sub">Z kontem, dla każdego z ${lista.length} modułów:</p><ul class="sub">${lista.map(m => `<li>${pokaz(m)}</li>`).join("")}</ul>
+      <p class="sub">Anonimowo: tylko płytka, program, wersja i czy moduł jest w sieci, bez nazw i konta. Nigdy: Wi-Fi, adresy IP, hasła, temperatury.</p></details>
+      <div class="akcje">${k.wlaczone ? `<button class="drugi" data-konto="rozlacz">${k.anonim ? "Wyłącz" : "Odłącz"}</button>` : `<button class="drugi" data-konto="anonim">Tylko anonimowe statystyki</button><button data-konto="polacz">Połącz z kontem</button>`}
+      <button class="drugi" data-zamknij>Zamknij</button></div>`);
+    if (k.kod) setTimeout(() => { if ($("okno").open && $("okno").textContent.includes(k.kod)) kontoOkno(); }, 5000);
+  } catch (e) { if (dane?.haslo && !dane.moze_zmieniac) zaloguj(); else komunikat(e.message); }
+}
+async function kontoZmien(co) {
+  try { await api(co === "rozlacz" ? "/api/konto/rozlacz" : "/api/konto/polacz", { anonim: co === "anonim" }); kontoOkno(); } catch (e) { $("zle").textContent = e.message; }
+}
 function zaloguj() {
   okno(`<h3>Hasło portalu</h3><p class="sub">Oglądać można bez hasła, potrzebne jest do zmian i aktualizacji.</p>
     <form id="f-haslo"><label>Hasło<input type="password" name="haslo" autocomplete="current-password" required></label><div class="zad blad" id="zle"></div>
@@ -186,6 +206,7 @@ async function pobierz() {
     if (dane.siec_blad) u.push("Nie słyszę sieci modułów (UDP 45028: " + dane.siec_blad + "), więc brakuje stanu na żywo.");
     if (dane.demo) u.push("Tryb pokazowy: moduły są zmyślone i nic się nie wgrywa.");
     $("uwaga").hidden = !u.length; $("uwaga").textContent = u.join(" ");
+    $("konto").hidden = !dane.konto;
     $("sesja").hidden = !dane.haslo; $("sesja").textContent = dane.moze_zmieniac ? "Wyloguj" : "Zaloguj";
     $("info").textContent = `Wersja ${dane.wersja_panelu} · spis programów: ${dane.indeks_pobrano ? temu(dane.indeks_pobrano) : "jeszcze nie pobrany"}`;
     rysuj();
@@ -201,6 +222,8 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.akt) zmien("/api/aktualizuj?host=" + encodeURIComponent(b.dataset.akt), {});
   else if (b.dataset.okno) szczegoly(b.dataset.okno);
+  else if (b.dataset.konto) kontoZmien(b.dataset.konto);
+  else if (b.id === "konto") kontoOkno();
   else if ("zamknij" in b.dataset) $("okno").close();
   else if (b.dataset.zapomnij) { $("okno").close(); zmien("/api/zapomnij", { klucz: b.dataset.zapomnij }); }
 });

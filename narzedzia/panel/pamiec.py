@@ -20,13 +20,13 @@ class Pamiec:
     def __init__(self, plik):
         self.plik = pathlib.Path(plik) if plik else None   # None = tylko w pamięci (tryb pokazowy, testy)
         self.blokada = threading.RLock()
-        self.znane, self.opisy, self.zdarzenia, self.haslo = {}, {}, [], None
+        self.znane, self.opisy, self.zdarzenia, self.haslo, self.konto = {}, {}, [], None, None
         self.brudne = False
         if self.plik and self.plik.exists():
             try:
                 d = json.loads(self.plik.read_text(encoding="utf-8"))
                 self.znane, self.opisy = d.get("znane", {}), d.get("opisy", {})
-                self.zdarzenia, self.haslo = d.get("zdarzenia", []), d.get("haslo")
+                self.zdarzenia, self.haslo, self.konto = d.get("zdarzenia", []), d.get("haslo"), d.get("konto")
             except (ValueError, AttributeError) as e:
                 # hasła nie wolno zgubić po cichu: uszkodzony plik zostaje obok, a panel nie startuje
                 raise SystemExit(f"Uszkodzony plik {self.plik}: {e}. Popraw go albo zmień mu nazwę.")
@@ -36,9 +36,11 @@ class Pamiec:
             if not self.plik or not (self.brudne or zawsze):
                 return
             tresc = json.dumps({"znane": self.znane, "opisy": self.opisy, "zdarzenia": self.zdarzenia,
-                                "haslo": self.haslo}, ensure_ascii=False, indent=1)
+                                "haslo": self.haslo, "konto": self.konto}, ensure_ascii=False, indent=1)
             tmp = self.plik.with_suffix(".tmp")
             tmp.write_text(tresc, encoding="utf-8")
+            if os.name != "nt":
+                os.chmod(tmp, 0o600)   # w środku jest klucz do serwera kont
             os.replace(tmp, self.plik)
             self.brudne = False
 

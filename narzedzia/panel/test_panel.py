@@ -199,7 +199,7 @@ class Strona(unittest.TestCase):
             stara, p.pamiec = p.pamiec, Pamiec(pathlib.Path(kat) / "dane.json")
             try:
                 o.write_text('{"dostep_z_sieci": false}')
-                self.assertEqual(p.opcje_ha(kat), ({"nazwy": "", "login": "", "haslo": ""}, False))
+                self.assertEqual(p.opcje_ha(kat), ({"nazwy": "", "login": "", "haslo": "", "konta": ""}, False))
                 o.write_text('{"dostep_z_sieci": true, "haslo_portalu": "dobre-haslo", "login_modulow": "a"}')
                 self.assertEqual(p.opcje_ha(kat)[1], True)
                 skrot = p.pamiec.haslo
@@ -216,6 +216,82 @@ class Strona(unittest.TestCase):
 
     def test_wersja_dodatku(self):
         self.assertIn(f'version: "{p.WERSJA_PANELU}"', (pathlib.Path(__file__).parent / "config.yaml").read_text(encoding="utf-8"))
+
+
+
+class Konta(unittest.TestCase):
+    """Portal i serwer kont razem: od kodu do odłączenia."""
+    def setUp(self):
+        import sys
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "konta"))
+        try:
+            import baza
+            import bociek_konta as k
+        except ImportError:
+            self.skipTest("nie ma katalogu narzedzia/konta")
+        self.k = k
+        k.baza, k.hamulec = baza.Baza(), k.Hamulec()
+        self.s = k.Serwer(("127.0.0.1", 0), k.Obsluga)
+        k.ust.update(adres=f"http://127.0.0.1:{self.s.server_address[1]}", smtp=None, demo=False)
+        threading.Thread(target=self.s.serve_forever, daemon=True).start()
+        self.osoba = k.baza.konto("ola@example.com")["id"]
+        self.pamiec = Pamiec(None)
+        self.konto = p.Konto(self.pamiec, k.ust["adres"], "0")
+        wspolne = {"plytka": "CYD", "program": "Bociek", "wersja": "0.53", "online": True, "ip": "192.0.2.9", "mac": "AA:BB:CC:00:11:22"}
+        self.moduly = [dict(wspolne, klucz="aabbcc001122", pokaz="Kotłownia", kanal="publiczny", projekt="bociek.moduly", siec={"alarm": True, "opis": "Mało węgla"}),
+                       dict(wspolne, klucz="x", pokaz="Cudzy ESPHome", kanal="inne", projekt=None, siec=None)]
+
+    def tearDown(self):
+        if hasattr(self, "s"):
+            self.s.shutdown(), self.s.server_close()
+
+    def test_wylaczone(self):
+        self.konto.wyslij(self.moduly)
+        self.assertEqual(self.k.baza.q("select * from domy"), [])
+        k = p.Konto(self.pamiec, "", "0")
+        self.assertFalse(k.stan()["dostepne"])
+        self.assertRaises(p.BladKonta, k.polacz, False)
+        self.assertRaises(SystemExit, p.Konto, self.pamiec, "http://konta.example.com", "0")
+
+    def test_calosc(self):
+        self.konto.polacz(False)
+        kod = self.konto.stan()["kod"]
+        self.konto.wyslij(self.moduly)
+        self.assertEqual(self.k.baza.q("select * from moduly"), [])     # bez kodu nic nie wyszło
+        self.k.baza.polacz(self.osoba, kod, "Dom")
+        self.konto.wyslij(self.moduly)
+        self.assertTrue(self.konto.stan()["polaczony"])
+        m = self.k.baza.moje(self.osoba)["domy"][0]["moduly"]
+        self.assertEqual([(x["nazwa"], x["ostrzezenie"]) for x in m], [("Kotłownia", 1)])
+        z = "\n".join(self.k.baza.db.iterdump())
+        for tajne in ("192.0.2.9", "aabbcc001122", "AA:BB", "Mało węgla", "Cudzy", self.pamiec.konto["klucz"]):
+            self.assertNotIn(tajne, z)
+        self.assertNotIn(self.pamiec.konto["klucz"], json.dumps(self.konto.stan()))
+        self.konto.rozlacz()
+        self.assertEqual((self.k.baza.q("select * from domy"), self.pamiec.konto), ([], None))
+
+    def test_odlaczony_na_serwerze(self):
+        self.konto.polacz(True)
+        self.konto.wyslij(self.moduly)
+        self.assertEqual([(x["nazwa"], x["ostrzezenie"]) for x in self.k.baza.q("select * from moduly")], [(None, 0)])
+        self.k.baza.zmien("delete from domy")
+        self.konto.wyslij(self.moduly)
+        self.assertIsNone(self.pamiec.konto)
+        self.assertIn("nie zna", self.konto.stan()["blad"])
+
+    def test_stary_kod_i_brak_serwera(self):
+        self.konto.polacz(False)
+        self.konto.kod_do = 0
+        self.konto.wyslij(self.moduly)
+        self.assertIsNone(self.pamiec.konto)
+        self.konto.polacz(True)
+        self.s.shutdown(), self.s.server_close()
+        self.konto.wyslij(self.moduly)
+        self.assertIn("Brak połączenia", self.konto.stan()["blad"])
+        self.assertIsNotNone(self.pamiec.konto)       # chwilowa awaria nie rozłącza
+        self.assertRaises(p.BladKonta, self.konto.rozlacz)
+        self.assertIsNotNone(self.pamiec.konto)
+        del self.s
 
 
 if __name__ == "__main__":

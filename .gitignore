@@ -14,3 +14,9 @@ __pycache__/
 
 # kopie ustawień modułów (narzedzia/kopia_ustawien.py)
 kopia-*.json
+
+# serwer kont i portal: ustawienia z hasłami i dane
+konta.ini
+konta.db*
+panel.ini
+dane.json

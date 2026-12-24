@@ -22,3 +22,8 @@ Dodatek działa w Home Assistant OS. W samym kontenerze Home Assistanta dodatkó
 
 **English:** all Bociek modules on one page in the Home Assistant sidebar. Start the add-on, turn on *Show in sidebar*, open *Bociek*.
 Modules are found automatically. Home Assistant must be on the same network as the modules. The portal itself is in Polish for now.
+
+## Konto w internecie
+
+Opcja `serwer_kont` (adres `https://…`) jest pusta i nic nie wychodzi z domu. Gdy ją wpiszesz, w portalu pojawi się przycisk **Konto**:
+tam widać dokładnie, co byłoby wysyłane, i tam się dom łączy albo odłącza. Serwer kont jest na razie wersją próbną.

@@ -10,3 +10,5 @@ nazwy =
 ; login i hasło panelu WWW modułów, jeśli je ustawiłeś (to samo dla wszystkich)
 login =
 haslo =
+; adres serwera kont, np. https://konta.example.com; pusty = łączenia z kontem nie ma
+konta =
