@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14213d"/><stop offset=".6" stop-color="#2c4a7c"/><stop offset="1" stop-color="#f4a261"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d5a"/><stop offset="1" stop-color="#c1121f"/></linearGradient>
+<linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5e0f0"/></linearGradient>
+<linearGradient id="black" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34405a"/><stop offset="1" stop-color="#0b1020"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#ffe8a3"/><stop offset="1" stop-color="#ffb347"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#sky)"/><circle cx="540" cy="335" r="197" fill="url(#sun)"/><g transform="translate(-20 20)"><g stroke="#d7372f" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M482 462 L494 532 L488 596"/><path d="M488 596 L452 596 M488 596 L522 596"/>
+ <path d="M532 456 L572 506 L520 534"/></g>
+<path d="M300 440 C340 340 450 320 545 340 C585 320 590 270 580 230 C570 175 615 140 660 150 C705 160 718 205 690 232 C660 255 650 270 658 310 C668 370 640 440 560 466 C480 490 380 475 300 440 Z" fill="url(#white)"/>
+<path d="M258 462 C310 385 400 352 530 368 C505 428 430 470 345 462 L325 476 L322 458 L292 470 L298 450 Z" fill="#16202e"/>
+<path d="M696 180 L842 262 L684 222 Z" fill="#d7372f"/>
+<circle cx="660" cy="184" r="11" fill="#16202e"/></g><path d="M0 668 C240 588 420 668 620 658 C800 648 900 598 1024 618 V1024 H0 Z" fill="#fff"/>
+<path d="M0 812 C240 780 420 816 620 808 C800 800 900 786 1024 792 V1024 H0 Z" fill="url(#red)"/>
+<text x="512" y="924" font-size="128" fill="#fff" font-family="'DejaVu Sans',Arial,sans-serif" text-anchor="middle" font-weight="bold">Guan Lab</text><text x="512" y="990" font-size="48" letter-spacing="18" fill="#ffe8a3" font-family="'DejaVu Sans',Arial,sans-serif" text-anchor="middle" font-weight="bold">BOCIEK</text><rect x="776" y="584" width="166" height="166" rx="26" fill="#fff" stroke="#e31b23" stroke-width="11"/><text x="859" y="718" font-size="134" text-anchor="middle" fill="#000" stroke="#000" stroke-width="3" font-family="'Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">鹳</text></svg>
