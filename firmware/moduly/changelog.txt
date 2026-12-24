@@ -3,6 +3,15 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.43 - w budowie (historia i dziennik we flashu)
+  - Historia 7 dni zostaje w pamięci flash. W RAM jest tylko bieżąca godzina; reszta jest wczytywana na chwilę do wykresu i po 3 s zwalniana.
+    Oszczędza to 1,7 kB na każdy DS18B20 i 3,4 kB na każdy DHT. Przełącznik: Ustawienia -> RAM -> "Historia 7 dni we flashu"
+    (NIE = cała historia w RAM). Zapis nadal raz na godzinę; jeśli się nie uda, historia czeka w RAM i próbuje ponownie.
+  - Dziennik zdarzeń też jest we flashu: w RAM 8 ostatnich wpisów (0,8 kB zamiast 2,3-3,5 kB), reszta czytana po otwarciu.
+    Ostatnie 25-32 wpisy zostają po restarcie także bez karty SD, na ekranie widać 24. Zapis co 8 wpisów, co godzinę, przed restartem i przy alarmie.
+    Po nagłym zaniku prądu może zabraknąć kilku ostatnich wpisów. Na kartę SD idą wszystkie, jak dotąd.
+  - Ustawienia -> RAM: bez pozycji "Krótszy dziennik", bo nie jest już potrzebna.
+
 v0.42 - w budowie (oszczędzanie pamięci, krótsze Menu)
   - Ustawienia -> RAM: siedem oszczędności, każdą można wyłączyć (NIE = jak dotąd). Na płytkach z większą pamięcią
     (7", 4,3", 3,5" JC3248W535) są wyłączone od początku, bo tam pamięci nie brakuje.

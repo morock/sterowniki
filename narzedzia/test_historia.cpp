@@ -1,10 +1,11 @@
-// Test historii 7 dni (firmware/moduly/historia.h) - zapis pełny i zwarty dają te same wyniki, przejścia
+// Test historii 7 dni (firmware/moduly/historia.h) - historia w RAM (pełna) i we flashu (zwarta) dają te same wyniki, przejścia
 // między nimi niczego nie gubią:
 //   g++ -std=c++17 -Wall -DBEZ_EKRANU=1 -I narzedzia/zaslepki -I firmware/czujniki/bez_ekranu -I firmware/moduly
 //       narzedzia/test_historia.cpp -o test_historia && ./test_historia
 #include <memory>
 #include <random>
 #include "historia.h"
+uint32_t esphome::zegar = 0;
 using namespace pogoda;
 static int nr = 0;
 static void ma(bool ok, const std::string &co) {
@@ -74,8 +75,15 @@ int main() {
   ma(fl.count("h0") && fl["h0"].size() == 4704 && !fl.count("t0"), "stary zapis we flashu");
   auto n = start(true);
   ma(te_same(*pelna, *n, t), "przejecie starego zapisu bez strat");
-  ma(fl.count("h0"), "stary zapis zostaje, dopoki nowy nie jest zapisany");
-  n->zapisz();
+  {
+    fl.clear(), pelna->dodaj(0, 21, 50, t), pelna->zapisz();
+    nvs_zepsute = true;
+    auto z = start(true);
+    ma(fl.count("h0") && !fl.count("t0") && te_same(*pelna, *z, t), "flash pelny: stary zapis zostaje, historia dziala z RAM");
+    nvs_zepsute = false;
+    z->zapisz();
+    ma(!fl.count("h0") && fl.count("t0") && te_same(*pelna, *start(true), t), "i przechodzi, gdy zapis sie uda");
+  }
   ma(!fl.count("h0") && !fl.count("h3") && fl.count("t0") && fl.count("w0") && fl.count("t3") && !fl.count("w3"), "po zapisie tylko zwarta, DS18B20 bez wilgotnosci");
   ma(te_same(*pelna, *start(true), t), "odczyt zwartej po restarcie");
   // wyłączenie oszczędzania i z powrotem
@@ -113,5 +121,30 @@ int main() {
   po->dodaj(0, 9, 60, t);
   po->wyczysc();
   ma(po->ile_godzin(0) == 0 && start(true)->ile_godzin(0) == 0, "wyczyszczenie takze we flashu");
+  {  // nieudany zapis pełnej godziny nie gubi jej
+    nvs_dane.clear();
+    auto x = start(true);
+    t = t / 3600 * 3600;
+    x->dodaj(0, 10, 50, t), x->dodaj(0, 11, 51, t += 3600);
+    nvs_zepsute = true;
+    x->dodaj(0, 12, 52, t += 3600);
+    ma(x->zapytaj(0, t / 3600 - 1, t / 3600).tmax == 11, "nieudany zapis: godzina czeka w RAM");
+    nvs_zepsute = false;
+    x->dodaj(0, 13, 53, t += 3600);
+    const auto w = start(true)->zapytaj(0, t / 3600 - 3, t / 3600 + 1);
+    ma(w.tmin == 10 && w.tmax == 12 && w.hmax == 52, "i trafia do flasha za nastepnym razem");
+  }
+  {  // ile czyta i pisze przez dobę: ekran pyta o dzisiejsze min / maks co 10 s
+    nvs_dane.clear();
+    auto x = start(true);
+    nvs_zapisow = nvs_odczytow = 0;
+    for (int i = 0; i < 8640; i++, t += 10, esphome::zegar += 10000) {
+      if (i % 6 == 0) x->dodaj(0, 20 + sinf(i / 900.0f), 50, t), x->dodaj(2, 60, NAN, t);
+      x->dzis(0, t), x->dzis(2, t), x->dzis(4, t), x->ile_godzin(0);
+      x->zwolnij_nieuzywane();
+    }
+    printf("   doba: %d zapisow, %d odczytow\n", nvs_zapisow, nvs_odczytow);
+    ma(nvs_zapisow <= 75 && nvs_odczytow < 200, "malo zapisow i odczytow flasha");
+  }
   puts("Wszystko dobrze");
 }

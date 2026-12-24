@@ -81,6 +81,7 @@ esphome:
     - motywy.h
     - pogoda.h
     - duze_cyfry.h
+    - strony.h
     - dziennik.h
     - pamiec.h
     - oszcz.h
@@ -188,6 +189,7 @@ esphome:
           auto t = id(czas).now();
           pogoda::loguj(pogoda::K_INFO, "Restart / wylaczenie", t.is_valid() ? t.timestamp : 0);
           pogoda::historia.zapisz();
+          pogoda::dziennik.zapisz();
 
 esp32:
   board: esp32dev
@@ -300,6 +302,7 @@ ota:
           auto t = id(czas).now();
           pogoda::loguj(pogoda::K_INFO, "Aktualizacja OTA...", t.is_valid() ? t.timestamp : 0);
           pogoda::historia.zapisz();
+          pogoda::dziennik.zapisz();
 
 # Czas z internetu (NTP), zapasowo z Home Assistanta
 time:
@@ -410,6 +413,7 @@ interval:
           if (!t.is_valid()) return;
           for (int i = 0; i < 6; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
 
+          pogoda::dziennik.co_minute();
           // karta SD: wyjęta / włożona?
           int zm = pogoda::sd.sprawdz_okresowo();
           if (zm < 0) pogoda::loguj(pogoda::K_UWAGA, "Karta SD wyjeta", t.timestamp);

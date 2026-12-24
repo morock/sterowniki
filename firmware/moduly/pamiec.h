@@ -22,6 +22,11 @@ class PamiecHistorii {
     przygotuj_();
     return etykieta_ != nullptr;
   }
+  // mały NVS i żadnej innej partycji: zostawić miejsce na ustawienia
+  bool ciasno() {
+    przygotuj_();
+    return ciasno_;
+  }
   esp_err_t otworz(const char *nazwa, nvs_open_mode_t tryb, nvs_handle_t *h) {
     przygotuj_();
     return etykieta_ ? nvs_open_from_partition(etykieta_, nazwa, tryb, h) : nvs_open(nazwa, tryb, h);
@@ -37,6 +42,7 @@ class PamiecHistorii {
     if (n == nullptr || n->size >= MALO) return;
     const esp_partition_t *s = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
     if (s == nullptr || s->size < MALO) {
+      ciasno_ = true;
       ESP_LOGW(TAG_P, "Mala pamiec NVS (%u kB) i brak wolnej partycji - historia moze sie nie zmiescic", (unsigned) (n->size / 1024));
       return;
     }
@@ -53,7 +59,7 @@ class PamiecHistorii {
     ESP_LOGI(TAG_P, "NVS ma tylko %u kB - historia w partycji %s (%u kB)", (unsigned) (n->size / 1024), s->label,
              (unsigned) (s->size / 1024));
   }
-  bool gotowe_ = false;
+  bool gotowe_ = false, ciasno_ = false;
   const char *etykieta_ = nullptr;
 };
 inline PamiecHistorii pamiec;

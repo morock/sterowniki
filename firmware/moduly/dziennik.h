@@ -6,11 +6,11 @@
 //  Katalog na karcie: POGODA_KATALOG_SD (substitutions: katalog_sd), np. pogodynka
 //    /sd/pogodynka/dziennik.txt           - dziennik zdarzeń (dopisywany)
 //    /sd/pogodynka/pomiary/RRRR-MM-DD.csv - pomiary co minutę (Excel: separator ;)
-//  Bez karty dziennik działa tylko w pamięci RAM (ostatnie 36 wpisów, przy oszczędzaniu 24, z PSRAM 50).
-//  Po starcie z kartą wczytywane są ostatnie wpisy z pliku.
+//  Ostatnie wpisy (32, z PSRAM 64) są we flashu (strony.h), więc zostają po restarcie także bez karty.
 // =====================================================================
 #pragma once
 #include "motywy.h"
+#include <algorithm>
 #include <cerrno>
 #include <cmath>
 #include <cstdio>
@@ -27,7 +27,7 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
-#include "oszcz.h"
+#include "strony.h"
 #include "pogoda.h"
 
 namespace pogoda {
@@ -238,99 +238,73 @@ enum Kat : uint8_t { K_INFO, K_OK, K_UWAGA, K_ALARM, K_CYKL };
 static const char *const KAT_TXT[5] = {"INFO", "OK", "UWAGA", "ALARM", "CYKL"};
 static const uint32_t KAT_KOLOR[5] = {0xFFFFFF, 0x9BE38F, 0xFFD166, 0xFF6B6B, 0x8FD3FF};
 
-struct Wpis {
-  time_t czas;  // 0 = jeszcze nieznany (przed synchronizacją zegara)
-  uint32_t ms;  // millis() w chwili zdarzenia
-  Kat kat;
-  bool na_sd;
-  char tekst[80];
-};
-
 class Dziennik {
  public:
 #ifdef CONFIG_SPIRAM
-  static const int MAX = 50;
+  static const int NA_EKRANIE = 60;
 #else
-  static const int MAX = 36;  // bez PSRAM - oszczędnie z pamięcią (96 B na wpis)
+  static const int NA_EKRANIE = 24;  // bez PSRAM: cały tekst jest naraz w RAM
 #endif
-  static const int PACZKA = 6;  // wpisów w jednym zapisie na kartę
 
   void dodaj(Kat k, const std::string &t, time_t teraz) {
-    if (!buf_) init_();
-    if (!buf_) return;
-    Wpis &w = buf_[(start_ + ile_) % max_];
-    if (ile_ == max_) start_ = (start_ + 1) % max_;
-    else ile_++;
-    w.czas = teraz;
-    w.ms = esphome::millis();
-    w.kat = k;
-    w.na_sd = false;
-    strncpy(w.tekst, t.c_str(), sizeof(w.tekst) - 1);
-    w.tekst[sizeof(w.tekst) - 1] = 0;
-    for (char *c = w.tekst; *c; c++)
-      if (*c == '#' || *c == '\n' || *c == ';') *c = ' ';  // znaki specjalne ekranu / CSV
-    zmiana_++;
-    ESP_LOGI(TAG_D, "[%s] %s", KAT_TXT[k], w.tekst);
+    if (!wpisz_(k, t.c_str(), teraz, esphome::millis(), false)) return;
+    ESP_LOGI(TAG_D, "[%s] %s", KAT_TXT[k], t.c_str());
     zapisz_na_sd(teraz);
+    if (strony_.pelna()) strony_.zapisz();
+    else if (k == K_ALARM) strony_.zapisz_po(60000);
   }
 
   // Po synchronizacji zegara: uzupełnia czas wpisów sprzed synchronizacji.
   void ustal_czas(time_t teraz) {
-    if (!buf_ || teraz < 1600000000) return;
-    time_t start = teraz - (time_t) (esphome::millis() / 1000);
-    for (int i = 0; i < ile_; i++) {
-      Wpis &w = buf_[(start_ + i) % max_];
-      if (w.czas == 0) w.czas = start + w.ms / 1000;
-    }
+    if (teraz < 1600000000) return;
+    strony_.ustal_czas(teraz - (time_t) (esphome::millis() / 1000));
     zmiana_++;
     zapisz_na_sd(teraz);
   }
 
-  // v0.40: po kilka wpisów naraz - wszystkie zaległe w jednym napisie zabierały na chwilę ok. 10 kB RAM
-  void zapisz_na_sd(time_t teraz) {
-    if (!buf_ || !sd.ok()) return;
-    std::string linie;
-    int i = 0;
-    while (i < ile_) {
-      linie.clear();
-      const int od = i;
-      for (int n = 0; i < ile_ && n < PACZKA; i++) {
-        Wpis &w = buf_[(start_ + i) % max_];
-        if (w.na_sd || w.czas == 0) continue;
-        if (!n++) linie.reserve(PACZKA * 112);  // data 20 + kategoria 7 + tekst 80
+  // po jednej stronie (8 wpisów) naraz: wszystkie zaległe w jednym napisie zabierały na chwilę ok. 10 kB RAM
+  void zapisz_na_sd(time_t) {
+    if (!sd.ok()) return;
+    strony_.na_karte([](Strony::Strona &s) {
+      std::string linie;
+      for (uint32_t i = 0; i < s.ile; i++) {
+        const Wpis &w = s.w[i];
+        if (!Strony::na_sd_gotowy(w)) continue;
+        if (linie.empty()) linie.reserve(Strony::WPISOW * 112);  // data 20 + kategoria 7 + tekst 80
         char t[24];
         struct tm a;
         localtime_r(&w.czas, &a);
         strftime(t, sizeof(t), "%Y-%m-%d %H:%M:%S", &a);
         linie += t;
         linie += ';';
-        linie += KAT_TXT[w.kat];
+        linie += KAT_TXT[w.kat % 5];
         linie += ';';
         linie += w.tekst;
         linie += '\n';
       }
       // za zapisane uznajemy dopiero po udanym zapisie; nieudany powtarza się sam
-      if (linie.empty() || !sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie)) return;
-      for (int k = od; k < i; k++) {
-        Wpis &w = buf_[(start_ + k) % max_];
-        if (w.czas) w.na_sd = true;
-      }
-    }
+      if (linie.empty() || !sd.dopisz(std::string(SD_KATALOG) + "/dziennik.txt", linie)) return false;
+      for (uint32_t i = 0; i < s.ile; i++)
+        if (Strony::na_sd_gotowy(s.w[i])) s.w[i].na_sd = true;
+      return !Strony::bez_czasu(s);
+    });
   }
 
-  // Wczytuje ostatnie wpisy z karty (po starcie).
+  void zapisz() { strony_.zapisz(); }              // przed restartem
+  void co_minute() { strony_.zapisz_po(3600000); }
+
+  // Pierwszy start z v0.43: ostatnie wpisy z karty, bo we flashu nie ma jeszcze żadnych.
   void wczytaj_z_sd() {
-    if (!sd.ok()) return;
-    if (!buf_) init_();
-    if (!buf_) return;
+    if (!sd.ok() || !strony_.biezaca() || strony_.zastane()) return;
     std::string sciezka = std::string(SD_KATALOG) + "/dziennik.txt";
     FILE *f = fopen(sciezka.c_str(), "r");
     if (!f) return;
+    static const long KONIEC = 2000;  // ok. 30 wpisów
     fseek(f, 0, SEEK_END);
     long dl = ftell(f);
-    fseek(f, dl > 8000 ? dl - 8000 : 0, SEEK_SET);
+    fseek(f, dl > KONIEC ? dl - KONIEC : 0, SEEK_SET);
     char linia[140];
-    if (dl > 8000) fgets(linia, sizeof(linia), f);  // pomiń uciętą linię
+    if (dl > KONIEC) fgets(linia, sizeof(linia), f);  // pomiń uciętą linię
     while (fgets(linia, sizeof(linia), f)) {
       struct tm a = {};
       int k = 0;
@@ -341,38 +315,31 @@ class Dziennik {
       a.tm_year -= 1900;
       a.tm_mon -= 1;
       a.tm_isdst = -1;
-      Wpis &w = buf_[(start_ + ile_) % max_];
-      if (ile_ == max_) start_ = (start_ + 1) % max_;
-      else ile_++;
-      w.czas = z_lokalnego(a);
-      w.ms = 0;
-      w.kat = K_INFO;
+      Kat ka = K_INFO;
       for (int i = 0; i < 5; i++)
-        if (strcmp(kat, KAT_TXT[i]) == 0) w.kat = (Kat) i;
-      w.na_sd = true;
-      strncpy(w.tekst, linia + k, sizeof(w.tekst) - 1);
-      w.tekst[sizeof(w.tekst) - 1] = 0;
-      char *nl = strchr(w.tekst, '\n');
-      if (nl) *nl = 0;
+        if (strcmp(kat, KAT_TXT[i]) == 0) ka = (Kat) i;
+      if (char *nl = strchr(linia + k, '\n')) *nl = 0;
+      wpisz_(ka, linia + k, z_lokalnego(a), 0, true);
     }
     fclose(f);
-    zmiana_++;
   }
 
   // Tekst na ekran: najnowsze na górze, kolorowane (#RRGGBB tekst#).
   // Długi wpis dzielony jest tutaj, a kolor zaczyna się w każdym wierszu od nowa: gdy wiersz
   // łamie sam LVGL, gubi znacznik koloru i psuje wszystkie następne wpisy.
-  std::string na_ekran(time_t teraz, bool czas_ok, int max_wpisow, const lv_font_t *czcionka, int szer) const {
+  std::string na_ekran(time_t teraz, bool czas_ok, int max_wpisow, const lv_font_t *czcionka, int szer) {
     std::string s;
-    s.reserve(ile_ * 64);
-    if (!buf_ || ile_ == 0) return "Brak wpisow";
+    max_wpisow = std::min(max_wpisow, ile());
+    if (!max_wpisow) return "Brak wpisow";
+    s.reserve(max_wpisow * 64);
     time_t start = czas_ok ? teraz - (time_t) (esphome::millis() / 1000) : 0;
     int n = 0;
-    for (int i = ile_ - 1; i >= 0 && n < max_wpisow; i--, n++) {
-      const Wpis &w = buf_[(start_ + i) % max_];
-      time_t c = w.czas ? w.czas : (czas_ok ? start + w.ms / 1000 : 0);
+    strony_.od_najnowszych([&](const Wpis &w, bool z_teraz) {
+      time_t c = w.czas ? w.czas : (czas_ok && z_teraz ? start + w.ms / 1000 : 0);
       char t[20];
-      if (c) {
+      if (c == Strony::NIEZNANY || (!c && !z_teraz)) {
+        strcpy(t, "--.-- --:--");
+      } else if (c) {
         struct tm a;
         localtime_r(&c, &a);
         strftime(t, sizeof(t), "%d.%m %H:%M", &a);
@@ -380,15 +347,16 @@ class Dziennik {
         snprintf(t, sizeof(t), "+%us", (unsigned) (w.ms / 1000));
       }
       if (!s.empty()) s += "\n";
-      const std::string kolor = esphome::str_sprintf("#%06X ", (unsigned) kol(KAT_KOLOR[w.kat]));
+      const std::string kolor = esphome::str_sprintf("#%06X ", (unsigned) kol(KAT_KOLOR[w.kat % 5]));
       s += esphome::str_sprintf("#%06X %s#  ", (unsigned) kol(0x8A949E), t) + kolor;
       polam_(s, bez_ogonkow(w.tekst), kolor, czcionka, szer, szer - szer_(czcionka, std::string(t) + "  "));
-    }
+      return ++n < max_wpisow;
+    });
     return s;
   }
 
   uint32_t zmiana() const { return zmiana_; }
-  int ile() const { return ile_; }
+  int ile() { return std::min(strony_.ile(), (int) NA_EKRANIE); }
 
  private:
   static int szer_(const lv_font_t *f, const std::string &t) {
@@ -428,13 +396,20 @@ class Dziennik {
       zostalo = szer;
     }
   }
-  void init_() {
-    if (oszcz.ma(O_DZIENNIK)) max_ = std::min(max_, 24);  // v0.42: Ustawienia -> RAM
-    buf_ = (Wpis *) calloc(max_, sizeof(Wpis));
+  bool wpisz_(Kat k, const char *t, time_t czas, uint32_t ms, bool na_sd) {
+    Wpis *w = strony_.nowy();
+    if (!w) return false;
+    w->czas = czas;
+    w->ms = ms;
+    w->kat = k;
+    w->na_sd = na_sd;
+    strncpy(w->tekst, t, sizeof(w->tekst) - 1);
+    for (char *c = w->tekst; *c; c++)
+      if (*c == '#' || *c == '\n' || *c == ';') *c = ' ';  // znaki specjalne ekranu / CSV
+    zmiana_++;
+    return true;
   }
-  int max_ = MAX;
-  Wpis *buf_ = nullptr;
-  int start_ = 0, ile_ = 0;
+  Strony strony_;
   uint32_t zmiana_ = 0;
 };
 inline Dziennik dziennik;

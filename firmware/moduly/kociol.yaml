@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.42"
+  wersja: "0.43"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -478,7 +478,7 @@ esphome:
             // v0.42: oszczędzanie pamięci (oszcz.h); każdą pozycję można wyłączyć
             #define RAM_POZ(co) {[] { return (float) pogoda::oszcz.ma(pogoda::co); }, [](float v) { pogoda::oszcz.ustaw(pogoda::co, v > 0.5f); }, 0, 1, 1, NIE_TAK}
             static const UstProste RH = RAM_POZ(O_HISTORIA), RK = RAM_POZ(O_KOCIOL), RW = RAM_POZ(O_WYKRES), RG = RAM_POZ(O_GRY),
-                                   RE = RAM_POZ(O_ENCJE), RD = RAM_POZ(O_DZIENNIK);
+                                   RE = RAM_POZ(O_ENCJE);
             #undef RAM_POZ
             static const UstProste RP = {[] { return (float) pogoda::oszcz.ma(pogoda::O_WWW); },
                                          [](float v) { pogoda::oszcz.ustaw(pogoda::O_WWW, v > 0.5f); panel_www.wedlug_ustawien(); }, 0, 1, 1, NIE_TAK};
@@ -490,14 +490,13 @@ esphome:
             kui.dodaj_poz({"Strona WWW", nullptr, nullptr, nullptr, nullptr, nullptr, "Wl. / wyl.", A_WWW, [] { return panel_www.opis(id(wifi_ip).state); }});
             kui.dodaj_poz({"Wykres tylko, gdy widoczny", nullptr, nullptr, nullptr, nullptr, &RW});
             kui.dodaj_poz({"Gry tylko podczas gry", nullptr, nullptr, nullptr, nullptr, &RG});
-            kui.dodaj_poz({"Zwarta historia 7 dni", nullptr, nullptr, nullptr, nullptr, &RH});
-            kui.dodaj_poz({"Krotszy dziennik (24)", nullptr, nullptr, nullptr, nullptr, &RD});
+            kui.dodaj_poz({"Historia 7 dni we flashu", nullptr, nullptr, nullptr, nullptr, &RH});
             if (podglad) {
               kui.dodaj_poz({"Dane kotla na zadanie", nullptr, nullptr, nullptr, nullptr, &RK});
               kui.dodaj_poz({"Bez pozycji kotla w HA", nullptr, nullptr, nullptr, nullptr, &RE});
             }
             kui.dodaj_poz({"TAK = oszczedza pamiec. Strona WWW gasnie sama po 15 minutach; Home Assistant i aktualizacje dzialaja bez niej. "
-                           "Historia, dziennik, dane i pozycje kotla zmieniaja sie po restarcie.", nullptr, nullptr, nullptr, "?"});
+                           "Historia, dane i pozycje kotla zmieniaja sie po restarcie.", nullptr, nullptr, nullptr, "?"});
             if (rola == M_AKWARIUM) {
               kui.dodaj_poz({"AKWARIUM", nullptr, nullptr, nullptr, "*Akwarium"});
               static const UstProste N[4] = {
@@ -855,6 +854,7 @@ interval:
       - lambda: |-
           kolaj::gry.tick();
           kolaj::panel_www.tick();
+          pogoda::historia.zwolnij_nieuzywane();
           kolaj::ram_dolek.tick(id(ekran), kolaj::internet.zajety());
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA && id(koc_gotowy)) kolaj::rek.przekazniki(millis());
           kolaj::sync_modul.petla();

@@ -122,6 +122,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **Oszczędzanie RAM (v0.42):** `oszcz.h` (wspólne bity, zapis w module), grupa Ustawienia → RAM, początkowe wartości w `ram_wyl`. Nowe rzeczy, które
   zajmują ponad ok. 1 kB i nie są potrzebne cały czas, przydzielać na żądanie. `koc.s/g/d` to wskaźniki: bez `koc.przydziel()` wskazują zera we flashu,
   a zapis tam zawiesza moduł. Historia 7 dni ma dwie postacie (`historia.h`, test `narzedzia/test_historia.cpp`); 0.41 i starsze nie czytają zwartej.
+  v0.43: zwarta historia i dziennik (`strony.h`, przestrzeń NVS `pogoda_dz`, test `narzedzia/test_dziennik.cpp`) są we flashu, w RAM tylko bieżąca godzina
+  i 8 wpisów. `historia.dzis()` można wołać często, `zapytaj()` o starsze godziny wczytuje 1,7 kB na czujnik na 3 s. Zapis do flasha nie częściej niż raz na godzinę.
   Strona WWW gaśnie na 2,8" sama (`panel_www.h`), więc brak odpowiedzi na porcie 80 to nie awaria.
 - **Skoki RAM po starcie:** najmniej wolnego jest w pierwszej minucie (Wi-Fi, prognoza, Home Assistant naraz). Log „Dolek RAM” podaje ile i kiedy;
   na resztę modułów 2,8" wersja idzie, gdy na PogPraca zostaje co najmniej 18 kB.
