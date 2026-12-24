@@ -111,7 +111,7 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: [esp32, esp8266, esp8266-i2c, esp8266-i2c-4dht, s2mini, c3oled, tdisplay, esp32-rekuperacja, esp32-rekuperacja-serwa, kc868a6, kc868a16]
+        plytka: [esp32, esp8266, esp8266-i2c, esp8266-i2c-4dht, esp8266-oled, s2mini, c3oled, tdisplay, esp32-rekuperacja, esp32-rekuperacja-serwa, kc868a6, kc868a16]
         include:
           - plytka: esp32
             chip: ESP32
@@ -120,6 +120,8 @@ jobs:
           - plytka: esp8266-i2c
             chip: ESP8266
           - plytka: esp8266-i2c-4dht
+            chip: ESP8266
+          - plytka: esp8266-oled
             chip: ESP8266
           - plytka: s2mini
             chip: ESP32-S2

@@ -3,6 +3,50 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.46 - w budowie (oszczędzanie baterii i ekranu)
+  - Moduł na baterii: po 20 min ekran przygaszony, po 40 min zgaszony i oszczędne Wi-Fi, po godzinie głęboki sen.
+    Bez baterii i na ładowarce: przygaszony po godzinie, zgaszony po dwóch, bez snu. Kto miał własne "Gaśnie po", temu na zasilaczu zostaje.
+  - Ustawienia -> Oszczedzanie: bateria (wykryj / jest / nie ma), wszystkie czasy, jasność przygaszonego ekranu, Wi-Fi i średni pobór prądu
+    w każdym stopniu. Zastępuje "Gasnie po" i "Na baterii po". Główny wyłącznik to nadal "Ekran gasnie sam" (Ustawienia -> Ekran).
+  - Dotknięcie przygaszonego albo zgaszonego ekranu tylko go rozjaśnia. Nowe ostrzeżenie, wiadomość i budzik zapalają go na co najmniej 5 minut.
+  - Uśpiony moduł znika z sieci i nie pokazuje ostrzeżeń. Budzi go dotknięcie, podłączenie ładowarki (sprawdza co 10 min, tylko z miernikiem)
+    i budzik (kilka-kilkanaście minut wcześniej, bo zegar we śnie jest mniej dokładny). "We snie sprawdza co": sam się budzi z ciemnym ekranem,
+    przez 90 s słucha ostrzeżeń i śpi dalej; na początku wyłączone.
+  - Nie zasypia: moduł z kotłem, akwarium albo rekuperacją, włączone Webasto, budzik za mniej niż 15 minut, 7" i 4,3".
+
+v0.45 - w budowie (gry: pięć poziomów wszędzie, naprawiony wspólny ranking)
+  - Poprawka: moduły z 0.44 odrzucały nawzajem swoje wyniki gier, więc rankingi się rozjeżdżały. Żaden wynik nie zginął -
+    po wgraniu 0.45 na oba moduły tabele wyrównują się same.
+  - Każdy wynik jest wysyłany dwa razy, moduły dopytują się co 15 minut, a otwarty ranking co 5 s. Ranking łączy do 9 modułów (było 5).
+  - Każda gra ma te same pięć poziomów: Łatwy, Średni, Trudny, Ekstremalny, Koszmarny.
+      Potworki: znikają po 1,2 / 0,7 / 0,5 / 0,35 / 0,25 s, za trafienie 3 / 5 / 8 / 13 / 20 punktów. Zamiast "Znika" jest poziom.
+      Saper: 5 / 8 / 10 / 13 / 15 bomb.
+      Memory: cel 5 / 7 / 10 / 12 / 15 kolorów, wygrana 250 / 600 / 1250 / 1800 / 2500 punktów, premia za każdy następny
+        25 / 60 / 125 / 150 / 200, kolory świecą coraz krócej. Dotychczasowe wyniki Memory są na poziomie Trudnym.
+  - Ranking ma 20 wyników: 4 gry po 5 poziomów.
+
+v0.44 - w budowie (gry: poziom Koszmarny i Memory)
+  - Bomba, nowy poziom "Koszmarny": 15 zadań w 42 s. Jedno z nich, w losowym miejscu, to działanie z matematyki
+    (dodawanie, odejmowanie albo mnożenie, za każdym razem inne) z czterema wynikami do wyboru. Wygrana 800 punktów i do drugie tyle za zapas czasu.
+  - Nowa gra "Memory": cztery kolory zapalają się po kolei, trzeba je powtórzyć, w każdej rundzie dochodzi jeden. Po 10 kolorach
+    można zabrać 1250 punktów albo grać dalej: +125 za każdy następny, ale pomyłka zabiera wszystko. Najwięcej 30 kolorów.
+  - Menu gier: cztery duże kafelki. Ranking ma teraz 14 wyników: Bomba 5 poziomów, Potworki i Saper po 4, Memory 1.
+  - Dotychczasowe wyniki zostają. Moduły z v0.35-0.43 nadal widzą wspólny ranking, tylko bez Memory i Koszmarnego.
+    Po powrocie do starszej wersji wyniki osób, które zagrały na 0.44, będą na tym module puste.
+
+v0.43 - w budowie (historia i dziennik we flashu)
+  - Historia 7 dni zostaje w pamięci flash. W RAM jest tylko bieżąca godzina; reszta jest wczytywana na chwilę do wykresu i po 3 s zwalniana.
+    Oszczędza to 1,7 kB na każdy DS18B20 i 3,4 kB na każdy DHT. Przełącznik: Ustawienia -> RAM -> "Historia 7 dni we flashu"
+    (NIE = cała historia w RAM). Zapis nadal raz na godzinę; jeśli się nie uda, historia czeka w RAM i próbuje ponownie.
+  - Dziennik zdarzeń też jest we flashu: w RAM 8 ostatnich wpisów (0,8 kB zamiast 2,3-3,5 kB), reszta czytana po otwarciu.
+    Ostatnie 25-32 wpisy zostają po restarcie także bez karty SD, na ekranie widać 24. Zapis co 8 wpisów, co godzinę, przed restartem i przy alarmie.
+    Po nagłym zaniku prądu może zabraknąć kilku ostatnich wpisów. Na kartę SD idą wszystkie, jak dotąd.
+  - Poprawka aktualizacji przez Wi-Fi: w 0.41 i 0.42 moduł w domu z wieloma modułami mógł jej nie przyjąć ("Unknown error from ESP").
+    Moduł z 0.41 trzeba raz wgrać kablem USB.
+  - Przerwana aktualizacja przez Wi-Fi zostawia wpis w dzienniku: ile się wgrało, numer błędu i ile było wolnej pamięci.
+  - 7": więcej drobnych danych w dużej pamięci (na 0.40 zostawało chwilami tylko 7 kB szybkiej).
+  - Ustawienia -> RAM: bez pozycji "Krótszy dziennik", bo nie jest już potrzebna.
+
 v0.42 - w budowie (oszczędzanie pamięci, krótsze Menu)
   - Ustawienia -> RAM: siedem oszczędności, każdą można wyłączyć (NIE = jak dotąd). Na płytkach z większą pamięcią
     (7", 4,3", 3,5" JC3248W535) są wyłączone od początku, bo tam pamięci nie brakuje.

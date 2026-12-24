@@ -16,7 +16,7 @@
 
 namespace pogoda {
 
-enum Oszcz : uint8_t { O_HISTORIA, O_KOCIOL, O_WYKRES, O_GRY, O_WWW, O_ENCJE, O_DZIENNIK };
+enum Oszcz : uint8_t { O_HISTORIA, O_KOCIOL, O_WYKRES, O_GRY, O_WWW, O_ENCJE, O_WOLNE /* 0.42: krótszy dziennik */ };
 
 class OszczRam {
  public:

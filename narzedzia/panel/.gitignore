@@ -3,3 +3,5 @@ __pycache__/
 dane.json
 dane.tmp
 panel.ini
+build/
+dist/

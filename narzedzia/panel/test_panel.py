@@ -175,6 +175,48 @@ class Strona(unittest.TestCase):
         finally:
             p.pamiec.haslo = None
 
+    def test_dodatek_ha(self):
+        """Dodatek HA: przez Home Assistanta wolno wszystko, z sieci domowej bez hasła tylko oglądać, a domyślnie nic."""
+        nadzorca, k = p.HA_NADZORCA, self.pytaj("/api/moduly")[1]["moduly"][0]["klucz"]
+        opis = lambda: self.pytaj("/api/opis", {"klucz": k, "nazwa": "Z HA"}, X_Bociek="1")[0]
+        p.ustawienia.update(ha=True, tylko_ha=True)
+        try:
+            self.assertEqual((self.pytaj("/")[0], self.pytaj("/api/moduly")[0], opis()), (403, 403, 403))
+            p.HA_NADZORCA = "127.0.0.1"
+            d = self.pytaj("/api/moduly", Host="dom.example.com")
+            self.assertEqual((d[0], d[1]["moze_zmieniac"], d[1]["haslo"], opis()), (200, True, False, 200))
+            self.assertEqual(self.pytaj("/api/opis", {"klucz": k, "nazwa": "x"})[0], 403)   # nadal tylko ze strony portalu
+            p.HA_NADZORCA = nadzorca
+            p.ustawienia.update(tylko_ha=False)
+            self.assertEqual((self.pytaj("/api/moduly")[1]["moze_zmieniac"], opis()), (False, 403))
+        finally:
+            p.HA_NADZORCA = nadzorca
+            p.ustawienia.update(ha=False, tylko_ha=False)
+
+    def test_opcje_ha(self):
+        with tempfile.TemporaryDirectory() as kat:
+            o = pathlib.Path(kat) / "options.json"
+            stara, p.pamiec = p.pamiec, Pamiec(pathlib.Path(kat) / "dane.json")
+            try:
+                o.write_text('{"dostep_z_sieci": false}')
+                self.assertEqual(p.opcje_ha(kat), ({"nazwy": "", "login": "", "haslo": ""}, False))
+                o.write_text('{"dostep_z_sieci": true, "haslo_portalu": "dobre-haslo", "login_modulow": "a"}')
+                self.assertEqual(p.opcje_ha(kat)[1], True)
+                skrot = p.pamiec.haslo
+                self.assertTrue(p.pamiec.haslo_ok("dobre-haslo"))
+                p.opcje_ha(kat)
+                self.assertIs(p.pamiec.haslo, skrot)   # to samo hasło: bez ponownego zapisu
+                o.write_text('{"dostep_z_sieci": true, "haslo_portalu": "krotkie"}')
+                self.assertRaises(SystemExit, p.opcje_ha, kat)
+                o.write_text('{"dostep_z_sieci": true}')
+                p.opcje_ha(kat)
+                self.assertIsNone(p.pamiec.haslo)
+            finally:
+                p.pamiec = stara
+
+    def test_wersja_dodatku(self):
+        self.assertIn(f'version: "{p.WERSJA_PANELU}"', (pathlib.Path(__file__).parent / "config.yaml").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

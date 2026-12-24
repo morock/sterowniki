@@ -84,6 +84,13 @@
       "model_en": "ESP8266, Arduino shape"
     },
     {
+      "id": "d1mini-oled",
+      "pl": "Wemos D1 mini z OLED Shield",
+      "en": "Wemos D1 mini with OLED Shield",
+      "model": "ESP8266, OLED 0,66\" 64x48",
+      "model_en": "ESP8266, 0.66\" 64x48 OLED"
+    },
+    {
       "id": "s2mini",
       "pl": "Wemos S2 Mini",
       "en": "Wemos S2 Mini",
@@ -326,6 +333,13 @@
       "plytka": "d1r1",
       "aplikacja": "czujniki-i2c",
       "manifest": "firmware/czujniki-esp8266-i2c/manifest.json"
+    },
+    {
+      "plytka": "d1mini-oled",
+      "aplikacja": "czujniki-i2c",
+      "manifest": "firmware/czujniki-esp8266-oled/manifest.json",
+      "uwaga_pl": "W testach. Na ekraniku po kolei: zegar, temperatura, Wi-Fi z adresem IP, ciśnienie i przekaźnik, inne moduły. DHT22 na D5 i D6, DS18B20 na D7, czujniki I²C na D2 (SDA) i D1 (SCL), przekaźnik na D8.",
+      "uwaga_en": "Testing. The screen shows in turn: clock, temperature, Wi-Fi with IP address, pressure and relay, other modules. DHT22 on D5 and D6, DS18B20 on D7, I²C sensors on D2 (SDA) and D1 (SCL), relay on D8."
     },
     {
       "plytka": "s2mini",

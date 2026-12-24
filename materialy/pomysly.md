@@ -33,6 +33,20 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
       Bateria naładowana do końca: 4,14 V (zmierzył właściciel). Sprawdzić też, przy ilu woltach odcina sama płytka.
 - [ ] 4,3": najpierw ustalić układ ładowania i pomiar baterii.
 
+### Oszczędzanie baterii (24.12.2026, zrobione w v0.46, do sprawdzenia na modułach)
+- [ ] Próba na PogPraca, Mobilna1 i Turkusie: czasy, dotyk, budzik, ładowarka, ostrzeżenie przy zgaszonym ekranie i oszczędnym Wi-Fi.
+- [ ] Odczytać średni pobór (Ustawienia -> Oszczedzanie -> Pobor pradu) i zdecydować, czy warto też zwalniać procesor.
+- [ ] 3,5" rezystancyjny i 4,3" nie mierzą baterii: można ustawić „Bateria w module: jest”, ale ładowarki nie zobaczą. 4,3" i 7" nie umieją zasypiać.
+
+### Radio sterowane z innych modułów (24.12.2026, na razie tylko w planach)
+Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.
+- [ ] Najpierw w pełni sprawne radio na 4,3": stabilna praca przez wiele godzin, stacje, MP3 z karty, głośność, budzik z radiem.
+- [ ] Pilot na innych modułach przez sieć modułów (`synchro.h`): graj / stop, stacja, głośność, co teraz gra.
+      7" jako duży pilot z listą stacji. Głośnika i pinów na nim nie trzeba.
+- [ ] Gdy grających modułów jest kilka: wybór, na którym ma grać.
+- [ ] Osobna próba, czy 7" może grać sam. Ryzyko: mało wewnętrznego RAM, ekran RGB czyta obraz z PSRAM (kreski, przycinanie dźwięku),
+      a wzmacniacz prawdopodobnie używa IO17 / IO18, czyli pinów czujników (do potwierdzenia na płytce).
+
 ### Do sprawdzenia: karta SD
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
@@ -103,7 +117,23 @@ Zawieszka na ścianę jako krzyżyk (wieszanie w każdej pozycji), osłona zawie
 - [ ] Przemyśleć całe Menu na modułach z ekranem (24.12.2026). W 0.42 zostały cztery klawisze i wybór ekranu głównego; dalej do ustalenia:
       układ grup w Ustawieniach (jest ich ok. 20) i czy „Ustaw funkcje” nie powinno być jedną z nich.
 - [ ] Portal: moduły w jednym miejscu, potem konta (24.12.2026). Etapy i decyzje: `materialy/portal.md`; część domowa w `narzedzia/panel`.
+- [ ] (możliwa przyczyna i poprawka w 0.43, czeka na próbę) OTA na 0.41 się zrywa.
 - [ ] Promocja i społeczność: Facebook, YouTube, rolki, artykuły, Discord, GitHub Discussions (osobny wątek, gałąź `marketing`).
+
+## Guan Lab: rozwiązania na miarę w tym samym programie (24.12.2026, na przyszłość)
+Kierunek z gałęzi `marketing` (`materialy/marketing/`): Bociek zostaje darmowy i otwarty (GPL), Guan Lab 鹳 to marka. Na razie bez firmy i płatnych zleceń,
+najpierw użytkownicy. Zasada: żadnych osobnych programów na klienta, tylko plik ustawień i nowa rola w programie wspólnym. Kolejność według pożytku także w domu:
+- [ ] **Pakiet diagnostyczny:** jeden przycisk zapisuje na SD albo stronę modułu wersję, płytkę, czas pracy, przyczyny restartów, RAM, Wi-Fi, dziennik
+      i wykresy, **bez haseł, kluczy, imion i nazw sieci**. Użytkownik sam go wysyła. Od 0.43 dziennik przetrwa restart, więc podstawa jest.
+- [ ] **Rejestrator:** rola „tylko zapis”: wybrane czujniki i wejścia, własny odstęp, CSV na SD, wykres, alarm progu. Większość już jest (historia, SD, wejścia).
+- [ ] **Inne języki interfejsu: angielski i chiński** (życzenie właściciela): napisy w jednej tablicy z wyborem języka przy kompilacji (na 2,8" wolne jest tylko
+      ok. 9% flasha). Najpierw angielski. Chiński potrzebuje osobnej czcionki, najlepiej tylko ze znakami użytymi w napisach; zacząć od 7" i 4,3",
+      a tłumaczenie dać do sprawdzenia osobie znającej język. Duża praca.
+- [ ] **Nazwa i logo:** plik ustawień z nazwą, kolorem i obrazkiem startowym; informacja o projekcie i licencji zostaje na ekranie Info.
+- [ ] **Stare urządzenia:** nauka pilotów 433 MHz jest na A16; dalej podczerwień, potem podsłuch UART / RS485 (Modbus) z zapisem na SD.
+      Tylko własny sprzęt albo za pisemną zgodą właściciela. Kodów pilotów do bram i zamków nie odtwarzać.
+- [ ] **Portal:** kilka domów na jednej liście i wczytanie pakietu diagnostycznego. Bez sterowania przez internet.
+Przy 230 V, kotłach i gazie program tylko doradza i pilnuje; oryginalne zabezpieczenia zostają, a instalację robi osoba z uprawnieniami.
 
 ## Zrobione
 

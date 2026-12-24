@@ -45,14 +45,15 @@ triggers:
 
 ## Gry i rankingi (v0.34)
 Menu → Gry → Zaloguj: ta sama osoba i PIN co w panelu. Gracz zostaje zalogowany do gier, aż naciśnie „Wyloguj”.
-Wyniki leżą w pamięci modułu. Od v0.35 moduły z tym samym kluczem synchronizacji mają wspólny ranking (do 5 modułów):
+Wyniki leżą w pamięci modułu. Od v0.35 moduły z tym samym kluczem synchronizacji mają wspólny ranking (od v0.45 do 9 modułów, wcześniej 5):
 **osoba musi mieć na każdym z nich to samo imię** (wielkość liter bez znaczenia). Usunięcie osoby kasuje jej wyniki z tego modułu.
 
-Od v0.37 punkty w rankingu to **suma najlepszych wyników z każdej gry i każdego poziomu** (3 gry × 4 poziomy). Liczba
+Od v0.37 punkty w rankingu to **suma najlepszych wyników z każdej gry i każdego poziomu** (od v0.45: 4 gry po 5 poziomów, razem 20). Liczba
 rozegranych partii nic nie dodaje, a poziom bez żadnej partii to 0.
 
 | Gra | Punkty |
 |---|---|
-| Bomba | wygrana 100 / 200 / 300 / 500 (poziom) i do drugie tyle za zapas czasu |
-| Potworki | (trafione − błędy) w przeliczeniu na 30 s, razy 3 / 5 / 8 / 13; poziom zależy od tego, jak szybko znikają |
-| Saper | wygrana 100 / 200 / 300 / 500 i do drugie tyle, gdy krócej niż 3 minuty |
+| Bomba | wygrana 100 / 200 / 300 / 500 / 800 (poziom) i do drugie tyle za zapas czasu |
+| Potworki | (trafione − błędy) w przeliczeniu na 30 s, razy 3 / 5 / 8 / 13 / 20; na wyższym poziomie szybciej znikają (1,2 / 0,7 / 0,5 / 0,35 / 0,25 s) |
+| Saper | wygrana 100 / 200 / 300 / 500 / 800 (5 / 8 / 10 / 13 / 15 bomb) i do drugie tyle, gdy krócej niż 3 minuty |
+| Memory | po 5 / 7 / 10 / 12 / 15 kolorach 250 / 600 / 1250 / 1800 / 2500, za każdy następny 25 / 60 / 125 / 150 / 200 (do 30 kolorów); pomyłka = 0 |

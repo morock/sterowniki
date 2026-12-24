@@ -1,0 +1,24 @@
+# Dodatek (aplikacja) do Home Assistanta. Repozytorium: https://github.com/morock/sterowniki
+name: Bociek Portal
+version: "0.3.0"
+slug: bociek_portal
+description: Moduły Boćka na jednej stronie - stan na żywo, zdarzenia, wersje i aktualizacje
+url: https://github.com/morock/sterowniki/tree/main/narzedzia/panel
+arch:
+  - amd64
+  - aarch64
+stage: experimental
+# mDNS i ogłoszenia modułów (UDP 45028) nie dochodzą do osobnej sieci kontenera
+host_network: true
+ingress: true
+ingress_port: 45080
+panel_icon: mdi:bird
+panel_title: Bociek
+options:
+  dostep_z_sieci: false
+schema:
+  dostep_z_sieci: bool
+  haslo_portalu: password?
+  login_modulow: str?
+  haslo_modulow: password?
+  nazwy: str?

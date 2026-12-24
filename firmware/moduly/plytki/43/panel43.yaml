@@ -1,8 +1,9 @@
 # Panel 4,3 (Guition JC4880P443C-I-W: ESP32-P4 + ESP32-C6, 4,3" IPS 480x800 MIPI-DSI, dotyk GT911)
 # Wspólny program modułów 2,8" w wersji 4,3" (ekran poziomo 800x480).
 # Rola przy pierwszym starcie: Odbior, ekran główny: zegar (z pogodą i innymi modułami).
-# Złącze JP1: IO32 = DHT22 / DS18B20, IO33 = drugi DHT22 / DS18B20 (albo miernik baterii: SDA IO33, SCL IO32),
+# Złącze JP1: IO32 = DHT22 / DS18B20, IO33 = drugi DHT22 / DS18B20,
 #             I2C IO7 / IO8 (razem z dotykiem i kodekiem audio) = ekspander PCF8575.
+# Złącze nr 9 (4 piny): miernik baterii INA219 / INA3221: IO26 = SDA, IO27 = SCL, GND. VCC miernika z 3,3 V (nie z 5 V na tym złączu).
 #
 # Składanie i kompilacja (katalog kompilacji ma własny secrets.yaml, także klucz_synchro):
 #     python przygotuj43.py
@@ -22,8 +23,8 @@ substitutions:
   io_glosnik: "26"   # 26 = "głośnik jest" (na 4,3" to kodek ES8311, nie pin)
   rola: "Odbior"
   ekran_glowny: "3"
-  ina219: "0"
-  ina_scl: "32"
+  ina219: "1"
+  ina_scl: "27"
   # ESP32-P4 rewizji poniżej v3.0 (esptool pokazuje "revision v1.x") = true, v3.x = false
   p4_es: "false"
 

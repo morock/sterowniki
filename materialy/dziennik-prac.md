@@ -85,8 +85,49 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   domowników i mniejszy skok po starcie. 4,3": układ Wi-Fi (C6) zaktualizowany 2.3.2 -> 3.1.0. 0.42: oszczędzanie RAM z przełącznikami i krótsze Menu;
   stały RAM na 2,8" 45,0% zamiast 47,8%, 17 prób przenoszenia historii na komputerze. A16 0.6.3: bezpieczna praca bez LCD. KC868-A6 0.2.1: strony OLED
   przyciskiem. 0.42, 0.6.3 i 0.2.1 jeszcze bez prób na płytkach.
+<<<<<<< HEAD
 - **24.12, 2:00–2:40.** Portal 0.2.0 (rozbudowany Bociek Panel): stan modułów na żywo, zdarzenia, pomieszczenia, hasło do zmian, pokaz na stronę;
   7 prób na komputerze, bez próby w domowej sieci. Osobny wątek i gałąź na marketing. Plan portalu z kontami: `materialy/portal.md`.
+=======
+- **24.12, 2:00–2:50.** Próby 0.42, A16 0.6.3 i KC868-A6 0.2.1 na płytkach zlecone. Portal 0.2.0: konto domowe, lista modułów, pokaz (gałąź `portal`).
+  Wątek o promocji projektu. 0.43 (gałąź `v0.43`): historia 7 dni i dziennik we flashu, w RAM bieżąca godzina i 8 wpisów;
+  21 prób historii i 18 prób dziennika na komputerze. Jeszcze bez próby na płytce. 0.42 nie weszła na PogPraca przez Wi-Fi (4 próby); w 0.43 poprawka buforów Wi-Fi.
+- **24.12, 3:00–3:20.** Plany Guan Lab z wątku marketingowego przejrzane i wpisane do `pomysly.md` jako kierunki rozwoju programu.
+- **24.12, 4:15–4:45.** 0.43 na PogPraca i Mobilna1: wgrana po USB, kontrola 310 s bez restartów i błędów, potem 3 udane aktualizacje przez Wi-Fi.
+  Na PogPraca historia (39 godzin) przetrwała restart i aktualizacje. Wygląd ekranów jeszcze niesprawdzony. 4,3": zawieszenie ok. 4:06 mimo nowego C6,
+  zapis USB czeka na następne.
+- **24.12, rano.** 0.44 (gałąź `v0.44`) z pomysłów testera: poziom Koszmarny w Bombie i gra Memory. Sprawdzone na komputerze
+  z biblioteką ekranu, potem wgrana przez Wi-Fi na PogPraca i Mobilna1: 5 min bez restartów, najmniej wolnego RAM 42 kB. Użytkownik potwierdził:
+  dawne wyniki zostały. Wspólny ranking najpierw wyglądał na działający, potem okazało się, że się rozjeżdża.
+- **24.12, przed południem.** 0.45 (gałąź `v0.45`): moduły z 0.44 odrzucały nowy pakiet z wynikami (filtr typów w `synchro.h`), naprawione.
+  Nowy test `narzedzia/test_ranking.cpp` prowadzi pakiety prawdziwym kodem odbioru: 0.44 przechodzi 6 z 30 prób, 0.45 wszystkie.
+  Każda gra ma pięć poziomów. Wgrana przez Wi-Fi na PogPraca i Mobilna1: 5 min bez restartów, najmniej wolnego RAM 46 / 37 kB,
+  wyniki z Mobilna1 dochodzą na PogPraca (4 wpisy w logu); w drugą stronę jeszcze niepotwierdzone na płytkach.
+  4,3": znaleziony powód zawieszeń, główna pętla czekała bez końca na układ PPA obracający obraz. 43.06 obraca procesorem. 43.05 zawiesiła się 4 razy (5:00, 6:19, 9:56, 10:26), za każdym razem w PPA;
+  43.06 od 10:27 na płytce, pierwsze 6 min czyste, zapis USB trwa.
+  A16 nr 2: 0.6.3 wgrana przez Wi-Fi, 5 min bez dodatkowego restartu, wyjścia bez zmian, lista pilotów została (użytkownik sprawdził na LCD).
+  Wemos D1 mini z OLED (.101): wspólny program czujników z ekranem 64x48, 5 min bez restartu. Strona: spis wyświetlaczy i procesorów ESP.
+- **24.12, ok. południa.** Turkus: 0.33 -> 0.45 przez Wi-Fi, 7 min bez restartu, wolny RAM min. 68 kB, wyniki gier przychodzą; dołączył do modułów testowych.
+  0.46 (gałąź `v0.46`): oszczędzanie baterii w trzech stopniach, 35 prób na komputerze. Jeszcze bez próby na płytce.
+  Pomiar 0.46 na 2,8": gry zajmują ok. 16 kB Flash (0,9 % miejsca na program) i 1,1 kB RAM tylko w czasie gry.
+  Obudowa do KC868-A6 (projekt 3D, bez wydruku): tył i pokrywa na 6 wkrętów M3x12, komora na przewody 230 V, zawieszki krzyżyki.
+  Wersja 2 na prośbę właściciela: niska (ok. 25 mm), o połowę mniej plastiku, odsłonięte zaciski, I2C, listwy przy ESP i bateria, 2 przyciski, 4 krzyżyki co 80 mm.
+  Zaciski przekaźników są w niej odkryte, więc tylko do 24 V: zasilanie rekuperatora (przekaźnik 6) przez osobny stycznik w swojej obudowie.
+  Cztery małe obudówki na zatrzask (C3 OLED, S2 Mini, T-Display, ESP32 DevKit), wymiary ze zdjęć, jeszcze przed wydrukiem.
+  Kreator obudowy z 6 obudowami na gałęzi `kreator-obudow`; na stronę po przymiarce.
+- **24.12, po południu.** Strona: 31 nowych zdjęć właściciela przejrzanych, nowe zdjęcia C3, S2 Mini, D1 R1, T-Display, KC868-A6, Wemosa z OLED i tyłu 4,3".
+  Nowe części na stronie płytek: czujniki i dodatki (433 MHz, PCA9685, BMP280, LCD 20x4, DHT22, DS18B20, PCF8575) oraz baterie i głośniki.
+  Kolumna z pamięcią Flash / PSRAM w tabeli płytek; odczyty zebrane z obu komputerów, bez odczytu został tylko KC868-A16.
+  Przejrzane wszystkie zdjęcia płytek na dysku właściciela pod kątem adresów IP.
+  Wemos D1 R1: program z 0.1.1 na 0.3.0, 5 minut bez restartów, 14 modułów w sieci. T-Display ma Miernik 0.04 (najnowszy).
+  Próba snu 0.46: PogPraca zasnęła po godzinie, prąd ok. 240, potem 125-155, przed snem ok. 120 mA. Mobilna1 nie zasnęła przez 75 minut, bo właściciel jej używał (dotknięcie liczy czas od nowa); jej sen jeszcze do sprawdzenia.
+  3,5" rezystancyjny: 0.38 na 0.46 przez Wi-Fi, 5 minut bez restartu i błędów, 15 modułów w sieci, najmniej wolnego RAM 41 kB; obraz potwierdza właściciel.
+  Strona: nowa podstrona „Wiedza” (PL i EN), 23 wpisy z oznaczeniem pewności, pamięć płytek, wyszukiwarka oraz wersja dla asystentów AI. Źródło: `strona/wiedza.json` na `main`.
+  Druk 3D: obudówka Wemosa D1 mini z OLED (40,1 x 31,6 x 18,3 mm) i podstawka z regulacją kąta pod ekrany 2,8" i 3,5" (śruba M3 x 25). Doszły obudowy NodeMCU v3 i Wemosa D1 R1. Kreator obudowy z 10 projektami jest na stronie (menu „Obudowy”), wszystko z dopiskiem „jeszcze nietestowana w praktyce”.
+  T-Display: Miernik 0.04 zamieniony na czujniki 0.4.1 (po USB): 5 minut bez restartów, 18 modułów w sieci. Wcześniej ekran nie wstawał, ruszył po resecie przez USB; przyczyna nieznana, mógł po prostu spać.
+  4,3" 43.07: miernik baterii na złączu nr 9 (IO26 / IO27), czeka na przylutowanie INA219.
+  Turkus: 0.45 na 0.46 przez Wi-Fi o 15:13, 5 minut bez restartu i błędów, 23 ustawienia bez zmian, najmniej wolnego RAM 71 kB.
+>>>>>>> v0.46
 
-**Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

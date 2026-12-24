@@ -26,7 +26,27 @@ Działa na komputerze w domu, bez konta i bez chmury. Strona w internecie nie mo
 - Portal niczym nie steruje: nie przełącza przekaźników, nie zmienia ustawień modułów.
 - `dane.json` (nazwy, zdarzenia, skrót hasła) i `panel.ini` zostają na Twoim komputerze i nie trafiają do repozytorium.
 
-## Uruchomienie na Windows
+## Instalacja
+
+| Sposób | Co zrobić |
+|:--|:--|
+| **Home Assistant OS** | sklep z dodatkami (aplikacjami) → menu ⋮ → **Repozytoria** → `https://github.com/morock/sterowniki` → **Bociek Portal**. Opis: [DOCS.md](DOCS.md) |
+| **Windows, jeden plik** | `BociekPortal.exe`: kliknij dwa razy, strona otworzy się sama |
+| **Windows lub Linux z Pythonem** | niżej |
+
+Dostęp z telefonu poza domem: [SPOZA-DOMU.md](SPOZA-DOMU.md).
+
+### Plik dla Windows
+
+1. Uruchom `BociekPortal.exe`. Plik nie ma płatnego podpisu, więc Windows może ostrzec: **Więcej informacji → Uruchom mimo to**. Uruchamiaj tylko plik pobrany od nas.
+2. Zezwól zaporze na dostęp w **sieciach prywatnych**.
+3. Nie zamykaj czarnego okna, bo portal przestanie działać. Drugie kliknięcie pliku tylko otwiera stronę.
+
+- **Start razem z Windowsem:** naciśnij Win+R, wpisz `shell:startup` i wklej tam skrót do pliku.
+- **Hasło do zmian:** w oknie poleceń `BociekPortal.exe --ustaw-haslo`.
+- **Dane i `panel.ini`:** `%LOCALAPPDATA%\Bociek Portal`.
+
+## Uruchomienie z Pythonem (Windows)
 
 1. Potrzebny Python 3.10 lub nowszy (`py --version`).
 2. Skopiuj katalog `narzedzia/panel` na serwer (albo cały projekt: `git clone https://github.com/morock/sterowniki`).
@@ -72,4 +92,5 @@ Plik **`pulpit-ha-moduly.yaml`**: Bociek Panel na górze, a pod nim lista moduł
 - **Moduł jest, ale bez stanu na żywo:** ma starszy program albo zapora nie wpuszcza UDP 45028.
 - **„Nieznana nazwa komputera”:** wpisz nazwę, pod którą otwierasz portal, w `panel.ini` (`nazwy = ...`).
 
-Próby programu: `python test_panel.py`.
+Próby programu: `python test_panel.py`, dodatku w Dockerze: `bash test_dodatku.sh`. Plik exe buduje `.github/workflows/portal.yml`.
+Przy zmianie wersji popraw ją w `bociek_panel.py`, `config.yaml` i `CHANGELOG.md`.

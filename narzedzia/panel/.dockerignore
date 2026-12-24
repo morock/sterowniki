@@ -1,0 +1,6 @@
+.venv
+__pycache__
+dane.*
+panel.ini
+dist
+build

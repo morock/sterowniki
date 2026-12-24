@@ -1,0 +1,16 @@
+configuration:
+  dostep_z_sieci:
+    name: Home network access
+    description: Also serve the portal at http://HA-ADDRESS:45080 without signing in to Home Assistant. View only unless a portal password is set.
+  haslo_portalu:
+    name: Portal password
+    description: Needed for changes made outside Home Assistant, at least 8 characters.
+  login_modulow:
+    name: Module login
+    description: Only if your modules' web pages have a login.
+  haslo_modulow:
+    name: Module password
+    description: Only if your modules' web pages have a password.
+  nazwy:
+    name: Custom host names
+    description: Domains you use to open the portal from the home network, comma separated. Usually not needed.

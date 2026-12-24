@@ -46,7 +46,7 @@ enum Akcja {
   A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO, A_BATCYKLE, A_WSTECZ,
   A_KOPIA, A_KOPIA_ZAPISZ, A_URZ, A_URZ_SZUKAJ, A_URZ_ZAPISZ, A_URZ_ZAPOMNIJ,
   A_TEST, A_TEST_STOP, A_RAPORT, A_SD, A_HASLO, A_HISTORIA, A_RESTART,
-  A_GRY, A_GRA_BOMBA, A_GRA_POTWORKI, A_GRA_SAPER, A_GRA_WYBOR, A_GRA_RANKING, A_GRA_ZALOGUJ, A_GRA_WYLOGUJ,
+  A_GRY, A_GRA_BOMBA, A_GRA_POTWORKI, A_GRA_SAPER, A_GRA_MEMORY, A_GRA_WYBOR, A_GRA_RANKING, A_GRA_ZALOGUJ, A_GRA_WYLOGUJ,
   A_WEBASTO, A_WWW,
   A_WEBASTO_WL, A_WEBASTO_TIMER_M, A_WEBASTO_TIMER_P,
   A_WEBASTO_TEMP_M, A_WEBASTO_TEMP_P, A_WEBASTO_ALARM_M, A_WEBASTO_ALARM_P,
@@ -111,7 +111,7 @@ struct KocUI {
   std::function<void()> po_budowie;  // zegar i ikony po przebudowie ekranu głównego
   std::function<void(int)> akcja;
   esphome::number::Number *wpis = nullptr, *pop_wpis = nullptr;
-  static const int POZYCJI = 128;  // v0.39: kocioł ma ich ponad 100, przy 88 ostatnie grupy znikały z listy
+  static const int POZYCJI = 144;  // v0.39: kocioł ma ich ponad 100, przy 88 ostatnie grupy znikały z listy
   Pozycja *poz = nullptr;          // rośnie w miarę dodawania
   int ile_poz = 0;
   int grupa = -1;  // ustawienia: -1 = lista grup, inaczej numer nagłówka grupy

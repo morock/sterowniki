@@ -16,6 +16,8 @@ a w dane.json pamięta znane moduły, ich własne nazwy i pokoje oraz zdarzenia 
 Uruchomienie:  python bociek_panel.py [--port 8080] [--adres 0.0.0.0]
                python bociek_panel.py --ustaw-haslo   (hasło do zmian; oglądać można bez niego)
                python bociek_panel.py --demo          (zmyślone moduły, bez sieci)
+               python bociek_panel.py --ha            (dodatek do Home Assistanta, uruchamia go Dockerfile)
+Bez Pythona:   BociekPortal.exe (buduje go .github/workflows/portal.yml)
 Wymaga:        pip install zeroconf
 Licencja: GPL-3.0. Projekt: https://morock.github.io/sterowniki/
 """
@@ -24,13 +26,17 @@ import configparser
 import getpass
 import ipaddress
 import json
+import os
 import pathlib
 import re
+import signal
+import sys
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from pamiec import Pamiec, Sesje
@@ -41,13 +47,17 @@ try:
 except ImportError:   # potrzebny tylko do szukania modułów, nie do --demo i testów
     ServiceBrowser = ServiceStateChange = Zeroconf = None
 
-WERSJA_PANELU = "0.2.0"
+WERSJA_PANELU = "0.3.0"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
 ENCJA_AKTUALIZACJI = "Oprogramowanie"
 PRZYCISK_SPRAWDZ = "Sprawdź aktualizację"
-KATALOG = pathlib.Path(__file__).resolve().parent
+EXE = bool(getattr(sys, "frozen", False))       # jeden plik dla Windows
+KATALOG = pathlib.Path(__file__).resolve().parent   # panel.html i demo.json; w pliku exe katalog tymczasowy
+# panel.ini i dane.json: w pliku exe poza katalogiem tymczasowym, bo ten znika po zamknięciu programu
+KATALOG_DANYCH = pathlib.Path(os.environ.get("LOCALAPPDATA") or pathlib.Path.home()) / "Bociek Portal" if EXE else KATALOG
+HA_BRAMA, HA_NADZORCA, HA_PORT = "172.30.32.1", "172.30.32.2", 45080   # stałe adresy sieci dodatków Home Assistanta
 
 blokada = threading.Lock()
 moduly = {}        # klucz: nazwa hosta mDNS (np. bociek-a1b2c3.local.)
@@ -401,7 +411,7 @@ def aktualizuj(host):
         zapytaj(baza, sciezka + "/install", "POST")
         ustaw_zadanie(host, "praca", "Moduł pobiera i wgrywa program, potem uruchomi się ponownie (1–3 min).")
     except urllib.error.HTTPError as e:
-        opis = "Panel WWW modułu wymaga hasła: wpisz login i hasło w panel.ini." if e.code == 401 \
+        opis = "Panel WWW modułu wymaga hasła: wpisz login i hasło modułów w ustawieniach portalu." if e.code == 401 \
             else f"Moduł odpowiedział błędem {e.code}."
         ustaw_zadanie(host, "blad", opis)
     except Exception as e:
@@ -425,6 +435,12 @@ def pilnuj_zadan():
 
 
 # ---------------------------------------------------------------- strona WWW
+class Serwer(ThreadingHTTPServer):
+    daemon_threads = True
+    # w Windows SO_REUSEADDR pozwala dwóm programom zająć ten sam port naraz
+    allow_reuse_address = os.name != "nt"
+
+
 class Obsluga(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -438,9 +454,17 @@ class Obsluga(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(dane)
 
+    def z_ha(self):
+        """Strona otwarta wewnątrz Home Assistanta: łączy się nadzorca, a użytkownika sprawdził już HA."""
+        return bool(ustawienia.get("ha")) and self.client_address[0] == HA_NADZORCA
+
     def host_ok(self):
         """Obca strona w internecie może podstawić własną domenę pod adres panelu (DNS rebinding),
         więc przyjmujemy tylko adresy IP, nazwy domowe i te wpisane w panel.ini (nazwy = ...)."""
+        if self.z_ha():
+            return True
+        if ustawienia.get("tylko_ha"):
+            return False
         h = (self.headers.get("Host") or "").strip().lower()
         h = h[1:h.index("]")] if h.startswith("[") and "]" in h else h.rsplit(":", 1)[0] if h.count(":") == 1 else h
         try:
@@ -453,11 +477,18 @@ class Obsluga(BaseHTTPRequestHandler):
         return self.headers.get("X-Bociek-Sesja")
 
     def moze_zmieniac(self):
+        if self.z_ha():
+            return True
+        if ustawienia.get("ha") and not pamiec.haslo:   # w dodatku HA sieć domowa bez hasła tylko ogląda
+            return False
         return not pamiec.haslo or sesje.wazna(self.token())
+
+    def odmowa(self):
+        return "Otwórz portal z menu Home Assistanta." if ustawienia.get("tylko_ha") else "Nieznana nazwa komputera. Wpisz ją w ustawieniach portalu (nazwy)."
 
     def do_GET(self):
         if not self.host_ok():
-            return self.wyslij(403, {"blad": "Nieznana nazwa komputera. Wpisz ją w panel.ini (nazwy = ...)."})
+            return self.wyslij(403, {"blad": self.odmowa()})
         sciezka = urllib.parse.urlparse(self.path).path
         if sciezka in ("/", "/index.html"):
             self.wyslij(200, (KATALOG / "panel.html").read_bytes(), "text/html; charset=utf-8")
@@ -466,7 +497,7 @@ class Obsluga(BaseHTTPRequestHandler):
                 lista = spis()
             self.wyslij(200, {"moduly": lista, "indeks_pobrano": indeks["pobrano"], "indeks_blad": indeks["blad"],
                               "siec_blad": siec.blad, "wersja_panelu": WERSJA_PANELU, "strona": ustawienia["strona"],
-                              "haslo": bool(pamiec.haslo), "moze_zmieniac": self.moze_zmieniac(), "demo": bool(ustawienia.get("demo"))})
+                              "haslo": bool(pamiec.haslo) and not self.z_ha(), "moze_zmieniac": self.moze_zmieniac(), "demo": bool(ustawienia.get("demo"))})
         elif sciezka == "/api/zdarzenia":
             with pamiec.blokada:
                 self.wyslij(200, {"zdarzenia": pamiec.zdarzenia[::-1][:200]})
@@ -496,6 +527,8 @@ class Obsluga(BaseHTTPRequestHandler):
         if u.path == "/api/wyloguj":
             sesje.usun(self.token())
             return self.wyslij(200, {"ok": True})
+        if not pamiec.haslo and not self.moze_zmieniac():
+            return self.wyslij(403, {"blad": "Zmieniać można w Home Assistancie albo po ustawieniu hasła portalu w opcjach dodatku."})
         if not self.moze_zmieniac():
             return self.wyslij(401, {"blad": "Zaloguj się, żeby coś zmienić."})
         q = urllib.parse.parse_qs(u.query)
@@ -566,19 +599,50 @@ def wczytaj_demo():
 
 
 # ---------------------------------------------------------------- start
+def opcje_ha(katalog):
+    """Opcje dodatku HA jako te same nazwy co w panel.ini; ustawia też hasło portalu (w dane.json tylko skrót)."""
+    o = json.loads((pathlib.Path(katalog) / "options.json").read_text(encoding="utf-8"))
+    h = o.get("haslo_portalu") or ""
+    if h and len(h) < 8:
+        raise SystemExit("Hasło portalu musi mieć co najmniej 8 znaków.")
+    if h != "" and not (pamiec.haslo and pamiec.haslo_ok(h)) or h == "" and pamiec.haslo:
+        pamiec.ustaw_haslo(h)
+    return {"nazwy": o.get("nazwy") or "", "login": o.get("login_modulow") or "", "haslo": o.get("haslo_modulow") or ""}, bool(o.get("dostep_z_sieci"))
+
+
+def portal_juz_dziala(port):
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{port}/api/moduly", timeout=3) as r:
+            return "wersja_panelu" in json.loads(r.read())
+    except (OSError, ValueError):
+        return False
+
+
+def przerwij(*_):
+    raise KeyboardInterrupt
+
+
 def main():
+    for strumien in (sys.stdout, sys.stderr):   # konsola Windows bez polskich liter nie zatrzyma programu
+        if strumien and hasattr(strumien, "reconfigure"):
+            strumien.reconfigure(errors="replace")
+    KATALOG_DANYCH.mkdir(parents=True, exist_ok=True)
     plik = configparser.ConfigParser()
-    plik.read(KATALOG / "panel.ini", encoding="utf-8")
+    plik.read(KATALOG_DANYCH / "panel.ini", encoding="utf-8")
     c = plik["panel"] if plik.has_section("panel") else {}
     ap = argparse.ArgumentParser(description="Bociek Panel – moduły w sieci i ich aktualizacje")
     ap.add_argument("--port", type=int, default=int(c.get("port", 8080)))
     ap.add_argument("--adres", default=c.get("adres", "0.0.0.0"), help="0.0.0.0 = dostęp z całej sieci domowej")
     ap.add_argument("--strona", default=c.get("strona", STRONA))
     ap.add_argument("--indeks", default=c.get("indeks", ""), help="adres lub plik index.json (do testów)")
-    ap.add_argument("--dane", default=str(KATALOG / "dane.json"), help="plik pamięci panelu")
+    ap.add_argument("--dane", default=str(KATALOG_DANYCH / "dane.json"), help="plik pamięci panelu")
     ap.add_argument("--ustaw-haslo", action="store_true", help="ustaw albo usuń hasło do zmian i zakończ")
     ap.add_argument("--demo", action="store_true", help="zmyślone moduły, bez sieci i bez zapisu")
+    ap.add_argument("--ha", nargs="?", const="/data", metavar="KATALOG", help="dodatek do Home Assistanta (opcje i dane w KATALOG)")
+    ap.add_argument("--bez-przegladarki", action="store_true", help="plik exe: nie otwieraj strony po starcie")
     a = ap.parse_args()
+    if a.ha:
+        a.dane, a.port = str(pathlib.Path(a.ha) / "dane.json"), HA_PORT
     global pamiec
     pamiec = Pamiec(None if a.demo else a.dane)
     if a.ustaw_haslo:
@@ -590,9 +654,23 @@ def main():
         pamiec.ustaw_haslo(h)
         print("Hasło ustawione." if h else "Hasło usunięte.", "Uruchom panel od nowa.")
         return
-    ustawienia.update(demo=a.demo, nazwy=tuple(x.strip().lower() for x in c.get("nazwy", "").split(",") if x.strip()),
+    z_sieci = True
+    if a.ha:
+        c, z_sieci = opcje_ha(a.ha)
+        a.adres = "0.0.0.0" if z_sieci else HA_BRAMA
+    ustawienia.update(demo=a.demo, ha=bool(a.ha), tylko_ha=not z_sieci, nazwy=tuple(x.strip().lower() for x in c.get("nazwy", "").split(",") if x.strip()),
                       strona=a.strona, indeks=a.indeks or urllib.parse.urljoin(a.strona, "firmware/index.json"),
                       login=c.get("login", ""), haslo=c.get("haslo", ""))
+
+    # port najpierw: drugie uruchomienie tylko otwiera stronę i nie rusza pliku z danymi
+    try:
+        serwer = Serwer((a.adres, a.port), Obsluga)
+    except OSError as e:
+        if EXE and portal_juz_dziala(a.port):
+            print("Portal już działa, otwieram stronę.")
+            webbrowser.open(f"http://localhost:{a.port}")
+            return
+        raise SystemExit(f"Nie mogę otworzyć portu {a.port} ({e}). Zmień port w {KATALOG_DANYCH / 'panel.ini'}: [panel] port = 8090")
 
     zc = None
     if a.demo:
@@ -606,8 +684,12 @@ def main():
         for cel, arg in ((odswiezaj_widzianych, (zc,)), (pilnuj_zadan, ()), (siec.sluchaj, ()), (petla_zdarzen, ())):
             threading.Thread(target=cel, args=arg, daemon=True).start()
 
-    serwer = ThreadingHTTPServer((a.adres, a.port), Obsluga)
-    print(f"Bociek Panel {WERSJA_PANELU}: http://localhost:{a.port}  (Ctrl+C kończy)")
+    signal.signal(signal.SIGTERM, przerwij)   # zatrzymanie dodatku: zdarzenia mają się zapisać
+    print(f"Bociek Portal {WERSJA_PANELU}: " + ("otwórz go z menu Home Assistanta" if ustawienia["tylko_ha"] else f"http://localhost:{a.port}  (Ctrl+C kończy)"), flush=True)
+    if EXE:
+        print(f"Nie zamykaj tego okna, bo portal przestanie działać. Dane: {KATALOG_DANYCH}", flush=True)
+        if not a.bez_przegladarki:
+            threading.Timer(1, webbrowser.open, (f"http://localhost:{a.port}",)).start()
     try:
         serwer.serve_forever()
     except KeyboardInterrupt:
@@ -619,4 +701,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as e:
+        # okno pliku exe zniknęłoby, zanim ktoś przeczyta, co jest nie tak
+        if EXE and isinstance(e.code, str) and sys.stdin and sys.stdin.isatty():
+            print(e.code)
+            input("Enter zamyka okno.")
+        raise

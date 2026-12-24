@@ -71,7 +71,7 @@ JEZYKI = {
             "start": ("Bociek – otwarte sterowniki dla domu na ESP32",
                       "Bociek: darmowe, otwarte oprogramowanie na moduły ESP32 i ESP8266. Pogodynka, "
                       "rekuperacja, kocioł na ekogroszek. Instalacja z przeglądarki, Home Assistant."),
-            "plytki": ("Płytki – Bociek", "Na jakich płytkach działa Bociek: ESP32, ESP8266, ekrany 2,8\" i 3,5\"."),
+            "plytki": ("Płytki – Bociek", "Na jakich płytkach działa Bociek: ESP32 i ESP8266, ekrany od 0,42\" do 7\", porównanie procesorów."),
             "aplikacje": ("Aplikacje – Bociek", "Pogodynka, rekuperacja i kocioł: co potrafi każda aplikacja Bociek."),
             "pogodynka": ("Pogodynka – Bociek", "Temperatura i wilgotność w domu i na zewnątrz, trendy, wykresy, punkt rosy."),
             "rekuperacja": ("Rekuperacja – Bociek", "Sterownik rekuperatora: sprawność odzysku ciepła, oblodzenie, biegi, harmonogram."),
@@ -107,7 +107,7 @@ JEZYKI = {
             "start": ("Bociek – open-source home controllers for ESP32",
                       "Bociek: free, open-source firmware for ESP32 and ESP8266 modules. Weather station, "
                       "heat recovery ventilation, coal boiler monitor. Install from your browser, Home Assistant ready."),
-            "plytki": ("Boards – Bociek", "Boards supported by Bociek: ESP32, ESP8266, 2.8\" and 3.5\" displays."),
+            "plytki": ("Boards – Bociek", "Boards supported by Bociek: ESP32 and ESP8266, displays from 0.42\" to 7\", processors compared."),
             "aplikacje": ("Apps – Bociek", "Weather station, ventilation and boiler: what each Bociek app does."),
             "pogodynka": ("Weather station – Bociek", "Indoor and outdoor temperature and humidity, trends, charts, dew point."),
             "rekuperacja": ("Ventilation – Bociek", "Heat recovery ventilation controller: efficiency, frost detection, fan speeds, schedule."),

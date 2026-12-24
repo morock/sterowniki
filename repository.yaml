@@ -1,0 +1,4 @@
+# Dzięki temu plikowi Home Assistant przyjmuje to repozytorium jako źródło dodatków (narzedzia/panel)
+name: Bociek
+url: https://morock.github.io/sterowniki/
+maintainer: Bociek

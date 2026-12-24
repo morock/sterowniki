@@ -101,6 +101,7 @@ function temu(t) {
 }
 async function api(sciezka, tresc) {
   if (window.DEMO) return window.DEMO(sciezka, tresc);
+  sciezka = sciezka.slice(1);   // adres względny: w Home Assistancie strona nie leży w katalogu głównym
   const o = await fetch(sciezka, tresc === undefined ? { headers: { "X-Bociek-Sesja": sklad.t } } :
     { method: "POST", headers: { "Content-Type": "application/json", "X-Bociek": "1", "X-Bociek-Sesja": sklad.t }, body: JSON.stringify(tresc) });
   const d = await o.json().catch(() => ({}));

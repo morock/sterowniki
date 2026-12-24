@@ -29,9 +29,11 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | pog-st7789 | .195 | CYD 2,8" | rekuperacja z ekspanderem PCF8575 |
 | Rybki | .216 | CYD 2,8" | akwarium |
 | Pogodynka 7 | .4 | 7" | odbiór, wgrywać przez sieć |
-| Turkus | .111 | CYD 2,8" | 23.12 nie odpowiadał, starsza wersja |
+| Turkus | .111 | CYD 2,8" | **testowy** od 24.12, odbiór; bateria bez miernika (`bateria_jest: "1"`), więc zasypia też na ładowarce; własny klucz API (`esphome-turkus` na stacjonarce) |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
 | C3 OLED / S2 Mini / ESP8266 | .65 / .66 / .103 | małe płytki | czujniki, w sieci modułów; ESP8266 od 24.12 (wcześniej własny program rekuperatora) |
+| Wemos D1 R1 (duże) | .74 | ESP8266, 4 MB | czujniki 0.3.0 od 24.12, w sieci modułów; bez podłączonych czujników |
+| Wemos D1 mini z OLED | .101 | ESP8266, OLED 64x48 | czujniki, od 24.12 wspólny program (wcześniej własny `rekuperacja_wemos_oled`) |
 | rekuTEST / KC868-A6 / KC868-A16 nr 2 | .108 / .113 / .117 | bez ekranu dotykowego | tylko testy |
 
 Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary program. Wpisy w Home Assistancie usuwa sam właściciel.
@@ -53,6 +55,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 | Płytka | DHT22 | DS18B20 | I2C (SDA / SCL) | Wejścia | Przekaźniki |
 |---|---|---|---|---|---|
 | ESP8266 | 14, 12 | 13 | – (wariant I2C: 4 / 5) | 4 | 5 (wariant I2C: 15) |
+| ESP8266 z OLED Shield 64x48 | 14, 12 | 13 | 4 / 5 (z ekranem) | – | 15 |
 | ESP8266 4x DHT | 14, 12, 13, 0 | – | 4 / 5 | – | 15 |
 | ESP32 DevKit | 4, 27 | 18 | 21 / 22 | 32, 33 | 25, 26 |
 | S2 Mini | 16, 18 | 33 | 8 / 9 | 35, 37 | 39, 40 |
@@ -95,13 +98,15 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 
 ## 6. Zasady
 
-- Testy tylko na PogPraca i Mobilna1, potem zbiorczo na resztę. Ekrany i dotyk sprawdza właściciel.
+- Testy tylko na PogPraca, Mobilna1 i Turkus, potem zbiorczo na resztę. Ekrany i dotyk sprawdza właściciel.
 - Przed wgraniem zapisać ustawienia, po wgraniu porównać i sprawdzić kilka minut bez restartu.
 - Wrócić do pytania o zgodę, gdy płytka zacznie naprawdę sterować rekuperatorem, Webasto albo kotłem.
 - Pierwsze wgranie na obcą płytkę: kopia pamięci, chyba że właściciel powie inaczej.
 - Sterowania kotłem i rekuperatorem nie zatwierdzać przez wiadomości na ekranie.
 
 ## 7. Pułapki
+
+Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main`, PL i EN, z oznaczeniem pewności); robi się z nich podstrona „Wiedza”.
 
 - **Biały ekran CYD 2,8":** zły sterownik ekranu. Przytrzymać BOOT 8–20 s (następny sterownik i restart), w razie potrzeby zmniejszyć `ekran_spi`.
 - **A16, wgrywanie po USB:** przed DOWNLOAD wyjąć oba moduły 433 MHz (P2, P7), bo zmieniają stany pinów startowych.
@@ -115,6 +120,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
 - **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
   Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
+- **Oszczędzanie baterii (v0.46, `oszczedzanie.h`):** po godzinie bez dotykania moduł na baterii śpi i nie ma go w sieci. Przed wgrywaniem przez Wi-Fi
+  dotknąć ekranu albo podłączyć ładowarkę. Logikę sprawdza `narzedzia/test_oszczedzanie.cpp`.
 - **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa na CYD 2,8"; na 3,5" JC3248W535 napisane, niesprawdzone. Na 3,5" JC3248W535 układ ładowania ma na schemacie
   wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
 - **KC868:** PCF8574 najwyżej 100 kHz.
@@ -122,11 +129,19 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **Oszczędzanie RAM (v0.42):** `oszcz.h` (wspólne bity, zapis w module), grupa Ustawienia → RAM, początkowe wartości w `ram_wyl`. Nowe rzeczy, które
   zajmują ponad ok. 1 kB i nie są potrzebne cały czas, przydzielać na żądanie. `koc.s/g/d` to wskaźniki: bez `koc.przydziel()` wskazują zera we flashu,
   a zapis tam zawiesza moduł. Historia 7 dni ma dwie postacie (`historia.h`, test `narzedzia/test_historia.cpp`); 0.41 i starsze nie czytają zwartej.
+  v0.43: zwarta historia i dziennik (`strony.h`, przestrzeń NVS `pogoda_dz`, test `narzedzia/test_dziennik.cpp`) są we flashu, w RAM tylko bieżąca godzina
+  i 8 wpisów. `historia.dzis()` można wołać często, `zapytaj()` o starsze godziny wczytuje 1,7 kB na czujnik na 3 s. Zapis do flasha nie częściej niż raz na godzinę.
   Strona WWW gaśnie na 2,8" sama (`panel_www.h`), więc brak odpowiedzi na porcie 80 to nie awaria.
+- **OTA „Unknown error from ESP” (24.12, PogPraca 0.41 → 0.42, 4 próby, także przy 35 kB wolnego RAM i −45 dBm):** błąd 0xFF w ESPHome to m.in. zerwane
+  przesyłanie, nie odrzucony plik. Najpewniejsza przyczyna (niepotwierdzona na płytce): 0.41 zmniejszyła bufory odbiorcze Wi-Fi z 12 do 8, a w czasie OTA nikt
+  nie czyta portu 45028 i jego kolejka trzyma 6 z nich. Od 0.43 jest ich 12, a gniazdo zamyka się na czas OTA. Nie schodzić poniżej 12.
+  Sprawdzone 24.12 na dwóch płytkach: 3 z 3 aktualizacji Wi-Fi z 0.43 udane, najmniej wolnego RAM 47–50 kB (0.41: 19 kB).
+  Nowy typ pakietu w `synchro.h` dopisywać przed `S_KONIEC` (0.44 odrzucała własny `S_WYNIK2`, rankingi się rozjechały); po zmianie rankingu uruchomić `narzedzia/test_ranking.cpp`.
+  Moduł z 0.41 / 0.42 wgrać po USB. Przyczyna nieudanej aktualizacji jest od 0.43 w dzienniku modułu.
 - **Skoki RAM po starcie:** najmniej wolnego jest w pierwszej minucie (Wi-Fi, prognoza, Home Assistant naraz). Log „Dolek RAM” podaje ile i kiedy;
   na resztę modułów 2,8" wersja idzie, gdy na PogPraca zostaje co najmniej 18 kB.
 - **RAM na płytkach bez PSRAM (od v0.38):** ukryte napisy starej Pogodynki są kasowane po starcie, a ich nazwy wskazują na `lbl_n1`
-  (kociol.yaml, `on_boot` -105): nowy taki napis dopisz do tej listy. Bufory Wi-Fi najwyżej 12 + 12; na S3 i P4 skrypty `przygotuj` usuwają ten limit.
+  (kociol.yaml, `on_boot` -105): nowy taki napis dopisz do tej listy. Bufory Wi-Fi: odbiorcze 12, nadawcze 8; na S3 i P4 skrypty `przygotuj` usuwają ten limit.
 - **Lista ustawień (`dodaj_poz`)** ma limit 128 pozycji i pisze błąd w logu, gdy go przekroczy. Do v0.38 było 88 i na kotle znikały ostatnie grupy.
 - **Ekrany 7" obraca** `id(lcd).set_rotation` (nie LVGL), bo LVGL potrzebowałby drugiego bufora w pamięci wewnętrznej.
 - **Płytka 3,5" rezystancyjna** ma z tyłu napis `ESP32-035` (zdjęcia właściciela z 15.12.2026): moduł ESP32-WROOM-32, złącza CN1 = 3.3V, IO21, IO22, GND
@@ -134,10 +149,15 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
   nie mierzy. Przy gnieździe BAT jest układ SO-8 z cewką 2,2 uH i przyciskiem SW1, FM5324GA (układ do powerbanków: ładowanie + 5 V; w spisie JLCPCB 2,9 V, 2 A, 4,2 V bez opisu, karty katalogowej nie sprawdzono). Najprostszy pomiar:
   dzielnik 2 x 100 k z BAT+ na wolny IO35 (tryb `ina219: "2"`), do zrobienia i sprawdzenia.
 - **4,3" zawiesza się czasem wkrótce po starcie** (task_wdt, 0.32 i 0.39): główna pętla czeka bez końca, ekran wykluczony. Od 43.05 `skrzynka43.h`
-  wypisuje na USB stosy zadań ("SKRZYNKA"). Podejrzany: łącze SDIO z ESP32-C6, który ma starszą główną wersję esp-hosted niż program (3.1.0).
+  wypisuje na USB stosy zadań ("SKRZYNKA"). C6 zaktualizowany do 3.1.0 nie pomógł
+  (24.12 znów restart z przyczyną „watchdog”), więc nie w nim był powód. Zapis "SKRZYNKA" z 24.12 (5:00 i 6:19, ten sam ślad): `loopTask` stoi w `ppa_do_operation`,
+  czyli obrót ekranu 90° przez PPA w sterowniku LVGL nie dostaje końca pracy. Od 43.06 obraca procesor (`--wrap=ppa_register_client`), do sprawdzenia na płytce.
+- **Pamięć flash / PSRAM odczytana z płytek:** T-Display 16 MB / brak (2 szt.; programy ustawiają na razie 4 MB), JC3248W535C 16 / 8 MB (2 szt.),
+  7" 16 / 8 MB, 4,3" 16 MB (PSRAM 32 MB z oznaczenia modułu), C3 OLED 4 MB, S2 Mini 4 / 2 MB (PSRAM z oznaczenia), CYD 2,8", 3,5" rezystancyjny,
+  DevKit, KC868-A6, ESP8266 i Wemos D1 mini 4 MB / brak. Bez odczytu (na stronie z gwiazdką): KC868-A16, esptool pokazał „Unknown”.
 - **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
-- **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. INA219 na IO33 (SDA) / IO32 (SCL), VCC z 3,3 V, nie z 5 V na złączach UART (podciągnięcia SDA/SCL).
+- **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. Od 43.07 INA219 / INA3221 na złączu nr 9: IO26 = SDA, IO27 = SCL, GND; VCC z 3,3 V, nie z 5 V na tym złączu (podciągnięcia SDA/SCL). IO26/IO27 to na ESP32-P4 domyślnie drugie USB: przed użyciem `gpio_func_sel(..., PIN_FUNC_GPIO)`.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
 - **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).
@@ -147,7 +167,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
 - v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
   przełącznikiem w HA (`switch`) sprawdzone na PogPraca (23.12); sceny jeszcze nie.
-- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.6.0 (piloty 433 MHz), T-Display 0.4.0 (bateria, pilot),
+- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.6.0 (piloty 433 MHz), T-Display 0.4.1 (bateria, pilot),
   raport dnia, ochrona baterii na 3,5" JC3248W535 (budzenie dotykiem IO3).
-- Kreator doboru obudowy: gałąź `kreator-obudow`, czeka na pliki STL i zdjęcia.
+- Kreator obudowy jest na stronie od 24.12.2026: dane `strona/obudowy.json`, pliki `strona/stl/` na `main`. Po przymiarce ustawić `sprawdzona: true`.
 - Zigbee odrzucone. Reszta: `pomysly.md`.

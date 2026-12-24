@@ -39,6 +39,7 @@ def modul(nazwa, plik):
 P43 = modul("przygotuj43", TU.parent / "43" / "przygotuj43.py")
 P7 = modul("przygotuj7", TU.parent / "7" / "przygotuj7.py")
 P43.IO_A, P43.IO_B = 17, 18   # czujniki; miernik INA219 (gdyby był) na tych samych pinach
+P43.BAT_SDA, P43.BAT_SCL = 18, 17
 
 
 def z35(t):

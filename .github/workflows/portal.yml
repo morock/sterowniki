@@ -1,0 +1,62 @@
+name: Portal domowy
+
+# Próby portalu (narzedzia/panel), plik exe dla Windows i dodatek do Home Assistanta.
+# Gotowy BociekPortal.exe jest w artefaktach biegu; na stronę trafi po próbie w prawdziwej sieci.
+on:
+  push:
+    paths: ["narzedzia/panel/**", ".github/workflows/portal.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Plik exe dla Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: narzedzia/panel
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r requirements.txt pyinstaller pillow
+      - run: python test_panel.py
+      - run: >
+          pyinstaller --noconfirm --onefile --console --name BociekPortal --icon icon.png
+          --collect-submodules zeroconf --add-data "panel.html;." --add-data "demo.json;." bociek_panel.py
+      - name: Próba pliku exe
+        run: |
+          czekaj() { for _ in $(seq 40); do curl -sf "http://localhost:8080/api/moduly" > odp.json && return 0; sleep 1; done; cat log.txt; return 1; }
+          ./dist/BociekPortal.exe --demo --bez-przegladarki > log.txt 2>&1 &
+          czekaj; grep -q '"demo": true' odp.json
+          curl -sf http://localhost:8080/ | grep -q "<title>Bociek Portal"
+          # drugie uruchomienie ma tylko otworzyć stronę, a nie zająć ten sam port
+          timeout 40 ./dist/BociekPortal.exe --demo --bez-przegladarki | grep "już działa\|dzia"
+          taskkill //F //IM BociekPortal.exe; sleep 2
+          ./dist/BociekPortal.exe --bez-przegladarki > log.txt 2>&1 &
+          czekaj; cat odp.json; echo; cat log.txt
+          grep -q '"siec_blad": null' odp.json; grep -q '"demo": false' odp.json
+          sleep 32; test -f "$LOCALAPPDATA/Bociek Portal/dane.json" || echo "dane.json powstanie po pierwszym zdarzeniu"
+          taskkill //F //IM BociekPortal.exe
+          rm -f odp.json log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BociekPortal-windows
+          path: narzedzia/panel/dist/BociekPortal.exe
+
+  dodatek:
+    name: Dodatek do Home Assistanta
+    runs-on: ${{ matrix.system }}
+    strategy:
+      matrix:
+        system: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd narzedzia/panel && python3 test_panel.py
+      - run: bash narzedzia/panel/test_dodatku.sh

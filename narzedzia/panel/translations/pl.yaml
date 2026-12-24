@@ -1,0 +1,16 @@
+configuration:
+  dostep_z_sieci:
+    name: Dostęp z sieci domowej
+    description: Portal także pod adresem http://ADRES-HA:45080, bez logowania do Home Assistanta. Bez hasła portalu można tam tylko oglądać.
+  haslo_portalu:
+    name: Hasło portalu
+    description: Do zmian spoza Home Assistanta, co najmniej 8 znaków.
+  login_modulow:
+    name: Login modułów
+    description: Tylko gdy strony WWW modułów mają ustawiony login.
+  haslo_modulow:
+    name: Hasło modułów
+    description: Tylko gdy strony WWW modułów mają ustawione hasło.
+  nazwy:
+    name: Własne nazwy
+    description: Domeny, pod którymi otwierasz portal z sieci domowej, po przecinku. Zwykle niepotrzebne.

@@ -1,5 +1,5 @@
 #pragma once
-// Gry (Menu -> Gry): Bomba, Potworki, Saper.
+// Gry (Menu -> Gry): Bomba, Potworki, Saper, Memory.
 // Plansza to jeden rysowany element, a nie przycisk na każde pole: na 2,8" (bez PSRAM) 49 przycisków z napisami
 // odświeżanych co 200 ms zajmowało i dzieliło pamięć, co kończyło się restartem w trakcie gry.
 
@@ -13,7 +13,7 @@
 
 namespace kolaj {
 
-enum Gra : uint8_t { G_BRAK, G_BOMBA, G_POTWORKI, G_SAPER, G_RANKING };
+enum Gra : uint8_t { G_BRAK, G_BOMBA, G_POTWORKI, G_SAPER, G_MEMORY, G_RANKING };
 class Gry;
 extern std::unique_ptr<Gry> gry_p;
 
@@ -29,6 +29,7 @@ class Gry {
     if (g == G_BOMBA) start_bomba();
     if (g == G_POTWORKI) start_potworki();
     if (g == G_SAPER) start_saper();
+    if (g == G_MEMORY) start_memory();
     if (g == G_RANKING) wyniki.pytaj = true, licz_ranking_();
   }
 
@@ -36,7 +37,9 @@ class Gry {
   void tick() {
     if (gra == G_BRAK) return;
     if (gra == G_RANKING) {  // przyszły wyniki z innego modułu
-      if (!wyniki.nowe || !plansza || kui.otwarty != E_GRY) return;
+      if (!plansza || kui.otwarty != E_GRY) return;
+      if (millis() - rank_pyt >= 5000) rank_pyt = millis(), wyniki.pytaj = true;  // otwarty ranking dopytuje, aż wszystko dojdzie
+      if (!wyniki.nowe) return;
       licz_ranking_();
       lv_obj_invalidate(plansza);
       return;
@@ -44,6 +47,7 @@ class Gry {
     if (!wygrana && !przegrana) {
       if (gra == G_BOMBA && millis() - start_ms >= POZIOM[poziom].sek * 1000u) wybuch_();
       if (gra == G_POTWORKI) tick_potworki_();
+      if (gra == G_MEMORY) tick_memory_();
     }
     odswiez();
   }
@@ -53,6 +57,7 @@ class Gry {
     if (gra == G_BOMBA) odswiez_bomba();
     if (gra == G_POTWORKI) odswiez_potworki();
     if (gra == G_SAPER) odswiez_saper();
+    if (gra == G_MEMORY) odswiez_memory();
   }
 
   void buduj(lv_obj_t *l) {
@@ -62,10 +67,16 @@ class Gry {
     if (gra == G_BRAK) {
       const std::string kto = wyniki.kto();
       u_napis(l, (kto.empty() ? "Gosc: wyniki bez zapisu" : "Gra: " + kto).c_str(), &lv_font_montserrat_16, 0xFFFFFF);
-      u_przycisk_szer(l, "Bomba - rozbrajanie", LV_EVENT_CLICKED, A_GRA_BOMBA, 0xB23A3A);
-      u_przycisk_szer(l, "Potworki - klikanie", LV_EVENT_CLICKED, A_GRA_POTWORKI, 0x1E88E5);
-      u_przycisk_szer(l, "Saper - klasyczny", LV_EVENT_CLICKED, A_GRA_SAPER, 0x2E7D32);
-      lv_obj_t *r = u_rzad(l, 32);
+      static const struct { const char *t; int a; uint32_t k; } G[4] = {{"Bomba", A_GRA_BOMBA, 0xB23A3A}, {"Potworki", A_GRA_POTWORKI, 0x1E88E5},
+                                                                      {"Saper", A_GRA_SAPER, 0x2E7D32}, {"Memory", A_GRA_MEMORY, 0xC9A000}};
+      lv_obj_t *r = nullptr;
+      for (int i = 0; i < 4; i++) {
+        if (i % 2 == 0) r = u_rzad(l, 52);
+        lv_obj_t *b = u_przycisk(r, G[i].t, akcja_cb, LV_EVENT_CLICKED, G[i].a, G[i].k, &lv_font_montserrat_16);
+        lv_obj_set_size(b, 10, 50);
+        lv_obj_set_flex_grow(b, 1);
+      }
+      r = u_rzad(l, 32);
       lv_obj_set_flex_grow(u_przycisk(r, "Ranking", akcja_cb, LV_EVENT_CLICKED, A_GRA_RANKING, 0x6A4FB3), 1);
       lv_obj_set_flex_grow(u_przycisk(r, kto.empty() ? "Zaloguj" : "Wyloguj", akcja_cb, LV_EVENT_CLICKED, kto.empty() ? A_GRA_ZALOGUJ : A_GRA_WYLOGUJ), 1);
       return;
@@ -74,11 +85,12 @@ class Gry {
     if (gra == G_BOMBA) buduj_bomba(l);
     if (gra == G_POTWORKI) buduj_potworki(l);
     if (gra == G_SAPER) buduj_saper(l);
+    if (gra == G_MEMORY) buduj_memory(l);
     odswiez();
   }
 
   // przyciski w grze; ekran nie jest budowany od nowa
-  enum Przycisk : int { P_NOWA, P_TRYB, P_BOMBY, P_TEMPO, P_ILE, P_CZAS, P_SAPER, P_R_GRA, P_R_POZIOM, P_R_MOJE, P_POZIOM0, P_BOMBA0 = P_POZIOM0 + 4 };
+  enum Przycisk : int { P_NOWA, P_TRYB, P_BOMBY, P_POTWORKI, P_ILE, P_CZAS, P_SAPER, P_MEMORY, P_MEM_KONIEC, P_MEM_DALEJ, P_R_GRA, P_R_POZIOM, P_R_MOJE, P_POZIOM0, P_BOMBA0 = P_POZIOM0 + 5 };
   void przycisk(int p) {
     if (p >= P_BOMBA0) {
       if (!wygrana && !przegrana) klik_bomba(p - P_BOMBA0);
@@ -87,19 +99,25 @@ class Gry {
       start(gra);
     } else if (p >= P_R_GRA) {
       if (p == P_R_GRA) rank_gra = rank_gra == GIER - 1 ? -1 : rank_gra + 1;
-      if (p == P_R_POZIOM) rank_poziom = rank_poziom == POZIOMOW - 1 ? -1 : rank_poziom + 1;
+      if (p == P_R_POZIOM) rank_poziom++;
+      if (rank_poziom >= POZIOMOW) rank_poziom = -1;
       if (p == P_R_MOJE) rank_moje = !rank_moje;
       licz_ranking_();
       napisy_ranking_();
     } else if (p == P_NOWA) start(gra);
     else if (p == P_SAPER) {
-      saper_poziom = (saper_poziom + 1) % 4;
+      saper_poziom = (saper_poziom + 1) % POZIOMOW;
       start(gra);
     }
+    else if (p == P_MEMORY) {
+      mem_poziom = (mem_poziom + 1) % POZIOMOW;
+      start(gra);
+    }
+    else if (p == P_MEM_KONIEC || p == P_MEM_DALEJ) decyzja_memory_(p == P_MEM_DALEJ);
     else if (p == P_TRYB) saper_flaga = !saper_flaga;
     else if (p == P_BOMBY) saper_pokaz = !saper_pokaz;
     else {
-      if (p == P_TEMPO) pot_tempo = (pot_tempo + 1) % 5;
+      if (p == P_POTWORKI) pot_poziom = (pot_poziom + 1) % POZIOMOW;
       if (p == P_ILE) pot_ile = pot_ile % 4 + 1;
       if (p == P_CZAS) pot_czas = (pot_czas + 1) % 4;
       start(gra);  // zmienione zasady = nowa gra
@@ -111,45 +129,73 @@ class Gry {
     if (wygrana || przegrana) return;
     if (gra == G_POTWORKI) klik_potworki(i);
     if (gra == G_SAPER) klik_saper(i);
+    if (gra == G_MEMORY) klik_memory(i);
     if (plansza) lv_obj_invalidate(plansza);
     odswiez();
   }
 
  private:
   friend class GryPamiec;
-  static constexpr const char *NAZWY[GIER] = {"Bomba", "Potworki", "Saper"};
+  static constexpr const char *NAZWY[GIER] = {"Bomba", "Potworki", "Saper", "Memory"};
   static uint32_t los(uint32_t n) { return esp_random() % n; }
 
   // ---- Bomba ----
   struct Poziom { const char *nazwa; uint8_t zadan, sek; };
-  static constexpr Poziom POZIOM[4] = {{"Latwy", 3, 90}, {"Sredni", 3, 50}, {"Trudny", 4, 35}, {"Ekstremalny", 10, 30}};
-  static constexpr uint16_t BAZA[4] = {100, 200, 300, 500};  // punkty za wygraną: Bomba i Saper
+  static constexpr Poziom POZIOM[POZIOMOW] = {{"Latwy", 3, 90}, {"Sredni", 3, 50}, {"Trudny", 4, 35}, {"Ekstremalny", 10, 30}, {"Koszmarny", 15, 42}};
+  static constexpr uint16_t BAZA[POZIOMOW] = {100, 200, 300, 500, 800};  // punkty za wygraną: Bomba i Saper
   uint8_t poziom = 0;
   uint32_t etap_ms = 0, koniec_ms = 0;  // początek zadania i chwila końca gry
-  uint16_t etapy[10] = {};             // czas każdego zadania, 0,1 s
-  int bomba_nr = 0, bomba_typ = 0, bomba_pozycja = 0;  // typ: 0 = kabel, 1 = cztery cyfry, 2 = trzy litery
+  uint16_t etapy[15] = {};             // czas każdego zadania, 0,1 s
+  int bomba_nr = 0, bomba_typ = 0, bomba_pozycja = 0;  // typ: 0 = kabel, 1 = cztery cyfry, 2 = trzy litery, 3 = działanie
   uint8_t bomba_kod[4] = {};
+  // Koszmarny: jedno z zadań (losowe miejsce) to działanie z matematyki i cztery wyniki do wyboru
+  int bomba_spec = -1;
+  uint8_t mat_a = 0, mat_b = 0, mat_odp[4] = {};
+  char mat_znak = '+';
 
   void start_bomba() {
     bomba_nr = 0;
     etap_ms = start_ms;
-    zadanie_(0);
+    bomba_spec = poziom == 4 ? (int) los(POZIOM[poziom].zadan) : -1;
+    zadanie_(bomba_spec == 0 ? 3 : 0);
   }
+  int mat_wynik_() const { return mat_znak == '+' ? mat_a + mat_b : mat_znak == '-' ? mat_a - mat_b : mat_a * mat_b; }
+  void dzialanie_() {
+    mat_znak = "+-x"[los(3)];
+    if (mat_znak == '+') mat_a = 11 + los(49), mat_b = 5 + los(36);          // do 99
+    else if (mat_znak == '-') mat_a = 30 + los(70), mat_b = 5 + los(21);     // wynik od 5
+    else mat_a = 3 + los(7), mat_b = 3 + los(7);
+    const int w = mat_wynik_();
+    static const int8_t O[8] = {-10, -3, -2, -1, 1, 2, 3, 10};
+    bomba_kod[0] = los(4);
+    for (int i = 0; i < 4; i++) {
+      bool zle = i != bomba_kod[0];
+      if (!zle) mat_odp[i] = w;
+      while (zle) {
+        const int x = w + O[los(8)];
+        zle = x < 1;
+        for (int k = 0; k < i; k++) zle |= mat_odp[k] == x;
+        mat_odp[i] = x;
+      }
+    }
+  }
+  std::string dzialanie_txt_() const { return esphome::str_sprintf("%d %c %d", mat_a, mat_znak, mat_b); }
   void zadanie_(int typ) {
     bomba_typ = typ;
     bomba_pozycja = 0;
     for (auto &x : bomba_kod) x = los(typ == 1 ? 4 : 3);
+    if (typ == 3) dzialanie_();
   }
   void klik_bomba(int i) {
     if (gra != G_BOMBA) return;
     if (i != bomba_kod[bomba_pozycja]) return wybuch_();
-    static const uint8_t ILE[3] = {1, 4, 3};
+    static const uint8_t ILE[4] = {1, 4, 3, 1};
     if (++bomba_pozycja < ILE[bomba_typ]) return;
     const uint32_t t = millis();
     etapy[bomba_nr] = (t - etap_ms + 50) / 100;
     etap_ms = t;
     if (++bomba_nr >= POZIOM[poziom].zadan) koniec_bomba_(true);
-    else zadanie_(bomba_nr < 3 ? bomba_nr : (bomba_typ + 1 + (int) los(2)) % 3);  // dalej losowo, nigdy dwa razy to samo
+    else zadanie_(bomba_nr == bomba_spec ? 3 : bomba_nr < 3 ? bomba_nr : (bomba_typ + 1 + (int) los(2)) % 3);  // dalej losowo, nigdy dwa razy to samo
   }
   void koniec_bomba_(bool ok) {
     (ok ? wygrana : przegrana) = true;
@@ -165,9 +211,10 @@ class Gry {
   }
 
   // ---- Potworki ----
-  static constexpr uint16_t TEMPO[5] = {700, 500, 350, 1500, 1000};  // ms, pierwsze = domyślne
+  static constexpr uint16_t TEMPO[POZIOMOW] = {1200, 700, 500, 350, 250};  // ms, po tylu znika potworek
+  static constexpr uint8_t MNOZNIK[POZIOMOW] = {3, 5, 8, 13, 20};               // punkty za trafienie
   static constexpr uint8_t CZASY[4] = {30, 60, 90, 15};              // s
-  uint8_t pot_tempo = 0, pot_ile = 1, pot_czas = 0;
+  uint8_t pot_poziom = 1, pot_ile = 1, pot_czas = 0;
   int pot_punkty = 0, pot_bledy = 0, pot_uciekly = 0, pot_zly = -1;
   uint32_t pot_do[9] = {}, pot_zly_ms = 0;  // do kiedy potworek siedzi w polu, 0 = puste
 
@@ -181,14 +228,13 @@ class Gry {
     int i;
     do i = los(9);
     while (pot_do[i] || i == poza);
-    pot_do[i] = (millis() + TEMPO[pot_tempo]) | 1;
+    pot_do[i] = (millis() + TEMPO[pot_poziom]) | 1;
   }
   void tick_potworki_() {
     if (millis() - start_ms >= CZASY[pot_czas] * 1000u) {
       przegrana = true;  // koniec czasu
-      // punkty w przeliczeniu na 30 s, żeby dłuższa gra nie dawała przewagi; poziom = jak szybko znikają
-      static const uint8_t P[5] = {1, 2, 3, 0, 0}, MNOZNIK[4] = {3, 5, 8, 13};
-      wyniki.dodaj(1, P[pot_tempo], (pot_punkty - pot_bledy) * 30 * MNOZNIK[P[pot_tempo]] / CZASY[pot_czas], pot_punkty && !pot_bledy, 0);
+      // punkty w przeliczeniu na 30 s, żeby dłuższa gra nie dawała przewagi
+      wyniki.dodaj(1, pot_poziom, (pot_punkty - pot_bledy) * 30 * MNOZNIK[pot_poziom] / CZASY[pot_czas], pot_punkty && !pot_bledy, 0);
       if (plansza) lv_obj_invalidate(plansza);
       return;
     }
@@ -218,7 +264,7 @@ class Gry {
 
   // ---- Saper ----
   static const int BOK = 7, POL = BOK * BOK;
-  static constexpr uint8_t MINY[4] = {5, 8, 10, 13};
+  static constexpr uint8_t MINY[POZIOMOW] = {5, 8, 10, 13, 15};
   uint8_t saper_poziom = 1;  // Sredni = 8 bomb, jak dotąd
   int min_() const { return MINY[saper_poziom]; }
   bool saper_flaga = false, saper_pokaz = false, saper_rozlozone = false;
@@ -294,10 +340,77 @@ class Gry {
     return n;
   }
 
+  // ---- Memory: powtarzanie zapalanych kolorów ----
+  // Po dojściu do celu wybór: zabrać punkty albo grać dalej (premia za każdy następny kolor; pomyłka = bez punktów).
+  // Trudny = jedyny poziom z v0.44. swieci: ile kroków po 200 ms pali się kolor, od szóstego koloru w ciągu "dalej".
+  struct MemPoziom { uint8_t cel; uint16_t punkty; uint8_t premia, swieci, dalej; };
+  static constexpr MemPoziom MEM[POZIOMOW] = {{5, 250, 25, 4, 4}, {7, 600, 60, 3, 3}, {10, 1250, 125, 3, 2}, {12, 1800, 150, 2, 1}, {15, 2500, 200, 1, 1}};
+  static const int MEM_MAX = 30;
+  uint8_t mem_poziom = 2;
+  enum : uint8_t { M_PATRZ, M_KLIKAJ, M_WYBOR };
+  uint8_t mem[MEM_MAX] = {}, mem_ile = 0, mem_poz = 0, mem_faza = M_PATRZ;
+  uint8_t mem_takt = 0, mem_gas = 0;  // liczone krokami po 200 ms: przerwa między błyskami nigdy nie wypadnie
+  int8_t mem_swieci = -1;
+  int mem_punkty_() const { return MEM[mem_poziom].punkty + (mem_ile - MEM[mem_poziom].cel) * MEM[mem_poziom].premia; }
+
+  void start_memory() {
+    mem_ile = 0;
+    mem_swieci = -1;
+    runda_memory_();
+  }
+  void runda_memory_() {
+    mem[mem_ile++] = los(4);
+    mem_faza = M_PATRZ;
+    mem_poz = mem_takt = 0;
+    mem_gas = 4;  // chwila przerwy przed pokazem
+  }
+  void tick_memory_() {
+    if (kui.otwarty != E_GRY) return;  // pokaz czeka na gracza
+    const int8_t bylo = mem_swieci;
+    if (mem_gas) {
+      if (--mem_gas <= (mem_faza == M_PATRZ ? 2 : 0)) mem_swieci = -1;
+    } else if (mem_faza == M_PATRZ) {
+      const int swiatlo = mem_ile > 5 ? MEM[mem_poziom].dalej : MEM[mem_poziom].swieci;
+      if (mem_takt == 0) mem_swieci = mem[mem_poz];
+      if (mem_takt == swiatlo) mem_swieci = -1;
+      if (++mem_takt > swiatlo) {
+        mem_takt = 0;
+        if (++mem_poz >= mem_ile) mem_faza = M_KLIKAJ, mem_poz = 0;
+      }
+    }
+    if (bylo != mem_swieci && plansza) lv_obj_invalidate(plansza);
+  }
+  void klik_memory(int i) {
+    if (i < 0 || i >= 4 || mem_faza != M_KLIKAJ) return;
+    if (i != mem[mem_poz]) {
+      mem_swieci = mem[mem_poz];  // pokaż właściwy
+      przegrana = true;
+      wyniki.dodaj(W_MEMORY, mem_poziom, 0, false, 0);
+      if (dzwieki.graj) dzwieki.graj(dzwieki.u.glosnosc, "m:d=8,o=5,b=160:e,c");
+      return;
+    }
+    mem_swieci = i;
+    mem_gas = 2;
+    if (++mem_poz < mem_ile) return;
+    if (mem_ile >= MEM_MAX) return koniec_memory_();
+    if (mem_ile >= MEM[mem_poziom].cel) mem_faza = M_WYBOR;
+    else runda_memory_();
+  }
+  void koniec_memory_() {
+    wygrana = true;
+    wyniki.dodaj(W_MEMORY, mem_poziom, mem_punkty_(), true, 0);
+    if (dzwieki.graj) dzwieki.graj(dzwieki.u.glosnosc, "w:d=16,o=6,b=160:c,e,g,8c7");
+  }
+  void decyzja_memory_(bool dalej) {
+    if (gra != G_MEMORY || mem_faza != M_WYBOR || wygrana) return;
+    if (dalej) runda_memory_();
+    else koniec_memory_();
+  }
+
   // ---- budowa ekranu ----
   uint32_t start_ms = 0;
   lv_obj_t *status = nullptr, *task = nullptr, *plansza = nullptr, *tryb = nullptr, *bomby = nullptr, *sap_poz = nullptr;
-  lv_obj_t *bomba_przycisk[4] = {}, *ust[4] = {};
+  lv_obj_t *bomba_przycisk[4] = {}, *ust[POZIOMOW] = {};
 
   static void przycisk_cb(lv_event_t *e) { if (gry_p) gry_p->przycisk((int) (intptr_t) lv_event_get_user_data(e)); }
   static lv_obj_t *przycisk_(lv_obj_t *r, const char *t, int p, uint32_t kolor) {
@@ -338,10 +451,13 @@ class Gry {
   void buduj_bomba(lv_obj_t *l) {
     status = u_napis(l, "", &lv_font_montserrat_16, 0xFFFFFF);
     lv_obj_t *r = u_rzad(l, 32);
-    for (int i = 0; i < 4; i++) {
-      ust[i] = przycisk_(r, POZIOM[i].nazwa, P_POZIOM0 + i, 0x37474F);
+    lv_obj_set_style_pad_column(r, 3, 0);
+    for (int i = 0; i < POZIOMOW; i++) {
+      ust[i] = przycisk_(r, i == 3 ? "Ekstrem." : POZIOM[i].nazwa, P_POZIOM0 + i, 0x37474F);
+      lv_obj_set_style_pad_hor(ust[i], 2, 0);
+      static const uint8_t SZER[POZIOMOW] = {38, 42, 45, 56, 72};
       lv_obj_set_width(ust[i], 10);
-      lv_obj_set_flex_grow(ust[i], i == 3 ? 4 : 3);
+      lv_obj_set_flex_grow(ust[i], SZER[i]);
     }
     task = u_opis(l, "", 0xFFD166);
     lv_obj_set_style_text_font(task, &lv_font_montserrat_14, 0);
@@ -360,7 +476,7 @@ class Gry {
   void buduj_potworki(lv_obj_t *l) {
     lv_obj_t *k = obok_planszy_(l, 186, 189);
     lv_obj_set_style_text_font(status, &lv_font_montserrat_12, 0);
-    for (int i = 0; i < 3; i++) szer_(ust[i] = przycisk_(k, "", P_TEMPO + i, 0x37474F), 22);
+    for (int i = 0; i < 3; i++) szer_(ust[i] = przycisk_(k, "", P_POTWORKI + i, 0x37474F), 22);
     szer_(przycisk_(k, "Od nowa", P_NOWA, 0x2E7D32), 22);
     szer_(u_przycisk(k, "Wybierz gre", akcja_cb, LV_EVENT_CLICKED, A_GRA_WYBOR, 0x1E88E5, &lv_font_montserrat_12), 22);
   }
@@ -371,6 +487,15 @@ class Gry {
     szer_(sap_poz = przycisk_(k, "", P_SAPER, 0x37474F), 28);
     szer_(przycisk_(k, "Od nowa", P_NOWA, 0x2E7D32), 28);
     szer_(u_przycisk(k, "Wybierz gre", akcja_cb, LV_EVENT_CLICKED, A_GRA_WYBOR, 0x1E88E5, &lv_font_montserrat_12), 28);
+  }
+
+  void buduj_memory(lv_obj_t *l) {
+    lv_obj_t *k = obok_planszy_(l, 186, 189);
+    szer_(ust[0] = przycisk_(k, "", P_MEM_KONIEC, 0xC9A000), 34);
+    szer_(ust[1] = przycisk_(k, "Gram dalej", P_MEM_DALEJ, 0xB23A3A), 34);
+    szer_(ust[2] = przycisk_(k, "", P_MEMORY, 0x37474F), 26);
+    szer_(przycisk_(k, "Od nowa", P_NOWA, 0x2E7D32), 26);
+    szer_(u_przycisk(k, "Wybierz gre", akcja_cb, LV_EVENT_CLICKED, A_GRA_WYBOR, 0x1E88E5, &lv_font_montserrat_12), 26);
   }
 
   // "+150 pkt, rekord!" po zakończonej grze
@@ -388,13 +513,14 @@ class Gry {
     const uint32_t czas = std::min<uint32_t>(koniec_ms - start_ms, p.sek * 1000u), zapas = p.sek * 10u - czas / 100;
     std::string t = zapas ? "Do wybuchu zostalo " + sek_(zapas) + " s" : std::string("Koniec czasu");
     if (przegrana) t += esphome::str_sprintf("\nWykonane zadania: %d z %d", bomba_nr, p.zadan);
+    if (przegrana && bomba_typ == 3) t += "  (" + dzialanie_txt_() + esphome::str_sprintf(" = %d)", mat_wynik_());
     if (!bomba_nr) return t;
     int min = 0, max = 0;
     t += "\nEtapy: ";
     for (int i = 0; i < bomba_nr; i++) {
       if (etapy[i] < etapy[min]) min = i;
       if (etapy[i] > etapy[max]) max = i;
-      t += (!i ? "" : i == 5 ? "\n" : "  ") + sek_(etapy[i]);  // 10 zadań w dwóch wierszach
+      t += (!i ? "" : i == (p.zadan > 10 ? 7 : 5) ? "\n" : "  ") + sek_(etapy[i]);  // 10 i 15 zadań w dwóch wierszach
     }
     t += " s";
     if (bomba_nr > 1) t += esphome::str_sprintf("\nNajszybszy: %d.  Najwolniejszy: %d.", min + 1, max + 1);
@@ -413,17 +539,18 @@ class Gry {
     }
     napis_(status, esphome::str_sprintf("Bomba: %d s", zostalo));
     widac_(lv_obj_get_parent(bomba_przycisk[0]), true);
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < POZIOMOW; i++) {
       const lv_color_t c = barwa(i == poziom ? 0x1E88E5 : 0x37474F);
       if (ust[i] && !lv_color_eq(lv_obj_get_style_bg_color(ust[i], LV_PART_MAIN), c)) lv_obj_set_style_bg_color(ust[i], c, 0);
     }
     static const char *const N[3][4] = {{"Czerwony", "Niebieski", "Zolty", ""}, {"1", "2", "3", "4"}, {"A", "B", "C", ""}};
     for (int i = 0; i < 4; i++) {
-      napis_przycisku_(bomba_przycisk[i], N[bomba_typ][i]);
-      widac_(bomba_przycisk[i], i < 3 || bomba_typ == 1);
+      napis_przycisku_(bomba_przycisk[i], bomba_typ == 3 ? std::to_string(mat_odp[i]) : std::string(N[bomba_typ][i]));
+      widac_(bomba_przycisk[i], i < 3 || bomba_typ == 1 || bomba_typ == 3);
     }
     std::string t = esphome::str_sprintf("Zadanie %d z %d: ", bomba_nr + 1, p.zadan);
     if (bomba_typ == 0) t += std::string("przetnij ") + N[0][bomba_kod[0]];
+    else if (bomba_typ == 3) t += "ile to " + dzialanie_txt_() + "?";
     else {
       t += "naciskaj";
       for (int i = 0; i < (bomba_typ == 1 ? 4 : 3); i++) t += std::string(" ") + N[bomba_typ][bomba_kod[i]];
@@ -434,8 +561,7 @@ class Gry {
     if (przegrana) napis_(status, esphome::str_sprintf("Trafione: %d\nBledy: %d\nUciekly: %d", pot_punkty, pot_bledy, pot_uciekly) + nagroda_("\n"));
     else napis_(status, esphome::str_sprintf("Trafione: %d\nBledy: %d\nCzas: %d s", pot_punkty, pot_bledy,
                                              std::max(0, (int) CZASY[pot_czas] - (int) ((millis() - start_ms) / 1000))));
-    const int t = TEMPO[pot_tempo] / 10;
-    napis_przycisku_(ust[0], t % 10 ? esphome::str_sprintf("Znika: %d,%02d s", t / 100, t % 100) : esphome::str_sprintf("Znika: %d,%d s", t / 100, t / 10 % 10));
+    napis_przycisku_(ust[0], POZIOM[pot_poziom].nazwa);
     napis_przycisku_(ust[1], esphome::str_sprintf("Naraz: %d", pot_ile));
     napis_przycisku_(ust[2], esphome::str_sprintf("Czas: %d s", CZASY[pot_czas]));
   }
@@ -450,11 +576,29 @@ class Gry {
     napis_przycisku_(tryb, saper_flaga ? "Tryb: flaga" : "Tryb: odkryj");
   }
 
+  void odswiez_memory() {
+    static const char *const K[4] = {"czerwony", "niebieski", "zielony", "zolty"};
+    const int cel = MEM[mem_poziom].cel;
+    const std::string z = mem_ile <= cel ? esphome::str_sprintf(" z %d", cel) : std::string();
+    const bool wybor = mem_faza == M_WYBOR && !wygrana;
+    if (wygrana) napis_(status, "Brawo!" + nagroda_("\n"));
+    else if (przegrana) napis_(status, esphome::str_sprintf("Pomylka!\nByl %s.\nUdane: %d", K[mem[mem_poz]], mem_ile - 1));
+    else if (wybor) napis_(status, esphome::str_sprintf("Udalo sie: %d!\nCo robisz?", mem_ile));
+    else if (mem_faza == M_PATRZ) napis_(status, esphome::str_sprintf("Runda %d%s\nPatrz...", mem_ile, z.c_str()));
+    else napis_(status, esphome::str_sprintf("Runda %d%s\nTwoja kolej:\n%d z %d", mem_ile, z.c_str(), mem_poz, mem_ile));
+    napis_przycisku_(ust[0], esphome::str_sprintf("Biore %d", mem_punkty_()));
+    widac_(ust[0], wybor);
+    widac_(ust[1], wybor);
+    napis_przycisku_(ust[2], POZIOM[mem_poziom].nazwa);
+    widac_(ust[2], !wybor);  // przy wyborze nie ma na niego miejsca
+  }
+
   // ---- ranking i moje wyniki ----
-  struct Wiersz { char nazwa[16]; Wynik w; uint16_t naj[GIER][POZIOMOW], grane; };  // grane: bity gier i poziomów
+  struct Wiersz { char nazwa[16]; Wynik w; uint16_t naj[GIER][POZIOMOW]; uint32_t grane; };  // grane: bity gier i poziomów
   int8_t rank_gra = -1, rank_poziom = -1;  // -1 = wszystkie
   bool rank_moje = false;
   uint8_t rank_ile = 0;
+  uint32_t rank_pyt = 0;
   Wiersz rank[10] = {};  // na ekranie mieści się 6 pierwszych
   uint16_t rank_seria = 0;
 
@@ -478,9 +622,9 @@ class Gry {
       Wyniki::dolicz(r.w, Wyniki::suma(d, g, p));
       for (int a = 0; a < GIER; a++)
         for (int b = 0; b < POZIOMOW; b++) {
-          if ((g >= 0 && a != g) || (p >= 0 && b != p)) continue;
-          r.naj[a][b] = std::max(r.naj[a][b], d.w[a][b].rekord);
-          if (d.w[a][b].gry) r.grane |= 1 << (a * POZIOMOW + b);
+          if (!Wyniki::liczy(g, p, a, b)) continue;
+          r.naj[a][b] = std::max(r.naj[a][b], d.pole(a, b).rekord);
+          if (d.pole(a, b).gry) r.grane |= 1u << (a * POZIOMOW + b);
         }
     };
     auto podlicz = [&] {
@@ -491,13 +635,13 @@ class Gry {
       }
     };
     if (rank_moje) {  // wiersze: poziomy jednej gry albo wszystkie gry
-      auto tabela = [&](const GraczDane &d) {
+      auto tabela = [&](GraczDane d) {
         if (rank_gra >= 0)
           for (int p = 0; p < POZIOMOW; p++) wpisz(POZIOM[p].nazwa, d, rank_gra, p);
         else
           for (int g = 0; g < GIER; g++) wpisz(NAZWY[g], d, g, rank_poziom);
         for (int g = 0; g < GIER; g++)
-          if (rank_gra < 0 || g == rank_gra) rank_seria = std::max(rank_seria, d.seria_max[g]);
+          if (rank_gra < 0 || g == rank_gra) rank_seria = std::max(rank_seria, d.ser_max(g));
       };
       wyniki.dane(wyniki.gracz, d);
       tabela(d);
@@ -567,8 +711,8 @@ class Gry {
     static const uint32_t MEDAL[3] = {0xFFD166, 0xCFD8DC, 0xE0A070};
     const int ile = std::min<int>(rank_ile, 6);
     // z ilu gier i poziomów składa się jeden wiersz
-    const int pol = rank_moje ? (rank_gra >= 0 || rank_poziom >= 0 ? 1 : POZIOMOW) : (rank_gra < 0 ? GIER : 1) * (rank_poziom < 0 ? POZIOMOW : 1);
     for (int i = 0; i < ile; i++) {
+      const int pol = !rank_moje ? Wyniki::pol(rank_gra, rank_poziom) : rank_gra >= 0 || rank_poziom >= 0 ? 1 : Wyniki::pol(i, -1);  // moje: wiersz = gra
       const Wynik &r = rank[i].w;
       const std::string n = rank_moje ? std::string(rank[i].nazwa) : esphome::str_sprintf("%d. %s", i + 1, rank[i].nazwa);
       wiersz(a.y1 + (i + 1) * h, n, std::to_string((unsigned) r.punkty), esphome::str_sprintf("%d/%d", __builtin_popcount(rank[i].grane), pol), r.czas ? sek_(r.czas) : "-",
@@ -580,7 +724,7 @@ class Gry {
   }
 
   // ---- plansza ----
-  int bok_() const { return gra == G_SAPER ? BOK : 3; }
+  int bok_() const { return gra == G_SAPER ? BOK : gra == G_MEMORY ? 2 : 3; }
   static void dotyk_cb(lv_event_t *e) {
     lv_indev_t *d = lv_indev_active();
     lv_obj_t *o = lv_event_get_target_obj(e);
@@ -631,6 +775,12 @@ class Gry {
         if (pot_do[i] && !przegrana) potworek_(l, sx, sy, r * 3 / 8);
         continue;
       }
+      if (gra == G_MEMORY) {
+        static const uint32_t K[4][2] = {{0x5A1A1A, 0xFF4B4B}, {0x123A63, 0x4DA6FF}, {0x1B4720, 0x55E065}, {0x5C4A00, 0xFFE03A}};
+        prost_(l, x + 2, y + 2, pw - 2, ph - 2, K[i][i == mem_swieci], r / 6);
+        if (i == mem_swieci) prost_(l, sx - r / 6, sy - r / 6, r / 3, r / 3, 0xFFFFFF, LV_RADIUS_CIRCLE);
+        continue;
+      }
       const bool mina = saper_miny[i] && ((przegrana && (i == saper_wybuch || saper_pokaz)) || wygrana);
       prost_(l, x, y, pw, ph, i == saper_wybuch ? 0xE53935 : mina ? 0x9AA5B1 : saper_otwarte[i] ? 0x141B22 : 0x455A64, r / 8);
       if (mina) bomba_(l, sx, sy + r / 12, r / 4);
@@ -679,18 +829,18 @@ class GryPamiec {
     if (kui.otwarty == E_GRY) widac_ = millis();
     const bool trwa = gry_p->gra != G_BRAK && gry_p->gra != G_RANKING && !gry_p->wygrana && !gry_p->przegrana;
     if (millis() - widac_ < (trwa ? 600000u : 60000u) || !pogoda::oszcz.ma(pogoda::O_GRY)) return;
-    poziomy_[0] = gry_p->poziom, poziomy_[1] = gry_p->saper_poziom;
+    poziomy_[0] = gry_p->poziom, poziomy_[1] = gry_p->saper_poziom, poziomy_[2] = gry_p->pot_poziom, poziomy_[3] = gry_p->mem_poziom;
     gry_p.reset();
   }
 
  private:
   uint32_t widac_ = 0;
-  uint8_t poziomy_[2] = {0, 1};
+  uint8_t poziomy_[4] = {0, 1, 1, 2};
   bool wez_() {
     widac_ = millis();
     if (gry_p) return true;
     gry_p.reset(new (std::nothrow) Gry);
-    if (gry_p) gry_p->poziom = poziomy_[0], gry_p->saper_poziom = poziomy_[1];
+    if (gry_p) gry_p->poziom = poziomy_[0], gry_p->saper_poziom = poziomy_[1], gry_p->pot_poziom = poziomy_[2], gry_p->mem_poziom = poziomy_[3];
     return gry_p != nullptr;
   }
 };

@@ -6,10 +6,12 @@
 #include <string>
 typedef int esp_err_t;
 typedef int nvs_handle_t;
-enum { ESP_OK = 0, ESP_ERR_NVS_NOT_FOUND = 0x1102 };
+enum { ESP_OK = 0, ESP_FAIL = -1, ESP_ERR_NVS_NOT_FOUND = 0x1102 };
 enum nvs_open_mode_t { NVS_READONLY, NVS_READWRITE };
 inline std::map<std::string, std::map<std::string, std::string>> nvs_dane;
 inline std::map<int, std::string> nvs_otwarte;
+inline bool nvs_zepsute = false;             // próba: pełna pamięć flash
+inline int nvs_zapisow = 0, nvs_odczytow = 0;
 inline const char *esp_err_to_name(esp_err_t) { return "blad"; }
 inline esp_err_t nvs_open(const char *n, nvs_open_mode_t t, nvs_handle_t *h) {
   if (t == NVS_READONLY && !nvs_dane.count(n)) return ESP_ERR_NVS_NOT_FOUND;
@@ -24,11 +26,13 @@ inline std::map<std::string, std::string> &nvs_(nvs_handle_t h) { return nvs_dan
 inline esp_err_t nvs_get_blob(nvs_handle_t h, const char *k, void *c, size_t *n) {
   auto &m = nvs_(h);
   if (!m.count(k)) return ESP_ERR_NVS_NOT_FOUND;
-  if (c) memcpy(c, m[k].data(), m[k].size());
+  if (c) nvs_odczytow++, memcpy(c, m[k].data(), m[k].size());
   *n = m[k].size();
   return ESP_OK;
 }
 inline esp_err_t nvs_set_blob(nvs_handle_t h, const char *k, const void *c, size_t n) {
+  if (nvs_zepsute) return ESP_FAIL;
+  nvs_zapisow++;
   nvs_(h)[k] = std::string((const char *) c, n);
   return ESP_OK;
 }

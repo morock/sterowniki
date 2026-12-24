@@ -7,8 +7,8 @@ Cel: jedno miejsce, w którym właściciel widzi swoje moduły, wersje, ostrzeż
 | Etap | Co | Stan |
 |:--|:--|:--|
 | 1. Portal domowy | `narzedzia/panel` 0.2.0: moduły na żywo, zdarzenia, nazwy i pokoje, aktualizacje, hasło do zmian, pokaz na stronie | napisany, 7 prób na komputerze; czeka na próbę w prawdziwej sieci |
-| 2. Łatwa instalacja | dodatek do Home Assistanta i jeden plik dla Windows, żeby nie trzeba było instalować Pythona | do zrobienia, bez decyzji |
-| 3. Spoza domu bez serwera | instrukcja Tailscale / WireGuard | do zrobienia, bez decyzji |
+| 2. Łatwa instalacja | dodatek do Home Assistanta i jeden plik dla Windows, żeby nie trzeba było instalować Pythona | 0.3.0: napisane, buduje się w GitHub Actions; czeka na próbę w domu |
+| 3. Spoza domu bez serwera | instrukcja Tailscale / WireGuard | opis w `narzedzia/panel/SPOZA-DOMU.md`, czeka na próbę |
 | 4. Konta | portal w internecie dla wielu użytkowników | potrzebne decyzje niżej |
 
 ## Etap 4: jak to ma działać
@@ -29,3 +29,10 @@ Cel: jedno miejsce, w którym właściciel widzi swoje moduły, wersje, ostrzeż
    to stały obowiązek (kopie, poprawki, RODO), także gdy projekt stoi.
 2. **Domena i serwer.** Mały VPS w UE. GitHub Pages nie wystarczy, bo nie przechowuje kont.
 3. **Kto odpowiada za dane użytkowników** (administrator w rozumieniu RODO) i kontakt do niego.
+
+## Zanim etapy 1–3 trafią do użytkowników
+
+1. Próba `BociekPortal.exe` na prawdziwym Windowsie w sieci z modułami: ile modułów widzi, czy jest stan na żywo, czy zapora pyta raz.
+2. Próba dodatku w Home Assistancie z gałęzi: adres repozytorium `https://github.com/morock/sterowniki#portal`.
+3. Scalić z `main` razem z wydaniem 0.46. Sklep HA czyta gałąź `main`, więc od tej chwili dodatek jest publiczny.
+4. Dołożyć plik exe do publikacji strony (`pages.yml`) i link na stronie Instalacja, poprawić pokaz portalu.

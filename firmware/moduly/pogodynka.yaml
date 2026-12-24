@@ -81,6 +81,7 @@ esphome:
     - motywy.h
     - pogoda.h
     - duze_cyfry.h
+    - strony.h
     - dziennik.h
     - pamiec.h
     - oszcz.h
@@ -188,6 +189,7 @@ esphome:
           auto t = id(czas).now();
           pogoda::loguj(pogoda::K_INFO, "Restart / wylaczenie", t.is_valid() ? t.timestamp : 0);
           pogoda::historia.zapisz();
+          pogoda::dziennik.zapisz();
 
 esp32:
   board: esp32dev
@@ -203,7 +205,7 @@ esp32:
       CONFIG_FATFS_SECTOR_512: y
       CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "6"
       # każdy bufor to ok. 1,6 kB; przy 32 + 32 nagły ruch w sieci potrafił zabrać prawie cały wolny RAM
-      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: "8"
+      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: "12"
       CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM: "8"
       # bufory szyfrowania przydzielane tylko na czas potrzeby (aktualizacja ze strony)
       CONFIG_MBEDTLS_DYNAMIC_BUFFER: y
@@ -300,6 +302,7 @@ ota:
           auto t = id(czas).now();
           pogoda::loguj(pogoda::K_INFO, "Aktualizacja OTA...", t.is_valid() ? t.timestamp : 0);
           pogoda::historia.zapisz();
+          pogoda::dziennik.zapisz();
 
 # Czas z internetu (NTP), zapasowo z Home Assistanta
 time:
@@ -410,6 +413,7 @@ interval:
           if (!t.is_valid()) return;
           for (int i = 0; i < 6; i++) pogoda::historia.dodaj(i, T[i], H[i], t.timestamp);
 
+          pogoda::dziennik.co_minute();
           // karta SD: wyjęta / włożona?
           int zm = pogoda::sd.sprawdz_okresowo();
           if (zm < 0) pogoda::loguj(pogoda::K_UWAGA, "Karta SD wyjeta", t.timestamp);
@@ -608,7 +612,8 @@ script:
   - id: dotyk_budzi
     then:
       - lambda: |-
-          if (id(backlight).remote_values.is_on()) return;
+          if (id(backlight).remote_values.is_on() && !pogoda::przygaszony) return;  // przygaszony (v0.46) tak samo
+          pogoda::przygaszony = 0;
           for (lv_indev_t *d = lv_indev_get_next(nullptr); d != nullptr; d = lv_indev_get_next(d)) lv_indev_wait_release(d);
           auto c = id(backlight).turn_on();
           c.set_transition_length(0);
@@ -735,6 +740,7 @@ script:
           if (std::isnan(cel)) cel = 100;
           // czujnik światła bywa zasłonięty obudową - automat nie schodzi poniżej 30 %
           if (id(auto_jasnosc).state) cel = std::max(cel, std::min(30.0f, id(jasnosc).state));
+          if (pogoda::przygaszony) cel = std::min<float>(cel, pogoda::przygaszony);
           if (id(jasnosc_ost) >= 0 && fabsf(cel - id(jasnosc_ost)) < 2.0f) return;
           bool pierwszy = id(jasnosc_ost) < 0;
           id(jasnosc_ost) = cel;
@@ -1869,7 +1875,7 @@ lvgl:
       then:
         - if:
             condition:
-              lambda: 'return id(wygaszanie).state && id(backlight).remote_values.is_on();'
+              lambda: 'return !pogoda::gasi_sam && id(wygaszanie).state && id(backlight).remote_values.is_on();'
             then:
               - light.turn_off: { id: backlight, transition_length: 2s }
   style_definitions:
