@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 
 # programy kompilowane w domu nie mają nazwy w spisie na stronie
-NAZWY = {"kociol28": 'Bociek 2,8"', "pogodynka35": 'Bociek 3,5"', "pogodynka7": 'Bociek 7"', "czujniki": "Bociek Czujniki", "rekuperator": "Rekuperator",
+NAZWY = {"kociol28": "Bociek", "pogodynka35": 'Bociek 3,5"', "pogodynka7": 'Bociek 7"', "czujniki": "Bociek Czujniki", "rekuperator": "Rekuperator",
          "awaryjny": "Program awaryjny"}
 
 

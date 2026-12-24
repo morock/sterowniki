@@ -263,7 +263,7 @@ class Konta(unittest.TestCase):
         self.konto.wyslij(self.moduly)
         self.assertTrue(self.konto.stan()["polaczony"])
         m = self.k.baza.moje(self.osoba)["domy"][0]["moduly"]
-        self.assertEqual([(x["nazwa"], x["program"], x["ostrzezenie"]) for x in m], [("Biurko", 'Bociek 2,8"', 0), ("Kotłownia", "Bociek", 1)])
+        self.assertEqual([(x["nazwa"], x["program"], x["ostrzezenie"]) for x in m], [("Biurko", "Bociek", 0), ("Kotłownia", "Bociek", 1)])
         z = "\n".join(self.k.baza.db.iterdump())
         for tajne in ("192.0.2.9", "aabbcc001122", "AA:BB", "Mało węgla", "Cudzy", self.pamiec.konto["klucz"]):
             self.assertNotIn(tajne, z)
