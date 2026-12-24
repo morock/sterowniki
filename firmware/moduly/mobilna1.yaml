@@ -5,7 +5,7 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-mobilna1
 #     esphome run mobilna1.yaml
 substitutions:
-  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
+  jezyki_plik: jezyk_en.yaml     # v0.50: angielski i kocioł wróciły, bo program ma 2,5 MB miejsca
   zdalny_plik: zdalny.yaml       # v0.49: noszony ze sobą, dom przez internet z telefonu
   podzial_plik: podzial_awaryjny.yaml   # v0.50: moduł ma program awaryjny (../awaryjny); przed wgraniem akcja tryb_awaryjny
   device_name: mobilna1

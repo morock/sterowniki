@@ -146,6 +146,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   v0.50 (gałąź `awaryjny`): program awaryjny z ekranem (powód, naprawa, stan, testy) i podział pamięci z 2,5 MB na program główny zamiast 1,75 MB.
   Przećwiczone w emulatorze: zmiana podziału przez sieć, przerwane wgrywanie, zepsuta wersja, brak prądu, wgranie przez stronę; ustawienia zostają. Pierwsza prawdziwa próba na Mobilna1.
   0.49 na Mobilna1 i Turkusie bez błędów; "Dom z daleka" połączył się przez https z prawdziwej płytki, najmniej wolnego RAM 33 kB.
+  v0.51: na Mobilna1 wracają angielski i sterownik kotła; "Dom z daleka" wznawia połączenie https (emulator: 0,1 s zamiast 2,5 s, ok. 5 kB RAM mniej).
+  Poprawiony zwykły podział pamięci: moduły bez programu awaryjnego przez chwilę się nie kompilowały. Instrukcje do nowości: `materialy/instrukcje/nowosci-0.51.md`.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

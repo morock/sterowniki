@@ -3,6 +3,11 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.51 - w budowie (Mobilna1)
+  - Mobilna1: wrócił angielski i sterownik kotła, bo program główny ma teraz 2,5 MB miejsca.
+  - Dom z daleka: moduł wznawia poprzednie połączenie z serwerem. W emulatorze 0,1 s zamiast 2,5 s
+    i ok. 5 kB RAM mniej. Serwer, który nie pamięta połączenia, dostaje zwykłe pełne łączenie.
+
 v0.50 - w budowie (program awaryjny i dużo więcej miejsca)
   - Program awaryjny (../awaryjny): osobny mały program, który uruchamia się sam, gdy główny nie działa, albo na życzenie
     (Ustawienia -> Tryb awaryjny, przycisk i akcja tryb_awaryjny w HA). Ekran mówi, z jakiego powodu, co zrobi sam i kiedy,

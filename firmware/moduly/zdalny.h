@@ -234,6 +234,14 @@ inline Zdalny::Blad Zdalny::polacz_() {
   esp_tls_cfg_t cfg = {};
   cfg.crt_bundle_attach = esp_crt_bundle_attach;  // nieznany certyfikat = brak połączenia
   cfg.timeout_ms = 12000;
+#ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
+  // v0.50: serwer pamięta poprzednie połączenie - bez certyfikatów i długich obliczeń (mniej RAM i prądu);
+  // gdy nie pamięta, sam robi zwykłe, pełne połączenie. Zmieniony adres albo błąd = zaczynamy od nowa
+  static esp_tls_client_session_t *sesja = nullptr;
+  static std::string sesja_host;
+  if (sesja && sesja_host != u.host) esp_tls_free_client_session(sesja), sesja = nullptr;
+  cfg.client_session = sesja;
+#endif
   esp_tls_t *t = esp_tls_init();
   if (!t) return BRAK_PAMIECI;
   Blad w = BRAK_SIECI;
@@ -252,6 +260,12 @@ inline Zdalny::Blad Zdalny::polacz_() {
     }
   }
   najmniej = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+#ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
+  esp_tls_client_session_t *nowa = w == OK ? esp_tls_get_client_session(t) : nullptr;
+  if (sesja) esp_tls_free_client_session(sesja);
+  sesja = nowa;
+  sesja_host = nowa ? u.host : std::string();
+#endif
   esp_tls_conn_destroy(t);
   return w;
 }
