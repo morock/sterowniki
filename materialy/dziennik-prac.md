@@ -153,6 +153,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   v0.52: wykresy baterii i Wi-Fi oraz historia czujników z 30 dni, dziennik ze 128 wpisami; wykresy zeszły z RAM do flasha. Na Mobilna1 bez błędów, wykresy przeniosły się raz i zostały po restarcie. Najmniej wolnego RAM 36 kB (0.51: 38 kB), czyli zysku na razie nie widać.
   Program awaryjny 1.1: bateria, zasięg z wykresem, sieci w okolicy, test połączenia i aktualizacja samego siebie przez Wi-Fi. Sprawdzone w emulatorze (także brak prądu w połowie przepisywania); na płytce jeszcze nie.
   v0.54: pilot do radia przez Home Assistanta i pełny test poboru prądu z podziałem na części, na końcu z prawdziwym głębokim snem. Logika sprawdzona testem, na module jeszcze nie.
+  0.54 na Mobilna1: 5 minut bez błędów i restartów, najmniej wolnego RAM 41 kB. Pilot radia i test poboru czekają na próbę.
+  Portal (gałąź `portal`): serwer kont 0.1.0 z panelem użytkownika, administratora i statystykami, portal domowy 0.4.0 łączy się z nim kodem. Sprawdzone na jednym komputerze, nic nie jest wystawione.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
