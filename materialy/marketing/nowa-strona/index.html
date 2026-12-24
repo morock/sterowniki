@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guan Lab 鹳 – sterowniki i oprogramowanie na miarę</title>
-<meta name="description" content="Elektronika i oprogramowanie szyte na miarę, przywracanie starych urządzeń do życia, projekt Bociek. Strona w budowie.">
+<meta name="description" content="Darmowe, otwarte sterowniki i oprogramowanie na ESP32 i ESP8266. Projekt Bociek. Strona w budowie.">
 <meta property="og:title" content="Guan Lab 鹳 – szyte dla Ciebie">
 <meta property="og:image" content="https://morock.github.io/guanlab/podglad.png">
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
@@ -38,20 +38,24 @@ figcaption{font-size:13px;color:#9ba6af;padding:8px 14px}
 a{color:#63d391}
 footer{border-top:1px solid #2a3137;margin-top:48px!important;padding-top:24px!important;padding-bottom:24px!important;text-align:center;font-size:15px}
 @media(max-width:800px){.hero .w{grid-template-columns:1fr;padding-top:32px}nav a{margin:0 16px 0 0}}
+.trzy{grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
+.male-k{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stan{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:#63d391;color:#0b1a11}
+.stan.t{background:#2a3137;color:#e9edf0}
 </style>
 </head>
 <body>
 <header><div class="w">
   <div class="logo"><img src="ikona.svg" alt=""><div>Guan <span>Lab</span></div></div>
-  <nav><a href="#zdjecia">Zdjęcia</a><a href="#co">Co robimy</a><a href="https://morock.github.io/sterowniki/">Bociek</a></nav>
+  <nav><a href="#zdjecia">Zdjęcia</a><a href="#aplikacje">Aplikacje</a><a href="#plytki">Płytki</a><a href="#dolacz">Dołącz</a><a href="https://morock.github.io/sterowniki/">Bociek</a></nav>
 </div></header>
 <div class="w"><div class="budowa"><strong class="z" style="color:#63d391">Strona w budowie.</strong> Dopiero ją układamy. Zaglądaj!</div></div>
 <div class="hero"><div class="w">
   <div>
     <div class="male">SZYTE NA MIARĘ · SZYTE DLA CIEBIE · Z POLSKI</div>
     <h1>Elektronika, która dopasowuje się do Ciebie.</h1>
-    <p class="lead">Sterowniki i oprogramowanie na popularne moduły ESP32 i ESP8266. Zaczęło się od domu: temperatura, rekuperacja, kocioł. Dalej: rozwiązania na zamówienie i drugie życie starych urządzeń.</p>
-    <a class="btn" href="https://morock.github.io/sterowniki/">Poznaj Boćka</a><a class="btn p" href="#co">Co robimy</a>
+    <p class="lead">Sterowniki i oprogramowanie na popularne moduły ESP32 i ESP8266. Zaczęło się od domu: temperatura, rekuperacja, kocioł. Darmowe i otwarte.</p>
+    <a class="btn" href="https://morock.github.io/sterowniki/">Poznaj Boćka</a><a class="btn p" href="https://morock.github.io/sterowniki/demo.html">Wypróbuj demo</a>
   </div>
   <figure><img src="rekuperacja-ekran.webp" width="1120" height="745" alt="Moduł z ekranem dotykowym pokazuje pracę rekuperatora"><figcaption>Prawdziwe zdjęcie z warsztatu: moduł rekuperacji.</figcaption></figure>
 </div></div>
@@ -62,14 +66,16 @@ footer{border-top:1px solid #2a3137;margin-top:48px!important;padding-top:24px!i
     <figure><img src="radio-zegar.webp" alt="Zegar z radiem internetowym"><figcaption>Zegar z radiem internetowym</figcaption></figure>
     <figure><img src="kc868a16.webp" alt="Płytka sterownika z wejściami i wyjściami"><figcaption>Sterownik z wejściami i wyjściami</figcaption></figure>
   </div>
-  <h2 id="co">Co robimy</h2>
-  <div class="siatka karty">
-    <div class="karta"><h3>Bociek – dla domu</h3><p>Darmowe, otwarte oprogramowanie. <a href="https://morock.github.io/sterowniki/">Zobacz projekt</a></p></div>
-    <div class="karta"><h3>Na zamówienie</h3><p>Dedykowane oprogramowanie i moduły, wdrożenie i obsługa. <em>W przygotowaniu.</em></p></div>
-    <div class="karta"><h3>Drugie życie urządzeń</h3><p>Nowy sterownik tam, gdzie oryginału nie da się już dostać. <em>W przygotowaniu.</em></p></div>
-    <div class="karta"><h3>Diagnostyka i dane</h3><p>Moduły diagnostyczne, rejestratory, transmisja danych. <em>W przygotowaniu.</em></p></div>
-  </div>
+  <h2 id="jak">Jak to działa</h2><div class="siatka trzy"><div class="karta"><h3>1. Wybierz płytkę</h3><p>ESP32 lub ESP8266 bez ekranu albo moduł z ekranem od 1,14" do 7".</p></div><div class="karta"><h3>2. Wybierz aplikację</h3><p>Moduł domowy, pogodynka, rekuperacja, kocioł, radio internetowe albo miernik Wi-Fi. Kolejne w drodze.</p></div><div class="karta"><h3>3. Zainstaluj z przeglądarki</h3><p>Podłącz kabel USB, kliknij i ustaw Wi-Fi. Kreator na stronie Boćka pokaże, co gdzie podłączyć.</p><p><a href="https://morock.github.io/sterowniki/instalacja.html">Więcej →</a></p></div></div>
+  <h2 id="aplikacje">Aplikacje</h2><p class="szary">Jedna płytka, kilka programów do wyboru.</p><div class="siatka trzy"><div class="karta"><span class="stan">działa</span><h3>Moduły domowe 2,8"</h3><p>Jeden program, wiele ról: kocioł, zegar z pogodą, akwarium, rekuperacja. Moduły widzą się nawzajem.</p><p><a href="https://morock.github.io/sterowniki/moduly28.html">Więcej →</a></p></div><div class="karta"><span class="stan">działa</span><h3>Pogodynka</h3><p>Temperatura i wilgotność w domu i na zewnątrz, min/max, punkt rosy i wykresy z 30 dni.</p><p><a href="https://morock.github.io/sterowniki/pogodynka.html">Więcej →</a></p></div><div class="karta"><span class="stan">działa</span><h3>Rekuperacja</h3><p>Sprawność odzysku ciepła, oblodzenie, biegi, harmonogram i wietrzenie łazienki po kąpieli.</p><p><a href="https://morock.github.io/sterowniki/rekuperacja.html">Więcej →</a></p></div><div class="karta"><span class="stan t">w testach</span><h3>Kocioł</h3><p>Spalanie, prognoza zasypu, popielnik, temperatury wody i spalin, praca pompy CO.</p><p><a href="https://morock.github.io/sterowniki/kociol.html">Więcej →</a></p></div><div class="karta"><span class="stan t">w testach</span><h3>Radio internetowe</h3><p>Stacje MP3 z internetu na głośniku płytki 3,5", lista stacji na ekranie dotykowym.</p><p><a href="https://morock.github.io/sterowniki/radio.html">Więcej →</a></p></div><div class="karta"><span class="stan t">w testach</span><h3>Pogodynka 7"</h3><p>Pogoda z internetu na dużym ekranie: teraz, co 3 godziny i na 7 dni, smog PM2,5, wschód słońca.</p><p><a href="https://morock.github.io/sterowniki/pogodynka7.html">Więcej →</a></p></div><div class="karta"><span class="stan t">w testach</span><h3>Miernik Wi-Fi</h3><p>Kieszonkowy T-Display na akumulatorze: sprawdź zasięg tam, gdzie zawiśnie moduł.</p><p><a href="https://morock.github.io/sterowniki/plytki.html">Więcej →</a></p></div></div>
+  <h2 id="plytki">Płytki, na których działa</h2><p class="szary">Od płytki bez ekranu po ekran dotykowy 7 cali.</p><div class="siatka male-k"><div class="karta"><span class="stan">działa</span><p><strong>ESP32, ekran 2,8" (CYD)</strong><br><span class="szary">moduły domowe, pogodynka</span></p></div><div class="karta"><span class="stan">działa</span><p><strong>ESP32-S3, ekran 3,5"</strong><br><span class="szary">kocioł, rekuperacja, radio</span></p></div><div class="karta"><span class="stan">działa</span><p><strong>ESP32 DevKit</strong><br><span class="szary">pogodynka i czujniki</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>ESP32, ekran 3,5"</strong><br><span class="szary">pogodynka, moduł domowy</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>ESP32-S3, ekran 7"</strong><br><span class="szary">pogodynka, moduł domowy</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>ESP32-P4, ekran 4,3"</strong><br><span class="szary">moduł domowy z radiem</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>NodeMCU (ESP8266)</strong><br><span class="szary">pogodynka i czujniki</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>Wemos D1 R1</strong><br><span class="szary">pogodynka i czujniki</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>Wemos S2 Mini</strong><br><span class="szary">pogodynka i czujniki</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>ESP32-C3, ekranik 0,42"</strong><br><span class="szary">pogodynka i czujniki</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>LilyGO T-Display</strong><br><span class="szary">czujniki z ekranem, miernik Wi-Fi</span></p></div><div class="karta"><span class="stan t">w testach</span><p><strong>KinCony KC868-A6 / A16</strong><br><span class="szary">rekuperator, wejścia i wyjścia</span></p></div></div>
+  <p><a href="https://morock.github.io/sterowniki/plytki.html">Wszystkie płytki, porównanie i schematy podłączenia →</a></p>
+  <h2 id="dolacz">Dołącz do Boćka</h2><p class="szary">Bociek rośnie dzięki ludziom, którzy go używają. Nie musisz programować, żeby pomóc.</p><div class="siatka trzy"><div class="karta"><h3>Przetestuj na swojej płytce</h3><p>Masz płytkę „w testach”? Zainstaluj Boćka i napisz, co działa, a co nie. Każdy test przesuwa płytkę na „działa”.</p></div><div class="karta"><h3>Pokaż swoją instalację</h3><p>Zdjęcie kotłowni, obudowa z drukarki 3D, pomysł na nową aplikację albo czujnik. Najlepsze trafią na stronę.</p></div><div class="karta"><h3>Pomóż w kodzie i tłumaczeniu</h3><p>Kod jest otwarty (GPL-3.0). Poprawki, obsługa nowych płytek i tłumaczenia są mile widziane.</p></div></div>
+  <p><a class="btn" href="https://github.com/morock/sterowniki/issues/new/choose">Napisz do nas na GitHubie</a></p>
+  <h2>Dlaczego Bociek?</h2>
+  <p>Co czwarty bocian na świecie gniazduje w Polsce. Bociany wracają co roku do tego samego domu i często mieszkają na kominach, tuż nad kotłownią. Tak jak one, nasz sterownik pilnuje domu i rodziny. Projekt tworzymy w Polsce, dla każdego: dla domu, dla nauki, dla dzieci i młodzieży, dla serwisantów i dla pasjonatów z całego świata.</p>
+  <h2>Dla kogo</h2><div class="siatka trzy"><div class="karta"><h3>Dom i rodzina</h3><p>Wiesz, ile kotłownia spala, kiedy dosypać węgla i czy w domu nie jest za wilgotno.</p></div><div class="karta"><h3>Nauka i młodzież</h3><p>Prawdziwe czujniki, prawdziwe dane i otwarty kod: świetny start w elektronice i programowaniu.</p></div><div class="karta"><h3>Serwisanci i pasjonaci</h3><p>Historia pracy, wykresy, dziennik zdarzeń i dane na karcie SD do własnych analiz.</p></div></div>
 </main>
-<footer class="w">Chińska technologia, polskie oprogramowanie. 鹳 (guàn) to po chińsku bocian.<br><span class="szary">Custom electronics and software. Site under construction. · Kontakt: wkrótce.</span></footer>
+<footer class="w">Chińska technologia, polskie oprogramowanie. 鹳 (guàn) to po chińsku bocian.<br><span class="szary">Bociek: projekt otwarty na licencji GPL-3.0 · <a href="https://github.com/morock/sterowniki">GitHub</a><br>Oprogramowanie jest dostarczane bez gwarancji. Sterownik kotła tylko monitoruje jego pracę i nie zastępuje fabrycznej automatyki ani zabezpieczeń.<br>Free and open-source home controllers. Site under construction.</span></footer>
 </body>
 </html>

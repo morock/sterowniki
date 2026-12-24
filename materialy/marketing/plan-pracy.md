@@ -48,3 +48,7 @@ To lista do sprawdzenia, nie porada prawna.
 - [ ] Ubezpieczenie OC działalności.
 - [ ] Inżynieria wsteczna: tylko sprzęt klienta, za pisemną zgodą; nie publikować cudzego firmware; wątpliwości do prawnika.
 - [ ] Dane klientów (RODO) i hasła do ich sieci: nigdy w publicznym repo.
+
+## Do przypominania autorowi
+- Lepsze zdjęcia na stronę Guan Lab (gotowe moduły w obudowie lub na ścianie, dobre światło, bez nazw Wi-Fi i imion). Obiecane 24.12.
+- Na razie bez ofert „na zamówienie” i „drugie życie” oraz mało o pieniądzach: zbieramy użytkowników.
