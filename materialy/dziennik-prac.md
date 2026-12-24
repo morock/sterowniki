@@ -7,6 +7,13 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 |---|---|---|---|
 | wt./śr. 22–23.12.2026 | 23:10 – trwa (stan na 3:11) | ok. 4 h | v0.30 na PogPraca i 7", kolejne moduły w kolejce; v0.31 napisana, skompilowana na 2,8" |
 
+## 24.12.2026 (noc, wątek marketingowy, ok. 1:50–3:05)
+
+- Gałąź `marketing`, katalog `materialy/marketing/`: plan, społeczność, treści, plan pracy, szkielet nowej strony.
+- Marka **Guan Lab 鹳**, Bociek jako nazwa sterowników. Logo `logo/wariant-j2.png`, miniaturka `logo/ikona.png`, tła FB i YT.
+  Nowa miniaturka w `strona/bociek.svg` tylko na tej gałęzi. Nic nie opublikowane.
+- Kierunek: oprogramowanie na zamówienie, przywracanie starych urządzeń, diagnostyka; na razie bez firmy, zbieranie użytkowników za darmo.
+
 ## 22–23.12.2026 (wtorek wieczorem / środa w nocy)
 
 - **23:10–23:45, plan i start.** Przegląd komputerów i wątków, decyzja: jeden program na wszystkie moduły.
