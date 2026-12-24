@@ -19,6 +19,7 @@ enum AwPowod : uint8_t {
   AW_USZKODZONY,   // programu nie ma albo suma kontrolna się nie zgadza
   AW_PIERWSZY,     // nowa wersja nie przetrwała pierwszej minuty
   AW_PETLA,        // kilka nieudanych startów z rzędu
+  AW_PODZIAL,      // pierwsze wgranie: podział pamięci jeszcze stary, poprzedni program czeka obok
 };
 
 struct AwNota {
@@ -39,9 +40,12 @@ struct AwFakty {
   bool program_ok;       // suma kontrolna programu głównego się zgadza
   bool cofniety;         // bootloader uznał pierwszy start nowej wersji za nieudany
   bool brak_pradu;       // ostatnie uruchomienie: włączenie zasilania albo spadek napięcia
+  bool stary_podzial = false;  // dwa jednakowe miejsca na program
+  bool na_miejscu = true;      // program awaryjny jest już pod 0x10000, gdzie zostanie po zmianie podziału
 };
 
 inline AwPowod aw_ustal(const AwNota &n, const AwFakty &f) {
+  if (f.stary_podzial) return AW_PODZIAL;
   if (!f.program_ok) return AW_USZKODZONY;
   if (n.powod == AW_NA_PROSBE || n.powod == AW_AKTUALIZACJA) return (AwPowod) n.powod;
   return f.cofniety ? AW_PIERWSZY : AW_PETLA;
@@ -51,6 +55,7 @@ inline AwPowod aw_ustal(const AwNota &n, const AwFakty &f) {
 inline uint32_t aw_powrot_za(AwPowod p, const AwNota &n, const AwFakty &f) {
   switch (p) {
     case AW_USZKODZONY: return 0;
+    case AW_PODZIAL: return f.program_ok ? 15 * 60 : 0;
     case AW_NA_PROSBE: case AW_AKTUALIZACJA: return 15 * 60;
     default: break;
   }

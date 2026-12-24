@@ -76,6 +76,7 @@ class Awaryjny {
     switch (powod) {
       case AW_NA_PROSBE: return "Włączony na prośbę";
       case AW_AKTUALIZACJA: return "Czeka na nowy program";
+      case AW_PODZIAL: return "Zmiana podziału pamięci";
       case AW_USZKODZONY: return "Program główny jest uszkodzony";
       case AW_PIERWSZY: return "Nowa wersja nie wystartowała";
       default: return "Program nie może się uruchomić";
@@ -85,6 +86,8 @@ class Awaryjny {
     switch (powod) {
       case AW_NA_PROSBE: return "Ktoś wybrał tryb awaryjny na ekranie\nalbo w Home Assistancie.\nZ programem głównym wszystko dobrze.";
       case AW_AKTUALIZACJA: return "Moduł jest gotowy na wgranie programu\nz komputera albo z telefonu.";
+      case AW_PODZIAL: return fakty.na_miejscu ? "Program awaryjny jest na swoim miejscu.\nTeraz komputer zmieni podział pamięci\ni wgra program główny. Nie odłączaj prądu."
+                                                 : "Pierwsza instalacja: komputer wgra teraz\nprogram awaryjny drugi raz, na jego\nstałe miejsce. Nie odłączaj prądu.";
       case AW_USZKODZONY: return "Najczęściej to przerwane wgrywanie, np. brak\nprądu. Ustawienia i historia zostały.\nTrzeba wgrać program jeszcze raz.";
       case AW_PIERWSZY:
         if (fakty.brak_pradu) return "Zabrakło prądu w pierwszej minucie po\nwgraniu wersji " + wersja() + ".\nProgram jest cały.";
@@ -94,6 +97,7 @@ class Awaryjny {
   }
   std::string plan() const {
     char t[96];
+    if (powod == AW_PODZIAL && !fakty.program_ok) return "Plan: czekam na komputer.";
     if (!fakty.program_ok) return "Plan: czekam na wgranie, zobacz Naprawa.";
     if (!za_) return "Plan: czekam na Twoją decyzję.";
     if (za_ < 120) snprintf(t, sizeof(t), "Plan: za %u s uruchomię program główny.", (unsigned) za_);

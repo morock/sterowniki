@@ -15,13 +15,18 @@ namespace kolaj {
 inline void (*aw_przerysuj)() = nullptr;  // ustawia je warstwa sprzętu
 inline bool aw_wgrano = false;
 
+// miejsce programu głównego; przy starym podziale jest to po prostu drugie miejsce
+inline const esp_partition_t *aw_glowny() { return esp_ota_get_next_update_partition(nullptr); }
+
 // suma kontrolna całego programu głównego (ok. 1 s)
 inline bool aw_sprawdz_program() {
-  const esp_partition_t *p = aw_partycja(false);
+  const esp_partition_t *p = aw_glowny();
   if (!p) return false;
   const esp_partition_pos_t m = {p->address, p->size};
   esp_image_metadata_t d = {};
-  const bool ok = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &m, &d) == ESP_OK;
+  bool ok = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &m, &d) == ESP_OK;
+  esp_app_desc_t o;  // druga kopia programu awaryjnego to nie program główny
+  if (ok && esp_ota_get_partition_description(p, &o) == ESP_OK && !memcmp(o.app_elf_sha256, esp_app_get_description()->app_elf_sha256, 32)) ok = false;
   awaryjny.miejsce_kb = p->size / 1024;
   awaryjny.prog_kb = ok ? d.image_len / 1024 : 0;
   return awaryjny.fakty.program_ok = ok;
@@ -30,16 +35,19 @@ inline void aw_zbierz_fakty() {
   aw_czytaj(awaryjny.nota);
   aw_sprawdz_program();
   esp_ota_img_states_t s = ESP_OTA_IMG_UNDEFINED;
-  if (const esp_partition_t *p = aw_partycja(false)) esp_ota_get_state_partition(p, &s);
+  if (const esp_partition_t *p = aw_glowny()) esp_ota_get_state_partition(p, &s);
   awaryjny.fakty.cofniety = s == ESP_OTA_IMG_ABORTED || s == ESP_OTA_IMG_INVALID;
   const esp_reset_reason_t r = esp_reset_reason();
+  awaryjny.fakty.stary_podzial = !aw_partycja(true);
+  awaryjny.fakty.na_miejscu = esp_ota_get_running_partition()->address == 0x10000;
+  if (awaryjny.fakty.stary_podzial) ESP_LOGW("awaryjny", "STARY PODZIAL, %s", awaryjny.fakty.na_miejscu ? "NA MIEJSCU: mozna wyslac tablice partycji" : "NIE NA MIEJSCU: wgraj program awaryjny jeszcze raz");
   awaryjny.fakty.brak_pradu = r == ESP_RST_POWERON || r == ESP_RST_BROWNOUT;
   nvs_stats_t n;
   if (nvs_get_stats(nullptr, &n) == ESP_OK) awaryjny.nvs_uzyte = n.used_entries, awaryjny.nvs_razem = n.total_entries;
   awaryjny.ustal();
 }
 inline void aw_uruchom_glowny(bool samo) {
-  const esp_partition_t *p = aw_partycja(false);
+  const esp_partition_t *p = aw_glowny();
   if (!p || esp_ota_set_boot_partition(p) != ESP_OK) {
     aw_sprawdz_program();
     awaryjny.ustal();
@@ -47,7 +55,7 @@ inline void aw_uruchom_glowny(bool samo) {
   }
   AwNota &n = awaryjny.nota;
   n.powod = 0;
-  if (samo && awaryjny.powod >= AW_PIERWSZY && n.proby < 250) n.proby++;
+  if (samo && (awaryjny.powod == AW_PIERWSZY || awaryjny.powod == AW_PETLA) && n.proby < 250) n.proby++;
   if (!samo) n.proby = 0;
   aw_zapisz(n);
   ESP_LOGW("awaryjny", "Uruchamiam program glowny");
@@ -92,7 +100,7 @@ inline std::string aw_test_ram() {
 }
 // odczyt: suma kontrolna obu programów
 inline std::string aw_test_flash() {
-  const esp_partition_t *p = aw_partycja(true);
+  const esp_partition_t *p = esp_ota_get_running_partition();
   bool ja = false;
   if (p) {
     const esp_partition_pos_t m = {p->address, p->size};

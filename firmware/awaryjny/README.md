@@ -29,12 +29,15 @@ i **Testy** (kolory, dotyk, dźwięk, dioda, RAM, pamięć flash, jasność). Pr
 ## Pierwsze wgranie przez Wi-Fi
 
 Moduł musi mieć podział „dwa jednakowe miejsca" z `nvs` pod 0x390000. Plik `<moduł>.yaml` w tym katalogu
-ma tę samą nazwę urządzenia co w `../moduly`. Potrzebny jest pewny zasilacz: brak prądu w chwili zmiany
-podziału (krok 2, kilka sekund) oznacza naprawę kablem USB.
+ma tę samą nazwę urządzenia co w `../moduly`. Potrzebny jest pewny zasilacz albo bateria: brak prądu
+w chwili zapisu nowego podziału (krok 3, ułamek sekundy) oznacza naprawę kablem USB.
 
 1. `esphome run <moduł>.yaml --device ADRES` – program awaryjny wchodzi w wolne miejsce i się uruchamia.
-2. `esphome upload <moduł>.yaml --device ADRES --partition-table` – nowy podział, restart.
-3. W `../moduly/<moduł>.yaml` dopisać `podzial_plik: podzial_awaryjny.yaml` i wgrać program główny.
+2. Log mówi `NA MIEJSCU` albo `NIE NA MIEJSCU`. W tym drugim razie wgrać ten sam plik jeszcze raz: trafi
+   na swoje stałe miejsce 0x10000. (ESPHome umie go tam przepisać sam przy kroku 3, ale robi to po 32 bajty
+   i strażnik mógłby to przerwać.)
+3. `esphome upload <moduł>.yaml --device ADRES --partition-table` – nowy podział, restart.
+4. W `../moduly/<moduł>.yaml` dopisać `podzial_plik: podzial_awaryjny.yaml` i wgrać program główny.
 
 ## Późniejsze aktualizacje
 

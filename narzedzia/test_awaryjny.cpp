@@ -55,6 +55,8 @@ int main(int, char **v) {
   n.powod = AW_NA_PROSBE;
   sprawdz(aw_ustal(n, {true, false, false}) == AW_NA_PROSBE && aw_ustal(n, {false, false, false}) == AW_USZKODZONY, "prosba, ale uszkodzony wazniejszy");
 
+  sprawdz(aw_ustal(n, {true, false, false, true}) == AW_PODZIAL && aw_powrot_za(AW_PODZIAL, n, {true}) == 900 && aw_powrot_za(AW_PODZIAL, n, {}) == 0, "stary podzial: pierwsza instalacja");
+
   const char *kat = v[1];
   Awaryjny a;
   a.modul = "Mobilna1";
@@ -85,6 +87,9 @@ int main(int, char **v) {
   a.fakty.cofniety = false, a.ustal(), rysuj(a, kat, "petla");
   a.fakty.program_ok = false, a.ustal(), rysuj(a, kat, "uszkodzony");
   sprawdz(a.trafiony(100, 170) == AA_NIC, "uszkodzonego nie da sie uruchomic");
+  a.fakty.program_ok = a.fakty.stary_podzial = true, a.ustal(), rysuj(a, kat, "podzial");
+  a.fakty.na_miejscu = false, rysuj(a, kat, "podzial2"), a.fakty.na_miejscu = true;
+  a.fakty.program_ok = a.fakty.stary_podzial = false, a.ustal();
   a.strona = AS_NAPRAWA, rysuj(a, kat, "naprawa");
   a.strona = AS_DIAG, rysuj(a, kat, "stan");
   a.ip = "";
