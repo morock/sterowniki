@@ -3,6 +3,33 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.33 - 2026-12-23 (gry; wersja stabilna na CYD 2,8")
+  - Bomba: poziomy Łatwy (3 zadania, 90 s), Średni (3, 50 s), Trudny (4, 35 s) i Ekstremalny (10, 30 s).
+  - Potworki: liczba błędów w grze i na końcu, do tego ile uciekło. Po prawej ustawienia: jak szybko znikają (0,35-1,5 s),
+    ile naraz (1-4) i czas gry (15-90 s). Zmiana ustawienia zaczyna grę od nowa.
+  - Saper: bomba na polu, które wybuchło, dźwięk i przycisk "Pokaz bomby" przy napisie "Saper: Bomba!".
+    Pierwsze pole jest zawsze bezpieczne, a flaga chroni przed przypadkowym odkryciem.
+  - Restarty w grach: plansza to teraz jeden element zamiast 49 przycisków i zajmuje ok. 10 razy mniej pamięci,
+    a odkrywanie pustych pól nie obciąża stosu. "Wybierz gre" wraca do listy gier.
+
+v0.32 - w budowie (strażnik modułów)
+  - Kocioł, akwarium albo rekuperator, który zamilknie na 20 minut, daje ostrzeżenie "nie odpowiada od 14:32"
+    (z "Rozumiem" i wpisem w dzienniku). Pozostałe moduły, np. przenośne, są tylko oznaczone na liście.
+    Przy awarii własnego Wi-Fi nic nie zgłasza. Po dobie moduł znika z listy.
+  - Domownicy (Menu -> Domownicy): do 6 osób, każda z własnym 4-cyfrowym PIN-em i panelem 3x3. Przycisk przełącza
+    urządzenie, automatyzację, skrypt albo scenę w Home Assistancie, a zielony kolor pokazuje, że jest włączone.
+    Dłuższe przytrzymanie zmienia jego nazwę. Bez encji wysyła tylko zdarzenie esphome.domownik.
+    PIN ustawia sobie osoba przy pierwszym wejściu; po 5 pomyłkach minuta przerwy.
+  - Menu serwisowe dla osoby z uprawnieniem "serwis": rzadkie ustawienia, imiona, kasowanie PIN-ów i opcja
+    "Ustawienia tylko z PIN-em". Dopóki nikt nie ma PIN-u serwisu, wszystko działa jak dotąd.
+  - Raport dnia: rano (domyślnie o 7:00) moduł kotła pokazuje na wszystkich ekranach węgiel z nocy, pogodę i dzień,
+    do którego trzeba dosypać. OK na jednym ekranie zamyka okno wszędzie. Godzina i "Pokaz raport teraz"
+    są w ustawieniach (Raport dnia), a w Home Assistancie jest akcja raport.
+  - 3,5" JC3248W535: ochrona baterii. Poniżej 3,4 V ekran gaśnie po minucie, poniżej 3,2 V moduł zapisuje dane i zasypia.
+    Budzi go dotknięcie albo przycisk BOOT, a co 10 minut sprawdza sam, czy podłączono ładowarkę.
+  - Nowe akcje Home Assistanta: domownik, domownik_kasuj_pin, panel_przycisk. Przyciski działają po włączeniu
+    w integracji ESPHome opcji "Zezwól urządzeniu na wykonywanie akcji Home Assistanta".
+
 v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
   - Wiadomości z Home Assistanta na ekranach: akcja esphome.<nazwa>_wiadomosc (tekst, pytanie, minuty)
     na jednym module pokazuje okno na wszystkich z v0.31. Przyciski OK / Później albo Tak / Nie / Później;

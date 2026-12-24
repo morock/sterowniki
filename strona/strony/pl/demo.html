@@ -1,0 +1,43 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Demo w przeglądarce</p>
+    <h1>Poklikaj Boćka</h1>
+    <p class="lead">Tak działa moduł z ekranem 2,8". Dotykaj ekranu jak prawdziwego: zmieniaj biegi, wpisz zasyp, wybierz motyw. Nic nie instalujesz.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="demo" id="demo">
+    <div>
+      <div class="demo-obudowa"><div class="demo-ramka"><div class="demo-ekran" id="demo-ekran" lang="pl" role="group" aria-label="Ekran modułu Bociek, demo"></div></div></div>
+      <p class="demo-opis" id="demo-opis"></p>
+    </div>
+    <div>
+      <p class="install-label">Co pokazać</p>
+      <div class="choices demo-wybor">
+        <button type="button" class="choice" data-ekran="kociol"><b>Kocioł</b></button>
+        <button type="button" class="choice" data-ekran="rekuperacja"><b>Rekuperacja</b></button>
+        <button type="button" class="choice" data-ekran="zegar"><b>Zegar i pogoda</b></button>
+        <button type="button" class="choice" data-ekran="akwarium"><b>Akwarium</b></button>
+      </div>
+      <p class="install-label">Co się wydarzy</p>
+      <div class="choices demo-wybor">
+        <button type="button" class="choice" data-scen="wegiel"><b>Kończy się węgiel</b></button>
+        <button type="button" class="choice" data-scen="kapiel"><b>Ktoś bierze prysznic</b></button>
+        <button type="button" class="choice" data-scen="mroz"><b>Mróz na dworze</b></button>
+        <button type="button" class="choice" data-scen="wiadomosc"><b>Wiadomość z domu</b></button>
+        <button type="button" class="choice" data-scen="pytanie"><b>Pytanie o bramę</b></button>
+      </div>
+      <p class="install-label">Co się dzieje</p>
+      <ul class="demo-dziennik" id="demo-dziennik" aria-live="polite"></ul>
+    </div>
+  </div>
+  <p class="small">Dane są zmyślone, a czas niektórych rzeczy jest skrócony. Układ, kolory i napisy są wzięte z programu modułu; część ekranów jest uproszczona. Napisy bez polskich liter są takie same jak w module.</p>
+  <div class="hero-btns">
+    <a class="btn" href="{{link:plytki}}">Zobacz płytki</a>
+    <a class="btn ghost" href="{{link:moduly28}}">O programie na moduły</a>
+  </div>
+</section>
+<!-- SKRYPTY -->
+<script src="{{root}}demo-dane.js?v=dev"></script>
+<script src="{{root}}demo.js?v=dev"></script>

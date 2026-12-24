@@ -1,4 +1,132 @@
 {
   "_opis": "Obudowy do druku. Wpis: id, pl, en, plytki (id z katalog.json), miesci (bateria, glosnik, i2c, przekaznik), montaz (sciana, biurko, szyna), img, pliki (ścieżki STL), licencja, autor, sprawdzona (true = wydrukowana i złożona).",
-  "obudowy": []
+  "obudowy": [
+    {
+      "id": "c3oled",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-c3oled.webp",
+      "pliki": [
+        "stl/c3-oled-tyl.stl",
+        "stl/c3-oled-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false
+    },
+    {
+      "id": "s2mini",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "s2mini"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-s2mini.webp",
+      "pliki": [
+        "stl/s2-mini-tyl.stl",
+        "stl/s2-mini-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false
+    },
+    {
+      "id": "tdisplay",
+      "pl": "Obudówka na zatrzask z oknem i dwoma przyciskami",
+      "en": "Snap-fit case with a window and two buttons",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "biurko"
+      ],
+      "img": "img/obudowa-tdisplay.webp",
+      "pliki": [
+        "stl/t-display-tyl.stl",
+        "stl/t-display-pokrywa.stl",
+        "stl/t-display-przycisk-x2.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false
+    },
+    {
+      "id": "esp32",
+      "pl": "Obudówka na zatrzask, mieści płytkę z wlutowanymi pinami",
+      "en": "Snap-fit case, fits a board with soldered pins",
+      "plytki": [
+        "esp32"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-esp32.webp",
+      "pliki": [
+        "stl/esp32-devkit-tyl.stl",
+        "stl/esp32-devkit-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false
+    },
+    {
+      "id": "cyd35",
+      "pl": "Obudowa na wkręty, z krzyżykiem do wieszania",
+      "en": "Screw-together case with a cross-shaped wall hanger",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "pliki": [
+        "stl/ekran35-przod.stl",
+        "stl/ekran35-tyl.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "img": "img/obudowa-cyd35.webp"
+    },
+    {
+      "id": "kc868a6",
+      "pl": "Niska obudowa z czterema krzyżykami, tylko do napięć do 24 V",
+      "en": "Low case with four cross-shaped hangers, up to 24 V only",
+      "plytki": [
+        "kc868a6"
+      ],
+      "miesci": [
+        "i2c"
+      ],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/obudowa-kc868a6.webp",
+      "pliki": [
+        "stl/kc868-a6-tyl.stl",
+        "stl/kc868-a6-pokrywa.stl",
+        "stl/kc868-a6-przycisk-x2.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false
+    }
+  ]
 }

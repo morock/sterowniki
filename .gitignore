@@ -11,3 +11,6 @@ secrets.yaml
 /_site/
 
 __pycache__/
+
+# kopie ustawień modułów (narzedzia/kopia_ustawien.py)
+kopia-*.json

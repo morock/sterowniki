@@ -174,15 +174,31 @@ inline int harm_teraz(const RekUst &u, int m, int &od, int &nast, int &nast_tryb
   return u.harm_tryb[best];
 }
 
+// ---- praca awaryjna (v0.2.0) ----
+static const int AWAR_BEZ_ZMIAN = 9;
+static const int AWAR_CZUJNIK_S = 300;  // tyle sekund bez pomiaru = czujnik nie działa
+static const int AWAR_CZAS_S = 900;     // tyle po starcie harmonogram czeka na godzinę
+static const int AWAR_PRZEK_S = 25;
+struct AwarUst {
+  uint32_t magic;
+  uint8_t bieg;     // 0 Auto, 1-3 bieg, 9 bez zmian
+  uint8_t rez;
+  uint16_t znane;   // źródła, które kiedykolwiek działały (bit = numer źródła)
+};
+static const uint32_t AWAR_MAGIC = 0x41574131;  // "AWA1"
+
 class Rekuperator {
  public:
   RekDane d{};
   std::string nazwa;          // nazwa sieciowa (jak u innych modułów)
   std::string wysw = "Rekuperator", opis_wysw = "przy rekuperatorze";
   std::string klucz;          // klucz_synchro; pusty = tylko odczyt
+  bool aktywny = true;        // false (KC868-A16 w innym trybie pracy): nic nie liczy i nie rusza wyjść
   bool w_sieci = true;        // false (rekuTEST): moduły z ekranem go nie widzą i nie mylą z prawdziwym
   std::function<void(int)> zastosuj;  // YAML: ustaw wybór trybu (przekaźniki)
   std::string ostatnie;       // ostatnie zdarzenie (do panelu / HA)
+  AwarUst aw{};
+  std::function<bool()> przekazniki_ok;  // YAML: przekaźniki na ekspanderze odpowiadają (puste = na GPIO)
 
   // ---------- start ----------
   void init(int tryb_z_panelu) {
@@ -206,6 +222,8 @@ class Rekuperator {
       d.u.ost_bieg = d.u.tryb && d.u.tryb != TRYB_OFF ? d.u.tryb : 1;
       zmien();
     }
+    pref_aw_ = esphome::global_preferences->make_preference<AwarUst>(0x52454B41u);  // "REKA"
+    if (!pref_aw_.load(&aw) || aw.magic != AWAR_MAGIC) aw = {AWAR_MAGIC, 0, 0, 0};
     d.u.przekazniki = 1;  // przekaźniki na GPIO modułu, zawsze podłączone
     d.ekspander = 1;      // brak ekspandera - nie zgłaszać "ekspander nie odpowiada"
     if (d.u.tryb > TRYB_OFF) d.u.tryb = 0;
@@ -228,7 +246,12 @@ class Rekuperator {
   void zapisz() {
     if (!zapis_za_) return;
     zapis_za_ = 0;
-    pref_.save(&d.u);
+    // wietrzenie i boost są chwilowe: po zaniku prądu ma wrócić tryb sprzed nich, a nie bieg 3 na stałe
+    RekUst k = d.u;
+    if (d.wietrz) k.tryb = przed_;
+    else if (d.boost) k.tryb = przed_boost_;
+    pref_.save(&k);
+    pref_aw_.save(&aw);
   }
   void ustaw_zrodlo(int punkt, int z) {
     if (punkt < 0 || punkt >= REK_PUNKTOW || z < 0 || z >= ZRODEL) return;
@@ -240,12 +263,13 @@ class Rekuperator {
     d.u.przeplyw[bieg] = (int16_t) lroundf(v);
     zmien();
   }
+  void ustaw_awaryjny(int bieg) { aw.bieg = bieg; zmien(); }
   void ustaw_boost(bool wl) { d.u.boost_wl = wl; zmien(); }
   void ustaw_prog_boost(float v) { d.u.prog_boost = v; zmien(); }
   void ustaw_prog_obl(float v) { d.u.prog_obl = v; zmien(); }
   // zmiana wyboru trybu w panelu / HA (także echo zmiany z tego modułu)
   void z_panelu(int tryb, const char *kto) {
-    if (!gotowe_ || tryb == d.u.tryb || tryb < 0 || tryb > TRYB_OFF) return;
+    if (!gotowe_ || !aktywny || tryb == d.u.tryb || tryb < 0 || tryb > TRYB_OFF) return;
     wykonaj(P_REK_TRYB, tryb, 0, kto);
   }
 
@@ -256,7 +280,7 @@ class Rekuperator {
 
   // ---------- co sekundę: pomiary ze źródeł (t, h: ZRODEL wartości, NAN = brak) ----------
   void tick(const float *t, const float *h, time_t teraz, bool czas_ok) {
-    if (!gotowe_) return;
+    if (!gotowe_ || !aktywny) return;
     teraz_ = teraz;
     bmp_t_ = t[ZRODEL - 1];  // źródło "BMP"
     czas_ok_ = czas_ok;
@@ -269,6 +293,7 @@ class Rekuperator {
       p.tmin = z ? tmin_[z] : NAN;
       p.tmax = z ? tmax_[z] : NAN;
     }
+    awaria_(t);
     float tc = d.p[PR_CZERPNIA].t, tn = d.p[PR_NAWIEW].t, tw = d.p[PR_WYCIAG].t;
     d.sprawnosc = std::isnan(tc) || std::isnan(tn) || std::isnan(tw) || fabsf(tw - tc) < 3.0f ? NAN : (tn - tc) / (tw - tc) * 100.0f;
 
@@ -378,9 +403,20 @@ class Rekuperator {
   }
   float bmp_p = NAN;  // YAML: ciśnienie z BMP (temperatura BMP to źródło nr 9)
 
-  bool alarm() const { return d.obl; }
-  std::string skrot() const {
+  bool alarm() const { return d.obl || !d.ekspander || bez_czasu_ || zle_; }
+  // najważniejsze ostrzeżenie, do 41 znaków; puste = wszystko działa
+  std::string ostrzezenie() const {
+    if (!d.ekspander) return "ekspander przekaznikow nie odpowiada";
     if (d.obl) return esphome::str_sprintf("ryzyko oblodzenia, wyrzut %.1f°", d.p[PR_WYRZUT].t);
+    if (bez_czasu_) return "brak godziny, harmonogram stoi";
+    int n = 0, i0 = 0;
+    for (int i = REK_PUNKTOW - 1; i >= 0; i--)
+      if (zle_ >> i & 1) n++, i0 = i;
+    if (n > 1) return esphome::str_sprintf("nie dzialaja czujniki: %d", n);
+    return n ? std::string("nie dziala czujnik: ") + PUNKT_TXT[i0] : std::string();
+  }
+  std::string skrot() const {
+    if (alarm()) return ostrzezenie();
     std::string t = d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : std::string(tryb_txt(d.u.tryb));
     if (d.boost) t = "boost";
     if (!std::isnan(d.sprawnosc)) t += esphome::str_sprintf(", odzysk %.0f%%", d.sprawnosc);
@@ -393,10 +429,12 @@ class Rekuperator {
     return n;
   }
 
-  // v0.1.8: "Rozumiem" - jedyne ostrzeżenie rekuperatora to oblodzenie; rodzaj 0 = starszy moduł
+  // v0.1.8: "Rozumiem"; rodzaj 0 = starszy moduł. Potwierdza się jedno ostrzeżenie, następne pokaże się od nowa.
   void rozumiem(uint8_t rodzaj, const char *kto) {
-    if (!alarm() || potwierdzony_ || (rodzaj && rodzaj != kolaj::ost_rodzaj(skrot()))) return;
-    potwierdzony_ = true;
+    if (!alarm()) return;
+    const uint8_t teraz = kolaj::ost_rodzaj(ostrzezenie());
+    if (potwierdzony_ == teraz || (rodzaj && rodzaj != teraz)) return;
+    potwierdzony_ = teraz;
     ost_alarm_ = esphome::millis();
     ost_obecny_ = ost_alarm_ - 5000;  // rozgłoś od razu
     loguj_(std::string("Ostrzezenie potwierdzone (") + kto + ")");
@@ -404,7 +442,7 @@ class Rekuperator {
 
   // ---------- sieć: co 200 ms ----------
   void petla(const float *t, const float *h) {
-    if (!gotowe_ || !w_sieci) return;
+    if (!gotowe_ || !w_sieci || !aktywny) return;
     uint32_t ms = esphome::millis();
     if (gniazdo_ < 0 && !otworz_(ms)) return;
     odbierz_(ms, t, h);
@@ -414,11 +452,12 @@ class Rekuperator {
       o.rola = M_REKUPERACJA;
       std::string s = skrot();
       if (o.alarm = alarm(); o.alarm) {
-        ost_alarm_ = ms;
-        if (potwierdzony_) o.alarm |= kolaj::OST_WIDZIANE;
-      } else if (potwierdzony_ && ms - ost_alarm_ > kolaj::OST_PAMIEC_MS) {
-        potwierdzony_ = false;
+        if (potwierdzony_ == kolaj::ost_rodzaj(s)) {
+          ost_alarm_ = ms;
+          o.alarm |= kolaj::OST_WIDZIANE;
+        }
       }
+      if (potwierdzony_ && ms - ost_alarm_ > kolaj::OST_PAMIEC_MS) potwierdzony_ = 0;
       strncpy(o.opis, s.c_str(), sizeof(o.opis) - 1);
       while (strlen(o.opis) && ((uint8_t) o.opis[strlen(o.opis) - 1]) == 0xC2) o.opis[strlen(o.opis) - 1] = 0;
       wyslij_(S_OBECNY, &o, sizeof(o), wszyscy_());
@@ -457,7 +496,7 @@ class Rekuperator {
   }
   void ustaw_(int tryb) {
     d.u.tryb = tryb;
-    if (tryb != TRYB_OFF) d.u.ost_bieg = tryb;
+    if (tryb != TRYB_OFF && !d.wietrz && !d.boost) d.u.ost_bieg = tryb;
     zmien();
     zmiana_ = true;
     if (zastosuj) zastosuj(tryb);
@@ -493,6 +532,47 @@ class Rekuperator {
     d.boost = 0;
     ustaw_(m);
   }
+  // co sekundę: czego brakuje i co wtedy zrobić. Sterowanie działa na miejscu, więc sam brak Wi-Fi
+  // niczego nie zmienia; bez sieci od startu brakuje tylko godziny do harmonogramu.
+  void awaria_(const float *t) {
+    if (przekazniki_ok) {
+      przek_s_ = przekazniki_ok() ? 0 : przek_s_ + 1;
+      const bool dobre = przek_s_ < AWAR_PRZEK_S;
+      if (dobre != (bool) d.ekspander) {
+        d.ekspander = dobre;
+        loguj_(dobre ? "Przekazniki znowu odpowiadaja" : "Przekazniki nie odpowiadaja");
+      }
+    }
+    for (int i = 0; i < REK_PUNKTOW; i++) {
+      const int z = d.u.zrodlo[i];
+      if (z != brak_z_[i]) brak_z_[i] = z, brak_s_[i] = 0;
+      if (z && !std::isnan(t[z]) && !(aw.znane >> z & 1)) {
+        aw.znane |= 1 << z;
+        zmien();
+      }
+      // czujnik, który nigdy nie działał, nie jest awarią: po prostu go nie podłączono
+      if (!z || !std::isnan(t[z]) || !(aw.znane >> z & 1)) brak_s_[i] = 0;
+      else if (brak_s_[i] < AWAR_CZUJNIK_S) brak_s_[i]++;
+      const bool zly = brak_s_[i] >= AWAR_CZUJNIK_S;
+      if (zly == (bool) (zle_ >> i & 1)) continue;
+      zle_ ^= 1 << i;
+      loguj_(std::string(zly ? "Nie dziala czujnik: " : "Koniec awarii czujnika: ") + PUNKT_TXT[i] + (z ? std::string(" (") + ZRODLO_TXT[z] + ")" : ""));
+    }
+    if (!d.u.harm_wl || czas_ok_) {
+      if (bez_czasu_) loguj_("Praca awaryjna: koniec");
+      bez_czasu_ = false;
+      czekam_s_ = 0;
+    } else if (!bez_czasu_ && ++czekam_s_ >= AWAR_CZAS_S) {
+      bez_czasu_ = true;
+      harm_ost_ = -2;  // gdy wróci godzina, harmonogram ustawi swój tryb od nowa
+      const bool zmiana = aw.bieg != AWAR_BEZ_ZMIAN && !d.wietrz;
+      loguj_(std::string("Brak godziny, praca awaryjna: ") + (zmiana ? tryb_txt(aw.bieg) : "bez zmian"));
+      if (zmiana) {
+        d.boost = 0;
+        ustaw_(aw.bieg);  // jeden raz: późniejsza zmiana ręczna zostaje
+      }
+    }
+  }
   void boost_() {
     if (!d.u.boost_wl) {
       if (d.boost) {
@@ -502,6 +582,14 @@ class Rekuperator {
       return;
     }
     float h = d.p[PR_WYCIAG].h;
+    if (d.boost && std::isnan(h)) {  // bez pomiaru wilgotności bieg 3 zostałby na stałe
+      if (++boost_brak_ * 30 < AWAR_CZUJNIK_S) return;
+      d.boost = 0;
+      loguj_(std::string("Koniec boost, brak pomiaru wilgotnosci - ") + tryb_txt(przed_boost_));
+      ustaw_(przed_boost_);
+      return;
+    }
+    boost_brak_ = 0;
     if (std::isnan(h) || d.u.tryb == TRYB_OFF || d.wietrz) return;
     if (!d.boost) {
       if (h < d.u.prog_boost || d.u.tryb == 3) return;
@@ -727,7 +815,10 @@ class Rekuperator {
   }
 
   esphome::ESPPreferenceObject pref_;
-  bool gotowe_ = false, czas_ok_ = false, zmiana_ = false, potwierdzony_ = false;
+  bool gotowe_ = false, czas_ok_ = false, zmiana_ = false, bez_czasu_ = false;
+  esphome::ESPPreferenceObject pref_aw_;
+  uint8_t potwierdzony_ = 0, zle_ = 0;  // rodzaj potwierdzonego ostrzeżenia; punkty bez czujnika (bity)
+  int przek_s_ = 0, czekam_s_ = 0, boost_brak_ = 0, brak_s_[REK_PUNKTOW] = {}, brak_z_[REK_PUNKTOW] = {};
   float bmp_t_ = NAN;
   time_t teraz_ = 0;
   uint32_t licznik_ = 0;

@@ -19,7 +19,9 @@
 #include "esphome/core/log.h"
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
+#ifndef BEZ_EKRANU  // KC868-A16 (firmware/czujniki): same obliczenia, bez wykresów LVGL
 #include "motywy.h"
+#endif
 #include "pamiec.h"
 #include "pogoda.h"
 
@@ -299,6 +301,7 @@ class Historia {
 
 inline Historia historia;
 
+#ifndef BEZ_EKRANU
 // ---------------------------------------------------------------------
 //  Ekran szczegółów (320x240 poziomo): wykres po lewej, tabela po prawej
 // ---------------------------------------------------------------------
@@ -473,4 +476,5 @@ inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h
   lv_label_set_text(info, i.c_str());
 }
 
+#endif  // BEZ_EKRANU
 }  // namespace pogoda

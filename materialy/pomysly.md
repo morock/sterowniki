@@ -19,15 +19,85 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
       w obu położeniach: liczy go procesor, więc mogą wrócić kreski naprawione w 7.02.
 - [ ] 7": wolny wewnętrzny RAM spadł w 5 minut pracy najniżej do 7 kB (v0.30). Znaleźć, co go chwilowo zabiera.
 
+### Piloty 433 MHz na KC868-A16 (23.12.2026, zrobione w 0.6.0, do sprawdzenia na płytce)
+Skanowanie, nazwy, przypisanie czynności, dziennik i nadawanie: `piloty.h`, `rf433.h`, `kc868a16_rf.yaml`, test `narzedzia/test_piloty.cpp`.
+- [ ] Próba na różnych pilotach: które kody odbiera, z jakiej odległości, czy szum nie daje fałszywych kodów.
+- [ ] Na LCD: dopisanie pilota, nazwa, czynność (wyjście, wietrzenie, encja Home Assistanta), usunięcie, lista po restarcie.
+- [ ] Dziennik po restarcie znika (historia zostaje w Home Assistancie). Czy zapisywać go w module?
+Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
+
+### Ochrona baterii na 3,5" JC3248W535 (23.12.2026, do realizacji)
+- [x] (napisane 23.12, czeka na próbę na płytce) Jak na CYD 2,8" (`bat_sen`): od ok. 3,4 V ekran gaśnie po minucie, przy ok. 3,2 V zapis danych i głęboki sen.
+      Ta płytka mierzy samo napięcie (IO5, tryb adc), więc `sen_start` / `sen_sprawdz` w bateria.h potrzebują wersji
+      dla ESP32-S3: inne piny, budzenie dotykiem (IO3, sprawdzić na module) i odczyt ADC zaraz po starcie.
+      Bateria naładowana do końca: 4,14 V (zmierzył właściciel). Sprawdzić też, przy ilu woltach odcina sama płytka.
+- [ ] 4,3": najpierw ustalić układ ładowania i pomiar baterii.
+
 ### Do sprawdzenia: karta SD
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
 
+## Rekuperator i bezpieczeństwo (23.12.2026)
+- [x] Praca awaryjna rekuperatora: brak czujnika, godziny albo przekaźników (0.2.0, do sprawdzenia na płytce).
+- [x] Strażnik modułów: ostrzeżenie, gdy kocioł, rekuperator albo akwarium zamilknie (v0.32, do sprawdzenia).
+- [x] Kopia ustawień modułów bez ekranu: narzedzia/kopia_ustawien.py (do sprawdzenia na module).
+      Moduły z ekranem mają kopię na karcie SD.
+- [ ] Rekuperator reaguje na wilgoć i CO2 (np. SCD41).
+- [ ] Nawiew tam, gdzie są ludzie: 16 serw, noc sypialnie, dzień salon.
+- [ ] Podpowiedź wietrzenia z wilgotności bezwzględnej (piwnica).
+- [ ] Prognoza węgla z uwzględnieniem mrozu.
+
+## Dla domowników i nowych osób (23.12.2026)
+- [ ] Tryb dla dzieci: duża godzina, pogoda, podpowiedź „weź czapkę”.
+- [ ] Wspólna tablica: wiadomości domowe z telefonu na ekrany.
+- [x] Demo na stronie: ekran modułu do poklikania w przeglądarce (demo.html, 23.12.2026).
+
+## Do zrobienia później (życzenia z 23.12.2026)
+- [ ] Menu serwisowe na KC868-A16: przytrzymanie ŚRODKA przez 5 s. Trafiają tam tryb pracy, przypisanie wejść,
+      gramy na impuls, odwrócenie sygnałów, widoczność w sieci, kalibracja i restart. W zwykłych opcjach zostają
+      harmonogram, wietrzenie, boost, stan węgla i zakres akwarium.
+      Dwa przyciski naraz odpadają: płytka widzi tylko ten o niższym napięciu.
+- [ ] To samo menu serwisowe we wszystkich modułach (na ekranach dotykowych: przytrzymanie).
+- [x] (v0.32; przyciski z HA sprawdzone na PogPraca 23.12.2026) Panele domowników za PIN-em: wybór użytkownika, osoba, klawiatura, 4 cyfry, własny panel z przyciskami
+      z Home Assistanta (np. wyłączanie urządzeń, zmiany w harmonogramie). Imiona i PIN-y tylko w ustawieniach
+      modułu, nigdy w repo. PIN w module chroni przed domownikami i gośćmi, nie zastępuje zabezpieczeń Home Assistanta.
+
+## Do przemyślenia (23.12.2026)
+- [ ] Alarm czadu i zalania na wszystkich ekranach: czujka ze stykiem alarmowym na wejściu dowolnej płytki.
+      Atestowana czujka czadu zostaje, moduły tylko powtarzają jej alarm.
+- [ ] Ochrona przed mrozem: ostrzeżenie, gdy w piwnicy albo przy rurach robi się blisko 0°.
+- [x] (napisane 23.12 w v0.32, czeka na próbę) Raport dnia rano na ekranie, np. „W nocy 2,9 kg węgla, na dworze -6°, dosyp do piątku”.
+- [ ] Przypomnienia domowe: śmieci, filtry rekuperatora, popiół, przegląd komina.
+- [ ] Dzwonek do drzwi: przycisk i na wszystkich ekranach „Ktoś dzwoni”.
+- [ ] Koszt ogrzewania w złotych i porównanie z zeszłym tygodniem przy podobnej pogodzie.
+- [ ] Podpowiedź wymiany filtrów z godzin pracy i biegów rekuperatora.
+- [ ] Wspólna tabela wyników z gier ze wszystkich modułów.
+
 ## Małe płytki (bez ekranu lub z małym ekranem)
+
+### T-Display 1,14": bateria wraca do wspólnego programu (23.12.2026)
+Napisane w 0.4.0 (`akumulator.*`, `pilot.*`) i skompilowane, na płytce jeszcze niesprawdzone. Bez trybu Miernik.
+Kod jest w `firmware/esphome-miernik` (`bateria.h`, ekrany Bateria i Nauka). W `bociek-czujniki-tdisplay.yaml`
+została tylko linijka z napięciem i procentem.
+- [ ] Ekran Bateria: wykres 6 / 24 / 48 h, procent, napięcie, „na ile wystarczy”, rozpoznanie ładowarki.
+- [ ] Nauka pojemności, test baterii i kalibracja miernikiem; ochrona pustego ogniwa.
+- [ ] Uśpienie z pomiarem co 5 min (wykres nie znika). Tylko na baterii i z wyłącznikiem: śpiący moduł nie odbiera
+      ostrzeżeń ani wiadomości i nie steruje przekaźnikami.
+- [ ] Pilot kieszonkowy: własna lista przycisków z Home Assistanta (jak w panelach domowników), prawy przycisk wybiera, lewy wykonuje.
+- [ ] Podgląd domu: węgiel i kocioł, bieg rekuperatora, akwarium. Stan baterii innych modułów trzeba najpierw dodać do sieci modułów.
+- [ ] Po wybudzeniu pokazać wiadomości i ostrzeżenia, które przyszły w czasie snu.
+- [ ] Potem jeden program zamiast dwóch: Miernik Wi-Fi jako tryb pracy. Pobrać też zmiany z gałęzi `miernik-006`.
+
 - [ ] Protokół modułów na ESP8266, ESP32 i ESP32-C3, żeby moduły z ekranem widziały ich czujniki.
 - [ ] Program rekuperatora na ESP8266 do repozytorium (najpierw sprawdzić, czy nie ma w nim haseł).
 
 ## Strona i GitHub (planowane na czwartek 24.12.2026)
+- [ ] Obudowa do druku na 3,5" ESP32-3248S035R (dotyk rezystancyjny). Potrzebne od właściciela: zdjęcia z tyłu i boków z linijką,
+      wymiary z suwmiarki (długość, szerokość, grubość, rozstaw otworów), biurko czy ściana, bateria i głośnik.
+      Wzór: jego biała obudowa na 4,3" (zdjęcia z 21.12.2026: tył na 4 śruby, szczeliny, otwór do zawieszenia).
+### Zasady obudów do druku 3D (23.12.2026)
+Zawieszka na ścianę jako krzyżyk (wieszanie w każdej pozycji), osłona zawieszki też krzyżyk, druk pleckami w dół bez podpór.
+
 - [ ] Kreator doboru obudowy: płytka, ekran, bateria, głośnik, montaż; pliki STL do pobrania.
 - [ ] Jedna nazwa projektu, krótsza lista aplikacji po scaleniu, opis i tagi repozytorium.
 

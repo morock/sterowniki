@@ -1,0 +1,43 @@
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Demo in your browser</p>
+    <h1>Try Bociek</h1>
+    <p class="lead">This is how a module with a 2.8" screen works. Tap it like the real one: change fan speeds, enter a coal refill, pick a theme. Nothing to install.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <div class="demo" id="demo">
+    <div>
+      <div class="demo-obudowa"><div class="demo-ramka"><div class="demo-ekran" id="demo-ekran" lang="pl" role="group" aria-label="Bociek module screen, demo"></div></div></div>
+      <p class="demo-opis" id="demo-opis"></p>
+    </div>
+    <div>
+      <p class="install-label">What to show</p>
+      <div class="choices demo-wybor">
+        <button type="button" class="choice" data-ekran="kociol"><b>Boiler</b></button>
+        <button type="button" class="choice" data-ekran="rekuperacja"><b>Ventilation</b></button>
+        <button type="button" class="choice" data-ekran="zegar"><b>Clock and weather</b></button>
+        <button type="button" class="choice" data-ekran="akwarium"><b>Aquarium</b></button>
+      </div>
+      <p class="install-label">What happens</p>
+      <div class="choices demo-wybor">
+        <button type="button" class="choice" data-scen="wegiel"><b>Coal is running out</b></button>
+        <button type="button" class="choice" data-scen="kapiel"><b>Someone takes a shower</b></button>
+        <button type="button" class="choice" data-scen="mroz"><b>Frost outside</b></button>
+        <button type="button" class="choice" data-scen="wiadomosc"><b>Message from home</b></button>
+        <button type="button" class="choice" data-scen="pytanie"><b>Question about the gate</b></button>
+      </div>
+      <p class="install-label">What is going on</p>
+      <ul class="demo-dziennik" id="demo-dziennik" aria-live="polite"></ul>
+    </div>
+  </div>
+  <p class="small">The data is made up and some things happen faster than in real life. The layout, colours and labels come from the module program; some screens are simplified. The module's interface is in Polish.</p>
+  <div class="hero-btns">
+    <a class="btn" href="{{link:plytki}}">See the boards</a>
+    <a class="btn ghost" href="{{link:moduly28}}">About the module program</a>
+  </div>
+</section>
+<!-- SKRYPTY -->
+<script src="{{root}}demo-dane.js?v=dev"></script>
+<script src="{{root}}demo.js?v=dev"></script>

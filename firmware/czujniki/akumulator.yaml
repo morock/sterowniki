@@ -1,0 +1,281 @@
+# Akumulator i usypianie na T-Display (akumulator.h, z Miernika Wi-Fi).
+# Uśpienie po czasie jest domyślnie wyłączone (0). Śpiący moduł nie odbiera ostrzeżeń ani wiadomości,
+# nie mierzy czujników i nie trzyma przekaźników, dlatego sam zasypia tylko na akumulatorze
+# i tylko wtedy, gdy oba przekaźniki są wyłączone. Budzi go prawy przycisk.
+substitutions:
+  usypiaj_po: "0"   # minuty, wartość początkowa
+
+esphome:
+  includes:
+    - akumulator.h
+  on_boot:
+    # zapas: normalnie m_bat_start() rusza wcześniej, z initArduino()
+    - priority: 1200
+      then:
+        - lambda: m_bat_start();
+    - priority: -100
+      then:
+        - lambda: |-
+            id(ostatnio) = millis();
+            id(strona) = br.strona % tek::STRON;
+            const bool obudzony = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
+            if (m_raport) id(podswietlenie).turn_off().perform();
+            else if (obudzony) id(podswietlenie).turn_on().perform();
+            m_ekran_wl = !m_raport && id(podswietlenie).remote_values.is_on();
+            if (m_ekran_wl) id(ekran).update();
+
+esp32:
+  cpu_frequency: 80MHz   # wystarcza, a bierze wyraźnie mniej prądu
+  framework:
+    advanced:
+      include_builtin_idf_components:
+        - esp_adc
+    sdkconfig_options:
+      # szybsze wybudzenie na pomiar (program sprawdzany jest przy zwykłym starcie)
+      CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP: "y"
+
+# Usypianiem steruje akumulator.h; ten wpis mówi Home Assistantowi, że moduł może spać
+deep_sleep:
+  id: uspienie
+
+globals:
+  - id: ostatnio          # ostatnie naciśnięcie przycisku (ms)
+    type: uint32_t
+    initial_value: "0"
+  - id: raport_ha         # kiedy Home Assistant połączył się w czasie meldunku (ms)
+    type: uint32_t
+    initial_value: "0"
+
+script:
+  - id: usnij
+    then:
+      - light.turn_off: podswietlenie
+      - delay: 100ms
+      - lambda: |-
+          br.strona = id(strona);
+          m_bat_przed_snem();
+          tek::m_lcd(id(ekran), false);
+          App.run_safe_shutdown_hooks();
+          m_spij_teraz();
+
+switch:
+  - platform: template
+    id: test_baterii
+    name: "Test baterii"
+    icon: mdi:battery-arrow-down-outline
+    lambda: return br.test != 0;
+    turn_on_action:
+      - lambda: |-
+          br.test = 1;
+          id(strona) = 9;
+          id(podswietlenie).turn_on().perform();
+    turn_off_action:
+      - lambda: br.test = 0;
+
+sensor:
+  - platform: template
+    id: bateria_v
+    name: "Akumulator"
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    entity_category: diagnostic
+    accuracy_decimals: 2
+    update_interval: 10s
+    lambda: return m_v_raw;
+  - platform: template
+    name: "Akumulator naładowanie"
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      if (br.usb && br.voc > 4.4f) return {};  // samo USB, bez akumulatora
+      return m_bat_procent();
+  - platform: template
+    name: "Akumulator pojemność z nauki"
+    icon: mdi:battery-heart-variant
+    unit_of_measurement: mAh
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: |-
+      if (!m_poj_znana()) return {};
+      return m_poj_pokaz();
+
+binary_sensor:
+  - platform: template
+    name: "Zasilanie z USB"
+    device_class: plug
+    entity_category: diagnostic
+    lambda: return br.usb;
+
+text_sensor:
+  - platform: template
+    id: kal_opis
+    name: "Kalibracja napięcia"
+    icon: mdi:multimeter
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: return m_kal_opis();
+
+number:
+  - platform: template
+    id: wygaszanie
+    name: "Wygaszanie ekranu na baterii"
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 0
+    max_value: 600
+    step: 10
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: uspij_po
+    name: "Uśpienie na baterii po (0 = nie)"
+    icon: mdi:sleep
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 240
+    step: 1
+    initial_value: ${usypiaj_po}
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: pomiar_co
+    name: "Pomiar w uśpieniu co"
+    icon: mdi:battery-sync-outline
+    entity_category: config
+    unit_of_measurement: "min"
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: meldunek_co
+    name: "Meldunek z uśpienia co (0 = nie)"
+    icon: mdi:home-assistant
+    entity_category: config
+    unit_of_measurement: "min"
+    min_value: 0
+    max_value: 720
+    step: 15
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: prad_ladowania
+    name: "Prąd ładowania"
+    icon: mdi:current-dc
+    entity_category: config
+    unit_of_measurement: mA
+    min_value: 50
+    max_value: 1500
+    step: 10
+    initial_value: 500
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: pojemnosc
+    name: "Pojemność akumulatora (z etykiety)"
+    icon: mdi:battery-outline
+    entity_category: config
+    unit_of_measurement: "mAh"
+    min_value: 100
+    max_value: 10000
+    step: 50
+    initial_value: 1000
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: z_miernika
+    name: "Kalibracja: napięcie z miernika"
+    icon: mdi:multimeter
+    entity_category: config
+    mode: box
+    unit_of_measurement: V
+    min_value: 2.5
+    max_value: 4.5
+    step: 0.001
+    initial_value: 4.0
+    optimistic: true
+
+button:
+  - platform: template
+    name: "Uśpij"
+    icon: mdi:sleep
+    on_press:
+      - script.execute: usnij
+  - platform: template
+    name: "Kalibracja: zapisz punkt"
+    icon: mdi:content-save-check-outline
+    entity_category: config
+    on_press:
+      - lambda: |-
+          if (m_kal_dodaj(m_v_surowe, id(z_miernika).state)) m_bat_do_flash();
+          else ESP_LOGW("bateria", "Punkt odrzucony: za daleko od odczytu płytki");
+      - component.update: kal_opis
+  - platform: template
+    name: "Kalibracja: skasuj punkty"
+    icon: mdi:delete-outline
+    entity_category: config
+    on_press:
+      - lambda: |-
+          br.n.kal_ile = 0;
+          m_bat_do_flash();
+      - component.update: kal_opis
+  - platform: template
+    name: "Zacznij naukę baterii od nowa"
+    icon: mdi:battery-sync
+    entity_category: config
+    on_press:
+      - lambda: m_bat_zeruj_nauke();
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          br.okres_min = (uint16_t) id(pomiar_co).state;
+          br.meld_min = (uint16_t) id(meldunek_co).state;
+          m_pojemnosc = id(pojemnosc).state;
+          m_prad_lad = id(prad_ladowania).state;
+          static float suma = 0;
+          static int n = 0, s = 0;
+          const float v = m_bat_sekunda();
+          if (!std::isnan(v)) suma += v, n++;
+          if (++s >= 60) {
+            m_bat_minuta(n ? suma / n : NAN);
+            suma = 0, n = 0, s = 0;
+          }
+          const bool koniec_testu = m_test_krok();
+          m_bat_zamknij();
+          if (m_ekran_wl) id(ekran).update();
+          if (id(usnij).is_running()) return;
+          const bool wifi = wifi::global_wifi_component->is_connected();
+          // meldunek z uśpienia: czekamy na Home Assistanta, potem z powrotem spać
+          if (m_raport && !m_ekran_wl) {
+            if (api::global_api_server->is_connected(true) && !id(raport_ha)) id(raport_ha) = millis() | 1;
+            if ((id(raport_ha) && millis() - id(raport_ha) > 12000) || (!wifi && millis() > 20000) || millis() > 45000) id(usnij).execute();
+            return;
+          }
+          m_raport = false;  // ktoś zapalił ekran w czasie meldunku
+          if (br.usb || br.test || millis() < 10000) return;
+          if (koniec_testu) return id(usnij).execute();
+          const uint32_t bez = millis() - id(ostatnio);
+          const uint32_t w = (uint32_t) id(wygaszanie).state, u = (uint32_t) id(uspij_po).state;
+          if (w && bez > w * 1000UL && m_ekran_wl) id(podswietlenie).turn_off().perform();
+          if (pil::pilot.czeka >= 0) return;
+          // puste ogniwo: spać nawet kosztem przekaźników, inaczej się uszkodzi
+          if (br.pusty && bez > 30000UL) id(usnij).execute();
+          else if (u && bez > u * 60000UL && !id(przekaznik1).state && !id(przekaznik2).state) id(usnij).execute();
+  # kopia historii i nauki we flash, gdy moduł długo nie śpi
+  - interval: 1h
+    then:
+      - lambda: if (millis() > 60000) m_bat_do_flash();

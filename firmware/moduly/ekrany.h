@@ -21,6 +21,7 @@
 #include "gry.h"
 #include "webasto.h"
 #include "rek_http.h"
+#include "raport.h"
 
 namespace kolaj {
 
@@ -186,6 +187,12 @@ inline bool obcy_alarm(Strona &s) {
   for (const auto &m : sync_modul.moduly)
     if (sync_modul.obecny(m) && m.alarm && m.rola != rola_widoku()) {
       s.stan = nazwa_modulu(m) + ": " + m.opis;
+      s.ks = 0xFF5050;
+      return true;
+    }
+  for (const auto &m : sync_modul.moduly)
+    if (sync_modul.zamilkl(m) && m.rola != rola_widoku()) {
+      s.stan = nazwa_modulu(m) + ": " + m.straz.opis();
       s.ks = 0xFF5050;
       return true;
     }
@@ -980,12 +987,15 @@ inline lv_obj_t *u_kafel_opis(lv_obj_t *r, int w, int h, const std::string &n, c
   }
   return k;
 }
+}  // namespace kolaj
+#include "domownicy.h"  // panele domowników (używa u_menu)
+namespace kolaj {
 inline void buduj_menu(lv_obj_t *l) {
-  static const Przycisk P[11] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Ekran", A_WYSWIETLACZ, 0}, {"Dzwiek", A_DZWIEK, 0},
+  static const Przycisk P[12] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Ekran", A_WYSWIETLACZ, 0}, {"Dzwiek", A_DZWIEK, 0},
                                 {"Info", A_INFO, 0}, {"Dziennik", A_DZIENNIK, 0}, {"Siec Wi-Fi", A_WIFI, 0},
                                 {"Webasto", A_WEBASTO, 0}, {"Gry", A_GRY, 0}, {"Rekuperacja", A_REK_HTTP, 0},
-                                {"Rekuperator", A_UST_REK, 0}, {"Restart", A_RESTART, 0xB23A3A}};
-  u_menu(l, P, 11);
+                                {"Rekuperator", A_UST_REK, 0}, {"Domownicy", A_DOM, 0x1E88E5}, {"Restart", A_RESTART, 0xB23A3A}};
+  u_menu(l, P, 12);
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
   const Modul *m = uklad.u.zrodlo[0] ? sync_modul.wybrany_modul() : sync_modul.znajdz(uklad.u.odczyt);
@@ -1012,7 +1022,7 @@ inline bool do_wyboru(const Modul &m) { return m.rola < M_ROL && (m.rola != M_OD
 inline uint32_t moduly_podpis() {  // zmienia się, gdy przybędzie moduł albo zmieni się to, co o nim widać na liście
   uint32_t x = 1;
   for (const auto &m : sync_modul.moduly) {
-    x = x * 31 + (sync_modul.obecny(m) ? m.rola + 1 + (m.wysw[0] ? 8 : 0) + (m.czujnikow ? 16 : 0) : 0);
+    x = x * 31 + (sync_modul.na_liscie(m) ? m.rola + 1 + (m.wysw[0] ? 8 : 0) + (m.czujnikow ? 16 : 0) + (sync_modul.obecny(m) ? 32 : 0) : 0);
     for (const char *c = m.ekran; *c && sync_modul.obecny(m); c++) x = x * 33 + *c;
   }
   return x;
@@ -1024,16 +1034,16 @@ inline void buduj_moduly(lv_obj_t *l) {
   lv_obj_t *r = nullptr;
   for (int i = 0; i < Synchro::MODULOW; i++) {
     const Modul &m = sync_modul.moduly[i];
-    if (!sync_modul.obecny(m)) continue;
+    if (!sync_modul.na_liscie(m)) continue;
     if (!do_wyboru(m)) {
       reszta++;
       continue;
     }
     if (n % 2 == 0) r = u_rzad(l, 40);
     const bool ten = uklad.u.glowny == G_ODCZYT && (uklad.u.zrodlo[0] ? strcmp(uklad.u.zrodlo, m.nazwa) == 0 : uklad.u.odczyt == m.rola);
-    lv_obj_t *k = u_kafel_opis(r, 149, 40, nazwa_modulu(m), m.opis, A_MODUL0 + i + 1, ten);
+    lv_obj_t *k = u_kafel_opis(r, 149, 40, nazwa_modulu(m), sync_modul.obecny(m) ? std::string(m.opis) : m.straz.opis(), A_MODUL0 + i + 1, ten);
     if (n < KOC_ZAL) kui.zal[n] = lv_obj_get_child(k, 1);
-    if (m.ekran[0]) {  // w rogu: co ten moduł teraz pokazuje
+    if (m.ekran[0] && sync_modul.obecny(m)) {  // w rogu: co ten moduł teraz pokazuje
       const std::string e = std::string(LV_SYMBOL_EYE_OPEN " ") + m.ekran;
       const int sz = std::min(86, szer_tekstu(F12, m.ekran) + 20);
       lv_obj_t *o = u_napis(k, e.c_str(), F12, 0x8FD3FF);
@@ -1068,17 +1078,19 @@ inline void odswiez_moduly() {
   int n = 0;
   std::string a, b, c;
   for (const auto &m : sync_modul.moduly) {
-    if (!sync_modul.obecny(m)) continue;
+    if (!sync_modul.na_liscie(m)) continue;
+    const bool cisza = !sync_modul.obecny(m);
+    const std::string opis = cisza ? m.straz.opis() : std::string(m.opis);
     if (do_wyboru(m)) {
       const bool ten = uklad.u.glowny == G_ODCZYT && (uklad.u.zrodlo[0] ? strcmp(uklad.u.zrodlo, m.nazwa) == 0 : uklad.u.odczyt == m.rola);
-      if (n < KOC_ZAL) u_txt(kui.zal[n], m.opis);
-      if (n < KOC_ZAL && !ten) u_kolor(kui.zal[n], m.alarm ? 0xFF5050 : 0xC8D0D8);
+      if (n < KOC_ZAL) u_txt(kui.zal[n], opis);
+      if (n < KOC_ZAL && !ten) u_kolor(kui.zal[n], m.alarm || cisza ? 0xFF5050 : 0xC8D0D8);
       n++;
       continue;
     }
     a += (a.empty() ? "" : "\n") + nazwa_modulu(m);
-    b += (b.empty() ? "" : "\n") + (m.opis2[0] && strstr(m.opis, "°") == nullptr ? std::string(m.opis2) : std::string(m.opis));
-    c += (c.empty() ? "" : "\n") + (m.ekran[0] ? std::string(LV_SYMBOL_EYE_OPEN " ") + m.ekran : std::string(" "));
+    b += (b.empty() ? "" : "\n") + (cisza ? opis : m.opis2[0] && strstr(m.opis, "°") == nullptr ? std::string(m.opis2) : std::string(m.opis));
+    c += (c.empty() ? "" : "\n") + (m.ekran[0] && !cisza ? std::string(LV_SYMBOL_EYE_OPEN " ") + m.ekran : std::string(" "));
   }
   u_txt(kui.a[0], a);
   u_txt(kui.a[1], b);
@@ -1307,6 +1319,7 @@ inline bool ostrzezenia(bool wlasne, const std::string &opis) {
   for (int i = 0; i < Synchro::MODULOW; i++) {
     const auto &m = sync_modul.moduly[i];
     if (sync_modul.obecny(m) && m.alarm) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.opis, 2u << i, m.alarm);
+    else if (sync_modul.zamilkl(m)) ostrz.dodaj(m.nazwa, nazwa_modulu(m), m.straz.opis(), 2u << i);
   }
   ostrz.koniec();
   ost_wyslij();
@@ -1334,6 +1347,29 @@ inline bool ostrzezenia(bool wlasne, const std::string &opis) {
   lv_obj_set_size(b, 180, 50);
   lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -8);
   return true;
+}
+
+// ---------------------------------------------------------------------
+//  Raport dnia (raport.h): dane z kotła i pogody, wysyłany jak wiadomość na wszystkie moduły
+// ---------------------------------------------------------------------
+inline bool raport_czeka = false;  // rano: pogoda jest potrzebna, choć nikt na nią nie patrzy
+inline bool raport_dane() {
+  return koc.czas_ok && (sync_modul.podglad ? sync_modul.komplet() : !koc.nieuzywany());
+}
+inline bool raport_wyslij(time_t teraz) {
+  DaneRaportu d;
+  d.noc_kg = koc.ostatnia_noc();
+  d.zostalo_kg = koc.s.zasobnik_kg;
+  d.dni = koc.dni_do_konca();
+  if (internet.jest()) {
+    const PogodaNet &p = internet.p;
+    d.dwor = p.teraz;
+    d.min = p.min[0];
+    d.max = p.max[0];
+    d.niebo = pogoda_opis(p.kod_dnia[0]);
+  }
+  const std::string t = raport_tekst(d, teraz);
+  return !t.empty() && wiadomosci.nadaj(esp_random() | 1, t, WIAD_OK, 180, esphome::millis());
 }
 
 // ---------------------------------------------------------------------
@@ -1388,7 +1424,7 @@ inline bool wiadomosci_okno() {
 // ---------------------------------------------------------------------
 //  Wpisywanie: nazwa modułu, opis, nazwa czujnika, sieć i hasło Wi-Fi
 // ---------------------------------------------------------------------
-enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO };
+enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ };
 struct Wpis {
   int co = W_NAZWA, nr = 0, strona = 0;
   size_t maks = 19;
@@ -1439,8 +1475,9 @@ inline void wpis_otworz(int co, int nr = 0, const std::string &siec = "") {
   wpis.co = co;
   wpis.nr = nr;
   wpis.siec = siec;
-  wpis.maks = co == W_OPIS ? 31 : co == W_CZUJNIK ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : 19;
-  wpis.t = co == W_NAZWA ? uklad.u.nazwa : co == W_OPIS ? uklad.u.opis : co == W_CZUJNIK ? pogoda::NAZWY[nr] : "";
+  wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : 19;
+  wpis.t = co == W_NAZWA ? uklad.u.nazwa : co == W_OPIS ? uklad.u.opis : co == W_CZUJNIK ? pogoda::NAZWY[nr]
+           : co == W_IMIE ? domownicy.u.o[nr].imie : co == W_KLAWISZ ? domownicy.przyciski(domownicy.osoba)[nr].napis : "";
 }
 inline const char *buduj_wpis(lv_obj_t *l) {
   lv_obj_t *r = u_rzad(l, 30);
@@ -1448,7 +1485,7 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   lv_obj_set_size(p, 184, 30);
   kui.a[0] = u_napis(p, "", &lv_font_montserrat_14, 0xFFFFFF);
   lv_obj_align(kui.a[0], LV_ALIGN_LEFT_MID, 0, 0);
-  const bool dwa = wpis.co != W_CZUJNIK && wpis.co != W_SIEC && wpis.co != W_MIASTO;
+  const bool dwa = wpis.co != W_CZUJNIK && wpis.co != W_SIEC && wpis.co != W_MIASTO && wpis.co < W_IMIE;
   static const char *const D[6] = {"Opis", "Nazwa", "", "", "", "Ukryj"};
   if (dwa) lv_obj_set_size(u_przycisk(r, D[wpis.co], akcja_cb, LV_EVENT_CLICKED, A_WPIS_DRUGI, 0, &lv_font_montserrat_12), 54, 30);
   lv_obj_set_size(u_przycisk(r, wpis.co == W_HASLO ? "Polacz" : wpis.co == W_SIEC ? "Dalej" : wpis.co == W_MIASTO ? "Szukaj" : "Zapisz", akcja_cb, LV_EVENT_CLICKED, A_WPIS_OK, 0x1E88E5,
@@ -1469,7 +1506,7 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   wpis_pokaz();
   static std::string tytul;
   tytul = wpis.co == W_NAZWA ? "Nazwa modulu" : wpis.co == W_OPIS ? "Opis modulu" : wpis.co == W_CZUJNIK ? "Nazwa czujnika"
-          : wpis.co == W_MIASTO ? "Szukaj miasta" : wpis.co == W_SIEC ? "Nazwa sieci" : "Haslo: " + wpis.siec;
+          : wpis.co == W_IMIE ? "Imie (puste = usun)" : wpis.co == W_KLAWISZ ? "Nazwa przycisku" : wpis.co == W_MIASTO ? "Szukaj miasta" : wpis.co == W_SIEC ? "Nazwa sieci" : "Haslo: " + wpis.siec;
   return tytul.c_str();
 }
 
@@ -2044,6 +2081,10 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_BUDZIKI: buduj_budziki(lista); return "Zegar i budziki";
     case E_BUDZIK: buduj_budzik(lista); return "Budzik";
     case E_WPIS: return buduj_wpis(lista);
+    case E_DOM: domownicy.buduj_osoby(lista); return "Domownicy";
+    case E_PIN: domownicy.buduj_pin(lista); return domownicy.tytul_pin();
+    case E_PANEL: domownicy.buduj_panel(lista); return domownicy.tytul_panel();
+    case E_SERWIS: domownicy.buduj_serwis(lista); return "Serwis";
     case E_WIFI: buduj_wifi(lista); return "Siec Wi-Fi";
     case E_POGODA: buduj_pogode(lista); return "Pogoda";
     case E_MIASTA: buduj_miasta(lista); return "Wyniki";
@@ -2080,6 +2121,8 @@ inline void odswiez_podrzedna() {
     case E_LICZNIKI: odswiez_liczniki(); break;
     case E_AKW: odswiez_akw(); break;
     case E_MODULY: odswiez_moduly(); break;
+    case E_PIN: domownicy.odswiez_pin(); break;
+    case E_PANEL: domownicy.odswiez_panel(); break;
     case E_GRY: gry.odswiez(); break;
     case E_WEBASTO: webasto.odswiez(); break;
     case E_REK_HTTP: rek_http.odswiez(); break;
@@ -2111,14 +2154,15 @@ inline void przebuduj(void *) {
   lv_obj_update_layout(kui.lista);
   lv_obj_scroll_to_y(kui.lista, y, LV_ANIM_OFF);
 }
-// dokąd wraca przycisk "Wroc": ekran podrzędny albo 0 = ekran główny
-inline int poprzedni() {
+inline int poprzedni_() {
   switch (kui.otwarty) {
     case E_USTAWIENIA:
       if (kui.grupa >= 0 && kui.skad == E_USTAWIENIA) return E_USTAWIENIA;
       if (kui.grupa >= 0 && kui.skad == E_MAG) return E_MAG;
       return kui.tylko_funkcja ? E_FUNKCJA : E_MENU;
-    case E_FUNKCJA: case E_MODULY: case E_WIFI: case E_BUDZIKI: case E_GRY: case E_WEBASTO: case E_REK_HTTP: return E_MENU;
+    case E_FUNKCJA: case E_MODULY: case E_WIFI: case E_BUDZIKI: case E_GRY: case E_WEBASTO: case E_REK_HTTP: case E_DOM: return E_MENU;
+    case E_PIN: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;
+    case E_SERWIS: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: return E_WIFI;
@@ -2127,8 +2171,20 @@ inline int poprzedni() {
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;
     case E_MIASTA: return E_POGODA;
-    case E_WPIS: return wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
+    case E_WPIS: return wpis.co == W_IMIE ? E_SERWIS : wpis.co == W_KLAWISZ ? E_PANEL : wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
     default: return 0;
+  }
+}
+
+// dokąd wraca przycisk "Wroc": ekran podrzędny albo 0 = ekran główny;
+// zalogowany domownik wraca do swojego panelu, a serwis do menu serwisowego
+inline int poprzedni() {
+  const int p = poprzedni_();
+  if (!domownicy.jest(domownicy.osoba) || (p != 0 && p != E_MENU)) return p;
+  switch (kui.otwarty) {
+    case E_HARM: case E_BUDZIKI: case E_GRY: case E_WEBASTO: return E_PANEL;
+    case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MAG: case E_PODLACZ: return domownicy.serwis() ? E_SERWIS : p;
+    default: return p;
   }
 }
 

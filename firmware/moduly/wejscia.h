@@ -62,6 +62,23 @@ class Wejscia {
     if (kolejka_) xTaskCreate(zadanie_, "wejscia", 3072, this, 5, nullptr);
   }
 
+#ifdef BEZ_EKRANU  // KC868-A16: 16 wejść czyta program płytki, tu tylko filtr i zdarzenia
+  void start_z_petli() {
+    if (!kolejka_) kolejka_ = xQueueCreate(32, sizeof(Zdarzenie));
+  }
+  void petla(bool ok, uint16_t stan, uint8_t adr, uint32_t ms) {  // co ok. 20 ms; bit 1 = wyłączone
+    if (!kolejka_) return;
+    if (ok) {
+      maska = stan;
+      adres = adr;
+      bledy_ = 0;
+    } else if (++bledy_ >= 50) {
+      adres = 0;
+    }
+    for (int r = 0; r < ROL; r++) rola_(r, ms);
+  }
+#endif
+
   bool odbierz(Zdarzenie &z) { return kolejka_ && xQueueReceive(kolejka_, &z, 0) == pdTRUE; }
 
   bool wprost() const { return wprost_; }

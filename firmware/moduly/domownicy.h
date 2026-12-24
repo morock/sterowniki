@@ -1,0 +1,351 @@
+// =====================================================================
+//  Panele domowników za PIN-em i menu serwisowe
+//
+//  Menu -> Domownicy -> osoba -> 4 cyfry -> własny panel: 9 przycisków (3x3), które przełączają
+//  urządzenia i automatyzacje w Home Assistancie. Przycisk bez encji tylko wysyła zdarzenie esphome.domownik.
+//  Nazwę zmienia się przytrzymaniem przycisku.
+//  Osoba z uprawnieniem "serwis"
+//  ma dodatkowo menu serwisowe: rzadko używane ustawienia, imiona i kasowanie PIN-ów.
+//
+//  PIN ustawia sobie sama osoba przy pierwszym wejściu (dwa razy ten sam). W pamięci jest tylko jego skrót,
+//  nie da się go odczytać ani z panelu WWW, ani z Home Assistanta; serwis może go tylko skasować.
+//  Imiona i przyciski są wyłącznie w pamięci modułu, nigdy w programie.
+//  PIN zatrzymuje dzieci i gości przy ekranie. Panel WWW i Home Assistant mają własne zabezpieczenia.
+// =====================================================================
+#pragma once
+#include <cstring>
+#include <memory>
+#include <string>
+#include "nvs.h"
+#include "esp_random.h"
+#include "mbedtls/md.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
+#include "pamiec.h"
+#include "pogoda.h"
+#include "kociol_ui.h"
+
+namespace kolaj {
+
+static const int OSOB = 6, PRZYCISKOW = 9;
+struct Domownik {
+  char imie[16];  // puste = wolne miejsce
+  uint8_t sol[4], skrot[8];
+  uint8_t ma_pin, serwis, rez[2];
+};
+struct DomUst {
+  uint32_t magic;
+  uint8_t blokada;  // ustawienia techniczne tylko po PIN-ie serwisu
+  uint8_t rez[3];
+  Domownik o[OSOB];
+};
+struct DomPrzycisk {
+  char napis[20], encja[44];  // np. "light.salon", "script.dobranoc", "ekran:harmonogram"
+};
+static const uint32_t DOM_MAGIC = 0x444F4D31;  // "DOM1"
+
+// jaka akcja Home Assistanta pasuje do encji
+inline const char *dom_akcja(const std::string &encja) {
+  const std::string d = encja.substr(0, encja.find('.'));
+  if (d == "scene" || d == "script") return d == "scene" ? "scene.turn_on" : "script.turn_on";
+  if (d == "button") return "button.press";
+  if (d == "input_button") return "input_button.press";
+  return "homeassistant.toggle";  // także automation: włącza i wyłącza automatyzację
+}
+inline bool dom_encja_ok(const std::string &e) {
+  if (e.size() >= sizeof(DomPrzycisk::encja)) return false;
+  for (char c : e)
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == ':')) return false;
+  const size_t k = e.find_first_of(".:");
+  return k != std::string::npos && k > 0 && k + 1 < e.size();
+}
+
+class Domownicy {
+ public:
+  DomUst u{};
+  int osoba = -1;    // zalogowana
+  int cel = 0;       // ekran do otwarcia po PIN-ie serwisu, 0 = panel osoby
+  enum Etap { PIN, NOWY, POWTORZ } etap = PIN;
+
+  void wczytaj() {
+    nvs_handle_t h;
+    size_t n = sizeof(u);
+    bool ok = false;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) == ESP_OK) {
+      ok = nvs_get_blob(h, "os", &u, &n) == ESP_OK && n == sizeof(u) && u.magic == DOM_MAGIC;
+      nvs_close(h);
+    }
+    if (!ok) {
+      memset(&u, 0, sizeof(u));
+      u.magic = DOM_MAGIC;
+    }
+  }
+  bool jest(int i) const { return i >= 0 && i < OSOB && u.o[i].imie[0]; }
+  int serwisant() const {  // osoba z uprawnieniem i ustawionym PIN-em
+    for (int i = 0; i < OSOB; i++)
+      if (jest(i) && u.o[i].serwis && u.o[i].ma_pin) return i;
+    return -1;
+  }
+  bool serwis() const { return jest(osoba) && u.o[osoba].serwis; }
+  // imiona i PIN-y zmienia serwis; dopóki go nie ma, każdy (pierwsze ustawienie)
+  bool moze_zmieniac() const { return serwis() || serwisant() < 0; }
+  bool zamkniete(int ekran) const {
+    if (!u.blokada || serwis() || serwisant() < 0) return false;
+    switch (ekran) {
+      case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MAG: case E_PODLACZ: case E_WPS: case E_KOPIA: case E_URZ: return true;
+      default: return false;
+    }
+  }
+
+  // ---- ustawianie (ekran serwisu, akcje Home Assistanta) ----
+  bool ustaw_osobe(int i, const std::string &imie, int serwis = -1) {
+    if (i < 0 || i >= OSOB) return false;
+    Domownik &o = u.o[i];
+    const std::string x = pogoda::bez_ogonkow(imie);
+    if (x.empty()) {
+      memset(&o, 0, sizeof(o));
+      nvs_handle_t h;
+      if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) == ESP_OK) {
+        nvs_erase_key(h, klucz_(i).c_str());
+        nvs_commit(h);
+        nvs_close(h);
+      }
+    } else {
+      memset(o.imie, 0, sizeof(o.imie));
+      strncpy(o.imie, x.c_str(), sizeof(o.imie) - 1);
+      if (serwis >= 0) o.serwis = serwis;
+    }
+    return zapisz_();
+  }
+  bool kasuj_pin(int i) {
+    if (!jest(i)) return false;
+    u.o[i].ma_pin = 0;
+    memset(u.o[i].skrot, 0, sizeof(u.o[i].skrot));
+    if (osoba == i) wyloguj();
+    return zapisz_();
+  }
+  void blokada_zmien() {
+    u.blokada = !u.blokada;
+    zapisz_();
+  }
+  bool ustaw_przycisk(int i, int nr, const std::string &napis, const std::string &encja) {
+    if (!jest(i) || nr < 0 || nr >= PRZYCISKOW || (!encja.empty() && !dom_encja_ok(encja))) return false;
+    auto p = przyciski(i);  // oba puste = usunięcie
+    DomPrzycisk &x = p[nr];
+    memset(&x, 0, sizeof(x));
+    strncpy(x.encja, encja.c_str(), sizeof(x.encja) - 1);
+    const std::string n = pogoda::bez_ogonkow(napis.empty() && !encja.empty() ? encja.substr(encja.find_first_of(".:") + 1) : napis);
+    strncpy(x.napis, n.c_str(), sizeof(x.napis) - 1);
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
+    esp_err_t e = nvs_set_blob(h, klucz_(i).c_str(), p.get(), sizeof(DomPrzycisk) * PRZYCISKOW);
+    if (e == ESP_OK) e = nvs_commit(h);
+    nvs_close(h);
+    return e == ESP_OK;
+  }
+  bool nazwij(int nr, const std::string &napis) {  // z ekranu: encja zostaje
+    if (!jest(osoba) || nr < 0 || nr >= PRZYCISKOW) return false;
+    const std::string e = przyciski(osoba)[nr].encja;
+    return ustaw_przycisk(osoba, nr, napis, e);
+  }
+  std::unique_ptr<DomPrzycisk[]> przyciski(int i) const {
+    auto p = std::make_unique<DomPrzycisk[]>(PRZYCISKOW);
+    size_t n = sizeof(DomPrzycisk) * PRZYCISKOW;
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) == ESP_OK) {
+      if (nvs_get_blob(h, klucz_(i).c_str(), p.get(), &n) != ESP_OK || n != sizeof(DomPrzycisk) * PRZYCISKOW)
+        memset((void *) p.get(), 0, sizeof(DomPrzycisk) * PRZYCISKOW);
+      nvs_close(h);
+    }
+    for (int k = 0; k < PRZYCISKOW; k++) p[k].napis[sizeof(p[k].napis) - 1] = p[k].encja[sizeof(p[k].encja) - 1] = 0;
+    return p;
+  }
+
+  // ---- PIN ----
+  void zacznij(int i, int otworz = 0) {
+    wybrany_ = i;
+    cel = otworz;
+    bufor_.clear();
+    uwaga_.clear();
+    etap = u.o[i].ma_pin ? PIN : NOWY;
+  }
+  void zmien_pin() {
+    if (!jest(osoba)) return;
+    zacznij(osoba);
+    etap = NOWY;
+  }
+  // cyfra 0-9 albo 10 = skasuj; true = wpuszczony
+  bool cyfra(int c, uint32_t ms) {
+    if (!jest(wybrany_)) return false;
+    if (czeka_(ms)) return false;
+    uwaga_.clear();
+    if (c == 10) {
+      if (!bufor_.empty()) bufor_.pop_back();
+      return false;
+    }
+    if (c < 0 || c > 9) return false;
+    bufor_ += (char) ('0' + c);
+    if (bufor_.size() < 4) return false;
+    std::string p;
+    p.swap(bufor_);
+    Domownik &o = u.o[wybrany_];
+    if (etap == NOWY) {
+      pierwszy_ = p;
+      etap = POWTORZ;
+      return false;
+    }
+    if (etap == POWTORZ) {
+      const bool zgodne = p == pierwszy_;
+      pierwszy_.clear();
+      if (!zgodne) {
+        etap = NOWY;
+        uwaga_ = "Inny niz pierwszy, od nowa";
+        return false;
+      }
+      const uint32_t s = esp_random();
+      memcpy(o.sol, &s, sizeof(o.sol));
+      licz_(o.sol, p, o.skrot);
+      o.ma_pin = 1;
+      zapisz_();
+      return wpusc_();
+    }
+    uint8_t x[8], rozne = 0;
+    licz_(o.sol, p, x);
+    for (int i = 0; i < 8; i++) rozne |= x[i] ^ o.skrot[i];
+    if (!rozne) return wpusc_();
+    uwaga_ = "Zly PIN";
+    if (++bledy_ >= 5) {  // po 5 pomyłkach minuta przerwy
+      bledy_ = 0;
+      stop_od_ = ms ? ms : 1;
+    }
+    return false;
+  }
+  void wyloguj() { osoba = -1; }
+
+  // ---- stan urządzeń z Home Assistanta ----
+  void stan(int i, int nr, bool wl) {
+    if (wl) wl_[i] |= 1 << nr;
+    else wl_[i] &= ~(1 << nr);
+  }
+
+  // ---- ekrany ----
+  void buduj_osoby(lv_obj_t *l) {
+    lv_obj_t *r = nullptr;
+    int n = 0;
+    for (int i = 0; i < OSOB; i++) {
+      if (!jest(i)) continue;
+      if (n++ % 2 == 0) r = u_rzad(l, 48);
+      lv_obj_set_size(u_przycisk(r, u.o[i].imie, akcja_cb, LV_EVENT_CLICKED, A_DOM_OSOBA0 + i, u.o[i].serwis ? 0x5D4037 : 0x1E88E5, &lv_font_montserrat_16), 150, 48);
+    }
+    if (!n) u_napis(l, "Nie ma jeszcze zadnej osoby.\nPierwsza dodana jest serwisem.", &lv_font_montserrat_14, 0xC8D0D8);
+    if (n < OSOB && serwisant() < 0) u_przycisk_szer(l, "Osoby i serwis", LV_EVENT_CLICKED, A_DOM_SERWIS, 0);
+  }
+  void buduj_pin(lv_obj_t *l) {
+    kui.a[0] = u_napis(l, "", &lv_font_montserrat_16, 0xFFFFFF);
+    static const char *const T[12] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", LV_SYMBOL_CLOSE, "0", LV_SYMBOL_BACKSPACE};
+    lv_obj_t *r = nullptr;
+    for (int i = 0; i < 12; i++) {
+      if (i % 3 == 0) r = u_rzad(l, 38);
+      const int a = i == 9 ? (int) A_WSTECZ : A_CYFRA0 + (i == 11 ? 10 : i == 10 ? 0 : i + 1);
+      lv_obj_set_size(u_przycisk(r, T[i], akcja_cb, LV_EVENT_CLICKED, a, i == 9 ? 0xB23A3A : 0, &lv_font_montserrat_20), 98, 38);
+    }
+    odswiez_pin();
+  }
+  void odswiez_pin() {
+    if (!kui.a[0]) return;
+    const uint32_t ms = esphome::millis();
+    std::string t = etap == NOWY ? "Wymysl PIN:  " : etap == POWTORZ ? "Powtorz PIN:  " : "PIN:  ";
+    for (int i = 0; i < 4; i++) t += i < (int) bufor_.size() ? "* " : "_ ";
+    if (czeka_(ms)) t = esphome::str_sprintf("Za duzo pomylek, czekaj %u s", (unsigned) ((60000 - (ms - stop_od_)) / 1000 + 1));
+    else if (!uwaga_.empty() && bufor_.empty()) t = uwaga_;
+    u_txt(kui.a[0], t);
+  }
+  const char *tytul_pin() const { return jest(wybrany_) ? u.o[wybrany_].imie : "PIN"; }
+  const char *tytul_panel() const { return jest(osoba) ? u.o[osoba].imie : "Panel"; }
+  void buduj_panel(lv_obj_t *l) {
+    for (auto &k : kaf_) k = nullptr;
+    if (!jest(osoba)) return;
+    auto p = przyciski(osoba);
+    lv_obj_t *r = nullptr;
+    for (int i = 0; i < PRZYCISKOW; i++) {
+      if (i % 3 == 0) r = u_rzad(l, 48);
+      const bool pusty = !p[i].napis[0] && !p[i].encja[0];
+      lv_obj_t *b = u_przycisk(r, pusty ? "+" : p[i].napis, akcja_cb, LV_EVENT_SHORT_CLICKED, A_PANEL0 + i, 0x37474F, &lv_font_montserrat_14);
+      lv_obj_add_event_cb(b, akcja_cb, LV_EVENT_LONG_PRESSED, (void *) (intptr_t) (A_PANEL_N0 + i));
+      lv_obj_set_size(b, 98, 48);
+      if (pusty) lv_obj_set_style_opa(b, LV_OPA_50, 0);
+      if (lv_obj_t *t = lv_obj_get_child(b, 0)) {
+        lv_obj_set_width(t, 90);
+        lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_center(t);
+      }
+      kaf_[i] = pusty ? nullptr : b;
+    }
+    static const Przycisk P[3] = {{"Zmien PIN", A_DOM_PIN, 0}, {"Wyloguj", A_DOM_WYLOGUJ, 0}, {"Serwis", A_DOM_SERWIS, 0x5D4037}};
+    u_menu(l, P, serwis() ? 3 : 2);
+    odswiez_panel();
+  }
+  void odswiez_panel() {
+    if (!jest(osoba)) return;
+    for (int i = 0; i < PRZYCISKOW; i++)
+      if (kaf_[i]) u_przycisk_kolor(kaf_[i], wl_[osoba] >> i & 1 ? 0x2E7D32 : 0x37474F);
+  }
+  void buduj_serwis(lv_obj_t *l) {
+    if (!moze_zmieniac()) return;
+    static const Przycisk P[9] = {{"Funkcja", A_FUNKCJA, 0}, {"Siec Wi-Fi", A_WIFI, 0}, {"Podlaczenia", A_PODLACZ, 0},
+                                  {"Magistrala", A_MAG, 0}, {"Urzadzenia", A_URZ, 0}, {"Kopia", A_KOPIA, 0},
+                                  {"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Restart", A_RESTART, 0xB23A3A}};
+    u_menu(l, P, 9);
+    if (serwisant() >= 0)
+      u_przycisk_szer(l, u.blokada ? "Ustawienia tylko z PIN-em: TAK" : "Ustawienia tylko z PIN-em: NIE", LV_EVENT_CLICKED, A_DOM_BLOKADA, u.blokada ? 0x2E7D32 : 0);
+    u_napis(l, "OSOBY (Skasuj PIN: przytrzymac)", &lv_font_montserrat_12, 0xFFD166);
+    for (int i = 0; i < OSOB; i++) {
+      lv_obj_t *r = u_rzad(l, 32);
+      lv_obj_set_size(u_przycisk(r, jest(i) ? u.o[i].imie : "+ dodaj", akcja_cb, LV_EVENT_CLICKED, A_DOM_IMIE0 + i, 0, &lv_font_montserrat_14), 180, 32);
+      if (jest(i) && u.o[i].ma_pin)
+        lv_obj_set_size(u_przycisk(r, "Skasuj PIN", akcja_cb, LV_EVENT_LONG_PRESSED, A_DOM_KASUJ0 + i, 0xB23A3A, &lv_font_montserrat_12), 118, 32);
+      if (!jest(i)) break;  // jedno wolne miejsce wystarczy
+    }
+  }
+
+ private:
+  static std::string klucz_(int i) { return "p" + std::to_string(i); }
+  bool zapisz_() {
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_dom", NVS_READWRITE, &h) != ESP_OK) return false;
+    esp_err_t e = nvs_set_blob(h, "os", &u, sizeof(u));
+    if (e == ESP_OK) e = nvs_commit(h);
+    nvs_close(h);
+    return e == ESP_OK;
+  }
+  bool czeka_(uint32_t ms) {
+    if (stop_od_ && ms - stop_od_ >= 60000) stop_od_ = 0;
+    return stop_od_ != 0;
+  }
+  bool wpusc_() {
+    osoba = wybrany_;
+    bledy_ = 0;
+    bufor_.clear();
+    return true;
+  }
+  static void licz_(const uint8_t *sol, const std::string &pin, uint8_t *wynik) {
+    uint8_t x[32] = {};
+    const auto *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+    mbedtls_md_hmac(md, sol, 4, (const uint8_t *) pin.data(), pin.size(), x);
+    for (int i = 0; i < 200; i++) {
+      uint8_t y[32];
+      mbedtls_md_hmac(md, sol, 4, x, sizeof(x), y);
+      memcpy(x, y, sizeof(x));
+    }
+    memcpy(wynik, x, 8);
+  }
+  int wybrany_ = -1, bledy_ = 0;
+  uint32_t stop_od_ = 0;
+  std::string bufor_, pierwszy_, uwaga_;
+  uint16_t wl_[OSOB] = {};
+  lv_obj_t *kaf_[PRZYCISKOW] = {};
+};
+inline Domownicy domownicy;
+
+}  // namespace kolaj

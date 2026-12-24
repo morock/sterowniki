@@ -3,6 +3,73 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Rekuperator (ESP32 DevKit, KinCony KC868-A6): 0.2.0 - 2026-12-23  (praca awaryjna)
+  - Boost kończy się, gdy przez 5 minut nie ma pomiaru wilgotności (wcześniej bieg 3 zostawał na stałe).
+  - Zanik prądu w trakcie wietrzenia albo boost: wraca bieg sprzed nich (wcześniej zostawał bieg 3).
+  - Harmonogram bez godziny (start bez sieci): po 15 minutach rekuperator przechodzi na "bieg awaryjny"
+    (ustawienie: Auto, Bieg 1-3, Bez zmian). Ręczne OFF bez harmonogramu zostaje OFF.
+  - Sam brak Wi-Fi w czasie pracy niczego nie zmienia: biegi i harmonogram działają na miejscu.
+  - Ostrzeżenia na modułach z ekranem i w Home Assistancie: czujnik, który przestał działać (5 min),
+    brak godziny, przekaźniki KC868 bez odpowiedzi. Czujnik nigdy niepodłączony nie jest awarią.
+  - Stan przekaźników jest przypominany co 10 s; odłączony BMP po 5 minutach nie pokazuje starego pomiaru.
+
+T-Display: 0.4.1 - 2026-12-23
+  - 0.4.0 restartowała się w kółko: podświetlenie odświeżało ekran, zanim był gotowy. Poprawka sprawdzona na płytce.
+
+T-Display: 0.4.0 - 2026-12-23  (bateria i pilot, jeszcze niesprawdzone na płytce)
+  - Strona Bateria: wykres 6, 24 albo 48 godzin, procent, napięcie i ładowarka; strona Nauka: pojemność ogniwa.
+  - Usypianie na akumulatorze (domyślnie wyłączone): budzi prawy przycisk, lewy trzymany 3 s usypia od razu.
+    Puste ogniwo usypia moduł zawsze. W uśpieniu pomiar co 5 minut, więc wykres nie ma przerwy.
+  - Strona Pilot: do 9 urządzeń z Home Assistanta. Lista: akcja esphome.<moduł>_pilot_przycisk (nr, napis, encja).
+
+KinCony KC868-A16: 0.6.1 - 2026-12-23
+  - Próba z pilotami: 11 kodów z kilku pilotów (24 i 32 bity) powtarza się bez pomyłek, szum nie daje fałszywych.
+  - Urwana ramka (16 bitów zamiast 32) nie jest już zgłaszana jako osobny kod.
+
+KinCony KC868-A16: 0.6.0 - 2026-12-23  (zapamiętane piloty)
+  - LCD, strona Piloty: dziennik 20 ostatnich kodów z nazwą i godziną, obcy kod ma znak zapytania.
+  - Środek na tej stronie: lista do 24 przycisków. "Nowy przycisk" czeka 30 s na pilota, potem wybór nazwy i czynności:
+    zdarzenie, wyjście 4, 5, 7-16, wietrzenie, boost, następny bieg albo encja Home Assistanta. Także próba, nadanie i usuwanie.
+  - Akcje Home Assistanta: rf433_zapisz (własna nazwa, encja) i rf433_usun. Zdarzenie esphome.rf433 ma też nazwę.
+
+KinCony KC868-A16: 0.5.0 - 2026-12-23  (radio 433 MHz, jeszcze niesprawdzone na płytce)
+  - Odbiór pilotów i czujników 433 MHz ze stałym kodem: ostatni kod w Home Assistancie, pięć ostatnich na LCD
+    i zdarzenie esphome.rf433 (kod, bity, protokol, modul) do automatyzacji.
+  - Nadawanie: akcja esphome.<moduł>_rf433_wyslij (kod, bity, protokol), np. do gniazdek 433 MHz.
+  - LCD, ekran główny: wersja programu w górnym wierszu.
+  - Kod z radia sam niczym nie steruje. Pilotów z kodem zmiennym (bramy, samochody) program nie obsługuje.
+
+KinCony KC868-A16: 0.4.0 - 2026-12-23  (menu serwisowe)
+  - Środek przytrzymany 5 s otwiera menu serwisowe: tryb pracy, wejścia, gramy na impuls, odwrócenie sygnałów,
+    widoczność w sieci, kalibracja przycisków, restart. W zwykłych opcjach zostają rzeczy na co dzień.
+  - Środek działa po puszczeniu przycisku.
+  - Bez kalibracji przycisków LCD co kilka sekund podpowiada "Kalibr: DOWNLOAD 3 s".
+
+KinCony KC868-A16: 0.3.0 - 2026-12-23  (tryby pracy: rekuperator, kocioł, akwarium, czujniki)
+  - "Tryb" w opcjach na LCD albo "Tryb pracy" w panelu WWW i Home Assistancie; po zmianie płytka się restartuje.
+  - Kocioł: podajnik (domyślnie wejście 2), pompa i zasilanie z dowolnych wejść, zasobnik, zużycie, prognoza,
+    popiół, koszt, ostrzeżenia. Środek na stronie głównej = zasyp co 25 kg albo popiół wyniesiony.
+  - Akwarium: nazwy czujników DS, zakres temperatur, min / max z dnia, zmiana na godzinę, ostrzeżenie.
+  - Obliczenia i sieć takie same jak w modułach z ekranem. Po zmianie trybu płytka jest niewidoczna dla ekranów,
+    dopóki nie włączysz "Widoczny dla modułów z ekranem" (ekrany obsługują jeden kocioł i jeden rekuperator).
+  - W innym trybie niż rekuperator wyjścia biegów i zasilania są wyłączone.
+  - Domyślne napięcia przycisków LCD zmierzone na prawdziwej płytce.
+
+KinCony KC868-A16: 0.2.0 - 2026-12-23  (przyciski, strony i opcje na LCD)
+  - Kalibracja przycisków prowadzona przez LCD: przytrzymaj 3 s DOWNLOAD (S2) na płytce, wybierz ją w opcjach
+    na LCD albo naciśnij "Kalibracja przycisków LCD" w panelu WWW. Wynik zostaje po restarcie.
+  - 6 stron (lewo / prawo), przewijanie górą i dołem, środek = wejdź / zatwierdź.
+  - Bieg zmienia się dopiero po zatwierdzeniu środkiem (wcześniej od razu po naciśnięciu góra / dół).
+  - Opcje na LCD: harmonogram, wietrzenie, boost i jego próg, odwrócenie sygnałów, widoczność w sieci, restart.
+
+KinCony KC868-A16: 0.1.0 - 2026-12-23  (nowa płytka: rekuperator, jeszcze niesprawdzony na płytce)
+  - Ten sam program co na KC868-A6. Wyjścia to tranzystory 12 V, nie styki: biegi rekuperatora
+    tylko przez osobne przekaźniki z cewką 12 V (wyjścia 1-3 i 6).
+  - 16 wejść, 12 wolnych wyjść, LCD 20x4 z czterema ekranami, 5 przycisków, 2 x DHT22, DS18B20, PCA9685.
+
+Rekuperator z 16 serwami (ESP32 DevKit): 0.3.0 - 2026-12-23  (nowy wariant)
+  - Program rekuperatora 0.2.0 plus 16 serw przepustnic na PCA9685 (SDA GPIO16, SCL GPIO17).
+
 KinCony KC868-A6: 0.1.2 - 2026-12-23  (nowa płytka: rekuperator)
   - Ten sam program co na ESP32 DevKit: biegi na przekaźnikach 1-3, zasilanie na przekaźniku 6
     przez styk NC (restart sterownika nie wyłącza wentylacji), 6 wejść, OLED, zegar z baterią.

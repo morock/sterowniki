@@ -1,29 +1,52 @@
 # Bociek – otwarte sterowniki dla domu na ESP32 i ESP8266
 
-Strona projektu: https://morock.github.io/sterowniki/
+**[Strona projektu](https://morock.github.io/sterowniki/)** ·
+[Zainstaluj z przeglądarki](https://morock.github.io/sterowniki/instalacja.html) ·
+[Demo ekranu](https://morock.github.io/sterowniki/demo.html) ·
+[English](https://morock.github.io/sterowniki/en/)
+
+![Moduł 2,8" pokazuje stan kotła z piwnicy](strona/img/moduly28-kociol.webp)
+
+*Bociek is a set of open-source home controllers for ESP32 and ESP8266 (ESPHome, Home Assistant): weather, coal boiler
+monitoring, ventilation, aquarium and internet radio. Install from the browser; the interface is in Polish.*
 
 Darmowe, otwarte oprogramowanie (ESPHome) na tanie moduły ESP32 i ESP8266 z ekranem
 i bez: pogodynki, monitoring kotła na ekogroszek, rekuperacja, akwarium, radio
 internetowe, miernik Wi-Fi. Większość można wgrać prosto z przeglądarki na stronie projektu.
 
-## Aplikacje
-| Aplikacja | Płytka | Katalog | Instalator na stronie |
+## Moduły domowe – wspólny program
+Jeden program na wszystkie ekrany. Rolę (Kocioł, Akwarium, Rekuperacja albo Odbiór, czyli sam podgląd) wybiera się na ekranie,
+a moduły w jednej sieci widzą się nawzajem bez serwera.
+
+| Ekran | Płytka | Katalog | Stan |
 |---|---|---|---|
-| Kocioł i rekuperacja | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-kociol` | tak |
-| Pogodynka 2,8" (sama baza wspólnego programu, bez kotła) | ESP32-2432S028 „CYD” | `firmware/moduly/pogodynka.yaml` | tak |
-| Pogodynka 3,5" | ESP32-3248S035R | `firmware/esphome-pogodynka35` | tak (w testach) |
-| Pogodynka 7" | ESP32-8048S070C (ESP32-S3) | `firmware/esphome-pogodynka7` | tak (w testach) |
-| Radio internetowe | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-radio` | tak (w testach) |
-| Pogodynka i czujniki (bez ekranu) | ESP32, ESP8266, S2 Mini, C3 OLED, T-Display | `firmware/czujniki` | tak (w testach) |
-| Miernik Wi-Fi | LilyGO T-Display | `firmware/esphome-miernik` | tak (w testach) |
-| **Moduły 2,8"** – wspólny program z rolami Kocioł / Odbiór / Akwarium / Rekuperacja | CYD 2,8" | `firmware/moduly` | jeszcze nie (w testach) |
-| Ten sam program na ekranie 7" | ESP32-8048S070C | `firmware/moduly/plytki/7` | jeszcze nie (w testach) |
-| Ten sam program na ekranie 4,3" + głośnik, radio internetowe, MP3 z karty | Guition JC4880P443C-I-W (ESP32-P4 + C6) | `firmware/moduly/plytki/43` | jeszcze nie (w testach) |
+| **2,8"** | ESP32-2432S028 „CYD” | `firmware/moduly` | **stabilna** |
+| 3,5" pojemnościowy | Guition JC3248W535 (ESP32-S3) | `firmware/moduly/plytki/35` | w testach |
+| 3,5" rezystancyjny | ESP32-3248S035R (napis ESP32-035) | `firmware/moduly/plytki/35r` | w testach |
+| 4,3" z głośnikiem, radiem i MP3 z karty | Guition JC4880P443C-I-W (ESP32-P4 + C6) | `firmware/moduly/plytki/43` | w testach |
+| 7" | ESP32-8048S070C (ESP32-S3) | `firmware/moduly/plytki/7` | w testach |
+
+## Płytki bez ekranu i małe ekraniki
+| Do czego | Płytka | Katalog | Stan |
+|---|---|---|---|
+| Pogodynka i czujniki | ESP32, ESP8266, S2 Mini, C3 OLED, T-Display | `firmware/czujniki` | w testach |
+| Rekuperator, wejścia i wyjścia | KinCony KC868-A6, KC868-A16, ESP32 DevKit | `firmware/czujniki` | w testach |
+
+## Starsze, osobne programy
+Nadal są w instalatorze. Nowe funkcje trafiają do wspólnego programu.
+
+| Aplikacja | Płytka | Katalog |
+|---|---|---|
+| Kocioł i rekuperacja | JC3248W535 (3,5") | `firmware/esphome-kociol` |
+| Pogodynka 2,8" (sama baza wspólnego programu) | ESP32-2432S028 „CYD” | `firmware/moduly/pogodynka.yaml` |
+| Pogodynka 3,5" | ESP32-3248S035R | `firmware/esphome-pogodynka35` |
+| Pogodynka 7" | ESP32-8048S070C | `firmware/esphome-pogodynka7` |
+| Radio internetowe | JC3248W535 (3,5") | `firmware/esphome-radio` |
+| Miernik Wi-Fi | LilyGO T-Display | `firmware/esphome-miernik` |
 
 Każdy katalog ma `changelog.txt` z historią zmian. Wersje osobiste (z `secrets.yaml`)
-buduje się lokalnie; `firmware/moduly/przygotuj.ps1` (2,8") i
-`firmware/moduly/plytki/7/przygotuj7.py` i `firmware/moduly/plytki/43/przygotuj43.py`
-składają pliki do folderu kompilacji.
+buduje się lokalnie; `firmware/moduly/przygotuj.ps1` (2,8")
+oraz skrypty `przygotuj*.py` w `firmware/moduly/plytki/` (3,5", 4,3" i 7") składają pliki do folderu kompilacji.
 
 ## Struktura
 - `strona/` – strona WWW (PL + EN): `szablon.html` (nagłówek, menu, stopka),
@@ -36,7 +59,7 @@ składają pliki do folderu kompilacji.
   Wi-Fi przez Improv) i manifesty dla instalatora na stronie
 - `vendor/esp-web-tools/` – instalator z przeglądarki (ESP Web Tools, Apache-2.0)
 - `narzedzia/` – pomocnicze programy (np. panel modułów)
-- `materialy/` – opisy, szkice, schematy
+- `materialy/` – opisy, szkice, schematy; **ściąga projektu: `materialy/projekt.md`** (płytki, piny, zasady, pułapki)
 - `obrazy/` – zrzuty ekranów i zdjęcia robocze
 - `.github/workflows/pages.yml` – kompilacja firmware i publikacja strony na GitHub Pages
 - `.github/ISSUE_TEMPLATE/` – formularze zgłoszeń: błąd, nowa płytka, pomysł
@@ -51,8 +74,8 @@ składają pliki do folderu kompilacji.
       git tag v2026.12.20
       git push origin v2026.12.20
 
-  GitHub zbuduje ją jako stabilną, opublikuje i utworzy wydanie (Releases)
-  z plikami `.bin`. Moduły z auto-aktualizacją dostaną ją w ciągu 6 godzin.
+  GitHub zbuduje ją jako stabilną, utworzy wydanie (Releases) z plikami `.bin`
+  i uruchomi publikację strony z `main`. Moduły z auto-aktualizacją dostaną ją w ciągu 6 godzin.
 - Dopóki nie ma żadnego tagu `v…`, wersja stabilna jest budowana z `main` (jak dotąd).
 - Nowa wersja, która wywróci się w ciągu minuty od startu, jest automatycznie
   wycofywana do poprzedniej (ESPHome `safe_mode` + rollback ESP-IDF).

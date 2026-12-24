@@ -27,9 +27,10 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.31"
+  wersja: "0.33"
   program: "Modul 2.8"
   tytul: "Pogoda"
+  dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
   tytul_wersja_x: "70"
   katalog_sd: kociol
   rek_ip: "192.168.1.55"
@@ -79,7 +80,9 @@ esphome:
     version: ${wersja}
   includes:
     - ostrzezenia.h
+    - straznik.h
     - wiadomosci.h
+    - raport.h
     - wejscia.h
     - kociol.h
     - akwarium.h
@@ -92,6 +95,7 @@ esphome:
     - bateria.h
     - kociol_ui.h
     - ekrany.h
+    - domownicy.h
     - kopia.h
     - urzadzenia.h
     - gry.h
@@ -255,6 +259,7 @@ esphome:
               static const uint8_t O[3] = {M_KOCIOL, M_AKWARIUM, M_REKUPERACJA};
               uklad.init("${friendly_name}", s == 3 ? G_ZEGAR : s >= 0 && s < 3 ? G_ODCZYT : G_WLASNY, O[s >= 0 && s < 3 ? s : 0],
                          "${pogoda_miasto}", ${pogoda_lat}f, ${pogoda_lon}f);
+              if (strcmp(uklad.u.nazwa, "${dawna_nazwa}") == 0) Uklad::ustaw(uklad.u.nazwa, sizeof(uklad.u.nazwa), pogoda::bez_ogonkow("${friendly_name}"));
               uklad.nazwy_czujnikow();
               Uklad::ustaw(sync_modul.wybrany, sizeof(sync_modul.wybrany), uklad.u.zrodlo);
               kui.io_glosnik = ${io_glosnik};
@@ -274,10 +279,36 @@ esphome:
             bateria.wl = ${ina219};
             bateria.adc = ${ina219} == 2;
             bateria.pin_scl = ${ina_scl};
-            #ifdef CONFIG_IDF_TARGET_ESP32
-            bateria.prog = (float) ${bat_sen};  // usypianie zna tylko piny CYD 2,8"
+            #if defined(CONFIG_IDF_TARGET_ESP32) || defined(PLYTKA35)
+            bateria.prog = (float) ${bat_sen};  // usypianie zna piny CYD 2,8" i 3,5" JC3248W535
             #endif
             bateria.log = koc.log;
+            domownicy.wczytaj();
+            {  // raport dnia (raport.h)
+              nvs_handle_t h;
+              if (pogoda::pamiec.otworz("kolaj_rap", NVS_READONLY, &h) == ESP_OK) {
+                RaportUst x{};
+                size_t rozm = sizeof(x);
+                if (nvs_get_blob(h, "ust", &x, &rozm) == ESP_OK && rozm == sizeof(x) && x.magic == Raport::MAGIC) raport.u = x;
+                nvs_close(h);
+              }
+            }
+            {  // stan urządzeń z paneli (najwyżej 36, żeby starczyło pamięci); nowe przyciski - po restarcie
+              int ile = 0;
+              for (int i = 0; i < OSOB; i++) {
+                if (!domownicy.jest(i)) continue;
+                auto p = domownicy.przyciski(i);
+                for (int k = 0; k < PRZYCISKOW && ile < 36; k++) {
+                  const std::string e = p[k].encja;
+                  if (e.find('.') == std::string::npos) continue;
+                  ile++;
+                  api::global_api_server->subscribe_home_assistant_state(e, optional<std::string>{}, [i, k](StringRef s) {
+                    domownicy.stan(i, k, s == "on" || s == "open" || s == "playing" || s == "unlocked" || s == "heat");
+                    if (id(ekran) == E_PANEL) koc.zmiana = true;
+                  });
+                }
+              }
+            }
             urzadzenia.wczytaj();  // zapisane szukanie urządzeń ma pierwszeństwo przed plikiem modułu
             if (!urzadzenia.zastosuj() && bateria.wl) bateria.init();
             sync_modul.start(rola);
@@ -453,6 +484,16 @@ esphome:
               kui.dodaj_poz({"Zmiany ida do rekuperatora w sieci (podpisane kluczem modulow) i sa tam zapisywane. "
                              "Czujniki: wybor z czujnikow rekuperatora.", nullptr, nullptr, nullptr, "?"});
             }
+            {
+              static const char *const RG[7] = {"NIE", "6:00", "7:00", "8:00", "9:00", "10:00", "11:00"};
+              static const UstProste R = {[] { return (float) (raport.u.godz < 6 ? 0 : raport.u.godz - 5); },
+                                          [](float v) { raport.u.godz = v < 1 ? 0 : (uint8_t) v + 5; raport.zmiana = 3; }, 0, 6, 1, RG};
+              kui.dodaj_poz({"RAPORT DNIA", nullptr, nullptr, nullptr, "Raport dnia"});
+              if (!podglad) kui.dodaj_poz({"Raport rano o godzinie", nullptr, nullptr, nullptr, nullptr, &R});
+              kui.dodaj_poz({"Pokaz raport teraz", nullptr, nullptr, nullptr, nullptr, nullptr, "Pokaz", A_RAPORT});
+              kui.dodaj_poz({"Wegiel z nocy, pogoda i do kiedy dosypac, w oknie na wszystkich modulach. Rano wysyla go modul kotla. "
+                             "OK na jednym ekranie zamyka okno wszedzie.", nullptr, nullptr, nullptr, "?"});
+            }
             if (podglad) { id(koc_gotowy) = true; return; }  // reszta ustawień jest w module pieca
             kui.dodaj_poz({"PODAJNIK", nullptr, nullptr, nullptr, "*Podajnik"});
             kui.dodaj_poz({"Wejscie", nullptr, id(koc_wejscie)});
@@ -534,6 +575,7 @@ light:
 # 20 strona kotla, 21 akwarium, 22 rekuperacja, 24 zegar, 25 wlasne czujniki, 26 pogoda, 28 podlaczenia, 30 bateria, 31 ustawienia baterii, 32 kopia ustawien, 33 szukanie urzadzen
 api:
   max_connections: 5
+  homeassistant_states: true   # stan przycisków w panelach domowników
   actions:
     - action: ekran
       variables:
@@ -608,6 +650,12 @@ api:
             const uint32_t m = minuty <= 0 ? 60 : std::min<int>(minuty, 1440);
             const bool ok = wiadomosci.nadaj(esp_random() | 1, x, pytanie ? WIAD_PYTANIE : WIAD_OK, m, millis());
             koc.log(ok ? K_INFO : K_UWAGA, (ok ? "Wiadomosc: " : "Wiadomosc odrzucona: ") + x);
+    # raport dnia od razu (v0.32), z modułu, który zna dane kotła
+    - action: raport
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            if (!raport_dane() || !raport_wyslij(koc.teraz)) koc.log(K_UWAGA, "Raport dnia: brak danych kotla");
     # rekuperacja jak z ekranu, także z innego modułu: co 10 = tryb 0-4 (4 = OFF), 11 = wietrzenie 2 / 3, 12 = ON, 13 = harmonogram 0 / 1
     - action: rekuperacja
       variables:
@@ -615,6 +663,36 @@ api:
         wartosc: int
       then:
         - lambda: 'if (co >= kolaj::P_REK_TRYB && co <= kolaj::P_REK_HARM_WL) kolaj::rek_polec(co, wartosc);'
+    # panele domowników (v0.32, domownicy.h): nr i osoba 1-6, puste imię = usunięcie; serwis = menu serwisowe.
+    # PIN-u nie da się podać ani odczytać z Home Assistanta: ustawia go osoba na ekranie.
+    - action: domownik
+      variables:
+        nr: int
+        imie: string
+        serwis: bool
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            const bool ok = domownicy.ustaw_osobe(nr - 1, std::string(imie.c_str(), imie.size()), serwis);
+            koc.log(ok ? K_OK : K_UWAGA, str_sprintf(ok ? "Domownik %d zapisany" : "Domownik %d: blad", nr));
+    - action: domownik_kasuj_pin
+      variables:
+        nr: int
+      then:
+        - lambda: 'kolaj::koc.log(kolaj::K_UWAGA, kolaj::domownicy.kasuj_pin(nr - 1) ? "PIN skasowany z Home Assistanta" : "PIN: nie ma takiej osoby");'
+    # przycisk 1-9 w panelu osoby. Encja: np. switch.lampa, automation.ogrod, script.noc, ekran:harmonogram;
+    # pusta = tylko zdarzenie esphome.domownik (osoba, nr, napis, encja, modul), oba pola puste = usunięcie
+    - action: panel_przycisk
+      variables:
+        osoba: int
+        nr: int
+        napis: string
+        encja: string
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            const bool ok = domownicy.ustaw_przycisk(osoba - 1, nr - 1, std::string(napis.c_str(), napis.size()), std::string(encja.c_str(), encja.size()));
+            koc.log(ok ? K_OK : K_UWAGA, str_sprintf(ok ? "Panel %d: przycisk %d zapisany" : "Panel %d: przycisk %d - blad", osoba, nr));
     # otwarcie grupy na ekranie Ustawienia (nr kolejny nagłówka, od 0)
     - action: grupa_ustawien
       variables:
@@ -758,7 +836,22 @@ interval:
             koc.log(K_OK, "Siec dodana przez WPS - restart");
             id(restart_wifi).execute();
           }
-          if (internet.tick(kui.co == V_ZEGAR || id(ekran) == E_POGODA, !kui.ssid.empty(), uklad.u.lat, uklad.u.lon) && id(ekran) == E_MIASTA)
+          {  // raport dnia: rano, z modułu kotła; na pogodę czeka najwyżej 3 minuty
+            static int czeka = 0;
+            const bool pora = sync_modul.rola == M_KOCIOL && ok && !koc.nieuzywany() && raport.pora(ts);
+            czeka = pora ? czeka + 1 : 0;
+            if (pora && (internet.jest() || czeka > 180) && raport_wyslij(ts)) raport.wyslany(ts);
+            if (raport.zmiana && --raport.zmiana == 0) {
+              nvs_handle_t h;
+              if (pogoda::pamiec.otworz("kolaj_rap", NVS_READWRITE, &h) == ESP_OK) {
+                nvs_set_blob(h, "ust", &raport.u, sizeof(raport.u));
+                nvs_commit(h);
+                nvs_close(h);
+              }
+            }
+            raport_czeka = pora;
+          }
+          if (internet.tick(kui.co == V_ZEGAR || id(ekran) == E_POGODA || raport_czeka, !kui.ssid.empty(), uklad.u.lat, uklad.u.lon) && id(ekran) == E_MIASTA)
             lv_async_call(przebuduj, nullptr);
           // budzik: ekran się zapala i zasłania wszystko, melodia gra aż do wyłączenia
           if (ok && uklad.budz(ts)) {
@@ -857,6 +950,9 @@ interval:
               if (jest || bylo != -1) bylo = jest;
             }
           }
+          sync_modul.pilnuj(wifi::global_wifi_component->is_connected(), ok ? ts : 0, [](const Modul &m, bool cisza) {
+            koc.log(cisza ? K_UWAGA : K_OK, nazwa_modulu(m) + ": " + (cisza ? m.straz.opis() : std::string("znowu w sieci")));
+          });
           bool wlasny = false;
           const std::string opis_teraz = opis_wlasny(wlasny);
           const bool okno = ostrzezenia(wlasny, opis_teraz);
@@ -883,6 +979,8 @@ interval:
             sync_modul.chce_rola = M_REKUPERACJA;
           sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
 
+          if (id(ekran) == 0) domownicy.wyloguj();
+          if (id(ekran) == E_PIN && kui.otwarty == E_PIN) domownicy.odswiez_pin();
           // w pamięci zostaje tylko widoczny ekran
           if (kui.otwarty && id(ekran) != kui.otwarty) usun_podrzedna(id(koc_lista));
           if (id(ekran) != 0 || id(widok) != 0) usun_glowna();
@@ -990,6 +1088,31 @@ script:
             tekst: !lambda 'return tekst;'
             odpowiedz: !lambda 'return odp;'
             modul: !lambda 'return kto;'
+  # przycisk w panelu domownika: przełączenie w Home Assistancie i zdarzenie dla automatyzacji
+  - id: panel_nacisniety
+    mode: queued
+    parameters:
+      osoba: string
+      nr: int
+      napis: string
+      encja: string
+    then:
+      - if:
+          condition:
+            lambda: 'return !encja.empty();'
+          then:
+            - homeassistant.action:
+                action: !lambda 'return kolaj::dom_akcja(encja);'
+                data:
+                  entity_id: !lambda 'return encja;'
+      - homeassistant.event:
+          event: esphome.domownik
+          data:
+            osoba: !lambda 'return osoba;'
+            nr: !lambda 'return to_string(nr);'
+            napis: !lambda 'return napis;'
+            encja: !lambda 'return encja;'
+            modul: !lambda 'return kolaj::sync_modul.nazwa;'
   - id: rola_zmieniona
     mode: restart
     then:
@@ -1071,6 +1194,10 @@ script:
       nr: int
     then:
       - lambda: |-
+          if (kolaj::domownicy.zamkniete(nr)) {  // ustawienia techniczne: najpierw PIN serwisu
+            kolaj::domownicy.zacznij(kolaj::domownicy.serwisant(), nr);
+            nr = kolaj::E_PIN;
+          }
           id(ekran) = nr;
           lv_label_set_text(id(koc_tytul), "");
       - lvgl.page.show: { id: strona_koc, animation: NONE }
@@ -1113,6 +1240,45 @@ script:
           }
           auto otworz = [](int nr) { id(koc_otworz).execute(nr); };
           auto tytul = [](const char *x) { lv_label_set_text(id(koc_tytul), x); };
+          if (a >= A_DOM && a < A_GLOWNY0) {  // domownicy.h
+            if (a == A_DOM) { domownicy.wyloguj(); return otworz(E_DOM); }
+            if (a == A_DOM_SERWIS) { if (domownicy.moze_zmieniac()) otworz(E_SERWIS); return; }
+            if (a == A_DOM_PIN) { domownicy.zmien_pin(); return otworz(E_PIN); }
+            if (a == A_DOM_WYLOGUJ) { domownicy.wyloguj(); id(wroc).execute(); return; }
+            if (a == A_DOM_BLOKADA) { if (domownicy.serwis()) domownicy.blokada_zmien(); return otworz(E_SERWIS); }
+            if (a < A_CYFRA0) {
+              if (!domownicy.jest(a - A_DOM_OSOBA0)) return;
+              domownicy.zacznij(a - A_DOM_OSOBA0);
+              return otworz(E_PIN);
+            }
+            if (a < A_PANEL0) {
+              if (id(ekran) != E_PIN) return;
+              const bool ok = domownicy.cyfra(a - A_CYFRA0, millis());
+              domownicy.odswiez_pin();
+              if (ok) otworz(domownicy.cel ? domownicy.cel : (int) E_PANEL);
+              return;
+            }
+            if (a < A_DOM_IMIE0) {  // przycisk panelu: krótko = działa, długo = nowa nazwa
+              if (!domownicy.jest(domownicy.osoba)) return;
+              const bool nazwa = a >= A_PANEL_N0;
+              const int i = a - (nazwa ? A_PANEL_N0 : A_PANEL0);
+              const DomPrzycisk p = domownicy.przyciski(domownicy.osoba)[i];
+              if (nazwa || (!p.napis[0] && !p.encja[0])) { wpis_otworz(W_KLAWISZ, i); return otworz(E_WPIS); }
+              if (strncmp(p.encja, "ekran:", 6) == 0) {
+                const std::string e = p.encja + 6;
+                const int nr = e == "harmonogram" ? E_HARM : e == "budziki" ? E_BUDZIKI : e == "webasto" ? E_WEBASTO : e == "gry" ? E_GRY : 0;
+                if (nr) return otworz(nr);
+                return tytul("Nie ma takiego ekranu");
+              }
+              if (!api::global_api_server->is_connected()) return tytul("Brak Home Assistanta");
+              id(panel_nacisniety).execute(std::string(domownicy.u.o[domownicy.osoba].imie), i + 1, std::string(p.napis), std::string(p.encja));
+              return tytul(LV_SYMBOL_OK " Wyslane");
+            }
+            if (!domownicy.moze_zmieniac()) return;
+            if (a < A_DOM_KASUJ0) { wpis_otworz(W_IMIE, a - A_DOM_IMIE0); return otworz(E_WPIS); }
+            tytul(domownicy.kasuj_pin(a - A_DOM_KASUJ0) ? "PIN skasowany" : "Nie zapisano");
+            return;
+          }
           if (a >= A_KOP_WSP0 && a < A_AKW0) {  // kopia z karty: wspólne albo wszystko
             static int nr;
             nr = a - A_KOP_WSP0;
@@ -1211,7 +1377,7 @@ script:
             case A_GRA_BOMBA: gry.start(G_BOMBA); otworz(E_GRY); return;
             case A_GRA_POTWORKI: gry.start(G_POTWORKI); otworz(E_GRY); return;
             case A_GRA_SAPER: gry.start(G_SAPER); otworz(E_GRY); return;
-            case A_GRA_START: gry.start(gry.gra); otworz(E_GRY); return;
+            case A_GRA_WYBOR: gry.start(G_BRAK); otworz(E_GRY); return;
             case A_WEBASTO: otworz(E_WEBASTO); return;
             case A_WEBASTO_WL:
               id(webasto_wl).toggle();
@@ -1308,6 +1474,9 @@ script:
             }
             case A_TEST: id(test_dzwieku).execute(); odswiez_podrzedna(); return;
             case A_TEST_STOP: id(glosnik).stop(); return;
+            case A_RAPORT:
+              if (!raport_dane()) return tytul("Najpierw otworz ekran Kociol");
+              return tytul(raport_wyslij(koc.teraz) ? "Raport wyslany" : "Nie udalo sie");
             case A_SD: id(sprawdz_sd).execute(); odswiez_podrzedna(); return tytul(pogoda::sd.ok() ? "Karta dziala" : "Brak karty");
             case A_HASLO: id(usun_haslo_www).press(); odswiez_podrzedna(); return tytul("Haslo domyslne");
             case A_HISTORIA: id(wyczysc_historie).press(); return tytul("Historia wyczyszczona");
@@ -1341,6 +1510,17 @@ script:
               otworz(E_WPIS);
               return;
             case A_WPIS_OK: {
+              if (wpis.co == W_IMIE) {  // pierwsza osoba zostaje serwisem
+                if (!domownicy.moze_zmieniac()) return;
+                bool sa = false;
+                for (int i = 0; i < OSOB; i++) sa |= domownicy.jest(i) && domownicy.u.o[i].serwis;
+                if (!domownicy.ustaw_osobe(wpis.nr, wpis.t, sa ? -1 : 1)) return tytul("Nie zapisano");
+                return otworz(E_SERWIS);
+              }
+              if (wpis.co == W_KLAWISZ) {
+                if (!domownicy.nazwij(wpis.nr, wpis.t)) return tytul("Nie zapisano");
+                return otworz(E_PANEL);
+              }
               if (wpis.co == W_MIASTO) {
                 if (wpis.t.size() < 2) return tytul("Wpisz nazwe");
                 internet.szukaj(wpis.t);

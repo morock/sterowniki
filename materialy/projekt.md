@@ -1,0 +1,131 @@
+# Bociek – ściąga projektu
+
+Stan na 23.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczegóły i pełne opisy pinów są w nagłówkach plików `.yaml`.
+
+## 1. Programy
+
+| Program | Katalog | Wersja | Na czym |
+|---|---|---|---|
+| Wspólny program modułów z ekranem | `firmware/moduly` | 0.33 stabilna na CYD 2,8", na innych ekranach testowa | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
+| Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
+| Rekuperator bez ekranu | `firmware/czujniki` | 0.2.0, z serwami 0.3.0 | ESP32 DevKit, KC868-A6 |
+| KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.6.1 na nr 2: radio 433 MHz odbiera piloty; zapamiętywanie na LCD do sprawdzenia | KC868-A16 |
+| Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
+| Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |
+
+- `pogodynka.yaml` to baza, `kociol.yaml` nakładka z rolami: Kocioł, Odbiór, Akwarium, Rekuperacja. Plik modułu (np. `pogpraca.yaml`)
+  zawiera tylko nazwę, rolę i ustawienia pierwszego startu.
+- Większe ekrany składa skrypt `plytki/<35|35r|43|7>/przygotuj*.py` z tych samych plików. Po zmianie w `moduly` sprawdzić, czy skrypty nadal pasują.
+- `firmware/czujniki/role.h` używa plików z `../moduly` z flagą `BEZ_EKRANU`. Zmiana w `moduly/*.h` może więc zepsuć A16: kompilować oba.
+
+## 2. Moduły w domu
+
+| Moduł | Adres 192.168.1.x | Płytka | Rola, uwagi |
+|---|---|---|---|
+| Kocioł | .193 | CYD 2,8" | licznik podajnika, zasobnik, temperatury |
+| PogPraca | .106 | CYD 2,8" | **testowy**, bateria INA219, v0.33 |
+| Mobilna1 | .81 | CYD 2,8" | **testowy**, przenośny, bateria INA3221, v0.32 |
+| PogPiwnica / Webasto / Samochod | .187 / .194 / .83 | CYD 2,8" | odbiór i własne czujniki |
+| pog-st7789 | .195 | CYD 2,8" | rekuperacja z ekspanderem PCF8575 |
+| Rybki | .216 | CYD 2,8" | akwarium |
+| Pogodynka 7 | .4 | 7" | odbiór, wgrywać przez sieć |
+| Turkus | .111 | CYD 2,8" | 23.12 nie odpowiadał, starsza wersja |
+| Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
+| rekuTEST / KC868-A6 / KC868-A16 nr 2 | .108 / .113 / .117 | bez ekranu dotykowego | tylko testy |
+
+Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary program. Wpisy w Home Assistancie usuwa sam właściciel.
+
+## 3. Płytki i piny
+
+**Ekrany (czujnik 1 / czujnik 2 to DHT22 albo do 4 DS18B20, wykrywane same)**
+
+| Płytka | Czujnik 1 / 2 | I2C (SDA / SCL) | Uwagi |
+|---|---|---|---|
+| CYD 2,8" ESP32-2432S028 | 22 / 27 | 16 / 17 (PCF8575) | bateria: SDA 23, SCL 22 albo 19 (wspólne z kartą SD); głośnik 26; dioda tylko czerwona |
+| 3,5" JC3248W535C (S3, pojemnościowy) | 17 / 18 | 4 / 8 | bateria na 5 (tylko napięcie), dźwięk 42 / 2 / 41, podświetlenie 1 |
+| 3,5" ESP32-3248S035R (rezystancyjny) | 22 / 21 | – | głośnik 26, podświetlenie 27, ST7796 |
+| 4,3" JC4880P443C (P4 + C6) | 32 / 33 | 7 / 8 | najmocniejsza; ES8311, bateria SDA 33, SCL 32, podświetlenie 23 |
+| 7" ESP32-8048S070C (S3) | 17 / 18 | 19 / 20 | zasilacz min. 2 A, mało wolnej pamięci RAM |
+
+**Małe płytki**
+
+| Płytka | DHT22 | DS18B20 | I2C (SDA / SCL) | Wejścia | Przekaźniki |
+|---|---|---|---|---|---|
+| ESP8266 | 14, 12 | 13 | – (wariant I2C: 4 / 5) | 4 | 5 (wariant I2C: 15) |
+| ESP8266 4x DHT | 14, 12, 13, 0 | – | 4 / 5 | – | 15 |
+| ESP32 DevKit | 4, 27 | 18 | 21 / 22 | 32, 33 | 25, 26 |
+| S2 Mini | 16, 18 | 33 | 8 / 9 | 35, 37 | 39, 40 |
+| C3 OLED 0,42" | 3, 4 | 10 | 5 / 6 (z ekranem) | 2, 1 | 7, 0 |
+| T-Display | 27, 26 | 25 | 17 / 13 | 33, 32 | 21, 22 |
+
+**Rekuperator**
+
+| | ESP32 DevKit | KC868-A6 | KC868-A16 (rev. 1.6) |
+|---|---|---|---|
+| Biegi 1 / 2 / 3 | 25 / 26 / 14 | przekaźniki 1 / 2 / 3 | wyjścia 1 / 2 / 3 |
+| Zasilanie (styk NC) | 13 | przekaźnik 6 | wyjście 6 |
+| DHT22 | 4, 27, 33, 23 | 33, 13, 23, 18 | 33, 14 |
+| DS18B20 | 18 | 32 | 32 |
+| I2C (SDA / SCL) | 16 / 17 | 4 / 15 | 4 / 5 (złącze P19) |
+| Ekran | – | OLED 128x64 | LCD 20x4 (0x27), klawisze na 39 |
+
+- Biegi wybiera się zwarciem przewodu wspólnego z jednym z trzech, bez 230 V. Gdy nic nie jest zwarte, rekuperator chodzi na biegu 1,
+  dlatego wyłącza go osobny przekaźnik zasilania.
+- **A16 daje na wyjściach +12 V, to nie są styki.** Biegi tylko przez osobne przekaźniki z cewką 12 V.
+- Serwa: PCA9685 na I2C, osobne zasilanie 5 V, wspólna masa.
+- A16 potrzebuje 12 V także do pracy przez USB.
+
+## 4. Sieć i Home Assistant
+
+- Moduły rozmawiają po UDP 45028 (`synchro.h`, `siec.h`): do 20 modułów, wspólny `klucz_synchro` w `secrets.yaml`.
+  Ekrany obsługują jeden kocioł i jeden rekuperator, dlatego płytki testowe mają „Widoczny dla modułów z ekranem” wyłączone.
+- „Rozumiem” i odpowiedź na wiadomość zamykają okno na wszystkich modułach. Akcja HA: `esphome.<moduł>_wiadomosc`.
+- Panele domowników za PIN-em i menu serwisowe (v0.32): `materialy/domownicy.md`.
+- Klucz szyfrowania do HA: `api_encryption_key` w `secrets.yaml` w katalogu kompilacji danego modułu. Każdy moduł ma swój. Nie przepisywać do czatu.
+
+## 5. Kompilacja i wgrywanie
+
+- Stacjonarka: ekrany, `%USERPROFILE%\dev\esphome-<moduł>`, pliki kopiuje `firmware/moduly/przygotuj.ps1 -Cel <katalog>`.
+- SERV: małe płytki na USB, `%USERPROFILE%\dev`.
+- Chmura (bez dostępu do modułów): skopiować pliki z `moduly` do katalogu z próbnym `secrets.yaml` (wzór: `secrets.przyklad.yaml`)
+  i `esphome compile pogpraca.yaml`. ESPHome 2026.11.3. Program 2,8" zajmuje ok. 89% partycji.
+- Testy logiki na komputerze: `narzedzia/test_*.cpp`. Kopia ustawień płytek bez ekranu: `narzedzia/kopia_ustawien.py`.
+- Zdalne sprawdzanie ekranu: akcje `ekran`, `dotyk`, `zrzut`.
+
+## 6. Zasady
+
+- Testy tylko na PogPraca i Mobilna1, potem zbiorczo na resztę. Ekrany i dotyk sprawdza właściciel.
+- Przed wgraniem zapisać ustawienia, po wgraniu porównać i sprawdzić kilka minut bez restartu.
+- Wrócić do pytania o zgodę, gdy płytka zacznie naprawdę sterować rekuperatorem, Webasto albo kotłem.
+- Pierwsze wgranie na obcą płytkę: kopia pamięci, chyba że właściciel powie inaczej.
+- Sterowania kotłem i rekuperatorem nie zatwierdzać przez wiadomości na ekranie.
+
+## 7. Pułapki
+
+- **Biały ekran CYD 2,8":** zły sterownik ekranu. Przytrzymać BOOT 8–20 s (następny sterownik i restart), w razie potrzeby zmniejszyć `ekran_spi`.
+- **A16, wgrywanie po USB:** przed DOWNLOAD wyjąć oba moduły 433 MHz (P2, P7), bo zmieniają stany pinów startowych.
+- **A16, klawisze nie działają:** kalibracja, DOWNLOAD przez 3 s. Każda płytka ma trochę inne napięcia. Dwa klawisze naraz są nie do odróżnienia.
+- **A16 nr 1 nie startuje (23.12):** stanęła 3 minuty po wgraniu 0.4.0, z pamięci flash czyta same 0xFF. Najpewniej uszkodzona pamięć,
+  przyczyna nieznana. Właściciel zdecydował 23.12, żeby na nr 2 wgrać 0.5.0 z obsługą 433 MHz.
+- **A16 ze starym programem EspPiec:** wgranie przez sieć wymaga hasła OTA z pliku, z którego płytka była kompilowana.
+- **Port szeregowy:** `dtr` i `rts` ustawić na False przed otwarciem, inaczej można trzymać ESP32 w resecie.
+- **ESP8266 z I2C** ledwo mieści się w IRAM. **GPIO12** na ESP32 w stanie wysokim przy starcie blokuje uruchomienie.
+- **Przycisk panelu nic nie robi w HA:** w opcjach modułu (integracja ESPHome) włączyć zezwolenie na wykonywanie akcji Home Assistanta.
+  Wtyczki Tuya oznaczone w HA jako „unsupported” mogą nie mieć encji; do wypróbowania sceny z aplikacji Tuya.
+- **Bateria bez BMS:** usypianie przy niskim napięciu (`bat_sen`) działa na CYD 2,8"; na 3,5" JC3248W535 napisane, niesprawdzone. Na 3,5" JC3248W535 układ ładowania ma na schemacie
+  wyprowadzenia jak IP5306 (wg opisu tego układu: ładuje do 4,2 V, odcina ok. 3,0 V), niesprawdzone pomiarem. Na 4,3" nieznane: nie rozładowywać do końca.
+- **KC868:** PCF8574 najwyżej 100 kHz.
+- **LVGL:** ekranu nie przebudowywać w obsłudze kliknięcia, tylko przez `lv_async_call`. Menu na 2,8" zostawia chwilowo tylko 12–13 kB RAM.
+- **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
+- **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
+- **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).
+
+## 8. Stan i co dalej
+
+- v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
+- v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
+  przełącznikiem w HA (`switch`) sprawdzone na PogPraca (23.12); sceny jeszcze nie.
+- Niesprawdzone: serwa na KC868, praca awaryjna w działaniu, A16 0.6.0 (piloty 433 MHz), T-Display 0.4.0 (bateria, pilot),
+  raport dnia, ochrona baterii na 3,5" JC3248W535 (budzenie dotykiem IO3).
+- Kreator doboru obudowy: gałąź `kreator-obudow`, czeka na pliki STL i zdjęcia.
+- Zigbee odrzucone. Reszta: `pomysly.md`.

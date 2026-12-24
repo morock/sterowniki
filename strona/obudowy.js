@@ -7,11 +7,11 @@
     pl: { bateria: 'Akumulator', glosnik: 'Głośnik', i2c: 'Czujniki I²C', przekaznik: 'Moduł przekaźników',
           sciana: 'Na ścianę', biurko: 'Na biurko', szyna: 'Na szynę DIN', pasuje: 'Pasujące obudowy',
           brak: 'Do tego zestawu nie ma jeszcze gotowej obudowy.', zestaw: 'Twój zestaw', bez: 'bez dodatków',
-          test: 'jeszcze niewydrukowana', ok: 'wydrukowana i sprawdzona', lic: 'Licencja', brakuje: 'Nie mieści' },
+          test: 'jeszcze niewydrukowana', ok: 'wydrukowana i sprawdzona', lic: 'Licencja', brakuje: 'Nie mieści', inny: 'Jest za to wersja' },
     en: { bateria: 'Battery', glosnik: 'Speaker', i2c: 'I²C sensors', przekaznik: 'Relay module',
           sciana: 'On a wall', biurko: 'On a desk', szyna: 'On a DIN rail', pasuje: 'Matching cases',
           brak: 'There is no ready case for this set yet.', zestaw: 'Your set', bez: 'no extras',
-          test: 'not printed yet', ok: 'printed and checked', lic: 'Licence', brakuje: 'Does not fit' }
+          test: 'not printed yet', ok: 'printed and checked', lic: 'Licence', brakuje: 'Does not fit', inny: 'Available for' }
   }[lang];
   var DODATKI = ['bateria', 'glosnik', 'i2c', 'przekaznik'], MONTAZ = ['sciana', 'biurko', 'szyna'];
   var plytki, obudowy, plytka, montaz = 'sciana', dodatki = {};
@@ -50,7 +50,11 @@
     var lista = obudowy.filter(function (o) { return o.plytki.indexOf(plytka) >= 0 && o.montaz.indexOf(montaz) >= 0; })
       .map(function (o) { return { o: o, brak: chce.filter(function (d) { return o.miesci.indexOf(d) < 0; }) }; })
       .sort(function (a, b) { return a.brak.length - b.brak.length; });
-    if (!lista.length) { w.appendChild(el('p', T.brak, 'install-uwaga')); return; }
+    if (!lista.length) {
+      var inne = MONTAZ.filter(function (m) { return obudowy.some(function (o) { return o.plytki.indexOf(plytka) >= 0 && o.montaz.indexOf(m) >= 0; }); });
+      w.appendChild(el('p', T.brak + (inne.length ? ' ' + T.inny + ': ' + inne.map(function (m) { return T[m]; }).join(', ') + '.' : ''), 'install-uwaga'));
+      return;
+    }
     w.appendChild(el('h2', T.pasuje, 'h3'));
     lista.forEach(function (x) {
       var k = el('article', '', 'board'), o = x.o;
@@ -59,7 +63,7 @@
       k.appendChild(el('p', o.sprawdzona ? T.ok : T.test, 'small'));
       if (x.brak.length) k.appendChild(el('p', T.brakuje + ': ' + x.brak.map(function (d) { return T[d]; }).join(', '), 'install-uwaga'));
       o.pliki.forEach(function (f) {
-        var a = el('a', f.split('/').pop(), 'btn'); a.href = root + f; a.setAttribute('download', ''); k.appendChild(a);
+        var a = el('a', f.split('/').pop(), 'btn'); a.href = root + f; a.setAttribute('download', ''); a.style.margin = '0 8px 8px 0'; k.appendChild(a);
       });
       k.appendChild(el('p', T.lic + ': ' + o.licencja + (o.autor ? ' · ' + o.autor : ''), 'small'));
       w.appendChild(k);

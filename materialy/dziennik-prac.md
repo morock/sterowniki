@@ -41,6 +41,35 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 - **13:45–14:00.** Znaleziona przyczyna białego ekranu CYD: wybór sterownika działał dopiero po starcie ekranu; poprawione,
   obraz i dotyk potwierdzone na płytce. 3,5" rezystancyjny działa na wspólnym programie. Napisany rekuTEST: rekuperator
   z 16 serwami na PCA9685. Strona: obie płytki 3,5" dodane do instalatora i opisów.
+- **14:00–15:05.** Strona i kanał testowy opublikowane (moduły 0.31, czujniki 0.3.0, obie płytki 3,5"); poprawiony błąd
+  budowania ESP8266. Nowa płytka KinCony KC868-A6: program rekuperatora działa, widzi ekran, zegar, wejścia, przekaźniki
+  i PCA9685. rekuTEST działa na ESP32 DevKit. PogPraca po poprawce ekranu w porządku. Wariant ESP8266 z 4 DHT w repo.
+  Szkic kreatora obudów na gałęzi `kreator-obudow`.
+- **15:05–16:10.** Potwierdzone na płytkach: przekaźniki i OLED na KC868, obraz na PogPraca. Na gałęzi `v0.32`: praca awaryjna
+  rekuperatora, strażnik modułów, kopia ustawień. Demo na stronie: ekran modułu 2,8" do poklikania w przeglądarce (pl i en).
+  3,5" rezystancyjny: użytkownik potwierdził, że działa bardzo dobrze. S2 Mini w trybie BOOT, wgranie 0.3.0 zlecone na SERV.
+- **16:10–17:25.** Wiadomości na ekranach potwierdzone. S2 Mini na 0.3.0. Nowa płytka KC868-A16: program z klawiszami, menu na LCD
+  i czterema trybami (rekuperator, kocioł, akwarium, czujniki); klawisze skalibrowane, wszystkie tryby sprawdzone na płytce (0.3.0).
+  Napisane i skompilowane: menu serwisowe na A16 (0.4.0) oraz panele domowników za PIN-em 3x3 i menu serwisowe na ekranach dotykowych (v0.32).
+- **17:25–18:00, awaria KC868-A16.** Trzy minuty po wgraniu 0.4.0 płytka stanęła i nie startuje. Po wyjęciu modułów radiowych
+  433 MHz (P2, P7: blokują tryb DOWNLOAD) ESP32 odpowiada po USB, ale pamięć flash nie, także po dwóch pełnych odcięciach zasilania.
+  Przyczyna nieznana; 0.4.0 nie jest sprawdzona na płytce i nie trafia dalej.
+- **18:00–18:50.** v0.32 na PogPraca i Mobilna1: panele domowników sprawdzone (PIN, panel 3x3, Harmonogram), bez restartów i różnic
+  w ustawieniach. Pierwsza KC868-A16: przy zwykłym starcie z pamięci flash idą same 0xFF, odłożona. Druga KC868-A16 działa na 0.3.0
+  (OTA ze starego programu), klawisze wymagały kalibracji. Poprawiony powrót z ekranów otwartych z panelu.
+- **18:50–19:30.** Przycisk z panelu domownika przełącza lampę w Home Assistancie (potwierdzone). Ściąga projektu dla przyszłych wątków.
+  Napisane, jeszcze bez prób na płytkach: T-Display 0.4.0 (bateria, usypianie, pilot), raport dnia (v0.32),
+  ochrona baterii na 3,5" pojemnościowym (35.03), KC868-A16 0.5.0 (radio 433 MHz, wersja na ekranie głównym).
+- **19:30–20:00.** v0.32 z raportem dnia na PogPraca i Mobilna1, 35.03 na 3,5" pojemnościowym: działają bez restartu, ustawienia bez zmian.
+  KC868-A16 nr 2 (.117): wgrana 0.5.0. Obudowa do 3,5" rezystancyjnego: pierwszy projekt z przymiarką, wymiary ze zdjęcia, jeszcze niedrukowana.
+- **20:15–20:45.** KC868-A16 0.6.0: skanowanie i zapamiętywanie pilotów 433 MHz na LCD, nazwy, czynności, dziennik (21 prób na komputerze, skompilowane).
+  Obudowa 3,5": zawieszki i ich osłony w kształcie krzyżyka.
+- **20:45–21:35.** 4,3" (43.03): wspólny program 0.32 i katalogi radia Święta (21 stacji) i Morock (24). KC868-A16 nr 2: 0.6.0 wgrana.
+  Program 0.33: gry Bomba (4 poziomy), Potworki (błędy, ustawienia) i Saper (widoczne bomby). Próba na komputerze z biblioteką ekranu:
+  plansza Sapera 4,7 kB zamiast 45 kB, 16 testów zasad. Kompilują się 2,8", 3,5" i 4,3".
+- **21:15–22:00.** 0.33 na PogPraca: gry sprawdzone przez użytkownika, bez restartu, wolny RAM 34 kB (najmniej 12 kB). Wersja uznana za stabilną na CYD 2,8".
+  Kompilują się już wszystkie ekrany: 3,5" R (Flash 90,6%) i 7" (23,2%). Próba pilotów na KC868-A16 nr 2: 11 kodów bez pomyłek, 0.6.1 wgrana.
+  Od teraz kopie pamięci płytek tylko wtedy, gdy nie ma źródła programu.
 
-**Otwarte:** 0.3.0 na prawdziwych płytkach, kompilacja ESP8266 z I2C, bateria na 3,5", 3,5" rezystancyjny na płytce (warstwa 35r gotowa), błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
+**Otwarte:** serwa na KC868, S2 Mini na 0.3.0, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

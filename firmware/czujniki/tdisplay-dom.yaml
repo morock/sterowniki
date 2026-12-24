@@ -4,6 +4,7 @@
 # program wgrywany ręcznie: panel modułów nie proponuje aktualizacji ze strony
 substitutions:
   kanal: dom
+  usypiaj_po: "10"   # na akumulatorze zasypia po 10 min bez przycisku
 
 packages:
   czujniki: !include bociek-czujniki-tdisplay.yaml

@@ -111,7 +111,7 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: [esp32, esp8266, esp8266-i2c, esp8266-i2c-4dht, s2mini, c3oled, tdisplay, esp32-rekuperacja, kc868a6]
+        plytka: [esp32, esp8266, esp8266-i2c, esp8266-i2c-4dht, s2mini, c3oled, tdisplay, esp32-rekuperacja, esp32-rekuperacja-serwa, kc868a6, kc868a16]
         include:
           - plytka: esp32
             chip: ESP32
@@ -129,7 +129,11 @@ jobs:
             chip: ESP32
           - plytka: esp32-rekuperacja
             chip: ESP32
+          - plytka: esp32-rekuperacja-serwa
+            chip: ESP32
           - plytka: kc868a6
+            chip: ESP32
+          - plytka: kc868a16
             chip: ESP32
     steps:
       - uses: actions/checkout@v4
@@ -141,7 +145,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: out
-          key: czujniki-${{ matrix.plytka }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/czujniki/**', 'firmware/publiczny/manifest.py') }}
+          key: czujniki-${{ matrix.plytka }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/czujniki/**', 'firmware/moduly/*.h', 'firmware/publiczny/manifest.py') }}
 
       - name: Pamięć narzędzi
         if: steps.gotowy.outputs.cache-hit != 'true'
@@ -165,7 +169,8 @@ jobs:
           mkdir -p ~/.esphome-idf build
           export ESPHOME_ESP_IDF_PREFIX=~/.esphome-idf
           pip install -q "esphome==${ESPHOME_VERSION}"
-          cp firmware/czujniki/* build/
+          cp -r firmware/czujniki/* build/
+          ln -sfn firmware/moduly moduly   # KC868-A16 bierze pliki .h z ../moduly
           # płytka dodana po ostatnim tagu: w kanale stabilnym jeszcze jej nie ma
           if [ ! -f build/bociek-czujniki-${{ matrix.plytka }}.yaml ]; then
             echo "Brak bociek-czujniki-${{ matrix.plytka }}.yaml w tej wersji"; exit 0
@@ -176,7 +181,7 @@ jobs:
           fi
           esphome compile build/bociek-czujniki-${{ matrix.plytka }}.yaml
           NAZWA="Bociek Czujniki"
-          case "${{ matrix.plytka }}" in esp32-rekuperacja|kc868a6) NAZWA="Bociek Rekuperator";; esac
+          case "${{ matrix.plytka }}" in esp32-rekuperacja*|kc868a*) NAZWA="Bociek Rekuperator";; esac
           python3 firmware/publiczny/manifest.py build out \
             --yaml bociek-czujniki-${{ matrix.plytka }}.yaml --chip ${{ matrix.chip }} \
             --nazwa "$NAZWA" --prefiks bociek-czujniki-${{ matrix.plytka }}
@@ -571,11 +576,12 @@ jobs:
     needs: [ustal, firmware, czujniki, pogodynka, pogodynka35, radio, pogodynka7, moduly, miernik]
     # błąd kompilacji czujników, pogodynek, radia lub kanału testowego nie blokuje strony;
     # stabilny kocioł musi być (sprawdzane niżej), bo z niego aktualizują się moduły
-    if: ${{ !cancelled() && needs.ustal.result == 'success' }}
+    # tag nie publikuje strony sam (środowisko github-pages przyjmuje tylko main): job „wydanie” uruchamia bieg na main
+    if: ${{ !cancelled() && needs.ustal.result == 'success' && github.ref_type != 'tag' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.druga.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -611,9 +617,23 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
+          # nazwa z numerem próby: inaczej ponowienie biegu znajduje dwie paczki i publikacja pada
+          name: github-pages-${{ github.run_attempt }}
           path: _site
+      # świeża paczka bywa przez chwilę niewidoczna w spisie GitHuba: chwila przerwy i druga próba
+      - run: sleep 15
       - id: deployment
         uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: ${{ steps.deployment.outcome == 'failure' }}
+        run: sleep 60
+      - id: druga
+        if: ${{ steps.deployment.outcome == 'failure' }}
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
   wydanie:
     name: Wydanie na GitHubie
@@ -623,6 +643,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -646,3 +667,8 @@ jobs:
             echo "Pliki *.factory.bin służą do instalacji przez USB, *.ota.bin do aktualizacji."
           } > notatki.md
           gh release create "$TAG" --title "Bociek $TAG" --notes-file notatki.md --generate-notes wyd/*/*.bin
+      - name: Opublikuj stronę z nową wersją stabilną (bieg na main)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

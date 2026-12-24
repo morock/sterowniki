@@ -2,6 +2,9 @@ Wspólny program modułów 2,8" na płytce Guition JC3248W535C (ESP32-S3, 3,5" 4
 Wersja na ekranie: <wersja wspólnego programu>-35.xx. Zmiany samego programu: changelog.txt wspólnego programu.
 ==========================================================================
 
+35.03 - 2026-12-23  (ochrona baterii, jeszcze niesprawdzona na płytce)
+  - Usypianie poniżej 3,2 V (bat_sen w panel35.yaml). Budzi dotyk (IO3) albo BOOT (IO0).
+
 35.02 - 2026-12-23  (bateria)
   - Bateria na złączu płytki: napięcie, procent i ładowanie z pomiaru na IO5, wykres jak na 2,8".
     Płytka nie mierzy prądu, więc nie ma mAh ani historii cykli.

@@ -2,6 +2,11 @@ EspTool 4,3" - wspólny program modułów 2,8" na płytce Guition JC4880P443C-I-
 Wersja na ekranie: <wersja wspólnego programu>-43.xx (np. 0.27-43.01). Zmiany samego programu: changelog.txt wspólnego programu.
 ==========================================================================
 
+43.03 - 2026-12-23  (na bazie 0.32, jeszcze niesprawdzone na płytce)
+  - Wszystkie zmiany wspólnego programu do 0.32 (wiadomości, bateria, przewodnik, raport dnia i inne).
+  - Radio: nowe katalogi na początku listy: Święta (21 stacji, najpierw polskie) i Morock (24 stacje: dance,
+    techno, dubstep, trance, ambient, klasyka). Razem 106 stacji w 11 katalogach. Wybrana stacja zostaje po aktualizacji.
+
 43.02 - 2026-12-21  (głośnik, radio internetowe, MP3 z karty)
   - Głośnik działa: kodek ES8311 + wzmacniacz na płytce (I2S IO9/10/12/13, wzmacniacz IO11).
     Alarmy, budziki, dźwięk dotknięcia i Test głośnika grają przez kodek, razem z radiem (mikser).

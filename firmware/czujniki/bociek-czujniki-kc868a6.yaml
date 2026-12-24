@@ -20,7 +20,7 @@
 substitutions:
   device_name: rekuperator-kc868
   friendly_name: Rekuperator KC868
-  wersja: "0.1.2"
+  wersja: "0.2.0"
   build_id: czujniki-kc868a6
   plytka: kc868a6
   kanal: publiczny
@@ -273,6 +273,12 @@ esphome:
       then:
         - ds1307.read_time:
             id: zegar_rtc
+    - priority: -55
+      then:
+        - lambda: |-
+            rek_siec::rek.przekazniki_ok = []() {
+              return !id(przekazniki).is_failed() && !id(przekazniki).status_has_warning();
+            };
     - priority: -100
       then:
         - lambda: id(rek_ustaw).execute((int) id(rek_tryb).active_index().value_or(0));
