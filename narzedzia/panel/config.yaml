@@ -1,6 +1,6 @@
 # Dodatek (aplikacja) do Home Assistanta. Repozytorium: https://github.com/morock/sterowniki
 name: Bociek Portal
-version: "0.4.1"
+version: "0.4.2"
 slug: bociek_portal
 description: Moduły Boćka na jednej stronie - stan na żywo, zdarzenia, wersje i aktualizacje
 url: https://github.com/morock/sterowniki/tree/main/narzedzia/panel

@@ -271,6 +271,16 @@ class Konta(unittest.TestCase):
         self.konto.rozlacz()
         self.assertEqual((self.k.baza.q("select * from domy"), self.pamiec.konto), ([], None))
 
+    def test_kiedy_wysyla(self):
+        self.assertFalse(self.konto.pora(self.moduly, 1000))
+        self.konto.polacz(True)
+        self.assertTrue(self.konto.pora(self.moduly, 1000))
+        self.assertFalse(self.konto.pora(self.moduly, 1030))
+        self.moduly[0]["online"] = False
+        self.assertTrue(self.konto.pora(self.moduly, 1060))
+        self.assertFalse(self.konto.pora(self.moduly, 1600))
+        self.assertTrue(self.konto.pora(self.moduly, 1660))
+
     def test_odlaczony_na_serwerze(self):
         self.konto.polacz(True)
         self.konto.wyslij(self.moduly)

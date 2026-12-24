@@ -29,6 +29,7 @@ class Konto:
         if self.adres and u.scheme != "https" and u.hostname not in ("localhost", "127.0.0.1"):
             raise SystemExit("panel.ini: adres serwera kont musi zaczynać się od https://")
         self.kod, self.kod_do, self.wyslano, self.blad = None, 0, None, None
+        self.obraz, self.proba = None, 0
 
     @property
     def dane(self):
@@ -125,15 +126,31 @@ class Konto:
         except BladKonta as e:
             self.blad = str(e)
 
+    def pora(self, moduly, teraz):
+        """Czy wysłać: co 10 minut, a gdy coś się zmieniło, już po pół minucie."""
+        k = self.dane
+        if not k:
+            return False
+        if not k["polaczony"]:
+            return True
+        obraz = json.dumps(self.spis(moduly, k["anonim"], k["sol"]), sort_keys=True)
+        if obraz == self.obraz and teraz - self.proba < 600:
+            return False
+        self.obraz, self.proba = obraz, teraz
+        return True
+
     def petla(self, spis):
+        if self.dane:
+            time.sleep(45)   # po starcie portal dopiero szuka modułów, inaczej wysłałby, że żadnego nie ma w sieci
         while True:
+            try:
+                moduly = spis()
+                if self.pora(moduly, time.time()):
+                    self.wyslij(moduly)
+            except Exception as e:
+                print("Konto:", type(e).__name__, flush=True)
             k = self.dane
-            if k:
-                try:
-                    self.wyslij(spis())
-                except Exception as e:
-                    print("Konto:", type(e).__name__, flush=True)
-            k, koniec = self.dane, time.time() + (600 if self.dane and self.dane["polaczony"] else 15)
+            koniec = time.time() + (30 if k and k["polaczony"] else 15)
             while time.time() < koniec and self.dane is k:   # zmiana (połącz, odłącz) budzi od razu
                 time.sleep(1)
 
