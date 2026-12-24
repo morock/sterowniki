@@ -18,7 +18,7 @@
 namespace kolaj {
 
 static const int GIER = 4, POZIOMOW = 5, GRACZY = 6;  // GRACZY = OSOB z domownicy.h
-static const int W_MEMORY = 3;  // Memory ma jeden wynik, bez poziomów; poziom 4 (Koszmarny) ma tylko Bomba
+static const int W_POTWORKI = 1, W_MEMORY = 3;
 struct Wynik {
   uint32_t punkty;                // suma
   uint16_t rekord, gry, wygrane;  // Potworki: wygrane = gry bez błędu
@@ -31,13 +31,18 @@ struct GraczDane {
   // v0.44, zawsze na końcu: starszy zapis to początek nowego
   Wynik koszmar, memory;
   uint16_t seria_mem, seria_max_mem;
-  static bool jest(int g, int p) { return g == W_MEMORY ? p == 0 : p < 4 || g == 0; }
-  Wynik &pole(int g, int p) { return g == W_MEMORY ? memory : p == 4 ? koszmar : w[g][p]; }
+  // v0.45: pięć poziomów w każdej grze; Memory z v0.44 to poziom Trudny
+  Wynik w5[6];  // Memory: Latwy, Sredni, Ekstremalny, Koszmarny; Koszmarny w Potworkach i Saperze
+  Wynik &pole(int g, int p) {
+    if (g == W_MEMORY) return p == 2 ? memory : w5[p < 2 ? p : p - 1];
+    return p < 4 ? w[g][p] : g == 0 ? koszmar : w5[g == W_POTWORKI ? 4 : 5];
+  }
   const Wynik &pole(int g, int p) const { return const_cast<GraczDane *>(this)->pole(g, p); }
   uint16_t &ser(int g) { return g == W_MEMORY ? seria_mem : seria[g]; }
   uint16_t &ser_max(int g) { return g == W_MEMORY ? seria_max_mem : seria_max[g]; }
 };
-static const size_t GRACZ_STARE = offsetof(GraczDane, koszmar);  // rozmiar do v0.43
+static const size_t GRACZ_STARE = offsetof(GraczDane, koszmar), GRACZ_044 = offsetof(GraczDane, w5);  // rozmiar do v0.43 i w v0.44
+static_assert(GRACZ_044 == 188 && sizeof(GraczDane) == 260, "zapis z v0.44 musi pasowac");
 static_assert(GRACZ_STARE == 160, "zapis z v0.34-0.43 musi pasowac");
 struct ObcyWynik {  // kopia tabeli z innego modułu
   uint32_t nr;
@@ -50,7 +55,7 @@ struct SyncWynik {
   uint8_t miejsce, rez[3];
   uint8_t podpis[32];
 };
-static const size_t OBCY_STARE = offsetof(ObcyWynik, d) + GRACZ_STARE;
+static const size_t OBCY_STARE = offsetof(ObcyWynik, d) + GRACZ_STARE, OBCY_044 = offsetof(ObcyWynik, d) + GRACZ_044;
 struct SyncWynikStary {  // pakiet do v0.43; nowsze wysyłają go dalej, żeby starsze moduły widziały dawne gry i poziomy
   uint8_t o[OBCY_STARE];
   char modul[24];
@@ -69,10 +74,11 @@ class Wyniki {
   bool (*zapisz)(int, const GraczDane &) = nullptr;
 
   // wspólny ranking
-  static const int OBCYCH = 4;         // z ilu innych modułów
+  static const int OBCYCH = 8;         // z ilu innych modułów
   char modul[OBCYCH][24] = {};
   uint32_t nr = 0;                     // rośnie przy każdej zmianie; pakiet z niższym numerem jest stary
   uint8_t do_wyslania = 0;             // bity miejsc, synchro.h wysyła po jednym
+  uint8_t ponow = 0;                   // to samo drugi raz po 3 s, bo pakiet w Wi-Fi może zginąć
   bool pytaj = false, nowe = false;    // poproś inne moduły o tabele; przyszły nowe dane
   bool (*czytaj_obcy)(int, int, ObcyWynik &) = nullptr;
   bool (*zapisz_obcy)(int, int, const ObcyWynik *) = nullptr;  // nullptr = usuń
@@ -83,6 +89,7 @@ class Wyniki {
     nr = std::max<uint32_t>(nr + 1, t > 1700000000 ? (uint32_t) t : 0);
     if (zapisz_stan) zapisz_stan();
     do_wyslania |= 1 << i;
+    ponow |= 1 << i;
   }
   void paczka(int i, const char *moja_nazwa, SyncWynik &x) const {
     memset(&x, 0, sizeof(x));
@@ -185,17 +192,9 @@ class Wyniki {
     ost.zapisane = zapisz(gracz, d);
     if (ost.zapisane) zmiana(gracz);
   }
-  // czy pole (i, k) należy do rankingu gry g i poziomu p (-1 = wszystkie); Memory nie ma poziomów
-  static bool liczy(int g, int p, int i, int k) {
-    if (!GraczDane::jest(i, k) || (g >= 0 && i != g)) return false;
-    return p < 0 || (i == W_MEMORY ? g == W_MEMORY : k == p);
-  }
-  static int pol(int g, int p) {
-    int n = 0;
-    for (int i = 0; i < GIER; i++)
-      for (int k = 0; k < POZIOMOW; k++) n += liczy(g, p, i, k);
-    return n;
-  }
+  // czy pole (i, k) należy do rankingu gry g i poziomu p (-1 = wszystkie)
+  static bool liczy(int g, int p, int i, int k) { return (g < 0 || i == g) && (p < 0 || k == p); }
+  static int pol(int g, int p) { return (g < 0 ? GIER : 1) * (p < 0 ? POZIOMOW : 1); }
   // suma dla gry i poziomu; -1 = wszystkie
   static Wynik suma(const GraczDane &d, int g, int p) {
     Wynik s{};

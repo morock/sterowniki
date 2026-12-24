@@ -94,7 +94,10 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   zapis USB czeka na następne.
 - **24.12, rano.** 0.44 (gałąź `v0.44`) z pomysłów testera: poziom Koszmarny w Bombie i gra Memory. Sprawdzone na komputerze
   z biblioteką ekranu, potem wgrana przez Wi-Fi na PogPraca i Mobilna1: 5 min bez restartów, najmniej wolnego RAM 42 kB. Użytkownik potwierdził:
-  dawne wyniki zostały, a wynik z jednego modułu pojawia się na drugim.
+  dawne wyniki zostały. Wspólny ranking najpierw wyglądał na działający, potem okazało się, że się rozjeżdża.
+- **24.12, przed południem.** 0.45 (gałąź `v0.45`): moduły z 0.44 odrzucały nowy pakiet z wynikami (filtr typów w `synchro.h`), naprawione.
+  Nowy test `narzedzia/test_ranking.cpp` prowadzi pakiety prawdziwym kodem odbioru: 0.44 przechodzi 6 z 30 prób, 0.45 wszystkie.
+  Każda gra ma pięć poziomów. Jeszcze bez próby na płytce.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

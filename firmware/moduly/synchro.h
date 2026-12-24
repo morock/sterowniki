@@ -51,7 +51,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2 };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_KONIEC };  // S_KONIEC zawsze ostatni: dalsze typy odbiór pomija
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -540,13 +540,16 @@ class Synchro {
   // v0.35: wspólny ranking gier (wyniki.h); bez klucza synchronizacji każdy moduł ma własny
   void wyniki_gier_(uint32_t ms) {
     if (klucz.size() < 32 || ms < 20000 || ms - ost_wyn_ < 200) return;  // po starcie chwila na Wi-Fi
-    if (wyniki.pytaj) {
-      ost_wyn_ = ms;
+    if (wyniki.pytaj || ms - ost_pyt_ > 900000) {  // także co 15 min: ktoś mógł spać albo pakiet zginął
+      ost_wyn_ = ost_pyt_ = ms;
       wyniki.pytaj = false;
       const uint8_t x = 0;
       return wyslij_(S_CHCE_WYN, &x, 1, wszyscy_());
     }
-    if (!wyniki.do_wyslania) return;
+    if (!wyniki.do_wyslania) {
+      if (wyniki.ponow && ms - ost_wyn_ > 3000) wyniki.do_wyslania = wyniki.ponow, wyniki.ponow = 0;
+      return;
+    }
     ost_wyn_ = ms;
     const int i = __builtin_ctz(wyniki.do_wyslania);
     wyniki.do_wyslania &= ~(1 << i);
@@ -890,7 +893,7 @@ class Synchro {
       memcpy(&h, buf_, sizeof(h));
       h.nazwa[sizeof(h.nazwa) - 1] = 0;
       int ile = n - (int) sizeof(h);
-      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ > S_OSOBA) continue;
+      if (h.magic != SYNC_MAGIC || h.dlugosc != ile || (h.typ >= S_TYPOW && h.typ < S_POLECENIE) || h.typ >= S_KONIEC) continue;
       if (h.typ >= S_OBECNY) {
         if (h.wersja != SYNC_WERSJA) continue;
         if (h.typ == S_OBECNY && ile == (int) sizeof(SyncObecny)) obecny_(h, a, ms);
@@ -963,7 +966,7 @@ class Synchro {
   int nast_widz_ = 0;
   uint32_t nr_obecny_ = 0, ost_chce_cz_ = 0;
   uint32_t ost_obecny_ = 0, ost_chce_ = 0, ost_dane_ = 0;
-  uint32_t ost_wyn_ = 0, ost_os_ = 0, ost_osoby_ = 0;
+  uint32_t ost_wyn_ = 0, ost_pyt_ = 0, ost_os_ = 0, ost_osoby_ = 0;
   uint32_t sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0;  // przyjmowanie poleceń przez ten moduł
   uint8_t dane_rola_ = M_ROL;
   float bmp_log_ = NAN;  // diagnostyka: ostatnio odebrane ciśnienie z rekuperatora

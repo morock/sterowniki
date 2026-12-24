@@ -441,9 +441,9 @@ inline void Domownicy::gracze_() {
   wyniki.czytaj = [](int i, GraczDane &d) {
     nvs_handle_t h;
     size_t n = sizeof(d);
-    memset(&d, 0, sizeof(d));  // krótszy zapis z v0.34-0.43 = nowe pola puste
+    memset(&d, 0, sizeof(d));  // krótszy zapis z v0.34-0.44 = nowe pola puste
     if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) != ESP_OK) return false;
-    const bool ok = nvs_get_blob(h, klucz_(i, 'g').c_str(), &d, &n) == ESP_OK && (n == sizeof(d) || n == GRACZ_STARE);
+    const bool ok = nvs_get_blob(h, klucz_(i, 'g').c_str(), &d, &n) == ESP_OK && (n == sizeof(d) || n == GRACZ_044 || n == GRACZ_STARE);
     nvs_close(h);
     return ok;
   };
@@ -461,7 +461,7 @@ inline void Domownicy::gracze_() {
     size_t n = sizeof(x);
     memset(&x, 0, sizeof(x));
     if (pogoda::pamiec.otworz("kolaj_dom", NVS_READONLY, &h) != ESP_OK) return false;
-    const bool ok = nvs_get_blob(h, klucz_obcy(m, i).c_str(), &x, &n) == ESP_OK && (n == sizeof(x) || n == OBCY_STARE);
+    const bool ok = nvs_get_blob(h, klucz_obcy(m, i).c_str(), &x, &n) == ESP_OK && (n == sizeof(x) || n == OBCY_044 || n == OBCY_STARE);
     nvs_close(h);
     return ok;
   };
@@ -486,7 +486,7 @@ inline void Domownicy::gracze_() {
     nvs_get_i8(h, "gracz", &g);
     nvs_get_u32(h, "wnr", &wyniki.nr);
     size_t n = sizeof(wyniki.modul);
-    if (nvs_get_blob(h, "wm", wyniki.modul, &n) != ESP_OK || n != sizeof(wyniki.modul)) memset(wyniki.modul, 0, sizeof(wyniki.modul));
+    if (nvs_get_blob(h, "wm", wyniki.modul, &n) != ESP_OK || n % sizeof(wyniki.modul[0])) memset(wyniki.modul, 0, sizeof(wyniki.modul));
     for (auto &m : wyniki.modul) m[sizeof(m) - 1] = 0;
     nvs_close(h);
   }
