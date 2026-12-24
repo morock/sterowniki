@@ -155,6 +155,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   v0.54: pilot do radia przez Home Assistanta i pełny test poboru prądu z podziałem na części, na końcu z prawdziwym głębokim snem. Logika sprawdzona testem, na module jeszcze nie.
   0.54 na Mobilna1: 5 minut bez błędów i restartów, najmniej wolnego RAM 41 kB. Pilot radia i test poboru czekają na próbę.
   Portal (gałąź `portal`): serwer kont 0.1.0 z panelem użytkownika, administratora i statystykami, portal domowy 0.4.0 łączy się z nim kodem. Sprawdzone na jednym komputerze, nic nie jest wystawione.
+  Próba portalu na SERV: konta 0.2.1 i portal domowy 0.5.1, 16 z 16 modułów na koncie, bez błędów. Doszły aktualizacje zlecane z konta po zgodzie włączanej w domu (bez kotła i rekuperacji); prawdziwego wgrania z konta jeszcze nie było.
+  Strona główna odświeżona (PL i EN): mocne strony, prosty początek z jedną płytką, ekrany trybu awaryjnego i nowości w testach.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
