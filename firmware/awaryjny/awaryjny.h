@@ -211,8 +211,8 @@ class Awaryjny {
     w("Adres", ip.empty() ? "192.168.4.1 (sieć " + siec_awaryjna + ")" : ip, AK_BIALY);
     snprintf(t, sizeof(t), "%u kB wolne", (unsigned) ram_kb);
     w("RAM", t, AK_BIALY);
-    snprintf(t, sizeof(t), "zajęte %u %%", nvs_razem ? (unsigned) (nvs_uzyte * 100 / nvs_razem) : 0u);
-    w("Ustawienia", t, AK_BIALY);
+    snprintf(t, sizeof(t), "zajęte %u %% z 448 kB", nvs_razem ? (unsigned) (nvs_uzyte * 100 / nvs_razem) : 0u);
+    w("EEPROM", t, AK_BIALY);
     przycisk_(d, 4, 164, 312, 32, wynik.empty() ? "Sprawdź program jeszcze raz" : wynik.c_str(), AK_KARTA, AA_SPRAWDZ);
   }
   template<typename D> void testy_(D &d) {
