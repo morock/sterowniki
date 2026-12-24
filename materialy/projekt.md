@@ -119,6 +119,9 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
 - **Nazwy w YAML:** id w YAML nie może być taka sama jak zmienna w przestrzeni `kolaj` (np. `wejscia`).
+- **4,3" (ESP32-P4), obrót ekranu przez PPA wiesza pętlę** (`ppa_do_operation`, restart od strażnika co 1–3 godz.). Od 43.06 obraca procesorem; PPA nie przywracać bez wielogodzinnej próby.
+- **OTA na 2,8":** bufory odbiorcze Wi-Fi zostawić na 12 i zamykać gniazdo modułów na czas aktualizacji (przy 8 wgrywanie się zrywało).
+- **Więcej o problemach z 24.12:** `materialy/problemy-i-rozwiazania.md`.
 
 ## 8. Stan i co dalej
 
