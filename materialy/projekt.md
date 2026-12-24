@@ -106,6 +106,8 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 
 ## 7. Pułapki
 
+Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main`, PL i EN, z oznaczeniem pewności); robi się z nich podstrona „Wiedza”.
+
 - **Biały ekran CYD 2,8":** zły sterownik ekranu. Przytrzymać BOOT 8–20 s (następny sterownik i restart), w razie potrzeby zmniejszyć `ekran_spi`.
 - **A16, wgrywanie po USB:** przed DOWNLOAD wyjąć oba moduły 433 MHz (P2, P7), bo zmieniają stany pinów startowych.
 - **A16, klawisze nie działają:** kalibracja, DOWNLOAD przez 3 s. Każda płytka ma trochę inne napięcia. Dwa klawisze naraz są nie do odróżnienia.
