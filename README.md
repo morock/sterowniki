@@ -14,22 +14,35 @@ Darmowe, otwarte oprogramowanie (ESPHome) na tanie moduły ESP32 i ESP8266 z ekr
 i bez: pogodynki, monitoring kotła na ekogroszek, rekuperacja, akwarium, radio
 internetowe, miernik Wi-Fi. Większość można wgrać prosto z przeglądarki na stronie projektu.
 
-## Aplikacje
-| Aplikacja | Płytka | Katalog | Instalator na stronie |
+## Moduły domowe – wspólny program
+Jeden program na wszystkie ekrany. Rolę (Kocioł, Akwarium, Rekuperacja albo Odbiór, czyli sam podgląd) wybiera się na ekranie,
+a moduły w jednej sieci widzą się nawzajem bez serwera.
+
+| Ekran | Płytka | Katalog | Stan |
 |---|---|---|---|
-| Kocioł i rekuperacja | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-kociol` | tak |
-| Pogodynka 2,8" (sama baza wspólnego programu, bez kotła) | ESP32-2432S028 „CYD” | `firmware/moduly/pogodynka.yaml` | tak |
-| Pogodynka 3,5" | ESP32-3248S035R | `firmware/esphome-pogodynka35` | tak (w testach) |
-| Pogodynka 7" | ESP32-8048S070C (ESP32-S3) | `firmware/esphome-pogodynka7` | tak (w testach) |
-| Radio internetowe | JC3248W535 (ESP32-S3, 3,5") | `firmware/esphome-radio` | tak (w testach) |
-| Pogodynka i czujniki (bez ekranu) | ESP32, ESP8266, S2 Mini, C3 OLED, T-Display | `firmware/czujniki` | tak (w testach) |
-| Miernik Wi-Fi | LilyGO T-Display | `firmware/esphome-miernik` | tak (w testach) |
-| **Moduły 2,8"** – wspólny program z rolami Kocioł / Odbiór / Akwarium / Rekuperacja | CYD 2,8" | `firmware/moduly` | **tak, stabilna** |
-| Ten sam program na 3,5" pojemnościowym | JC3248W535 (ESP32-S3) | `firmware/moduly/plytki/35` | tak (w testach) |
-| Ten sam program na 3,5" rezystancyjnym | ESP32-3248S035R | `firmware/moduly/plytki/35r` | tak (w testach) |
-| Ten sam program na 4,3" + głośnik, radio internetowe, MP3 z karty | Guition JC4880P443C-I-W (ESP32-P4 + C6) | `firmware/moduly/plytki/43` | tak (w testach) |
-| Ten sam program na 7" | ESP32-8048S070C | `firmware/moduly/plytki/7` | tak (w testach) |
-| Rekuperator bez ekranu, wejścia i wyjścia | KinCony KC868-A6, KC868-A16, ESP32 DevKit | `firmware/czujniki` | tak (w testach) |
+| **2,8"** | ESP32-2432S028 „CYD” | `firmware/moduly` | **stabilna** |
+| 3,5" pojemnościowy | Guition JC3248W535 (ESP32-S3) | `firmware/moduly/plytki/35` | w testach |
+| 3,5" rezystancyjny | ESP32-3248S035R (napis ESP32-035) | `firmware/moduly/plytki/35r` | w testach |
+| 4,3" z głośnikiem, radiem i MP3 z karty | Guition JC4880P443C-I-W (ESP32-P4 + C6) | `firmware/moduly/plytki/43` | w testach |
+| 7" | ESP32-8048S070C (ESP32-S3) | `firmware/moduly/plytki/7` | w testach |
+
+## Płytki bez ekranu i małe ekraniki
+| Do czego | Płytka | Katalog | Stan |
+|---|---|---|---|
+| Pogodynka i czujniki | ESP32, ESP8266, S2 Mini, C3 OLED, T-Display | `firmware/czujniki` | w testach |
+| Rekuperator, wejścia i wyjścia | KinCony KC868-A6, KC868-A16, ESP32 DevKit | `firmware/czujniki` | w testach |
+
+## Starsze, osobne programy
+Nadal są w instalatorze. Nowe funkcje trafiają do wspólnego programu.
+
+| Aplikacja | Płytka | Katalog |
+|---|---|---|
+| Kocioł i rekuperacja | JC3248W535 (3,5") | `firmware/esphome-kociol` |
+| Pogodynka 2,8" (sama baza wspólnego programu) | ESP32-2432S028 „CYD” | `firmware/moduly/pogodynka.yaml` |
+| Pogodynka 3,5" | ESP32-3248S035R | `firmware/esphome-pogodynka35` |
+| Pogodynka 7" | ESP32-8048S070C | `firmware/esphome-pogodynka7` |
+| Radio internetowe | JC3248W535 (3,5") | `firmware/esphome-radio` |
+| Miernik Wi-Fi | LilyGO T-Display | `firmware/esphome-miernik` |
 
 Każdy katalog ma `changelog.txt` z historią zmian. Wersje osobiste (z `secrets.yaml`)
 buduje się lokalnie; `firmware/moduly/przygotuj.ps1` (2,8")
