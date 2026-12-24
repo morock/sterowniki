@@ -1,5 +1,5 @@
 #pragma once
-// Kiedy i przy czym wolnego RAM było najmniej (v0.41): każdy nowy dołek poniżej 26 kB trafia do logu,
+// Kiedy i przy czym wolnego RAM było najmniej (v0.41): każdy nowy dołek poniżej 45 kB trafia do logu,
 // dołki z pierwszej minuty dopiero po 75 s, żeby zdążył się podłączyć ktoś, kto czyta log.
 #include "esp_heap_caps.h"
 #include "esphome/components/api/api_server.h"
@@ -13,7 +13,7 @@ class RamDolek {
   void tick(int ekran, bool internet) {
     const uint32_t ms = esphome::millis();
     const int m = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
-    if (m < bylo_ && m < 26) {
+    if (m < bylo_ && m < 45) {
       Wpis &w = w_[ile_ < ILE ? ile_++ : ILE - 1];
       w = {ms / 100, (int16_t) m, (int16_t) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024), (int16_t) ekran,
            (int16_t) (esphome::api::global_api_server != nullptr && esphome::api::global_api_server->is_connected()), internet};

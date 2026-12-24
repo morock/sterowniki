@@ -14,6 +14,8 @@
 #include "jezyk.h"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
+#include "esp_image_format.h"
+#include "esp_ota_ops.h"
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "sdkconfig.h"
@@ -25,7 +27,7 @@
 namespace pogoda {
 
 enum InfoPole {
-  I_NAZWA, I_PROGRAM, I_KOMPILACJA, I_ESPHOME, I_PLYTKA, I_EKRAN, I_UKLAD, I_FLASH, I_RAM, I_TEMP,
+  I_NAZWA, I_PROGRAM, I_KOMPILACJA, I_ESPHOME, I_PLYTKA, I_EKRAN, I_UKLAD, I_FLASH, I_MIEJSCE, I_EEPROM, I_RAM, I_TEMP,
   I_START, I_UPTIME, I_PRZYCZYNA, I_RESTARTY, I_CZAS,
   I_SSID, I_POLACZONO, I_SYGNAL, I_IP, I_MAC, I_HA, I_ROZLACZENIA,
   I_SD_STAN, I_SD_KARTA, I_SD_POJ, I_SD_WOLNE, I_SD_ZAPIS,
@@ -37,7 +39,7 @@ enum InfoPole {
 struct InfoDane {
   struct Karta {
     lv_obj_t *wart;
-    uint8_t pola[10], ile;
+    uint8_t pola[12], ile;
   } k[5];
   int kart = 0;
   std::string txt[I_LICZBA];
@@ -105,6 +107,7 @@ inline void info_pola(lv_obj_t *karta, std::initializer_list<InfoPara> pary) {
   std::string t;
   k.ile = 0;
   for (const auto &x : pary) {
+    if (k.ile >= sizeof(k.pola)) break;
     if (k.ile) t += "\n";
     t += x.klucz;
     k.pola[k.ile++] = x.p;
@@ -137,7 +140,8 @@ inline void info_utworz(lv_obj_t *lista) {
             {{I_DHT1, io1_txt}, {I_DHT2, "IO27"}, {I_SWIATLO, TL("Swiatlo")}, {I_DOTYK, TL("Dotyk")}, {I_DOTYK_TRYB, TL("Dotyk-tryb")}});
   info_pola(info_karta(lista, TL("URZADZENIE"), 0x8AB4F8),
             {{I_NAZWA, TL("Nazwa")}, {I_PROGRAM, TL("Program")}, {I_KOMPILACJA, TL("Kompilacja")}, {I_ESPHOME, "ESPHome"}, {I_PLYTKA, TL("Plytka")},
-             {I_EKRAN, TL("Ekran")}, {I_UKLAD, TL("Uklad")}, {I_FLASH, TL("Pamiec")}, {I_RAM, TL("Wolny RAM")}, {I_TEMP, "Temp."}});
+             {I_EKRAN, TL("Ekran")}, {I_UKLAD, TL("Uklad")}, {I_FLASH, TL("Pamiec")}, {I_MIEJSCE, TL("Wolne na program")}, {I_EEPROM, TL("Wolny EEPROM")},
+             {I_RAM, TL("Wolny RAM")}, {I_TEMP, "Temp."}});
   info_pola(info_karta(lista, TL("PRACA"), 0x9BE38F),
             {{I_START, TL("Ost. start")}, {I_UPTIME, TL("Czas pracy")}, {I_PRZYCZYNA, TL("Przyczyna")}, {I_RESTARTY, TL("Starty")}, {I_CZAS, TL("Zegar")}});
   info_pola(info_karta(lista, TL("SIEC"), 0xFFD166),
@@ -218,9 +222,25 @@ inline std::string opis_ukladu() {
 inline std::string opis_pamieci() {
   uint32_t flash = 0;
   esp_flash_get_size(nullptr, &flash);
+  return esphome::str_sprintf("flash %u MB, bez PSRAM", (unsigned) (flash >> 20));
+}
+// v0.52: ile zostało na większy program (rozmiar partycji minus wgrany program)
+inline std::string opis_miejsca() {
+  static uint32_t zajete = 0;  // nie zmienia się w trakcie pracy
+  const esp_partition_t *p = esp_ota_get_running_partition();
+  if (!p) return "--";
+  if (!zajete) {
+    const esp_partition_pos_t poz = {p->address, p->size};
+    esp_image_metadata_t m = {};
+    if (esp_image_get_metadata(&poz, &m) != ESP_OK) return "--";
+    zajete = m.image_len;
+  }
+  return esphome::str_sprintf("%u z %u kB (%u%%)", (unsigned) ((p->size - zajete) / 1024), (unsigned) (p->size / 1024), (unsigned) ((uint64_t) (p->size - zajete) * 100 / p->size));
+}
+inline std::string opis_eeprom() {
   unsigned ile, z;
-  if (pamiec.zajete(ile, z)) return esphome::str_sprintf("flash %u MB, EEPROM %u%% z %u kB", (unsigned) (flash >> 20), ile * 100 / z, z / 1024);
-  return esphome::str_sprintf("flash %u MB", (unsigned) (flash >> 20));
+  if (!pamiec.zajete(ile, z)) return "--";
+  return esphome::str_sprintf("%u z %u kB (%u%%)", (z - ile) / 1024, z / 1024, 100 - ile * 100 / z);
 }
 
 // wolny RAM teraz / najmniej od startu / największy wolny blok

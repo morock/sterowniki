@@ -988,6 +988,8 @@ script:
           info_ustaw(I_EKRAN, wyswietlacz.opis());
           info_ustaw(I_UKLAD, opis_ukladu());
           info_ustaw(I_FLASH, opis_pamieci());
+          info_ustaw(I_MIEJSCE, opis_miejsca());
+          info_ustaw(I_EEPROM, opis_eeprom());
           info_ustaw(I_RAM, opis_ram());
           float tc = id(temp_uklad).state;
           info_ustaw(I_TEMP, std::isnan(tc) ? std::string("--") : str_sprintf("%.0f°C", tc));
