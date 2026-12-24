@@ -1,3 +1,8 @@
-# Zwykły podział pamięci (v0.50): dwa jednakowe miejsca na program, nieudana wersja sama się cofa
-esphome:
-  build_flags: []
+# Zwykły podział pamięci: dwa jednakowe miejsca na program, nieudana wersja sama się cofa
+script:
+  # tylko dla zgodności: menu "Tryb awaryjny" jest w kodzie pod Z_AWARYJNYM, ale ESPHome wymaga tego id
+  - id: tryb_awaryjny_start
+    parameters:
+      powod: int
+    then:
+      - lambda: ""
