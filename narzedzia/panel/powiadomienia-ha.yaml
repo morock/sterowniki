@@ -1,0 +1,26 @@
+# =====================================================================
+#  Bociek Portal: powiadomienia na telefon przez Home Assistanta
+#
+#  1. Ustawienia -> Automatyzacje i sceny -> Utwórz automatyzację -> ⋮ -> Edytuj w YAML, wklej całość.
+#  2. Zmień webhook_id na własny, długi i przypadkowy (co najmniej 20 znaków). Działa jak hasło, nikomu go nie podawaj.
+#  3. Zmień notify.mobile_app_telefon na swój telefon (Narzędzia deweloperskie -> Akcje, wpisz „notify.mobile_app”).
+#  4. W portalu: Powiadomienia -> wklej http://ADRES-HA:8123/api/webhook/TWOJ_WEBHOOK_ID -> Zapisz -> Wyślij próbne.
+#
+#  rodzaj: zniknal, wrocil, alarm, proba
+# =====================================================================
+alias: Bociek – powiadomienia z portalu
+mode: queued
+max: 20
+triggers:
+  - trigger: webhook
+    webhook_id: ZMIEN_NA_WLASNY_DLUGI_TEKST
+    allowed_methods: [POST]
+    local_only: true
+conditions:
+  - condition: template
+    value_template: "{{ trigger.json is defined and trigger.json.tekst is string }}"
+actions:
+  - action: notify.mobile_app_telefon
+    data:
+      title: "{{ trigger.json.tytul }}"
+      message: "{{ trigger.json.tekst }}"

@@ -19,7 +19,7 @@
   .licznik small { color:var(--muted); }
   .pasek { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin-bottom:12px; color:var(--muted); font-size:.9rem; }
   .pasek input[type=search] { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; min-width:220px; }
-  nav { display:flex; gap:6px; margin:4px 0 14px; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 14px; }
   nav button { background:transparent; color:var(--muted); border:1px solid transparent; font-weight:600; }
   nav button[aria-selected=true] { background:var(--surface); color:var(--text); border-color:var(--line); }
   .siatka { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:12px; }
@@ -66,6 +66,7 @@
   <nav role="tablist">
     <button role="tab" id="z-moduly" aria-selected="true">Moduły</button>
     <button role="tab" id="z-zdarzenia" aria-selected="false">Zdarzenia</button>
+    <button class="drugi" id="powiadom" hidden>Powiadomienia</button>
     <button class="drugi" id="konto" hidden>Konto</button>
     <button class="drugi" id="sesja" hidden>Zaloguj</button>
   </nav>
@@ -189,6 +190,31 @@ async function kontoOkno() {
 async function kontoZmien(co) {
   try { await api(co === "rozlacz" ? "/api/konto/rozlacz" : "/api/konto/polacz", { anonim: co === "anonim" }); kontoOkno(); } catch (e) { $("zle").textContent = e.message; }
 }
+async function powiadomOkno() {
+  try {
+    const p = await api("/api/powiadomienia"), lista = dane.moduly.filter(m => m.kanal !== "inne");
+    const znane = new Set(lista.map(m => m.klucz)), pole = (id, wl, t) => `<label><input type="checkbox" ${id} style="width:auto;margin-right:8px" ${wl ? "checked" : ""}>${t}</label>`;
+    okno(`<h3>Powiadomienia na telefon</h3>
+      <p class="sub">Wysyła je Home Assistant przez webhook. Gotowa automatyzacja jest w pliku <a href="https://github.com/morock/sterowniki/blob/portal/narzedzia/panel/powiadomienia-ha.yaml" target="_blank" rel="noopener">powiadomienia-ha.yaml</a>.</p>
+      <p>${p.wlaczone ? "Włączone." + (p.ostatnie ? " Ostatnie: " + temu(p.ostatnie) + "." : "") : "Wyłączone."}</p>${p.blad ? `<p class="zad blad">${esc(p.blad)}</p>` : ""}
+      <form id="f-pow"><label>Adres webhooka<input name="adres" type="password" autocomplete="off" placeholder="${p.wlaczone ? "zapisany, wklej nowy, aby zmienić" : "http://…:8123/api/webhook/…"}"></label>
+      ${pole('name="zniknal"', p.zniknal, `gdy modułu nie ma w sieci dłużej niż ${p.minut} minut`)}${pole('name="alarm"', p.alarm, "gdy moduł ma ostrzeżenie")}
+      <details style="margin-top:12px"><summary>Których modułów pilnować</summary><p class="sub">Odznacz przenośne i te, które często odłączasz.</p>${lista.map(m => pole(`data-pilnuj="${esc(m.klucz)}"`, !p.bez.includes(m.klucz), esc(m.pokaz))).join("")}</details>
+      <div class="zad" id="zle" role="status"></div>
+      <div class="akcje">${p.wlaczone ? `<button type="button" class="drugi" id="pow-wyl">Wyłącz</button><button type="button" class="drugi" id="pow-proba">Wyślij próbne</button>` : ""}
+      <button type="button" class="drugi" data-zamknij>Zamknij</button><button>Zapisz</button></div></form>`);
+    const f = $("f-pow"), stan = (t, k) => { $("zle").className = "zad " + k; $("zle").textContent = t; };
+    const wyslij = async t => { try { await api("/api/powiadomienia", t); powiadomOkno(); } catch (e) { stan(e.message, "blad"); } };
+    f.onsubmit = e => {
+      e.preventDefault();
+      const t = { zniknal: f.zniknal.checked, alarm: f.alarm.checked, bez: [...p.bez.filter(k => !znane.has(k)), ...[...f.querySelectorAll("[data-pilnuj]:not(:checked)")].map(x => x.dataset.pilnuj)] };
+      if (f.adres.value.trim()) t.adres = f.adres.value.trim(); else if (!p.wlaczone) return stan("Wklej adres webhooka.", "blad");
+      wyslij(t);
+    };
+    if ($("pow-wyl")) $("pow-wyl").onclick = () => wyslij({ adres: "" });
+    if ($("pow-proba")) $("pow-proba").onclick = async () => { stan("Wysyłam…", "praca"); try { await api("/api/powiadomienia/proba", {}); stan("Wysłane. Sprawdź telefon.", "ok"); } catch (e) { stan(e.message, "blad"); } };
+  } catch (e) { if (e.kod === 401) zaloguj(); else komunikat(e.message); }
+}
 function zaloguj() {
   okno(`<h3>Hasło portalu</h3><p class="sub">Oglądać można bez hasła, potrzebne jest do zmian i aktualizacji.</p>
     <form id="f-haslo"><label>Hasło<input type="password" name="haslo" autocomplete="current-password" required></label><div class="zad blad" id="zle"></div>
@@ -211,7 +237,7 @@ async function pobierz() {
     if (dane.siec_blad) u.push("Nie słyszę sieci modułów (UDP 45028: " + dane.siec_blad + "), więc brakuje stanu na żywo.");
     if (dane.demo) u.push("Tryb pokazowy: moduły są zmyślone i nic się nie wgrywa.");
     $("uwaga").hidden = !u.length; $("uwaga").textContent = u.join(" ");
-    $("konto").hidden = !dane.konto;
+    $("konto").hidden = !dane.konto; $("powiadom").hidden = !dane.powiadomienia;
     $("sesja").hidden = !dane.haslo; $("sesja").textContent = dane.moze_zmieniac ? "Wyloguj" : "Zaloguj";
     $("info").textContent = `Wersja ${dane.wersja_panelu} · spis programów: ${dane.indeks_pobrano ? temu(dane.indeks_pobrano) : "jeszcze nie pobrany"}`;
     rysuj();
@@ -229,6 +255,7 @@ document.addEventListener("click", async e => {
   else if (b.dataset.okno) szczegoly(b.dataset.okno);
   else if (b.dataset.konto) kontoZmien(b.dataset.konto);
   else if (b.id === "konto") kontoOkno();
+  else if (b.id === "powiadom") powiadomOkno();
   else if ("zamknij" in b.dataset) $("okno").close();
   else if (b.dataset.zapomnij) { $("okno").close(); zmien("/api/zapomnij", { klucz: b.dataset.zapomnij }); }
 });

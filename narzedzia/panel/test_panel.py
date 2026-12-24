@@ -12,6 +12,7 @@ from http.server import ThreadingHTTPServer
 
 import bociek_panel as p
 import siec_modulow as s
+import powiadomienia as pw
 from pamiec import Pamiec, Sesje
 
 
@@ -339,6 +340,124 @@ class Konta(unittest.TestCase):
         self.assertRaises(p.BladKonta, self.konto.rozlacz)
         self.assertIsNotNone(self.pamiec.konto)
         del self.s
+
+
+class PowiadomieniaTest(unittest.TestCase):
+    ADRES = "http://homeassistant.local:8123/api/webhook/tajny-kawalek"
+
+    def setUp(self):
+        self.poszlo, self.blad = [], None
+        self.w = pw.Powiadomienia(Pamiec(None), lambda a, t: self.blad or self.poszlo.append(t))
+        self.w.ustaw({"adres": self.ADRES})
+        self.t = time.time()
+
+    def krok(self, ile, **moduly):   # nazwa=(w sieci, ostrzeżenie)
+        for _ in range(max(1, ile // 10)):
+            self.t += 10
+            for n, (jest, _a) in moduly.items():
+                if jest:
+                    self.widziany[n] = self.t
+            self.w.sprawdz([{"klucz": n, "pokaz": n, "online": j, "widziany": self.widziany.get(n, 0),
+                             "siec": {"alarm": bool(a), "opis": a or "ok"} if j else None} for n, (j, a) in moduly.items()], self.t)
+            self.w.oproznij(self.t)
+
+    widziany = {}
+
+    def rodzaje(self):
+        r = [(x["rodzaj"], x["tytul"]) for x in self.poszlo]
+        self.poszlo.clear()
+        return r
+
+    def test_adres(self):
+        for zly in ("abc", "ftp://a/api/webhook/x", "http://example.org/api/webhook/x", "http://8.8.8.8/api/webhook/x", "http://a:b@ha.local/api/webhook/x",
+                    "http://ha.local/inne", "http://ha.local:x/api/webhook/x", "http://ha.local/api/webhook/x y", "http://[::1/api/webhook/x"):
+            self.assertRaises(pw.ZlyAdres, pw.sprawdz_adres, zly)
+        for dobry in (self.ADRES, "http://192.168.1.5:8123/api/webhook/x", "https://example.org/api/webhook/x", ""):
+            self.assertEqual(pw.sprawdz_adres(dobry), dobry)
+        self.assertNotIn("tajny", json.dumps(self.w.pokaz()))
+
+    def test_zniknal_i_wrocil(self):
+        self.krok(60, a=(1, ""), b=(1, ""))
+        self.krok(300, a=(0, ""), b=(1, ""))   # restart albo aktualizacja
+        self.krok(60, a=(1, ""), b=(1, ""))
+        self.assertEqual(self.rodzaje(), [])
+        self.krok(3600, a=(0, ""), b=(1, ""))
+        self.assertEqual(self.rodzaje(), [("zniknal", "a")])
+        self.krok(60, a=(1, ""), b=(1, ""))
+        self.assertEqual(self.rodzaje(), [("wrocil", "a")])
+
+    def test_wiele_naraz(self):
+        self.krok(60, a=(1, ""), b=(1, ""), c=(1, ""))
+        self.krok(900, a=(0, ""), b=(0, ""), c=(0, ""))
+        self.assertEqual(self.rodzaje(), [("zniknal", "Moduły: 3")])
+
+    def test_dawno_wylaczony(self):
+        self.widziany = {"stary": self.t - 86400}
+        self.krok(1200, stary=(0, ""))
+        self.assertEqual(self.rodzaje(), [])
+
+    def test_alarm(self):
+        self.krok(60, a=(1, ""))
+        self.krok(10, a=(1, "Mało węgla: 9,5 kg"))
+        self.krok(10, a=(1, ""))
+        self.assertEqual(self.rodzaje(), [])   # mignięcie
+        self.krok(120, a=(1, "Mało węgla: 9,5 kg"))
+        self.krok(120, a=(1, "Mało węgla: 9,4 kg"))
+        self.assertEqual(self.rodzaje(), [("alarm", "a")])
+        self.krok(60, a=(1, "PIEC CHYBA ZGASŁ, woda 31°C"))   # inne ostrzeżenie idzie od razu
+        self.assertEqual(self.rodzaje(), [("alarm", "a")])
+        self.krok(60, a=(1, ""))
+        self.krok(60, a=(1, "Mało węgla: 9,3 kg"))
+        self.assertEqual(self.rodzaje(), [])   # to samo w ciągu pół godziny
+
+    def test_wylaczone_i_pominiete(self):
+        self.w.ustaw({"bez": ["a"], "alarm": False})
+        self.krok(60, a=(1, ""), b=(1, "x"))
+        self.krok(900, a=(0, ""), b=(1, "x"))
+        self.assertEqual(self.rodzaje(), [])
+        self.w.ustaw({"adres": "", "bez": [], "alarm": True})
+        self.krok(900, a=(1, ""), b=(0, ""))
+        self.assertEqual(self.rodzaje(), [])
+
+    def test_ha_nie_odpowiada(self):
+        self.krok(60, a=(1, ""))
+        self.blad = "Brak połączenia z Home Assistantem."
+        self.krok(700, a=(0, ""))
+        self.assertEqual((self.w.pokaz()["blad"], len(self.w.kolejka)), (self.blad, 1))
+        self.blad = None
+        self.krok(10, a=(0, ""))
+        self.assertEqual((self.rodzaje(), self.w.pokaz()["blad"]), ([("zniknal", "a")], None))
+        self.blad = "x"
+        self.krok(60, a=(1, ""))
+        self.krok(3700, a=(1, ""))
+        self.assertEqual(self.w.kolejka, [])   # po godzinie przepada
+
+    def test_wysylka_http(self):
+        from http.server import BaseHTTPRequestHandler
+        dostal = []
+
+        class Ha(BaseHTTPRequestHandler):
+            def do_POST(self):
+                dostal.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                self.send_response(302 if "przekieruj" in self.path else 200)
+                self.send_header("Location", "http://127.0.0.1:1/")
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+        h = ThreadingHTTPServer(("127.0.0.1", 0), Ha)
+        threading.Thread(target=h.serve_forever, daemon=True).start()
+        try:
+            baza = f"http://127.0.0.1:{h.server_port}/api/webhook/"
+            w = pw.Powiadomienia(Pamiec(None))
+            self.assertIn("zapisz", w.proba())
+            w.ustaw({"adres": baza + "tajne"})
+            self.assertIsNone(w.proba())
+            self.assertEqual(dostal[0]["tekst"], "Powiadomienia działają.")
+            self.assertEqual(pw.wyslij(baza + "przekieruj", {}), "Home Assistant odpowiedział błędem 302.")
+        finally:
+            h.shutdown(), h.server_close()
+        self.assertEqual(pw.wyslij(baza + "tajne", {}), "Brak połączenia z Home Assistantem.")
 
 
 if __name__ == "__main__":

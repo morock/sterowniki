@@ -18,6 +18,14 @@ Portal widzi administrator Home Assistanta. Hasło nie jest potrzebne, bo logowa
 Home Assistant i moduły muszą być w tej samej sieci: ogłoszenia nie przechodzą między sieciami ani VLAN-ami.
 Dodatek działa w Home Assistant OS. W samym kontenerze Home Assistanta dodatków nie ma: użyj wersji dla Windows albo Pythona.
 
+## Powiadomienia na telefon
+
+1. Wklej w Home Assistancie automatyzację z pliku [powiadomienia-ha.yaml](https://github.com/morock/sterowniki/blob/portal/narzedzia/panel/powiadomienia-ha.yaml), zmień w niej `webhook_id` i nazwę telefonu.
+2. W portalu kliknij **Powiadomienia**, wklej adres `http://ADRES-HA:8123/api/webhook/TWOJ_WEBHOOK_ID` i zapisz.
+3. Kliknij **Wyślij próbne**. Home Assistant przyjmuje też adres z literówką, więc liczy się dopiero to, co przyszło na telefon.
+
+Gdy wyłączy się Home Assistant albo komputer z portalem, powiadomień nie będzie.
+
 ## Konto w internecie
 
 Opcja `serwer_kont` (adres `https://…`) jest pusta i nic nie wychodzi z domu. Gdy ją wpiszesz, w portalu pojawi się przycisk **Konto**:

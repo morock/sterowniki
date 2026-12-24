@@ -1,3 +1,6 @@
+## 0.6.0
+- Powiadomienia na telefon przez Home Assistanta: moduł zniknął na 10 minut, wrócił albo ma ostrzeżenie.
+
 ## 0.3.0
 - Pierwsza wersja jako dodatek do Home Assistanta i jako jeden plik dla Windows.
 

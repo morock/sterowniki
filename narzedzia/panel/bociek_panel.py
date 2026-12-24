@@ -41,6 +41,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from konto_net import BladKonta, Konto
 from pamiec import Pamiec, Sesje
+from powiadomienia import Powiadomienia, ZlyAdres
 from siec_modulow import SiecModulow
 
 try:
@@ -48,7 +49,7 @@ try:
 except ImportError:   # potrzebny tylko do szukania modułów, nie do --demo i testów
     ServiceBrowser = ServiceStateChange = Zeroconf = None
 
-WERSJA_PANELU = "0.5.1"
+WERSJA_PANELU = "0.6.0"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
@@ -70,6 +71,7 @@ siec = SiecModulow()
 pamiec = Pamiec(None)
 sesje = Sesje()
 konto = Konto(pamiec, "", WERSJA_PANELU)
+powiadom = Powiadomienia(pamiec)
 ROZMIAR_ZAPYTANIA = 4096
 CISZA = 180        # tyle sekund bez modułu, zanim powstanie zdarzenie "zniknął"
 
@@ -521,13 +523,18 @@ class Obsluga(BaseHTTPRequestHandler):
                 lista = spis()
             self.wyslij(200, {"moduly": lista, "indeks_pobrano": indeks["pobrano"], "indeks_blad": indeks["blad"],
                               "siec_blad": siec.blad, "wersja_panelu": WERSJA_PANELU, "strona": ustawienia["strona"],
-                              "haslo": bool(pamiec.haslo) and not self.z_ha(), "moze_zmieniac": self.moze_zmieniac(), "demo": bool(ustawienia.get("demo")), "konto": bool(konto.adres)})
+                              "haslo": bool(pamiec.haslo) and not self.z_ha(), "moze_zmieniac": self.moze_zmieniac(), "demo": bool(ustawienia.get("demo")), "konto": bool(konto.adres),
+                              "powiadomienia": not ustawienia.get("demo")})
         elif sciezka == "/api/konto":
             if not self.moze_zmieniac():
                 return self.wyslij(401, {"blad": "Zaloguj się, żeby zobaczyć konto."})
             with blokada:
                 lista = spis()
             self.wyslij(200, dict(konto.stan(), podglad=[{k: v for k, v in m.items() if k != "nr"} for m in konto.spis(lista, False, "00")]))
+        elif sciezka == "/api/powiadomienia":
+            if not self.moze_zmieniac():
+                return self.wyslij(401, {"blad": "Zaloguj się, żeby zobaczyć powiadomienia."})
+            self.wyslij(200, powiadom.pokaz())
         elif sciezka == "/api/zdarzenia":
             with pamiec.blokada:
                 self.wyslij(200, {"zdarzenia": pamiec.zdarzenia[::-1][:200]})
@@ -603,6 +610,17 @@ class Obsluga(BaseHTTPRequestHandler):
             except (BladKonta, PermissionError) as e:
                 return self.wyslij(502, {"blad": str(e) or "Serwer kont odmówił."})
             self.wyslij(200, konto.stan())
+        elif u.path in ("/api/powiadomienia", "/api/powiadomienia/proba"):
+            if ustawienia.get("demo"):
+                return self.wyslij(409, {"blad": "W pokazie nie ma powiadomień."})
+            if u.path.endswith("proba"):
+                blad = powiadom.proba()
+                return self.wyslij(502 if blad else 200, {"blad": blad} if blad else {"ok": True})
+            try:
+                powiadom.ustaw(d)
+            except ZlyAdres as e:
+                return self.wyslij(400, {"blad": str(e)})
+            self.wyslij(200, powiadom.pokaz())
         elif u.path == "/api/odswiez":
             if not ustawienia.get("demo"):
                 odswiez_indeks()
@@ -704,7 +722,8 @@ def main():
                       strona=a.strona, indeks=a.indeks or urllib.parse.urljoin(a.strona, "firmware/index.json"),
                       login=c.get("login", ""), haslo=c.get("haslo", ""))
 
-    global konto
+    global konto, powiadom
+    powiadom = Powiadomienia(pamiec)
     konto = Konto(pamiec, "" if a.demo else c.get("konta", ""), WERSJA_PANELU, z_konta)
 
     # port najpierw: drugie uruchomienie tylko otwiera stronę i nie rusza pliku z danymi
@@ -726,7 +745,8 @@ def main():
         threading.Thread(target=petla_indeksu, daemon=True).start()
         zc = Zeroconf()
         ServiceBrowser(zc, [TYP_ESPHOME, TYP_BOCIEK], handlers=[Nasluch(zc)])
-        for cel, arg in ((odswiezaj_widzianych, (zc,)), (pilnuj_zadan, ()), (siec.sluchaj, ()), (petla_zdarzen, ()), (konto.petla, (spis_z_blokada,))):
+        for cel, arg in ((odswiezaj_widzianych, (zc,)), (pilnuj_zadan, ()), (siec.sluchaj, ()), (petla_zdarzen, ()), (konto.petla, (spis_z_blokada,)),
+                         (powiadom.petla, (spis_z_blokada,))):
             threading.Thread(target=cel, args=arg, daemon=True).start()
 
     signal.signal(signal.SIGTERM, przerwij)   # zatrzymanie dodatku: zdarzenia mają się zapisać

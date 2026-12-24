@@ -23,6 +23,8 @@ Działa na komputerze w domu, bez konta i bez chmury. Strona w internecie nie mo
 - **Nie wystawiaj portalu do internetu** przez przekierowanie portu na routerze: połączenie nie jest szyfrowane. Spoza domu użyj Tailscale albo WireGuard.
 - Przycisk **Aktualizuj** jest tylko przy programach ze strony. Program domowy albo prywatny portal pokazuje, ale go nie rusza,
   bo publiczny skasowałby jego ustawienia, liczniki i Wi-Fi.
+- **Powiadomienia na telefon** (przez Home Assistanta): moduł zniknął na 10 minut, wrócił albo ma ostrzeżenie. Automatyzacja do wklejenia: [powiadomienia-ha.yaml](powiadomienia-ha.yaml).
+  Adres webhooka zostaje w `dane.json` i nie pokazuje się na stronie. Dla modułów przenośnych powiadomienia można wyłączyć.
 - Portal niczym nie steruje: nie przełącza przekaźników, nie zmienia ustawień modułów.
 - `dane.json` (nazwy, zdarzenia, skrót hasła) i `panel.ini` zostają na Twoim komputerze i nie trafiają do repozytorium.
 
