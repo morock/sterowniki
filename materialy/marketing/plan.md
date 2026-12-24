@@ -69,7 +69,8 @@ Nazwy trzeba potwierdzić (nie sprawdzałem, czy działają i jakie mają zasady
 ## Decyzje i kierunek (24.12.2026)
 - Filmy z głosem i twarzą autora. Imion, nazwiska i dzieci nie zapisywać w repo bez wyraźnej decyzji.
 - Języki: po polsku głos, po angielsku napisy, tytuły i opisy. Niemiecki i czeski dopiero, gdy ktoś stamtąd się odezwie. Po chińsku nic poza ewentualnym znakiem 鹳 (bocian).
-- Nazwa: do wyboru. „Bociek” zostaje jako nazwa projektu.
+- Nazwa: **Guan Lab 鹳** jako marka, „Bociek” zostaje jako nazwa sterowników. Dostępność nazwy niesprawdzona do końca.
+- Chińskie sklepy i firmy polecać otwarcie: tylko rzeczy samemu sprawdzone, z wadami też. Linki partnerskie, darmowe próbki i płatne materiały zawsze oznaczać. Nie pisać „partner” bez umowy.
 
 ## Zarabianie przy darmowym programie (licencja GPL-3.0 zostaje)
 | Etap | Źródło | Uwagi |
