@@ -482,8 +482,10 @@ a.photo:hover img{filter:brightness(1.08)}
   .spis td { border: 0; padding: 0; }
   .spis td:first-child { grid-column: 1 / -1; }
   .spis .spis-nazwa { white-space: normal; }
-  .spis td:nth-child(2), .spis td:nth-child(3) { display: none; }
-  .spis td:nth-child(4) { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; }
+  .spis td:nth-child(2), .spis td:nth-child(4) { display: none; }
+  .spis td.pam { grid-column: 1 / -1; font-size: .88rem; }
+  .spis td.pam::before { content: "Flash / PSRAM: "; color: var(--muted); }
+  .spis td:nth-child(5) { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; }
 }
 /* tabele złączy z opisem: piny mogą się zawijać, opis dostaje miejsce */
 .piny-opis td:nth-child(2) { white-space: normal; min-width: 7.5em; }
@@ -518,3 +520,5 @@ a.photo:hover img{filter:brightness(1.08)}
 @media (max-width: 860px) { .demo { grid-template-columns: minmax(0, 1fr); } .demo-obudowa { padding: 10px; } }
 .table-wrap table.opisy td{font-family:inherit;white-space:normal;vertical-align:top}
 .table-wrap table.opisy td:first-child{width:26%}
+.spis .pam{white-space:nowrap}
+@media (min-width: 641px) { .spis { font-size: .92rem; } .spis th, .spis td { padding-left: 7px; padding-right: 7px; } .spis td:nth-child(2) { white-space: normal; } }
