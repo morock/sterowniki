@@ -533,3 +533,23 @@ a.photo:hover img{filter:brightness(1.08)}
 .wiedza-szukaj { width: 100%; max-width: 420px; padding: 10px 12px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; }
 .wiedza [hidden], .wiedza[hidden], .wiedza-temat[hidden] { display: none; }
 .wiedza .status, .small-lead .status { font-size: .72rem; padding: 2px 8px; vertical-align: middle; white-space: nowrap; }
+
+/* instrukcje do modułów */
+.instr { scroll-margin-top: 90px; }
+.instr[hidden] { display: none; }
+.instr + .instr { margin-top: 48px; }
+#wybor-instrukcji .choice { text-decoration: none; }
+.instr-gora { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin: 24px 0 8px; }
+.instr-gora img { width: 200px; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; background: var(--line); }
+.instr-gora h2 { margin: 0; }
+.instr-gora p { margin: 4px 0 10px; color: var(--muted); }
+.instr h3 { margin: 24px 0 8px; }
+.instr li { margin-bottom: .45em; }
+.instr td:first-child { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; width: 32%; }
+.instr td:nth-child(2) { font-family: inherit; white-space: normal; }
+@media print {
+  header, footer, .dalej, .page-head, #wybor-instrukcji, .instr-druk { display: none !important; }
+  body, .instr, .instr * { background: #fff !important; color: #000 !important; }
+  .instr h3, .instr tr, .instr li { break-inside: avoid; }
+  .instr h3 { break-after: avoid; }
+}

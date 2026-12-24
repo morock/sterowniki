@@ -1,0 +1,1476 @@
+{
+ "_opis": "Instrukcje do modułów (strona Instrukcje). Piny jak w firmware i na stronie Płytki; przy zmianie pinu popraw oba miejsca.",
+ "teksty": {
+  "pl": {
+   "prz": "1. Przygotuj",
+   "wgr": "2. Wgraj program",
+   "wifi": "3. Podłącz do Wi-Fi",
+   "pod": "4. Podłącz czujniki i resztę",
+   "obs": "5. Obsługa",
+   "ob": "6. Obudowa",
+   "pr": "Gdy coś nie działa",
+   "gdzie": "Na płytce",
+   "co": "Co podłączyć",
+   "wgr0": "Podłącz płytkę kablem USB i otwórz <a href=\"{i}\">instalator z wybraną płytką</a> w Chrome albo Edge. Kliknij „Zainstaluj Boćka” i wybierz port.",
+   "wgr_brak": "Program na tę płytkę nie jest jeszcze w instalatorze. Pojawi się w jednej z następnych wersji testowych.",
+   "wgr1": "Instalacja kasuje poprzedni program i ustawienia modułu.",
+   "wgr2": "Płytki nie ma na liście portów? Przytrzymaj <b>BOOT</b>, podłącz kabel i puść przycisk.",
+   "wifi1": "Wpisz nazwę i hasło swojej sieci (2,4 GHz) w oknie instalatora.",
+   "wifi2": "Bez komputera: połącz telefon z siecią <b>Bociek</b> (hasło <code>Bociek-sqvfdj</code>) i wybierz swoją sieć na stronie, która się otworzy.",
+   "wifi3": "Na module z ekranem możesz też wejść w <b>Menu → Siec Wi-Fi</b>.",
+   "wifi4": "Od razu ustaw hasło panelu WWW: grupa „Zdalny dostęp”, login <code>admin</code>.",
+   "wyl": "Podłączaj przewody przy odłączonym zasilaniu.",
+   "ob1": "Pasujące projekty do druku ({n}): <a href=\"{k}\">kreator obudowy z wybraną płytką</a>.",
+   "ob2": "Projekty bez znaczka „sprawdzona” nie były jeszcze testowane w praktyce.",
+   "pr0": "Moduł nie łączy się z Wi-Fi: sprawdź, czy sieć działa na 2,4 GHz i czy hasło jest dobre. Po chwili moduł sam uruchomi sieć <b>Bociek</b>.",
+   "rys": "Rysunek pinów i szczegóły",
+   "druk": "Drukuj tę instrukcję",
+   "link": "Instaluj",
+   "test": "Program na tę płytkę jest w testach, jeszcze bez prawdziwego rekuperatora."
+  },
+  "en": {
+   "prz": "1. Get ready",
+   "wgr": "2. Install the program",
+   "wifi": "3. Connect to Wi-Fi",
+   "pod": "4. Connect sensors and the rest",
+   "obs": "5. Everyday use",
+   "ob": "6. Case",
+   "pr": "If something does not work",
+   "gdzie": "On the board",
+   "co": "What to connect",
+   "wgr0": "Connect the board with a USB cable and open the <a href=\"{i}\">installer with this board selected</a> in Chrome or Edge. Click “Install Bociek” and choose the port.",
+   "wgr_brak": "The program for this board is not in the installer yet. It will come in one of the next test versions.",
+   "wgr1": "Installing erases the previous program and the module's settings.",
+   "wgr2": "Board not in the port list? Hold <b>BOOT</b>, plug in the cable and release the button.",
+   "wifi1": "Enter your network name and password (2.4 GHz) in the installer window.",
+   "wifi2": "No computer: connect your phone to the <b>Bociek</b> network (password <code>Bociek-sqvfdj</code>) and choose your network on the page that opens.",
+   "wifi3": "On a module with a screen you can also use <b>Menu → Siec Wi-Fi</b> (Wi-Fi network).",
+   "wifi4": "Set a web panel password right away: group “Zdalny dostęp” (Remote access), login <code>admin</code>.",
+   "wyl": "Connect wires with the power off.",
+   "ob1": "Matching designs to print ({n}): <a href=\"{k}\">case finder with this board selected</a>.",
+   "ob2": "Designs without the “checked” badge have not been tested in practice yet.",
+   "pr0": "The module does not join Wi-Fi: check that the network works on 2.4 GHz and the password is right. After a moment the module starts the <b>Bociek</b> network by itself.",
+   "rys": "Pin drawing and details",
+   "druk": "Print this guide",
+   "link": "Install",
+   "test": "The program for this board is in testing, not yet checked with a real ventilation unit."
+  }
+ },
+ "moduly": [
+  {
+   "id": "cyd28",
+   "aplikacja": "modul28",
+   "img": "img/cyd28-plytka.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    },
+    {
+     "pl": "opcjonalnie karta microSD w formacie FAT32 na historię i kopię ustawień",
+     "en": "optional microSD card formatted as FAT32 for history and a settings backup"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "CN1: IO22",
+     "pl": "czujnik 1: DHT22 albo DS18B20",
+     "en": "sensor 1: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "CN1: IO27",
+     "pl": "czujnik 2: DHT22 albo DS18B20",
+     "en": "sensor 2: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "CN1: 3.3V, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    },
+    {
+     "gdzie": "SPEAK",
+     "pl": "głośnik (sygnały, budziki)",
+     "en": "speaker (signals, alarm clocks)"
+    },
+    {
+     "gdzie": "IO23, IO22 / IO19",
+     "pl": "miernik baterii INA219 albo INA3221: SDA, SCL",
+     "en": "battery meter INA219 or INA3221: SDA, SCL"
+    },
+    {
+     "gdzie": "IO16, IO17",
+     "pl": "ekspander PCF8575: SDA, SCL (piny diody, trzeba przylutować)",
+     "en": "PCF8575 expander: SDA, SCL (LED pins, soldering needed)"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Moduł sam rozpoznaje, czy podłączony jest DHT22, czy DS18B20. Po podłączeniu uruchom go ponownie",
+     "en": "The module detects by itself whether a DHT22 or DS18B20 is connected. Restart it after wiring"
+    },
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Akumulator: Li-ion z zabezpieczeniem i ładowarką, przez przetwornicę 5 V na złącze zasilania obok USB (VIN, GND). Nie razem z USB",
+     "en": "Battery: protected Li-ion with a charger, through a 5 V converter to the power connector next to the USB (VIN, GND). Not together with USB"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Dotknij kafelka, aby zobaczyć szczegóły i wykres. „Wroc” cofa",
+     "en": "Tap a tile for details and a chart. “Wroc” (Back) goes back"
+    },
+    {
+     "pl": "Zębatka na ekranie głównym otwiera Menu: ustawienia, ekran, dźwięk, Wi-Fi, dziennik, gry",
+     "en": "The gear on the main screen opens Menu: settings, screen, sound, Wi-Fi, log and games"
+    },
+    {
+     "pl": "Rolę (odbiór, kocioł, akwarium, rekuperacja) wybierasz w <b>Menu → Ustaw funkcje</b>",
+     "en": "Choose the role (display, boiler, aquarium, ventilation) in <b>Menu → Ustaw funkcje</b> (Set function)"
+    },
+    {
+     "pl": "Miejscowość do pogody: <b>Menu → Ustawienia → Pogoda</b>",
+     "en": "Town for the weather: <b>Menu → Ustawienia → Pogoda</b> (Settings → Weather)"
+    },
+    {
+     "pl": "Kilka modułów w domu widzi się nawzajem od razu. Aby mogły sobie też wysyłać polecenia, wpisz w panelu WWW każdego ten sam „Klucz synchronizacji” (min. 32 znaki)",
+     "en": "Modules at home see each other right away. To let them send commands too, enter the same “Klucz synchronizacji” (sync key, 32+ characters) in each web panel"
+    },
+    {
+     "pl": "Przycisk BOOT krótko: na ekranie głównym obraca obraz o 180°, na innych cofa",
+     "en": "BOOT button, short press: rotates the picture by 180° on the main screen, goes back on other screens"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Obraz nieczytelny albo w złych kolorach: przytrzymaj BOOT ok. 10 sekund i puść. Moduł przełączy sterownik ekranu i uruchomi się ponownie",
+     "en": "Garbled picture or wrong colours: hold BOOT for about 10 seconds and release. The module switches the screen driver and restarts"
+    },
+    {
+     "pl": "Dotyk trafia obok: przytrzymaj BOOT ok. 3 sekundy i puść, włączy się następny z 8 trybów dotyku. Powtarzaj, aż będzie dobrze",
+     "en": "Touch lands in the wrong place: hold BOOT for about 3 seconds and release to switch to the next of 8 touch modes. Repeat until it is right"
+    },
+    {
+     "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",
+     "en": "A sensor shows “--”: check that DATA is on the right pin and the supply is 3.3 V, then restart the module"
+    }
+   ]
+  },
+  {
+   "id": "cyd35",
+   "aplikacja": "modul35",
+   "img": "img/cyd35-plytka.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    },
+    {
+     "pl": "opcjonalnie karta microSD w formacie FAT32 na historię i kopię ustawień",
+     "en": "optional microSD card formatted as FAT32 for history and a settings backup"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "CN1: IO22",
+     "pl": "czujnik 1: DHT22 albo DS18B20",
+     "en": "sensor 1: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "CN1: IO21",
+     "pl": "czujnik 2: DHT22 albo DS18B20",
+     "en": "sensor 2: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "CN1: 3.3V, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    },
+    {
+     "gdzie": "SPEAK",
+     "pl": "głośnik (sygnały, budziki)",
+     "en": "speaker (signals, alarm clocks)"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Moduł sam rozpoznaje, czy podłączony jest DHT22, czy DS18B20. Po podłączeniu uruchom go ponownie",
+     "en": "The module detects by itself whether a DHT22 or DS18B20 is connected. Restart it after wiring"
+    },
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Akumulator Li-ion 3,7 V z zabezpieczeniem można wpiąć w złącze na płytce. Moduł nie zmierzy jego napięcia, więc nie pokaże procentów",
+     "en": "A protected 3.7 V Li-ion battery can go into the board connector. The module cannot measure its voltage, so it shows no percentage"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Dotknij kafelka, aby zobaczyć szczegóły i wykres. „Wroc” cofa",
+     "en": "Tap a tile for details and a chart. “Wroc” (Back) goes back"
+    },
+    {
+     "pl": "Zębatka na ekranie głównym otwiera Menu: ustawienia, ekran, dźwięk, Wi-Fi, dziennik, gry",
+     "en": "The gear on the main screen opens Menu: settings, screen, sound, Wi-Fi, log and games"
+    },
+    {
+     "pl": "Rolę (odbiór, kocioł, akwarium, rekuperacja) wybierasz w <b>Menu → Ustaw funkcje</b>",
+     "en": "Choose the role (display, boiler, aquarium, ventilation) in <b>Menu → Ustaw funkcje</b> (Set function)"
+    },
+    {
+     "pl": "Miejscowość do pogody: <b>Menu → Ustawienia → Pogoda</b>",
+     "en": "Town for the weather: <b>Menu → Ustawienia → Pogoda</b> (Settings → Weather)"
+    },
+    {
+     "pl": "Kilka modułów w domu widzi się nawzajem od razu. Aby mogły sobie też wysyłać polecenia, wpisz w panelu WWW każdego ten sam „Klucz synchronizacji” (min. 32 znaki)",
+     "en": "Modules at home see each other right away. To let them send commands too, enter the same “Klucz synchronizacji” (sync key, 32+ characters) in each web panel"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Dotyk trafia obok: przytrzymaj BOOT ok. 3 sekundy i puść, włączy się następny z 8 trybów dotyku. Powtarzaj, aż będzie dobrze",
+     "en": "Touch lands in the wrong place: hold BOOT for about 3 seconds and release to switch to the next of 8 touch modes. Repeat until it is right"
+    },
+    {
+     "pl": "Karta SD niewidoczna: sformatuj ją w FAT32, exFAT nie działa",
+     "en": "SD card not found: format it as FAT32, exFAT does not work"
+    },
+    {
+     "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",
+     "en": "A sensor shows “--”: check that DATA is on the right pin and the supply is 3.3 V, then restart the module"
+    }
+   ]
+  },
+  {
+   "id": "jc3248w535",
+   "aplikacja": "modul35",
+   "img": "img/jc3248-plytka.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    },
+    {
+     "pl": "opcjonalnie karta microSD w formacie FAT32 na historię i kopię ustawień",
+     "en": "optional microSD card formatted as FAT32 for history and a settings backup"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "P3 / P4: IO17",
+     "pl": "czujnik 1: DHT22 albo DS18B20",
+     "en": "sensor 1: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "P3 / P4: IO18",
+     "pl": "czujnik 2: DHT22 albo DS18B20",
+     "en": "sensor 2: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "P3 / P4: 3.3V, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    },
+    {
+     "gdzie": "P5: BAT+, BAT-",
+     "pl": "akumulator Li-ion 3,7 V z zabezpieczeniem",
+     "en": "protected 3.7 V Li-ion battery"
+    },
+    {
+     "gdzie": "P6",
+     "pl": "głośnik 4–8 Ω, 1–3 W",
+     "en": "speaker 4–8 Ω, 1–3 W"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Moduł sam rozpoznaje, czy podłączony jest DHT22, czy DS18B20. Po podłączeniu uruchom go ponownie",
+     "en": "The module detects by itself whether a DHT22 or DS18B20 is connected. Restart it after wiring"
+    },
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Przed wpięciem akumulatora sprawdź plus i minus: przewody z taką samą wtyczką bywają zamienione",
+     "en": "Check plus and minus before plugging the battery in: leads with the same plug are sometimes swapped"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Dotknij kafelka, aby zobaczyć szczegóły i wykres. „Wroc” cofa",
+     "en": "Tap a tile for details and a chart. “Wroc” (Back) goes back"
+    },
+    {
+     "pl": "Zębatka na ekranie głównym otwiera Menu: ustawienia, ekran, dźwięk, Wi-Fi, dziennik, gry",
+     "en": "The gear on the main screen opens Menu: settings, screen, sound, Wi-Fi, log and games"
+    },
+    {
+     "pl": "Rolę (odbiór, kocioł, akwarium, rekuperacja) wybierasz w <b>Menu → Ustaw funkcje</b>",
+     "en": "Choose the role (display, boiler, aquarium, ventilation) in <b>Menu → Ustaw funkcje</b> (Set function)"
+    },
+    {
+     "pl": "Miejscowość do pogody: <b>Menu → Ustawienia → Pogoda</b>",
+     "en": "Town for the weather: <b>Menu → Ustawienia → Pogoda</b> (Settings → Weather)"
+    },
+    {
+     "pl": "Kilka modułów w domu widzi się nawzajem od razu. Aby mogły sobie też wysyłać polecenia, wpisz w panelu WWW każdego ten sam „Klucz synchronizacji” (min. 32 znaki)",
+     "en": "Modules at home see each other right away. To let them send commands too, enter the same “Klucz synchronizacji” (sync key, 32+ characters) in each web panel"
+    },
+    {
+     "pl": "Na akumulatorze moduł sam się usypia, gdy bateria jest prawie pusta. Budzi go dotknięcie ekranu albo BOOT",
+     "en": "On battery the module goes to sleep when nearly empty. A touch or the BOOT button wakes it"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",
+     "en": "A sensor shows “--”: check that DATA is on the right pin and the supply is 3.3 V, then restart the module"
+    },
+    {
+     "pl": "Rozładowany moduł nie wstaje: podłącz ładowarkę i odczekaj kilka minut",
+     "en": "An empty module does not start: connect the charger and wait a few minutes"
+    }
+   ]
+  },
+  {
+   "id": "jc4880p443",
+   "aplikacja": "panel43",
+   "img": "img/jc4880-tyl.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi i zasilacz 5 V, min. 2 A",
+     "en": "a USB data cable and a 5 V power supply, at least 2 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    },
+    {
+     "pl": "opcjonalnie karta microSD w formacie FAT32 na historię i kopię ustawień",
+     "en": "optional microSD card formatted as FAT32 for history and a settings backup"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "JP1: IO32",
+     "pl": "czujnik 1: DHT22 albo DS18B20",
+     "en": "sensor 1: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "JP1: IO33",
+     "pl": "czujnik 2: DHT22 albo DS18B20",
+     "en": "sensor 2: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "JP1: 3.3V, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    },
+    {
+     "gdzie": "SPK",
+     "pl": "głośnik (radio, MP3, budziki)",
+     "en": "speaker (radio, MP3, alarm clocks)"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Moduł sam rozpoznaje, czy podłączony jest DHT22, czy DS18B20. Po podłączeniu uruchom go ponownie",
+     "en": "The module detects by itself whether a DHT22 or DS18B20 is connected. Restart it after wiring"
+    },
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Akumulator można wpiąć w złącze na płytce, ale moduł nie zmierzy jego napięcia",
+     "en": "A battery can go into the board connector, but the module cannot measure its voltage"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Dotknij kafelka, aby zobaczyć szczegóły i wykres. „Wroc” cofa",
+     "en": "Tap a tile for details and a chart. “Wroc” (Back) goes back"
+    },
+    {
+     "pl": "Zębatka na ekranie głównym otwiera Menu: ustawienia, ekran, dźwięk, Wi-Fi, dziennik, gry",
+     "en": "The gear on the main screen opens Menu: settings, screen, sound, Wi-Fi, log and games"
+    },
+    {
+     "pl": "Rolę (odbiór, kocioł, akwarium, rekuperacja) wybierasz w <b>Menu → Ustaw funkcje</b>",
+     "en": "Choose the role (display, boiler, aquarium, ventilation) in <b>Menu → Ustaw funkcje</b> (Set function)"
+    },
+    {
+     "pl": "Miejscowość do pogody: <b>Menu → Ustawienia → Pogoda</b>",
+     "en": "Town for the weather: <b>Menu → Ustawienia → Pogoda</b> (Settings → Weather)"
+    },
+    {
+     "pl": "Kilka modułów w domu widzi się nawzajem od razu. Aby mogły sobie też wysyłać polecenia, wpisz w panelu WWW każdego ten sam „Klucz synchronizacji” (min. 32 znaki)",
+     "en": "Modules at home see each other right away. To let them send commands too, enter the same “Klucz synchronizacji” (sync key, 32+ characters) in each web panel"
+    },
+    {
+     "pl": "Radio internetowe i MP3 z karty: <b>Menu → Radio</b>. Głośność zaczyna się od 5 %",
+     "en": "Internet radio and MP3 from the card: <b>Menu → Radio</b>. The volume starts at 5 %"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Program nie startuje po instalacji: płytka może mieć starszy układ ESP32-P4 w rewizji v1.x, a program ze strony jest dla v3",
+     "en": "The program does not start after installing: the board may have the older ESP32-P4 revision v1.x, while the program here is for v3"
+    },
+    {
+     "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",
+     "en": "A sensor shows “--”: check that DATA is on the right pin and the supply is 3.3 V, then restart the module"
+    }
+   ]
+  },
+  {
+   "id": "8048s070",
+   "aplikacja": "modul7",
+   "img": "img/pogoda-7cali.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi i zasilacz 5 V, min. 2 A",
+     "en": "a USB data cable and a 5 V power supply, at least 2 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    },
+    {
+     "pl": "opcjonalnie karta microSD w formacie FAT32 na historię i kopię ustawień",
+     "en": "optional microSD card formatted as FAT32 for history and a settings backup"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "P4 / P5: IO17",
+     "pl": "czujnik 1: DHT22 albo DS18B20",
+     "en": "sensor 1: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "P4 / P5: IO18",
+     "pl": "czujnik 2: DHT22 albo DS18B20",
+     "en": "sensor 2: DHT22 or DS18B20"
+    },
+    {
+     "gdzie": "P4 / P5: 3.3V, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Moduł sam rozpoznaje, czy podłączony jest DHT22, czy DS18B20. Po podłączeniu uruchom go ponownie",
+     "en": "The module detects by itself whether a DHT22 or DS18B20 is connected. Restart it after wiring"
+    },
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Na złączu P1 jest 5 V, nie podłączaj tam czujników",
+     "en": "Connector P1 carries 5 V, do not connect sensors there"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Dotknij kafelka, aby zobaczyć szczegóły i wykres. „Wroc” cofa",
+     "en": "Tap a tile for details and a chart. “Wroc” (Back) goes back"
+    },
+    {
+     "pl": "Zębatka na ekranie głównym otwiera Menu: ustawienia, ekran, dźwięk, Wi-Fi, dziennik, gry",
+     "en": "The gear on the main screen opens Menu: settings, screen, sound, Wi-Fi, log and games"
+    },
+    {
+     "pl": "Rolę (odbiór, kocioł, akwarium, rekuperacja) wybierasz w <b>Menu → Ustaw funkcje</b>",
+     "en": "Choose the role (display, boiler, aquarium, ventilation) in <b>Menu → Ustaw funkcje</b> (Set function)"
+    },
+    {
+     "pl": "Miejscowość do pogody: <b>Menu → Ustawienia → Pogoda</b>",
+     "en": "Town for the weather: <b>Menu → Ustawienia → Pogoda</b> (Settings → Weather)"
+    },
+    {
+     "pl": "Kilka modułów w domu widzi się nawzajem od razu. Aby mogły sobie też wysyłać polecenia, wpisz w panelu WWW każdego ten sam „Klucz synchronizacji” (min. 32 znaki)",
+     "en": "Modules at home see each other right away. To let them send commands too, enter the same “Klucz synchronizacji” (sync key, 32+ characters) in each web panel"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Ekran miga albo moduł się restartuje: zmień zasilacz na mocniejszy (min. 2 A) i krótszy kabel",
+     "en": "The screen flickers or the module restarts: use a stronger supply (at least 2 A) and a shorter cable"
+    },
+    {
+     "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",
+     "en": "A sensor shows “--”: check that DATA is on the right pin and the supply is 3.3 V, then restart the module"
+    }
+   ]
+  },
+  {
+   "id": "esp32",
+   "aplikacja": "czujniki",
+   "img": "img/esp32-devkit.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "D4",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "D27",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "D18",
+     "pl": "DS18B20, DATA (do 4)",
+     "en": "DS18B20, DATA (up to 4)"
+    },
+    {
+     "gdzie": "D32",
+     "pl": "wejście 1 (czas pracy, np. pompa)",
+     "en": "input 1 (run time, e.g. a pump)"
+    },
+    {
+     "gdzie": "D33",
+     "pl": "wejście 2",
+     "en": "input 2"
+    },
+    {
+     "gdzie": "D25",
+     "pl": "przekaźnik 1",
+     "en": "relay 1"
+    },
+    {
+     "gdzie": "D26",
+     "pl": "przekaźnik 2",
+     "en": "relay 2"
+    },
+    {
+     "gdzie": "D21, D22",
+     "pl": "czujniki I²C: SDA, SCL",
+     "en": "I²C sensors: SDA, SCL"
+    },
+    {
+     "gdzie": "3V3, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Wejścia: zwarcie do GND oznacza pracę. Urządzenia na 230 V tylko przez moduł optoizolacji, podłącza je elektryk",
+     "en": "Inputs: a short to GND means running. 230 V devices only through an opto-isolated module, wired by an electrician"
+    },
+    {
+     "pl": "Moduł przekaźnika 5 V zasilaj z pinu 5 V płytki, a sygnał z pinu przekaźnika",
+     "en": "Power a 5 V relay module from the board's 5 V pin and take the signal from the relay pin"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Odczyty i ustawienia są w panelu WWW: wpisz w przeglądarce adres IP modułu",
+     "en": "Readings and settings are in the web panel: open the module's IP address in a browser"
+    },
+    {
+     "pl": "Home Assistant sam wykryje moduł",
+     "en": "Home Assistant finds the module by itself"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Komputer nie widzi portu: zainstaluj sterownik CH340 i sprawdź kabel",
+     "en": "The computer does not see the port: install the CH340 driver and check the cable"
+    },
+    {
+     "pl": "Czujnik jest „niedostępny”: sprawdź pin DATA, zasilanie 3,3 V i rezystor, potem uruchom płytkę ponownie",
+     "en": "A sensor is “unavailable”: check the DATA pin, the 3.3 V supply and the resistor, then restart the board"
+    }
+   ]
+  },
+  {
+   "id": "esp8266",
+   "aplikacja": "czujniki",
+   "img": "img/nodemcu.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "D5",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "D6",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "D7",
+     "pl": "DS18B20, DATA (do 4)",
+     "en": "DS18B20, DATA (up to 4)"
+    },
+    {
+     "gdzie": "D2",
+     "pl": "wejście 1 (czas pracy, np. pompa)",
+     "en": "input 1 (run time, e.g. a pump)"
+    },
+    {
+     "gdzie": "D1",
+     "pl": "przekaźnik 1",
+     "en": "relay 1"
+    },
+    {
+     "gdzie": "3V, G",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Wejścia: zwarcie do GND oznacza pracę. Urządzenia na 230 V tylko przez moduł optoizolacji, podłącza je elektryk",
+     "en": "Inputs: a short to GND means running. 230 V devices only through an opto-isolated module, wired by an electrician"
+    },
+    {
+     "pl": "Moduł przekaźnika 5 V zasilaj z pinu 5 V płytki, a sygnał z pinu przekaźnika",
+     "en": "Power a 5 V relay module from the board's 5 V pin and take the signal from the relay pin"
+    },
+    {
+     "pl": "Czujniki ciśnienia i światła (I²C): wybierz w instalatorze program „z I²C”. Wtedy SDA to D2, SCL to D1, a przekaźnik jest na D8",
+     "en": "Pressure and light sensors (I²C): pick the “I²C” program in the installer. Then SDA is D2, SCL is D1 and the relay is on D8"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Odczyty i ustawienia są w panelu WWW: wpisz w przeglądarce adres IP modułu",
+     "en": "Readings and settings are in the web panel: open the module's IP address in a browser"
+    },
+    {
+     "pl": "Home Assistant sam wykryje moduł",
+     "en": "Home Assistant finds the module by itself"
+    },
+    {
+     "pl": "Przycisk FLASH: krótko dioda, dwa razy przekaźnik 1, przytrzymanie 2 s miganie diody (łatwo znaleźć moduł)",
+     "en": "FLASH button: short press LED, double press relay 1, hold for 2 s to blink the LED (easy to find the module)"
+    },
+    {
+     "pl": "Czerwona dioda przy USB miga, gdy nie ma Wi-Fi",
+     "en": "The red LED by the USB blinks when there is no Wi-Fi"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Komputer nie widzi portu: zainstaluj sterownik CH340 i sprawdź kabel",
+     "en": "The computer does not see the port: install the CH340 driver and check the cable"
+    },
+    {
+     "pl": "Czujnik jest „niedostępny”: sprawdź pin DATA, zasilanie 3,3 V i rezystor, potem uruchom płytkę ponownie",
+     "en": "A sensor is “unavailable”: check the DATA pin, the 3.3 V supply and the resistor, then restart the board"
+    }
+   ]
+  },
+  {
+   "id": "d1r1",
+   "aplikacja": "czujniki",
+   "img": "img/d1r1.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "D5",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "D6",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "D7",
+     "pl": "DS18B20, DATA (do 4)",
+     "en": "DS18B20, DATA (up to 4)"
+    },
+    {
+     "gdzie": "D4",
+     "pl": "wejście 1 (czas pracy, np. pompa)",
+     "en": "input 1 (run time, e.g. a pump)"
+    },
+    {
+     "gdzie": "D3",
+     "pl": "przekaźnik 1",
+     "en": "relay 1"
+    },
+    {
+     "gdzie": "3.3V, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Wejścia: zwarcie do GND oznacza pracę. Urządzenia na 230 V tylko przez moduł optoizolacji, podłącza je elektryk",
+     "en": "Inputs: a short to GND means running. 230 V devices only through an opto-isolated module, wired by an electrician"
+    },
+    {
+     "pl": "Moduł przekaźnika 5 V zasilaj z pinu 5 V płytki, a sygnał z pinu przekaźnika",
+     "en": "Power a 5 V relay module from the board's 5 V pin and take the signal from the relay pin"
+    },
+    {
+     "pl": "Na D2 niczego nie podłączaj, zajmuje go dioda stanu",
+     "en": "Leave D2 free, the status LED uses it"
+    },
+    {
+     "pl": "D5 i D13/SCK to ten sam pin (tak samo D6 i D12, D7 i D11, D4 i D14, D3 i D15). Użyj jednego z nich",
+     "en": "D5 and D13/SCK are the same pin (also D6 and D12, D7 and D11, D4 and D14, D3 and D15). Use one of them"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Odczyty i ustawienia są w panelu WWW: wpisz w przeglądarce adres IP modułu",
+     "en": "Readings and settings are in the web panel: open the module's IP address in a browser"
+    },
+    {
+     "pl": "Home Assistant sam wykryje moduł",
+     "en": "Home Assistant finds the module by itself"
+    },
+    {
+     "pl": "Przycisku FLASH nie ma: krótkie zwarcie D8 do GND działa tak samo",
+     "en": "There is no FLASH button: briefly shorting D8 to GND does the same"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Komputer nie widzi portu: zainstaluj sterownik CH340 i sprawdź kabel",
+     "en": "The computer does not see the port: install the CH340 driver and check the cable"
+    },
+    {
+     "pl": "Czujnik jest „niedostępny”: sprawdź pin DATA, zasilanie 3,3 V i rezystor, potem uruchom płytkę ponownie",
+     "en": "A sensor is “unavailable”: check the DATA pin, the 3.3 V supply and the resistor, then restart the board"
+    }
+   ]
+  },
+  {
+   "id": "d1mini-oled",
+   "aplikacja": null,
+   "img": "img/d1mini-oled.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "D5",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "D6",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "D7",
+     "pl": "DS18B20, DATA (do 4)",
+     "en": "DS18B20, DATA (up to 4)"
+    },
+    {
+     "gdzie": "D8",
+     "pl": "przekaźnik 1",
+     "en": "relay 1"
+    },
+    {
+     "gdzie": "D2, D1",
+     "pl": "czujniki I²C: SDA, SCL",
+     "en": "I²C sensors: SDA, SCL"
+    },
+    {
+     "gdzie": "3V3, G",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Ekranik OLED też siedzi na D2 i D1, czujniki I²C mogą być na tych samych przewodach",
+     "en": "The OLED is on D2 and D1 too, I²C sensors can share these wires"
+    },
+    {
+     "pl": "Na D8 tylko przekaźnik załączany stanem wysokim, inaczej płytka może nie wystartować",
+     "en": "On D8 use only a relay triggered by a high level, otherwise the board may not start"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Ekranik pokazuje po kolei zegar, temperaturę i Wi-Fi z adresem IP",
+     "en": "The screen shows in turn the clock, temperature and Wi-Fi with the IP address"
+    },
+    {
+     "pl": "Odczyty i ustawienia są w panelu WWW: wpisz w przeglądarce adres IP modułu",
+     "en": "Readings and settings are in the web panel: open the module's IP address in a browser"
+    },
+    {
+     "pl": "Home Assistant sam wykryje moduł",
+     "en": "Home Assistant finds the module by itself"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Komputer nie widzi portu: zainstaluj sterownik CH340 i sprawdź kabel",
+     "en": "The computer does not see the port: install the CH340 driver and check the cable"
+    },
+    {
+     "pl": "Czujnik jest „niedostępny”: sprawdź pin DATA, zasilanie 3,3 V i rezystor, potem uruchom płytkę ponownie",
+     "en": "A sensor is “unavailable”: check the DATA pin, the 3.3 V supply and the resistor, then restart the board"
+    }
+   ]
+  },
+  {
+   "id": "s2mini",
+   "aplikacja": "czujniki-s2",
+   "img": "img/s2mini.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    }
+   ],
+   "wgranie": [
+    {
+     "pl": "Przed instalacją przytrzymaj <b>0</b>, wciśnij i puść <b>RST</b>, puść <b>0</b>. Dopiero wtedy płytka pojawi się na liście portów",
+     "en": "Before installing hold <b>0</b>, press and release <b>RST</b>, release <b>0</b>. Only then the board shows up in the port list"
+    },
+    {
+     "pl": "Gdy po wgraniu nic się nie dzieje, naciśnij RST",
+     "en": "If nothing happens after flashing, press RST"
+    }
+   ],
+   "podlacz": [
+    {
+     "gdzie": "16",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "18",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "33",
+     "pl": "DS18B20, DATA (do 4)",
+     "en": "DS18B20, DATA (up to 4)"
+    },
+    {
+     "gdzie": "35",
+     "pl": "wejście 1 (czas pracy, np. pompa)",
+     "en": "input 1 (run time, e.g. a pump)"
+    },
+    {
+     "gdzie": "37",
+     "pl": "wejście 2",
+     "en": "input 2"
+    },
+    {
+     "gdzie": "39",
+     "pl": "przekaźnik 1",
+     "en": "relay 1"
+    },
+    {
+     "gdzie": "40",
+     "pl": "przekaźnik 2",
+     "en": "relay 2"
+    },
+    {
+     "gdzie": "8, 9",
+     "pl": "czujniki I²C: SDA, SCL",
+     "en": "I²C sensors: SDA, SCL"
+    },
+    {
+     "gdzie": "3V3, GND",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Wejścia: zwarcie do GND oznacza pracę. Urządzenia na 230 V tylko przez moduł optoizolacji, podłącza je elektryk",
+     "en": "Inputs: a short to GND means running. 230 V devices only through an opto-isolated module, wired by an electrician"
+    },
+    {
+     "pl": "Moduł przekaźnika 5 V zasilaj z pinu 5 V płytki, a sygnał z pinu przekaźnika",
+     "en": "Power a 5 V relay module from the board's 5 V pin and take the signal from the relay pin"
+    },
+    {
+     "pl": "Numery pinów są na spodzie płytki. Nie używaj 0, 15, 19, 20, 45 i 46",
+     "en": "Pin numbers are on the bottom of the board. Do not use 0, 15, 19, 20, 45 and 46"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Odczyty i ustawienia są w panelu WWW: wpisz w przeglądarce adres IP modułu",
+     "en": "Readings and settings are in the web panel: open the module's IP address in a browser"
+    },
+    {
+     "pl": "Home Assistant sam wykryje moduł",
+     "en": "Home Assistant finds the module by itself"
+    },
+    {
+     "pl": "Przycisk 0: krótko dioda, dwa razy przekaźnik 1, przytrzymanie 2 s miganie diody (łatwo znaleźć moduł)",
+     "en": "Button 0: short press LED, double press relay 1, hold for 2 s to blink the LED (easy to find the module)"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Czujnik jest „niedostępny”: sprawdź pin DATA, zasilanie 3,3 V i rezystor, potem uruchom płytkę ponownie",
+     "en": "A sensor is “unavailable”: check the DATA pin, the 3.3 V supply and the resistor, then restart the board"
+    }
+   ]
+  },
+  {
+   "id": "c3oled",
+   "aplikacja": "czujniki-c3",
+   "img": "img/c3oled.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    }
+   ],
+   "wgranie": [
+    {
+     "pl": "Gdy płytki nie ma na liście portów: przytrzymaj <b>BOO</b>, wciśnij i puść <b>RST</b>, puść <b>BOO</b>",
+     "en": "If the board is not in the port list: hold <b>BOO</b>, press and release <b>RST</b>, release <b>BOO</b>"
+    }
+   ],
+   "podlacz": [
+    {
+     "gdzie": "3",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "4",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "10",
+     "pl": "DS18B20, DATA (do 4)",
+     "en": "DS18B20, DATA (up to 4)"
+    },
+    {
+     "gdzie": "2",
+     "pl": "wejście 1 (czas pracy, np. pompa)",
+     "en": "input 1 (run time, e.g. a pump)"
+    },
+    {
+     "gdzie": "1",
+     "pl": "wejście 2",
+     "en": "input 2"
+    },
+    {
+     "gdzie": "7",
+     "pl": "przekaźnik 1",
+     "en": "relay 1"
+    },
+    {
+     "gdzie": "0",
+     "pl": "przekaźnik 2",
+     "en": "relay 2"
+    },
+    {
+     "gdzie": "5, 6",
+     "pl": "czujniki I²C: SDA, SCL",
+     "en": "I²C sensors: SDA, SCL"
+    },
+    {
+     "gdzie": "V3, GD",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Wejścia: zwarcie do GND oznacza pracę. Urządzenia na 230 V tylko przez moduł optoizolacji, podłącza je elektryk",
+     "en": "Inputs: a short to GND means running. 230 V devices only through an opto-isolated module, wired by an electrician"
+    },
+    {
+     "pl": "Moduł przekaźnika 5 V zasilaj z pinu 5 V płytki, a sygnał z pinu przekaźnika",
+     "en": "Power a 5 V relay module from the board's 5 V pin and take the signal from the relay pin"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Ekranik pokazuje po kolei zegar, temperaturę, Wi-Fi z adresem IP oraz wejścia i przekaźniki",
+     "en": "The screen shows in turn the clock, temperature, Wi-Fi with the IP address, and inputs and relays"
+    },
+    {
+     "pl": "Przycisk BOO: krótko następna strona, dwa razy przekaźnik 1, przytrzymanie 2 s miganie diody",
+     "en": "BOO button: short press next page, double press relay 1, hold for 2 s to blink the LED"
+    },
+    {
+     "pl": "Odczyty i ustawienia są w panelu WWW: wpisz w przeglądarce adres IP modułu",
+     "en": "Readings and settings are in the web panel: open the module's IP address in a browser"
+    },
+    {
+     "pl": "Home Assistant sam wykryje moduł",
+     "en": "Home Assistant finds the module by itself"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Czujnik jest „niedostępny”: sprawdź pin DATA, zasilanie 3,3 V i rezystor, potem uruchom płytkę ponownie",
+     "en": "A sensor is “unavailable”: check the DATA pin, the 3.3 V supply and the resistor, then restart the board"
+    }
+   ]
+  },
+  {
+   "id": "tdisplay",
+   "aplikacja": "czujniki-ekran",
+   "img": "img/t-display.webp",
+   "przygotuj": [
+    {
+     "pl": "kabel USB z danymi (nie sam ładujący) i ładowarka 5 V, min. 1 A",
+     "en": "a USB data cable (not charge-only) and a 5 V charger, at least 1 A"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    },
+    {
+     "pl": "opcjonalnie akumulator Li-ion 3,7 V z zabezpieczeniem do gniazda na płytce",
+     "en": "optional protected 3.7 V Li-ion battery for the socket on the board"
+    }
+   ],
+   "wgranie": [],
+   "podlacz": [
+    {
+     "gdzie": "27",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "26",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "25",
+     "pl": "DS18B20, DATA (do 4)",
+     "en": "DS18B20, DATA (up to 4)"
+    },
+    {
+     "gdzie": "33",
+     "pl": "wejście 1 (czas pracy, np. pompa)",
+     "en": "input 1 (run time, e.g. a pump)"
+    },
+    {
+     "gdzie": "32",
+     "pl": "wejście 2",
+     "en": "input 2"
+    },
+    {
+     "gdzie": "21",
+     "pl": "przekaźnik 1",
+     "en": "relay 1"
+    },
+    {
+     "gdzie": "22",
+     "pl": "przekaźnik 2",
+     "en": "relay 2"
+    },
+    {
+     "gdzie": "17, 13",
+     "pl": "czujniki I²C: SDA, SCL",
+     "en": "I²C sensors: SDA, SCL"
+    },
+    {
+     "gdzie": "3V, G",
+     "pl": "zasilanie czujników",
+     "en": "sensor supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
+     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+    },
+    {
+     "pl": "Wejścia: zwarcie do GND oznacza pracę. Urządzenia na 230 V tylko przez moduł optoizolacji, podłącza je elektryk",
+     "en": "Inputs: a short to GND means running. 230 V devices only through an opto-isolated module, wired by an electrician"
+    },
+    {
+     "pl": "Moduł przekaźnika 5 V zasilaj z pinu 5 V płytki, a sygnał z pinu przekaźnika",
+     "en": "Power a 5 V relay module from the board's 5 V pin and take the signal from the relay pin"
+    },
+    {
+     "pl": "Przed wpięciem akumulatora sprawdź plus i minus na wtyczce",
+     "en": "Check plus and minus on the plug before connecting a battery"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Prawy przycisk: następna strona. Przy ostrzeżeniu „Rozumiem”, przy wiadomości „OK”",
+     "en": "Right button: next page. On a warning it means “Got it”, on a message “OK”"
+    },
+    {
+     "pl": "Lewy przycisk: podświetlenie. Przytrzymany 3 s usypia moduł, gdy pracuje z akumulatora. Budzi prawy",
+     "en": "Left button: backlight. Held for 3 s it puts the module to sleep on battery. The right one wakes it"
+    },
+    {
+     "pl": "Odczyty i ustawienia są w panelu WWW: wpisz w przeglądarce adres IP modułu",
+     "en": "Readings and settings are in the web panel: open the module's IP address in a browser"
+    },
+    {
+     "pl": "Home Assistant sam wykryje moduł",
+     "en": "Home Assistant finds the module by itself"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Czujnik jest „niedostępny”: sprawdź pin DATA, zasilanie 3,3 V i rezystor, potem uruchom płytkę ponownie",
+     "en": "A sensor is “unavailable”: check the DATA pin, the 3.3 V supply and the resistor, then restart the board"
+    }
+   ]
+  },
+  {
+   "id": "kc868a6",
+   "aplikacja": "rekuperator",
+   "img": "img/kc868a6.webp",
+   "przygotuj": [
+    {
+     "pl": "zasilacz 12 V DC i kabel USB z danymi do pierwszego wgrania",
+     "en": "a 12 V DC power supply and a USB data cable for the first installation"
+    },
+    {
+     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
+     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+    },
+    {
+     "pl": "opcjonalnie sterownik serw PCA9685 i osobny zasilacz 5 V do serw",
+     "en": "optional PCA9685 servo driver and a separate 5 V supply for the servos"
+    }
+   ],
+   "wgranie": [
+    {
+     "pl": "Gdy komputer nie łączy się z płytką, przytrzymaj <b>S2</b> przy włączaniu zasilania",
+     "en": "If the computer cannot connect, hold <b>S2</b> while switching the power on"
+    }
+   ],
+   "podlacz": [
+    {
+     "gdzie": "Przekaźniki 1–3",
+     "pl": "biegi 1–3: COM na przewód wspólny, NO na przewód biegu",
+     "en": "speeds 1–3: COM to the common wire, NO to the speed wire"
+    },
+    {
+     "gdzie": "Przekaźnik 6",
+     "pl": "zasilanie rekuperatora przez COM i NC (włącza się tylko na „OFF”)",
+     "en": "ventilation unit power through COM and NC (energised only on “OFF”)"
+    },
+    {
+     "gdzie": "Wejścia 1–6",
+     "pl": "styki bez napięcia; wejście 1 liczy czas pracy",
+     "en": "dry contacts; input 1 counts run time"
+    },
+    {
+     "gdzie": "1-Wire 1 (32)",
+     "pl": "DS18B20 (do 4)",
+     "en": "DS18B20 (up to 4)"
+    },
+    {
+     "gdzie": "1-Wire 2 (33)",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "IO13",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "SDA, SCL",
+     "pl": "PCA9685, BMP280 / BMP180",
+     "en": "PCA9685, BMP280 / BMP180"
+    },
+    {
+     "gdzie": "12V, GND",
+     "pl": "zasilacz 12 V, bez niego przekaźniki nie działają",
+     "en": "12 V supply, the relays do not work without it"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Napięcie 230 V podłącza osoba z uprawnieniami, przy wyłączonym zasilaniu",
+     "en": "Mains voltage must be wired by a qualified person with the power off"
+    },
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    },
+    {
+     "pl": "PCA9685: VCC do 3V3, serwa (V+) z osobnego zasilacza 5 V. Podłączaj przy wyłączonym sterowniku",
+     "en": "PCA9685: VCC to 3V3, servos (V+) from a separate 5 V supply. Connect it with the controller off"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Ekranik OLED pokazuje stan. Biegami sterujesz z panelu WWW, Home Assistanta i modułów z ekranem",
+     "en": "The OLED shows the status. Control speeds from the web panel, Home Assistant and modules with a screen"
+    },
+    {
+     "pl": "Moduły z ekranem zobaczą ten rekuperator po włączeniu w panelu WWW „Rekuperacja - widoczny dla modułów z ekranem”",
+     "en": "Modules with a screen will see this unit after you enable “Rekuperacja - widoczny dla modułów z ekranem” in the web panel"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Przekaźniki nie klikają: sprawdź zasilanie 12 V, samo USB nie wystarczy",
+     "en": "The relays do not click: check the 12 V supply, USB alone is not enough"
+    }
+   ],
+   "test": true
+  },
+  {
+   "id": "kc868a16",
+   "aplikacja": "rekuperator",
+   "img": "img/kc868a16.webp",
+   "przygotuj": [
+    {
+     "pl": "zasilacz 12 V DC i kabel USB z danymi do pierwszego wgrania",
+     "en": "a 12 V DC power supply and a USB data cable for the first installation"
+    },
+    {
+     "pl": "osobne przekaźniki z cewką 12 V do biegów i zasilania rekuperatora",
+     "en": "separate relays with 12 V coils for the speeds and unit power"
+    },
+    {
+     "pl": "opcjonalnie LCD 20×4 z I²C i klawiatura 5 przycisków",
+     "en": "optional 20×4 LCD with I²C and a 5-button keypad"
+    }
+   ],
+   "wgranie": [
+    {
+     "pl": "Przytrzymaj <b>S2</b> (DOWNLOAD), naciśnij i puść <b>S1</b> (RESET), po 2 sekundach puść <b>S2</b>, potem instaluj",
+     "en": "Hold <b>S2</b> (DOWNLOAD), press and release <b>S1</b> (RESET), release <b>S2</b> after 2 seconds, then install"
+    }
+   ],
+   "podlacz": [
+    {
+     "gdzie": "Y1–Y3",
+     "pl": "cewki 12 V przekaźników biegów 1–3",
+     "en": "12 V coils of the relays for speeds 1–3"
+    },
+    {
+     "gdzie": "Y6",
+     "pl": "cewka 12 V przekaźnika zasilania (styki COM i NC)",
+     "en": "12 V coil of the power relay (COM and NC contacts)"
+    },
+    {
+     "gdzie": "X1–X16",
+     "pl": "styki bez napięcia; wejście 1 liczy czas pracy",
+     "en": "dry contacts; input 1 counts run time"
+    },
+    {
+     "gdzie": "HT1 (32)",
+     "pl": "DS18B20 (do 4)",
+     "en": "DS18B20 (up to 4)"
+    },
+    {
+     "gdzie": "HT2 (33)",
+     "pl": "DHT22 nr 1, DATA",
+     "en": "DHT22 no. 1, DATA"
+    },
+    {
+     "gdzie": "HT3 (14)",
+     "pl": "DHT22 nr 2, DATA",
+     "en": "DHT22 no. 2, DATA"
+    },
+    {
+     "gdzie": "P19: SDA, SCL",
+     "pl": "LCD 20×4, PCA9685, BMP280 / BMP180",
+     "en": "20×4 LCD, PCA9685, BMP280 / BMP180"
+    },
+    {
+     "gdzie": "Wejście analogowe 39 / Analog input 39",
+     "pl": "klawiatura 5 przycisków",
+     "en": "5-button keypad"
+    },
+    {
+     "gdzie": "12V, GND",
+     "pl": "zasilacz 12 V",
+     "en": "12 V supply"
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Wyjścia Y dają 12 V, to nie są styki. Przewodów rekuperatora nie podłączaj do nich bezpośrednio",
+     "en": "Y outputs supply 12 V, they are not dry contacts. Never connect the ventilation unit wires to them directly"
+    },
+    {
+     "pl": "Napięcie 230 V podłącza osoba z uprawnieniami, przy wyłączonym zasilaniu",
+     "en": "Mains voltage must be wired by a qualified person with the power off"
+    },
+    {
+     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
+     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
+    }
+   ],
+   "obsluga": [
+    {
+     "pl": "Klawisze: lewo i prawo zmieniają stronę, góra i dół przewijają, środkowy zatwierdza (na pierwszej stronie wybiera bieg)",
+     "en": "Keys: left and right change the page, up and down scroll, the middle one confirms (selects the speed on the first page)"
+    },
+    {
+     "pl": "Moduły z ekranem zobaczą ten rekuperator po włączeniu w panelu WWW „Rekuperacja - widoczny dla modułów z ekranem”",
+     "en": "Modules with a screen will see this unit after you enable “Rekuperacja - widoczny dla modułów z ekranem” in the web panel"
+    }
+   ],
+   "problemy": [
+    {
+     "pl": "Klawisze się mylą: przytrzymaj S2 przez 3 sekundy, LCD poprowadzi kalibrację",
+     "en": "Keys get mixed up: hold S2 for 3 seconds and the LCD guides you through calibration"
+    }
+   ],
+   "test": true
+  }
+ ]
+}

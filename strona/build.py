@@ -44,6 +44,7 @@ PLIKI = {
     "radio": ("radio.html", "radio.html"),
     "demo": ("demo.html", "demo.html"),
     "instalacja": ("instalacja.html", "install.html"),
+    "instrukcje": ("instrukcje.html", "guides.html"),
     "obudowy": ("obudowy.html", "cases.html"),
     "plany": ("plany.html", "roadmap.html"),
     "wesprzyj": ("wesprzyj.html", "support.html"),
@@ -51,7 +52,7 @@ PLIKI = {
 }
 
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
-MENU = ["plytki", "obudowy", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
+MENU = ["plytki", "instrukcje", "obudowy", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
 NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
              "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje"}
 # przycisk „Dalej” na dole strony
@@ -65,7 +66,7 @@ PRZEKIEROWANIA = {"sprzet.html": "plytki.html"}
 JEZYKI = {
     "pl": {
         "root": "",
-        "menu": {"plytki": "Płytki", "obudowy": "Obudowy", "wiedza": "Wiedza", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
+        "menu": {"plytki": "Płytki", "instrukcje": "Instrukcje", "obudowy": "Obudowy", "wiedza": "Wiedza", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
                  "plany": "Plany", "wesprzyj": "Wesprzyj", "start": "Start",
                  "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł", "radio": "Radio",
                  "pogodynka7": "Pogodynka 7\"", "moduly28": "Moduły 2,8\"",
@@ -84,6 +85,7 @@ JEZYKI = {
             "pogodynka7": ("Pogodynka 7\" – Bociek", "Pogoda z internetu na ekranie dotykowym 7 cali: teraz, co 3 godziny, 7 dni, smog PM2,5, Home Assistant."),
             "demo": ("Demo modułu z ekranem – Bociek", "Poklikaj ekran modułu Bociek 2,8\" w przeglądarce: kocioł, rekuperacja, zegar i akwarium."),
             "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
+            "instrukcje": ("Instrukcje do modułów – Bociek", "Instrukcja krok po kroku do każdej płytki: wgranie programu, Wi-Fi, podłączenie czujników, obsługa i pomoc."),
             "obudowy": ("Kreator obudowy – Bociek", "Dobierz obudowę do druku 3D do swojej płytki i dodatków."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
@@ -103,7 +105,7 @@ JEZYKI = {
     },
     "en": {
         "root": "../",
-        "menu": {"plytki": "Boards", "obudowy": "Cases", "wiedza": "Know-how", "aplikacje": "Apps", "instalacja": "Install",
+        "menu": {"plytki": "Boards", "instrukcje": "Guides", "obudowy": "Cases", "wiedza": "Know-how", "aplikacje": "Apps", "instalacja": "Install",
                  "plany": "Roadmap", "wesprzyj": "Support", "start": "Home",
                  "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler", "radio": "Radio",
                  "pogodynka7": "Weather station 7\"", "moduly28": "2.8\" modules",
@@ -122,6 +124,7 @@ JEZYKI = {
             "pogodynka7": ("Weather station 7\" – Bociek", "Internet weather on a 7-inch touch screen: now, every 3 hours, 7 days, PM2.5 smog, Home Assistant."),
             "demo": ("Module screen demo – Bociek", "Click through the screen of a 2.8\" Bociek module in your browser: boiler, ventilation, clock and aquarium."),
             "instalacja": ("Install from your browser – Bociek", "Flash Bociek to your board straight from the browser and set up Wi-Fi."),
+            "instrukcje": ("Module guides – Bociek", "Step-by-step guide for every board: installing, Wi-Fi, wiring sensors, everyday use and troubleshooting."),
             "obudowy": ("Case finder – Bociek", "Find a 3D-printed case for your board and extras."),
             "plany": ("Roadmap – Bociek", "What is next for Bociek."),
             "wesprzyj": ("Support the project – Bociek", "How to help the free Bociek project grow."),
@@ -303,6 +306,49 @@ def llms_txt():
     return "\n".join(out + ["", "## Source", "", "- [GitHub](https://github.com/morock/sterowniki): firmware and website", ""])
 
 
+def instrukcje_html(j):
+    """Strona Instrukcje: z instrukcje.json, katalogu płytek i spisu obudów."""
+    D = json.loads((KATALOG / "instrukcje.json").read_text(encoding="utf-8"))
+    ob = json.loads((KATALOG / "obudowy.json").read_text(encoding="utf-8"))
+    kat = json.loads((KATALOG / "katalog.json").read_text(encoding="utf-8"))
+    plytki = {p["id"]: p for p in kat["plytki"] + ob["plytki_dodatkowe"]}
+    buildy = {(b["plytka"], b["aplikacja"]) for b in kat["buildy"]}
+    T = D["teksty"][j]
+    zdj = lambda m: "{{root}}" + m["img"]
+    nazwa = lambda m: html.escape(plytki[m["id"]][j])
+    model = lambda m: html.escape(plytki[m["id"]].get("model_en" if j == "en" else "model") or plytki[m["id"]].get("model", ""))
+    lista = lambda L: "<ul>" + "".join(f"<li>{x}</li>" for x in L) + "</ul>"
+    pary = lambda L: [x[j] for x in L]
+    out = ['<div class="choices" id="wybor-instrukcji">']
+    out += [f'<a class="choice z-foto" href="#{m["id"]}"><img src="{zdj(m)}" alt="" loading="lazy" width="160" height="120"><b>{nazwa(m)}</b><small>{model(m)}</small></a>'
+            for m in D["moduly"]]
+    out.append("</div>")
+    for m in D["moduly"]:
+        i, ekran = m["id"], m["aplikacja"] in ("modul28", "modul35", "modul7", "panel43")
+        wgr = [T["wgr_brak"]]
+        if m["aplikacja"]:
+            if (i, m["aplikacja"]) not in buildy:
+                sys.exit(f"build.py: instrukcje.json: {i}: nie ma programu {m['aplikacja']} w katalog.json")
+            adr = f'{{{{link:instalacja}}}}?plytka={i}&amp;aplikacja={m["aplikacja"]}'
+            wgr = [T["wgr0"].replace("{i}", adr)] + pary(m["wgranie"]) + ([] if m["wgranie"] else [T["wgr2"]]) + [T["wgr1"]]
+        n = sum(i in o["plytki"] for o in ob["obudowy"])
+        tab = "".join(f'<tr><td>{html.escape(x["gdzie"])}</td><td>{html.escape(x[j])}</td></tr>' for x in m["podlacz"])
+        out.append(f"""<article class="instr" id="{i}">
+<div class="instr-gora"><img src="{zdj(m)}" alt="{nazwa(m)}" loading="lazy" width="640" height="480"><div><h2>{nazwa(m)}</h2><p>{model(m)}</p>
+<button type="button" class="btn ghost instr-druk">{T["druk"]}</button></div></div>
+{f"<p>{T['test']}</p>" if m.get("test") else ""}
+<h3>{T["prz"]}</h3>{lista(pary(m["przygotuj"]))}
+<h3>{T["wgr"]}</h3>{lista(wgr)}
+<h3>{T["wifi"]}</h3>{lista([T["wifi1"], T["wifi2"]] + ([T["wifi3"]] if ekran else []) + [T["wifi4"]])}
+<h3>{T["pod"]}</h3><p>{T["wyl"]} <a href="{{{{link:plytki}}}}">{T["rys"]}</a></p>
+<div class="table-wrap"><table><thead><tr><th>{T["gdzie"]}</th><th>{T["co"]}</th></tr></thead><tbody>{tab}</tbody></table></div>{lista(pary(m["uwagi"]))}
+<h3>{T["obs"]}</h3>{lista(pary(m["obsluga"]))}
+<h3>{T["ob"]}</h3>{lista([T["ob1"].replace("{n}", str(n)).replace("{k}", "{{link:obudowy}}?plytka=" + i), T["ob2"]])}
+<h3>{T["pr"]}</h3>{lista(pary(m["problemy"]) + [T["pr0"]])}
+</article>""")
+    return "\n".join(out)
+
+
 def adres(jezyk, klucz, z_jezyka):
     """Adres podstrony `klucz` w języku `jezyk`, widziany ze strony w języku `z_jezyka`."""
     plik = PLIKI[klucz][0 if jezyk == "pl" else 1]
@@ -365,6 +411,7 @@ for jezyk, J in JEZYKI.items():
             "{{wiedza_pamiec}}": wiedza_html(jezyk, "pamiec") if klucz == "wiedza" else "",
             "{{wiedza_rozmiary}}": wiedza_html(jezyk, "rozmiary") if klucz == "wiedza" else "",
             "{{wiedza_wpisy}}": wiedza_html(jezyk, "wpisy") if klucz == "wiedza" else "",
+            "{{instrukcje}}": instrukcje_html(jezyk) if klucz == "instrukcje" else "",
             "{{wiedza_stan}}": WIEDZA["stan"],
             "{{wersje_firmware}}": tabela_wersji(jezyk) if klucz == "zmiany" else "",
         }
@@ -390,7 +437,7 @@ for stary, nowy in PRZEKIEROWANIA.items():
 (WYJSCIE / "llms.txt").write_text(llms_txt(), encoding="utf-8")
 
 shutil.copy2(KATALOG / "style.css", WYJSCIE / "style.css")
-for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo.js", "obudowy.json", "obudowy.js"):
+for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo.js", "obudowy.json", "obudowy.js", "instrukcje.js"):
     if (KATALOG / plik).exists():
         shutil.copy2(KATALOG / plik, WYJSCIE / plik)
 for kat in ("img", "font", "stl"):
