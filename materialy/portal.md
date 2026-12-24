@@ -32,7 +32,7 @@ Cel: jedno miejsce, w którym właściciel widzi swoje moduły, wersje, ostrzeż
 
 ## Zanim etapy 1–3 trafią do użytkowników
 
-1. Próba `BociekPortal.exe` na prawdziwym Windowsie w sieci z modułami: ile modułów widzi, czy jest stan na żywo, czy zapora pyta raz.
+1. Próba `BociekPortal.exe` na prawdziwym Windowsie w sieci z modułami: ile modułów widzi, czy jest stan na żywo, czy zapora pyta raz. Wersja z Pythona sprawdzona 24.12.2026: 19 modułów, 18 na żywo.
 2. Próba dodatku w Home Assistancie z gałęzi: adres repozytorium `https://github.com/morock/sterowniki#portal`.
 3. Scalić z `main` razem z wydaniem 0.46. Sklep HA czyta gałąź `main`, więc od tej chwili dodatek jest publiczny.
 4. Dołożyć plik exe do publikacji strony (`pages.yml`) i link na stronie Instalacja, poprawić pokaz portalu.
