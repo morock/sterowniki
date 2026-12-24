@@ -1,0 +1,206 @@
+{
+  "_opis": "Obudowy do druku. Wpis: id, pl, en, plytki (id z katalog.json), miesci (bateria, glosnik, i2c, przekaznik), montaz (sciana, biurko, szyna), img, pliki (ścieżki STL), licencja, autor, sprawdzona (true = wydrukowana i złożona). plytki_dodatkowe = płytki spoza instalatora.",
+  "obudowy": [
+    {
+      "id": "c3oled",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-c3oled.webp",
+      "pliki": [
+        "stl/c3-oled-tyl.stl",
+        "stl/c3-oled-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Płytka bez wlutowanych pinów.",
+      "uwaga_en": "Board without soldered pins.",
+      "wymiary": "30,6 × 26,3 × 15,4 mm"
+    },
+    {
+      "id": "s2mini",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "s2mini"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-s2mini.webp",
+      "pliki": [
+        "stl/s2-mini-tyl.stl",
+        "stl/s2-mini-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Płytka bez wlutowanych pinów.",
+      "uwaga_en": "Board without soldered pins.",
+      "wymiary": "40,1 × 31,2 × 15,4 mm"
+    },
+    {
+      "id": "tdisplay",
+      "pl": "Obudówka na zatrzask z oknem i dwoma przyciskami",
+      "en": "Snap-fit case with a window and two buttons",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "biurko"
+      ],
+      "img": "img/obudowa-tdisplay.webp",
+      "pliki": [
+        "stl/t-display-tyl.stl",
+        "stl/t-display-pokrywa.stl",
+        "stl/t-display-przycisk-x2.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Złącze akumulatora przy USB porównaj z płytką przed drukiem.",
+      "uwaga_en": "Compare the battery connector next to USB with your board before printing.",
+      "wymiary": "57,3 × 31 × 16 mm"
+    },
+    {
+      "id": "esp32",
+      "pl": "Obudówka na zatrzask, mieści płytkę z wlutowanymi pinami",
+      "en": "Snap-fit case, fits a board with soldered pins",
+      "plytki": [
+        "esp32"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-esp32.webp",
+      "pliki": [
+        "stl/esp32-devkit-tyl.stl",
+        "stl/esp32-devkit-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "57,5 × 34,2 × 26,5 mm"
+    },
+    {
+      "id": "cyd35",
+      "pl": "Obudowa na wkręty, z krzyżykiem do wieszania",
+      "en": "Screw-together case with a cross-shaped wall hanger",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "pliki": [
+        "stl/ekran35-przod.stl",
+        "stl/ekran35-tyl.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "img": "img/obudowa-cyd35.webp",
+      "uwaga_pl": "Poprawiona wersja 2 po pierwszym wydruku: przesunięte otwory przy gnieździe karty i mocniejszy docisk.",
+      "uwaga_en": "Version 2, corrected after the first print: moved openings near the card slot and a tighter fit."
+    },
+    {
+      "id": "kc868a6",
+      "pl": "Niska obudowa z czterema krzyżykami, tylko do napięć do 24 V",
+      "en": "Low case with four cross-shaped hangers, up to 24 V only",
+      "plytki": [
+        "kc868a6"
+      ],
+      "miesci": [
+        "i2c"
+      ],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/obudowa-kc868a6.webp",
+      "pliki": [
+        "stl/kc868-a6-tyl.stl",
+        "stl/kc868-a6-pokrywa.stl",
+        "stl/kc868-a6-przycisk-x2.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Przekaźniki K1–K6 tylko do 24 V. Przed drukiem zmierz wysokość ekranika nad płytką.",
+      "uwaga_en": "Relays K1–K6 up to 24 V only. Measure the height of the small display above the board before printing.",
+      "wymiary": "154 × 111 × 25 mm"
+    },
+    {
+      "id": "d1mini-oled",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "d1mini-oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-d1mini-oled.webp",
+      "pliki": [
+        "stl/wemos-oled-tyl.stl",
+        "stl/wemos-oled-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "40,1 × 31,6 × 18,3 mm",
+      "uwaga_pl": "Zaprojektowana na złożone płytki o łącznej grubości ok. 5,1 mm (od spodu dolnej do wierzchu górnej). Zmierz swoje przed drukiem.",
+      "uwaga_en": "Designed for stacked boards about 5.1 mm thick in total (bottom of the lower board to top of the upper one). Measure yours before printing."
+    },
+    {
+      "id": "podstawka",
+      "pl": "Podstawka z regulacją kąta, na gołą płytkę albo płytkę w obudowie do 24 mm grubości",
+      "en": "Tilting stand for a bare board or one in a case up to 24 mm thick",
+      "plytki": [
+        "cyd28",
+        "cyd35"
+      ],
+      "miesci": [
+        "bateria",
+        "glosnik",
+        "i2c"
+      ],
+      "montaz": [
+        "biurko"
+      ],
+      "img": "img/obudowa-podstawka.webp",
+      "pliki": [
+        "stl/podstawka-podpora.stl",
+        "stl/podstawka-stopa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Needs one M3 × 25 mm screw and an M3 nut."
+    }
+  ],
+  "plytki_dodatkowe": [
+    {
+      "id": "d1mini-oled",
+      "pl": "Wemos D1 mini z ekranikiem",
+      "en": "Wemos D1 mini with a small display",
+      "model": "ESP8266 + OLED Shield 0,66\""
+    }
+  ]
+}

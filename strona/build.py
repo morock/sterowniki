@@ -43,6 +43,7 @@ PLIKI = {
     "radio": ("radio.html", "radio.html"),
     "demo": ("demo.html", "demo.html"),
     "instalacja": ("instalacja.html", "install.html"),
+    "obudowy": ("obudowy.html", "cases.html"),
     "plany": ("plany.html", "roadmap.html"),
     "wesprzyj": ("wesprzyj.html", "support.html"),
     "zmiany": ("zmiany.html", "changes.html"),
@@ -51,7 +52,7 @@ PLIKI = {
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
 MENU = ["plytki", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
 NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
-             "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje"}
+             "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje", "obudowy": "plytki"}
 # przycisk „Dalej” na dole strony
 DALEJ = {
     "plytki": "wiedza", "wiedza": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
@@ -82,6 +83,7 @@ JEZYKI = {
             "pogodynka7": ("Pogodynka 7\" – Bociek", "Pogoda z internetu na ekranie dotykowym 7 cali: teraz, co 3 godziny, 7 dni, smog PM2,5, Home Assistant."),
             "demo": ("Demo modułu z ekranem – Bociek", "Poklikaj ekran modułu Bociek 2,8\" w przeglądarce: kocioł, rekuperacja, zegar i akwarium."),
             "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
+            "obudowy": ("Kreator obudowy – Bociek", "Dobierz obudowę do druku 3D do swojej płytki i dodatków."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
             "moduly28": ("Moduły 2,8\" – jeden program, wiele ról – Bociek", "Wspólny program na płytki CYD 2,8\": kocioł, zegar, pogoda, akwarium, rekuperacja, bateria INA219 / INA3221. Moduły w domu widzą się nawzajem."),
@@ -119,6 +121,7 @@ JEZYKI = {
             "pogodynka7": ("Weather station 7\" – Bociek", "Internet weather on a 7-inch touch screen: now, every 3 hours, 7 days, PM2.5 smog, Home Assistant."),
             "demo": ("Module screen demo – Bociek", "Click through the screen of a 2.8\" Bociek module in your browser: boiler, ventilation, clock and aquarium."),
             "instalacja": ("Install from your browser – Bociek", "Flash Bociek to your board straight from the browser and set up Wi-Fi."),
+            "obudowy": ("Case finder – Bociek", "Find a 3D-printed case for your board and extras."),
             "plany": ("Roadmap – Bociek", "What is next for Bociek."),
             "wesprzyj": ("Support the project – Bociek", "How to help the free Bociek project grow."),
             "moduly28": ("2.8\" modules – one program, many roles – Bociek", "One program for CYD 2.8\" boards: boiler, clock, weather, aquarium, ventilation, INA219 / INA3221 battery. Modules at home see each other."),
@@ -386,10 +389,10 @@ for stary, nowy in PRZEKIEROWANIA.items():
 (WYJSCIE / "llms.txt").write_text(llms_txt(), encoding="utf-8")
 
 shutil.copy2(KATALOG / "style.css", WYJSCIE / "style.css")
-for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo.js"):
+for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo.js", "obudowy.json", "obudowy.js"):
     if (KATALOG / plik).exists():
         shutil.copy2(KATALOG / plik, WYJSCIE / plik)
-for kat in ("img", "font"):
+for kat in ("img", "font", "stl"):
     if (KATALOG / kat).is_dir():
         shutil.copytree(KATALOG / kat, WYJSCIE / kat, dirs_exist_ok=True)
 
