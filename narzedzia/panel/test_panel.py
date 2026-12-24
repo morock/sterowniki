@@ -271,6 +271,42 @@ class Konta(unittest.TestCase):
         self.konto.rozlacz()
         self.assertEqual((self.k.baza.q("select * from domy"), self.pamiec.konto), ([], None))
 
+    def test_aktualizacje_z_konta(self):
+        zlecone = []
+        self.konto.zlec = lambda o: zlecone.append(o["pokaz"])
+        nowe = {"mozna_aktualizowac": True, "stan": "do_aktualizacji", "najnowsza": "0.54"}
+        m = self.moduly[0]
+        for i, (nazwa, siec) in enumerate((("Salon", {"rola": "ekran"}), ("Piec", {"rola": "kociol"}), ("Wentylacja", {"rola": "rekuperacja"}), ("Nieznany", None))):
+            self.moduly.append(dict(m, klucz=f"m{i}", pokaz=nazwa, siec=siec, **nowe))
+        self.moduly.append(dict(m, klucz="m9", pokaz="Aktualny", siec={"rola": "ekran"}, mozna_aktualizowac=False, stan="aktualne"))
+        self.assertRaises(p.BladKonta, self.konto.ustaw_zgode, True)
+        self.konto.polacz(False)
+        self.k.baza.polacz(self.osoba, self.konto.kod, "Dom")
+        self.konto.wyslij(self.moduly)
+        nry = [x["nr"] for x in self.konto.spis(self.moduly, False, self.pamiec.konto["sol"])]
+        # serwer, który prosi o wszystko, także bez zgody i o obce numery
+        prawdziwe = self.konto.pytaj
+        self.konto.pytaj = lambda *a: dict(prawdziwe(*a), aktualizuj=nry + ["f" * 16, 5, None], plik="http://zle.example.com/x.bin")
+        self.konto.wyslij(self.moduly)
+        self.assertEqual(zlecone, [])
+        self.konto.ustaw_zgode(True)
+        self.konto.wyslij(self.moduly)
+        self.konto.wyslij(self.moduly)
+        self.assertEqual(zlecone, ["Salon"])          # i najwyżej raz na pół godziny
+        self.konto.pytaj = lambda *a: dict(prawdziwe(*a), aktualizuj="smieci")
+        self.konto.wyslij(self.moduly)
+        # cała droga: prośba na koncie, odbiór w domu
+        self.konto.pytaj, self.konto.zlecone = prawdziwe, {}
+        d = self.k.baza.moje(self.osoba)["domy"][0]
+        x = {y["nazwa"]: y for y in d["moduly"]}
+        self.assertEqual([n for n, y in x.items() if y["mozna"]], ["Salon"])
+        self.assertEqual(x["Piec"]["nowsza"], "0.54")
+        self.k.baza.popros(self.osoba, d["id"], x["Salon"]["nr"])
+        self.konto.wyslij(self.moduly)
+        self.assertEqual(zlecone, ["Salon", "Salon"])
+        self.konto.ustaw_zgode(False)
+        self.assertFalse(self.konto.stan()["aktualizacje"])
+
     def test_kiedy_wysyla(self):
         self.assertFalse(self.konto.pora(self.moduly, 1000))
         self.konto.polacz(True)

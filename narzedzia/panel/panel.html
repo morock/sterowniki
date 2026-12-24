@@ -169,15 +169,20 @@ function szczegoly(k) {
 async function kontoOkno() {
   try {
     const k = await api("/api/konto"), lista = k.podglad;
-    const pokaz = m => `${esc(m.nazwa)}, ${esc(m.plytka || "płytka nieznana")}, ${esc(m.wersja || "bez wersji")}${m.online ? "" : ", poza siecią"}${m.ostrzezenie ? ", ostrzeżenie" : ""}`;
+    const pokaz = m => `${esc(m.nazwa)}, ${esc(m.plytka || "płytka nieznana")}, ${esc(m.wersja || "bez wersji")}${m.online ? "" : ", poza siecią"}${m.ostrzezenie ? ", ostrzeżenie" : ""}${m.nowsza ? ", jest " + esc(m.nowsza) : ""}`;
     const stan = k.kod ? `<p>Zaloguj się na <a href="${esc(k.adres)}" target="_blank" rel="noopener">${esc(k.serwer)}</a> i wpisz kod (ważny 15 minut):</p><p style="font-size:1.8rem;font-weight:700;letter-spacing:.08em;margin:6px 0">${esc(k.kod)}</p>`
       : k.polaczony ? `<p>${k.anonim ? "Włączone są tylko anonimowe statystyki." : `Dom jest połączony z kontem na <a href="${esc(k.adres)}" target="_blank" rel="noopener">${esc(k.serwer)}</a>.`} ${k.wyslano ? "Ostatnio wysłano: " + temu(k.wyslano) + "." : ""}</p>`
       : `<p>Teraz nic nie wychodzi z domu. Po połączeniu zobaczysz swoje moduły także poza domem. Sterować się stamtąd nie da.</p>`;
     okno(`<h3>Konto w internecie</h3>${stan}${k.blad ? `<p class="zad blad">${esc(k.blad)}</p>` : ""}<div class="zad blad" id="zle"></div>
+      ${k.polaczony && !k.anonim ? `<p><label><input type="checkbox" id="zgoda" style="width:auto;margin-right:8px" ${k.aktualizacje ? "checked" : ""}>Pozwól zlecać aktualizacje z konta</label></p>
+      <p class="sub">Tylko wersja ze strony projektu. Kocioł i rekuperację aktualizuje się wyłącznie stąd.</p>` : ""}
       <details><summary>Co dokładnie jest wysyłane</summary><p class="sub">Z kontem, dla każdego z ${lista.length} modułów:</p><ul class="sub">${lista.map(m => `<li>${pokaz(m)}</li>`).join("")}</ul>
       <p class="sub">Anonimowo: tylko płytka, program, wersja i czy moduł jest w sieci, bez nazw i konta. Nigdy: Wi-Fi, adresy IP, hasła, temperatury.</p></details>
       <div class="akcje">${k.wlaczone ? `<button class="drugi" data-konto="rozlacz">${k.anonim ? "Wyłącz" : "Odłącz"}</button>` : `<button class="drugi" data-konto="anonim">Tylko anonimowe statystyki</button><button data-konto="polacz">Połącz z kontem</button>`}
       <button class="drugi" data-zamknij>Zamknij</button></div>`);
+    if ($("zgoda")) $("zgoda").onchange = async e => {
+      try { await api("/api/konto/zgoda", { wl: e.target.checked }); } catch (x) { e.target.checked = !e.target.checked; $("zle").textContent = x.message; }
+    };
     if (k.kod) setTimeout(() => { if ($("okno").open && $("okno").textContent.includes(k.kod)) kontoOkno(); }, 5000);
   } catch (e) { if (dane?.haslo && !dane.moze_zmieniac) zaloguj(); else komunikat(e.message); }
 }

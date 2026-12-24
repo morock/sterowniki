@@ -48,7 +48,7 @@ try:
 except ImportError:   # potrzebny tylko do szukania modułów, nie do --demo i testów
     ServiceBrowser = ServiceStateChange = Zeroconf = None
 
-WERSJA_PANELU = "0.4.2"
+WERSJA_PANELU = "0.5.0"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
@@ -390,6 +390,23 @@ def ustaw_zadanie(host, stan, opis):
         zadania[host] = {"stan": stan, "opis": opis, "czas": time.time()}
 
 
+def zacznij(host):
+    """Sprawdza i zaczyna aktualizację; razem, żeby dwa kliknięcia nie zaczęły dwóch wgrań."""
+    with blokada:
+        m = moduly.get(host)
+        if not m or not ocen(m)["mozna_aktualizowac"] or zadania.get(host, {}).get("stan") == "praca":
+            return False
+        zadania[host] = {"stan": "praca", "opis": "Łączę się z modułem…", "czas": time.time()}
+    if not ustawienia.get("demo"):
+        threading.Thread(target=aktualizuj, args=(host,), daemon=True).start()
+    return True
+
+
+def z_konta(o):
+    if zacznij(o["host"]):
+        pamiec.zdarzenie("wersja", o["klucz"], o["pokaz"], "Aktualizacja zlecona z konta w internecie")
+
+
 def aktualizuj(host):
     with blokada:
         m = moduly.get(host)
@@ -546,17 +563,8 @@ class Obsluga(BaseHTTPRequestHandler):
             return self.wyslij(401, {"blad": "Zaloguj się, żeby coś zmienić."})
         q = urllib.parse.parse_qs(u.query)
         if u.path == "/api/aktualizuj" and q.get("host"):
-            host = q["host"][0]
-            with blokada:
-                m = moduly.get(host)
-                mozna = bool(m) and ocen(m)["mozna_aktualizowac"]
-                trwa = zadania.get(host, {}).get("stan") == "praca"
-                if mozna and not trwa:   # razem ze sprawdzeniem: dwa kliknięcia nie zaczną dwóch wgrań
-                    zadania[host] = {"stan": "praca", "opis": "Łączę się z modułem…", "czas": time.time()}
-            if not mozna or trwa:
+            if not zacznij(q["host"][0]):
                 return self.wyslij(409, {"blad": "Tego modułu nie można teraz aktualizować."})
-            if not ustawienia.get("demo"):
-                threading.Thread(target=aktualizuj, args=(host,), daemon=True).start()
             self.wyslij(202, {"ok": True})
         elif u.path in ("/api/opis", "/api/zapomnij"):
             with blokada:
@@ -574,11 +582,16 @@ class Obsluga(BaseHTTPRequestHandler):
                 pamiec.zapomnij(o["klucz"])
             pamiec.zapisz()
             self.wyslij(200, {"ok": True})
-        elif u.path in ("/api/konto/polacz", "/api/konto/rozlacz"):
+        elif u.path in ("/api/konto/polacz", "/api/konto/rozlacz", "/api/konto/zgoda"):
             if ustawienia.get("demo"):
                 return self.wyslij(409, {"blad": "W pokazie nie ma łączenia z kontem."})
             try:
-                konto.polacz(d.get("anonim") is True) if u.path.endswith("polacz") else konto.rozlacz()
+                if u.path.endswith("zgoda"):
+                    konto.ustaw_zgode(d.get("wl") is True)
+                elif u.path.endswith("polacz"):
+                    konto.polacz(d.get("anonim") is True)
+                else:
+                    konto.rozlacz()
             except (BladKonta, PermissionError) as e:
                 return self.wyslij(502, {"blad": str(e) or "Serwer kont odmówił."})
             self.wyslij(200, konto.stan())
@@ -684,7 +697,7 @@ def main():
                       login=c.get("login", ""), haslo=c.get("haslo", ""))
 
     global konto
-    konto = Konto(pamiec, "" if a.demo else c.get("konta", ""), WERSJA_PANELU)
+    konto = Konto(pamiec, "" if a.demo else c.get("konta", ""), WERSJA_PANELU, z_konta)
 
     # port najpierw: drugie uruchomienie tylko otwiera stronę i nie rusza pliku z danymi
     try:

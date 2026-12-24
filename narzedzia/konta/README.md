@@ -1,10 +1,10 @@
 # Bociek Konta
 
-Serwer kont do portalu: właściciel widzi swoje moduły spoza domu, administrator widzi statystyki. Wersja próbna 0.1.0, nigdzie jeszcze nie wystawiona.
+Serwer kont do portalu: właściciel widzi swoje moduły spoza domu, administrator widzi statystyki. Wersja próbna 0.2.0, nigdzie jeszcze nie wystawiona.
 
 | Panel | Co w nim jest |
 |:--|:--|
-| Użytkownik | moje domy i moduły (płytka, wersja, w sieci, ostrzeżenie), zgłoszenia, kopia danych, usunięcie konta |
+| Użytkownik | moje domy i moduły (płytka, wersja, w sieci, ostrzeżenie, aktualizacja po zgodzie w domu), zgłoszenia, kopia danych, usunięcie konta |
 | Administrator | liczba pracujących modułów, wersje, płytki, pobrania z GitHuba, konta (zaproszenie, blokada, usunięcie), zgłoszenia |
 
 ## Próba na jednym komputerze
@@ -27,7 +27,8 @@ Połączenie z innego komputera wymaga `https`, czyli tunelu.
 ## Jak to jest zabezpieczone
 
 - Moduły nie łączą się z serwerem. Robi to portal domowy, na zewnątrz, dopiero po kliknięciu właściciela, i pokazuje mu, co wysyła.
-- Serwer nie ma żadnego polecenia dla domu. Portal czyta z odpowiedzi tylko to, czy dom jest połączony.
+- Serwer może przekazać do domu jedno: numer modułu do aktualizacji. Portal przyjmie to dopiero po zgodzie włączonej w domu (przycisk **Konto**),
+  sam bierze program ze strony projektu i sam sprawdza, czy wolno. Kocioł, rekuperacja i moduły o nieznanej roli odpadają. Zlecenie trafia do **Zdarzeń** w domu.
 - Nie ma haseł. Logowanie to link na 15 minut, jednorazowy. W bazie są tylko skróty linków, sesji, kodów i kluczy.
 - Administrator widzi adres e-mail i liczby. Nazw domów i modułów użytkownika w panelu nie ma (właściciel serwera ma je jednak w pliku bazy).
 - Przy zapytaniu o link odpowiedź jest zawsze ta sama, więc nie da się sprawdzić, kto ma konto.

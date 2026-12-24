@@ -27,11 +27,18 @@ create table if not exists domy(id integer primary key, konto int references kon
   klucz text unique not null, kod text unique, kod_wygasa int, utworzony int not null, ostatnio int, wersja text);
 create table if not exists moduly(dom int not null references domy on delete cascade, nr text not null, nazwa text, plytka text, program text,
   wersja text, online int not null, ostrzezenie int not null, widziany int not null, primary key(dom, nr));
+create table if not exists prosby(dom int not null references domy on delete cascade, nr text not null, kiedy int not null, primary key(dom, nr));
 create table if not exists zgloszenia(id integer primary key, konto int not null references konta on delete cascade, kiedy int not null,
   temat text not null, tresc text not null, odpowiedz text not null default '', zamkniete int not null default 0);
 create table if not exists dziennik(id integer primary key, kiedy int not null, kto text not null, co text not null);
 create table if not exists dni(dzien text primary key, moduly int not null, domy int not null, konta int not null);
 """
+
+
+# kolumny dołożone po 0.1.0: starsza baza dostaje je przy starcie
+NOWE_KOLUMNY = (("domy", "aktualizacje", "int not null default 0"), ("moduly", "nowsza", "text not null default ''"),
+                ("moduly", "mozna", "int not null default 0"), ("moduly", "zadanie", "text not null default ''"))
+PROSBA_S = 15 * 60         # niedoręczona prośba o aktualizację przepada
 
 
 class Blad(Exception):
@@ -67,6 +74,9 @@ class Baza:
         self.db.execute("pragma journal_mode=wal")
         self.db.execute("pragma secure_delete=on")   # usunięte konto znika też z wnętrza pliku
         self.db.executescript(SCHEMAT)
+        for tab, kol, typ in NOWE_KOLUMNY:
+            if kol not in [x["name"] for x in self.q(f"pragma table_info({tab})")]:
+                self.db.execute(f"alter table {tab} add column {kol} {typ}")
 
     def q(self, sql, *a):
         with self.b:
@@ -180,6 +190,7 @@ class Baza:
         lista = dane.get("moduly")
         if not isinstance(lista, list) or len(lista) > MODULOW_W_DOMU:
             raise Blad("Zły spis modułów.")
+        zgoda = not d["anonim"] and dane.get("aktualizacje") is True
         with self.razem():
             nry = set()
             for m in lista:
@@ -187,14 +198,29 @@ class Baza:
                 if not isinstance(nr, str) or not re.fullmatch(r"[0-9a-f]{16}", nr):
                     raise Blad("Zły numer modułu.")
                 nry.add(nr)
-                self.zmien("insert or replace into moduly values(?,?,?,?,?,?,?,?,?)", d["id"], nr, None if d["anonim"] else tekst(m.get("nazwa"), 40),
+                self.zmien("insert or replace into moduly(dom, nr, nazwa, plytka, program, wersja, online, ostrzezenie, widziany, nowsza, mozna, zadanie) "
+                           "values(?,?,?,?,?,?,?,?,?,?,?,?)", d["id"], nr, None if d["anonim"] else tekst(m.get("nazwa"), 40),
                            tekst(m.get("plytka"), 40), tekst(m.get("program"), 40), tekst(m.get("wersja"), 24), int(bool(m.get("online"))),
-                           0 if d["anonim"] else int(bool(m.get("ostrzezenie"))), teraz)
+                           0 if d["anonim"] else int(bool(m.get("ostrzezenie"))), teraz, "" if d["anonim"] else tekst(m.get("nowsza"), 24),
+                           int(zgoda and m.get("mozna") is True), m.get("zadanie") if not d["anonim"] and m.get("zadanie") in ("praca", "ok", "blad") else "")
             for x in self.q("select nr from moduly where dom=?", d["id"]):
                 if x["nr"] not in nry:
                     self.zmien("delete from moduly where dom=? and nr=?", d["id"], x["nr"])
-            self.zmien("update domy set ostatnio=?, wersja=? where id=?", teraz, tekst(dane.get("portal"), 24), d["id"])
-        return {"polaczony": True}
+            self.zmien("update domy set ostatnio=?, wersja=?, aktualizacje=? where id=?", teraz, tekst(dane.get("portal"), 24), int(zgoda), d["id"])
+            # prośby właściciela: same numery modułów, każda oddana raz. Co i skąd wgrać, wie tylko portal domowy
+            nrs = [x["nr"] for x in self.q("select p.nr from prosby p join moduly m on m.dom=p.dom and m.nr=p.nr where p.dom=? and p.kiedy>? and m.mozna", d["id"], teraz - PROSBA_S)]
+            self.zmien("delete from prosby where dom=?", d["id"])
+            for nr in nrs:
+                self.zmien("update moduly set zadanie='przekazane' where dom=? and nr=?", d["id"], nr)
+        return {"polaczony": True, "aktualizuj": nrs} if zgoda else {"polaczony": True}
+
+    def popros(self, konto, dom, nr):
+        """Właściciel prosi o aktualizację swojego modułu. Dom odbierze to przy następnym meldunku."""
+        with self.razem():
+            m = self.jeden("select m.* from moduly m join domy d on d.id=m.dom where d.id=? and d.konto=? and d.aktualizacje and m.nr=?", dom, konto, str(nr))
+            if not m or not m["mozna"] or not m["online"] or m["zadanie"] in ("praca", "przekazane"):
+                raise Blad("Tego modułu nie można teraz zaktualizować z konta.", 409)
+            self.zmien("insert or replace into prosby values(?,?,?)", dom, m["nr"], int(time.time()))
 
     def usun_dom(self, dom, konto):
         if not self.zmien("delete from domy where id=? and konto=?", dom, konto):
@@ -205,9 +231,11 @@ class Baza:
 
     # ---- to, co widzi użytkownik ----
     def moje(self, konto):
-        domy = self.q("select id, nazwa, ostatnio, wersja from domy where konto=? order by nazwa", konto)
+        domy = self.q("select id, nazwa, ostatnio, wersja, aktualizacje from domy where konto=? order by nazwa", konto)
         for d in domy:
-            d["moduly"] = self.q("select nr, nazwa, plytka, program, wersja, online, ostrzezenie, widziany from moduly where dom=? order by nazwa collate nocase", d["id"])
+            d["moduly"] = self.q("select m.nr, nazwa, plytka, program, wersja, online, ostrzezenie, widziany, nowsza, mozna, "
+                                 "case when p.nr is null then zadanie else 'czeka' end zadanie from moduly m left join prosby p on p.dom=m.dom and p.nr=m.nr and p.kiedy>? "
+                                 "where m.dom=? order by nazwa collate nocase", int(time.time()) - PROSBA_S, d["id"])
         return {"domy": domy, "zgloszenia": self.q("select id, kiedy, temat, tresc, odpowiedz, zamkniete from zgloszenia where konto=? order by id desc limit 50", konto)}
 
     def zglos(self, konto, temat, tresc):

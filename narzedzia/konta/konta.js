@@ -16,8 +16,8 @@ async function api(sciezka, tresc) {
   return d;
 }
 function okno(html) { const o = $("#okno"); o.innerHTML = html; if (!o.open) o.showModal(); }
-function pytanie(tytul, opis, przycisk, co) {
-  okno(`<h3>${esc(tytul)}</h3><p>${esc(opis)}</p><p class="blad" role="alert"></p><div class="akcje"><button class="zle" id="tak">${esc(przycisk)}</button><button class="drugi" data-zamknij>Anuluj</button></div>`);
+function pytanie(tytul, opis, przycisk, co, klasa = "zle") {
+  okno(`<h3>${esc(tytul)}</h3><p>${esc(opis)}</p><p class="blad" role="alert"></p><div class="akcje"><button class="${klasa}" id="tak">${esc(przycisk)}</button><button class="drugi" data-zamknij>Anuluj</button></div>`);
   $("#tak").onclick = async () => { try { await co(); $("#okno").close(); await pokaz(); } catch (e) { $("#okno .blad").textContent = e.message; } };
 }
 // formularz: wysyła pola, błąd pokazuje pod spodem
@@ -52,12 +52,21 @@ function wejscie(link) {   // programy pocztowe otwierają linki same, dlatego l
 }
 
 // ---------------------------------------------------------------- użytkownik
+const ZADANIA = { czeka: "czeka na odbiór w domu", przekazane: "przekazane do domu", praca: "aktualizuje się…", ok: "zaktualizowany", blad: "nie udało się, zajrzyj do portalu w domu" };
+const W_TOKU = ["czeka", "przekazane", "praca"];
+let odswiez = 0;
+function wersja(d, m) {
+  const z = m.zadanie ? `<br><small class="${m.zadanie === "blad" ? "ostrz" : ""}">${ZADANIA[m.zadanie] || ""}</small>` : "";
+  if (!m.nowsza || W_TOKU.includes(m.zadanie)) return z;
+  return `<br><small>jest ${esc(m.nowsza)}</small>${z}${m.mozna && m.online ? `<br><button data-akt="${esc(m.nr)}" data-dom-nr="${d.id}" data-nazwa="${esc(m.nazwa)}" data-nowsza="${esc(m.nowsza)}">Aktualizuj</button>`
+    : `<br><small>do zrobienia w portalu domowym</small>`}`;
+}
 function dom(d) {
   const n = d.moduly.filter(m => m.online).length;
   return `<section class="pole"><div class="gora"><h3>${esc(d.nazwa)}</h3><button class="drugi" data-dom="${d.id}" data-nazwa="${esc(d.nazwa)}">Odłącz</button></div>
     <p class="cicho">${d.moduly.length ? `${n} z ${d.moduly.length} modułów w sieci, ` : ""}ostatni meldunek: ${temu(d.ostatnio)}</p>
     ${d.moduly.length ? `<div class="przewin"><table><tr><th>Moduł</th><th>Płytka</th><th>Wersja</th></tr>${d.moduly.map(m => `<tr><td><span class="kropka ${m.online ? "jest" : ""}"></span>${esc(m.nazwa || "bez nazwy")}
-      ${m.online ? "" : "<br><small>nie ma go w sieci</small>"}${m.ostrzezenie ? `<br><small class="ostrz">ostrzeżenie, zajrzyj do portalu w domu</small>` : ""}</td><td>${esc(m.plytka || "–")}</td><td>${esc(m.wersja || "–")}</td></tr>`).join("")}</table></div>` : `<p>Czekam na pierwszy meldunek z portalu domowego.</p>`}</section>`;
+      ${m.online ? "" : "<br><small>nie ma go w sieci</small>"}${m.ostrzezenie ? `<br><small class="ostrz">ostrzeżenie, zajrzyj do portalu w domu</small>` : ""}</td><td>${esc(m.plytka || "–")}</td><td>${esc(m.wersja || "–")}${wersja(d, m)}</td></tr>`).join("")}</table></div>` : `<p>Czekam na pierwszy meldunek z portalu domowego.</p>`}</section>`;
 }
 async function moduly() {
   const d = await api("/api/moje");
@@ -66,6 +75,12 @@ async function moduly() {
     <div class="siatka"><label>Kod<input name="kod" required maxlength="12" autocomplete="off" placeholder="ABCD-2345"></label>
     <label>Nazwa domu<input name="nazwa" maxlength="40" placeholder="np. Dom, Działka"></label></div><p class="blad" role="alert"></p><div class="akcje"><button>Połącz</button></div></form>`;
   formularz("#f-kod", async x => { await api("/api/polacz", x); await pokaz(); });
+  document.querySelectorAll("[data-akt]").forEach(b => b.onclick = () => pytanie(`Zaktualizować „${b.dataset.nazwa}”?`, `Portal domowy wgra wersję ${b.dataset.nowsza} ze strony projektu. Moduł uruchomi się ponownie, potrwa to kilka minut.`, "Aktualizuj",
+    () => api("/api/aktualizuj", { dom: b.dataset.domNr, nr: b.dataset.akt }), ""));
+  clearTimeout(odswiez);
+  if (d.domy.some(x => x.moduly.some(m => W_TOKU.includes(m.zadanie)))) odswiez = setTimeout(() => {
+    if (widok === "moduly" && ja.email && !$("#okno").open && !$("#f-kod")?.matches(":focus-within")) pokaz();
+  }, 15000);
   document.querySelectorAll("[data-dom]").forEach(b => b.onclick = () => pytanie(`Odłączyć „${b.dataset.nazwa}”?`, "Serwer usunie spis modułów tego domu. Moduły i portal domowy działają dalej.", "Odłącz",
     () => api("/api/usun-dom", { id: b.dataset.dom })));
 }

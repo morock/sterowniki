@@ -133,6 +133,47 @@ class Probka(unittest.TestCase):
         for x in ("ola@example.com", "Kotłownia", "Nie działa"):
             self.assertNotIn(x, z)
 
+    def test_aktualizacje(self):
+        m = dict(MODUL, nowsza="0.54", mozna=True, zadanie="")
+        d = self.dom(self.ola, [m])
+        nr = self.pytaj("/api/moje", sesja=self.ola)[1]["domy"][0]["id"]
+        raport = lambda zgoda=True, **x: self.pytaj("/api/dom/raport", {"moduly": [dict(m, **x)], "aktualizacje": zgoda}, X_Bociek_Dom=d["klucz"])[1]
+        prosba = lambda sesja=self.ola, n=MODUL["nr"]: self.pytaj("/api/aktualizuj", {"dom": nr, "nr": n}, sesja)[0]
+        stan = lambda: self.pytaj("/api/moje", sesja=self.ola)[1]["domy"][0]["moduly"][0]["zadanie"]
+        self.assertEqual(prosba(), 409)                       # bez zgody w domu
+        self.assertEqual(raport()["aktualizuj"], [])
+        self.assertEqual((prosba(None), prosba(self.admin), prosba(n="f" * 16)), (401, 409, 409))   # cudzego domu nie ruszy nawet administrator
+        self.assertEqual((prosba(), stan()), (200, "czeka"))
+        self.assertEqual(raport()["aktualizuj"], [MODUL["nr"]])
+        self.assertEqual((stan(), prosba()), ("przekazane", 409))
+        self.assertEqual(raport(zadanie="praca")["aktualizuj"], [])   # każda prośba tylko raz
+        self.assertEqual((stan(), prosba()), ("praca", 409))
+        raport()
+        self.assertEqual(prosba(), 200)
+        self.assertNotIn("aktualizuj", raport(False))         # zgoda cofnięta: prośba przepada
+        self.assertEqual(raport()["aktualizuj"], [])
+        prosba()
+        k.baza.zmien("update prosby set kiedy=1")
+        self.assertEqual(raport()["aktualizuj"], [])          # stara prośba przepada
+        self.assertEqual(raport(mozna=False)["polaczony"], True)
+        self.assertEqual(prosba(), 409)
+
+    def test_starsza_baza(self):
+        import sqlite3
+        import tempfile
+        with tempfile.TemporaryDirectory() as kat:
+            plik = kat + "/k.db"
+            db = sqlite3.connect(plik)
+            db.executescript("""create table domy(id integer primary key, konto int, anonim int not null, nazwa text not null default '', klucz text unique not null,
+                kod text unique, kod_wygasa int, utworzony int not null, ostatnio int, wersja text);
+                create table moduly(dom int not null, nr text not null, nazwa text, plytka text, program text, wersja text, online int not null, ostrzezenie int not null,
+                widziany int not null, primary key(dom, nr)); insert into moduly values(1,'a','Stary','','','0.3',1,0,5);""")
+            db.commit(), db.close()
+            for _ in range(2):
+                b = Baza(plik)
+                self.assertEqual(b.q("select nazwa, nowsza, mozna from moduly"), [{"nazwa": "Stary", "nowsza": "", "mozna": 0}])
+                b.db.close()
+
     def test_smieci(self):
         d = self.dom(self.ola)
         for zle in ({}, {"moduly": 5}, {"moduly": [5]}, {"moduly": [{"nr": "x"}]}, {"moduly": [MODUL] * 101}):

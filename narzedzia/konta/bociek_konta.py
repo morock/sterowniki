@@ -2,7 +2,8 @@
 """Bociek Konta – serwer kont: panel użytkownika, panel administratora i statystyki.
 
 Moduły się z nim nie łączą. Dane przysyła portal domowy (narzedzia/panel), i to dopiero, gdy właściciel się zgodzi.
-Serwer niczym nie steruje: nie ma polecenia, które mógłby wysłać do domu.
+Serwer niczym nie steruje. Jedyne, co może przekazać do domu, to numer modułu, który właściciel chce zaktualizować; portal domowy
+przyjmie to tylko po zgodzie włączonej w domu i sam bierze program ze strony projektu.
 
 Uruchomienie:  python bociek_konta.py --admin ja@example.com     (pierwszy raz: zakłada konto i pokazuje link do logowania)
                python bociek_konta.py                            (http://localhost:8090)
@@ -29,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from baza import Baza, Blad, popraw_email, tekst
 
-WERSJA = "0.1.0"
+WERSJA = "0.2.0"
 KATALOG = pathlib.Path(__file__).resolve().parent
 REPO = "morock/sterowniki"
 PLIKI = {"/": ("konta.html", "text/html; charset=utf-8"), "/konta.js": ("konta.js", "text/javascript; charset=utf-8"),
@@ -157,6 +158,13 @@ def api_polacz(z, d):
     return {"ok": True}
 
 
+def api_aktualizuj(z, d):
+    k = z.ktos()
+    hamulec.sprawdz(("aktualizuj", k["id"]), 30, 3600)
+    baza.popros(k["id"], liczba(d.get("dom")), d.get("nr"))
+    return {"ok": True}
+
+
 def api_usun_konto(z, d):
     k = z.ktos()
     if str(d.get("email") or "").strip().lower() != k["email"]:
@@ -232,7 +240,7 @@ def ok(f):
 
 
 GET = {"/api/ja": api_ja, "/api/moje": lambda z, d: baza.moje(z.ktos()["id"]), "/api/admin": api_admin}
-POST = {"/api/link": api_link, "/api/wejdz": api_wejdz, "/api/wyloguj": api_wyloguj, "/api/polacz": api_polacz,
+POST = {"/api/link": api_link, "/api/wejdz": api_wejdz, "/api/wyloguj": api_wyloguj, "/api/polacz": api_polacz, "/api/aktualizuj": api_aktualizuj,
         "/api/usun-dom": ok(lambda z, d: baza.usun_dom(liczba(d.get("id")), z.ktos()["id"])),
         "/api/zglos": ok(lambda z, d: baza.zglos(z.ktos()["id"], d.get("temat"), d.get("tresc"))),
         "/api/usun-konto": api_usun_konto, "/api/admin/zapros": api_zapros, "/api/admin/konto": api_konto, "/api/admin/odpowiedz": api_odpowiedz,
@@ -370,8 +378,9 @@ def wczytaj_demo():
         if k:
             baza.polacz(k["id"], n["kod"], "Dom" if i else "Mój dom")
         m = wzor if i == 0 else r.sample(wzor, r.randint(1, 4))
-        baza.raport(n["klucz"], {"portal": "0.4.0", "moduly": [{"nr": f"{r.getrandbits(64):016x}", "nazwa": a, "plytka": b, "program": c, "wersja": w, "online": j != 4,
-                                                               "ostrzezenie": i == 0 and j == 1} for j, (a, b, c, w) in enumerate(m)]})
+        baza.raport(n["klucz"], {"portal": "0.5.0", "aktualizacje": True, "moduly": [{"nr": f"{r.getrandbits(64):016x}", "nazwa": a, "plytka": b, "program": c, "wersja": w, "online": j != 4,
+                                                               "ostrzezenie": i == 0 and j == 1,
+                                                               "nowsza": "0.54" if j < 2 and w < "0.5" else "", "mozna": j == 0 or i == 0 and j == 3, "zadanie": ""} for j, (a, b, c, w) in enumerate(m)]})
     baza.zglos(baza.konto("osoba1@example.com")["id"], "Czujnik znika z listy", "Po restarcie routera czujnik pokazuje się dopiero po kilku minutach.")
     for i in range(30, 0, -1):
         baza.zmien("insert or replace into dni values(?,?,?,?)", time.strftime("%Y-%m-%d", time.localtime(time.time() - i * 86400)), 36 - i + r.randint(0, 3), 14 - i // 3, 6 - i // 6)

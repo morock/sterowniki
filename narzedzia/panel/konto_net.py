@@ -1,6 +1,7 @@
 """Łączność z serwerem kont (narzedzia/konta). Domyślnie wyłączona: nic nie wychodzi z domu, dopóki właściciel nie kliknie.
 
-Ruch idzie tylko stąd na zewnątrz. Z odpowiedzi serwera portal czyta wyłącznie "polaczony", więc serwer nie może nic zlecić.
+Ruch idzie tylko stąd na zewnątrz. Z odpowiedzi serwera portal czyta "polaczony" i, po osobnej zgodzie właściciela,
+numery modułów do aktualizacji. Serwer nie podaje wersji, adresu ani pliku: moduł bierze program ze strony projektu, tak jak po kliknięciu w domu.
 """
 import hashlib
 import hmac
@@ -17,12 +18,16 @@ NAZWY = {"kociol28": "Bociek", "pogodynka35": 'Bociek 3,5"', "pogodynka7": 'Boci
          "awaryjny": "Program awaryjny"}
 
 
+PONOWNIE_S = 1800                      # ten sam moduł na prośbę z konta najwyżej raz na pół godziny
+BEZ_ZDALNYCH = ("kociol", "rekuperacja")   # aktualizacja je restartuje, więc tylko z domu
+
+
 class BladKonta(Exception):
     pass
 
 
 class Konto:
-    def __init__(self, pamiec, adres, wersja):
+    def __init__(self, pamiec, adres, wersja, zlec=None):
         self.pamiec, self.wersja = pamiec, wersja
         self.adres = (adres or "").rstrip("/")
         u = urllib.parse.urlparse(self.adres)
@@ -30,6 +35,7 @@ class Konto:
             raise SystemExit("panel.ini: adres serwera kont musi zaczynać się od https://")
         self.kod, self.kod_do, self.wyslano, self.blad = None, 0, None, None
         self.obraz, self.proba = None, 0
+        self.zlec, self.zlecone = zlec, {}   # zlec(moduł) zaczyna aktualizację w portalu domowym
 
     @property
     def dane(self):
@@ -39,8 +45,36 @@ class Konto:
     def stan(self):
         k = self.dane
         return {"dostepne": bool(self.adres), "serwer": urllib.parse.urlparse(self.adres).netloc, "wlaczone": bool(k), "anonim": bool(k and k["anonim"]),
-                "polaczony": bool(k and k.get("polaczony")), "wyslano": self.wyslano, "blad": self.blad, "adres": self.adres,
+                "polaczony": bool(k and k.get("polaczony")), "aktualizacje": self.zgoda(k), "wyslano": self.wyslano, "blad": self.blad, "adres": self.adres,
                 "kod": self.kod if self.kod and time.time() < self.kod_do and not (k and k.get("polaczony")) else None}
+
+    @staticmethod
+    def zgoda(k):
+        return bool(k and not k["anonim"] and k.get("aktualizacje") is True)
+
+    def ustaw_zgode(self, wl):
+        k = self.dane
+        if not k or k["anonim"] or not k["polaczony"]:
+            raise BladKonta("Najpierw połącz dom z kontem.")
+        self.zapisz(dict(k, aktualizacje=bool(wl)))
+
+    @staticmethod
+    def z_konta(o):
+        """Czy ten moduł wolno zaktualizować na prośbę z konta. Gdy rola jest nieznana, nie wolno."""
+        return bool(o.get("mozna_aktualizowac") and o.get("siec") and o["siec"].get("rola") not in BEZ_ZDALNYCH)
+
+    @staticmethod
+    def numer(o, sol):
+        return hmac.new(bytes.fromhex(sol), o["klucz"].encode(), hashlib.sha256).hexdigest()[:16]
+
+    def wykonaj(self, prosby, moduly, sol):
+        if not isinstance(prosby, list) or not self.zlec:
+            return
+        teraz = time.time()
+        for o in moduly:
+            if self.numer(o, sol) in prosby and self.z_konta(o) and teraz - self.zlecone.get(o["klucz"], 0) > PONOWNIE_S:
+                self.zlecone[o["klucz"]] = teraz
+                self.zlec(o)
 
     def spis(self, moduly, anonim, sol):
         """Dokładnie to, co wychodzi z domu, i nic więcej. Numer modułu jest losowy: bez MAC-a."""
@@ -49,10 +83,13 @@ class Konto:
             # do konta idą wszystkie Boćki właściciela, do anonimowych statystyk tylko programy publiczne
             if o["kanal"] == "inne" or anonim and not (o.get("projekt") or "").startswith("bociek."):
                 continue
-            m = {"nr": hmac.new(bytes.fromhex(sol), o["klucz"].encode(), hashlib.sha256).hexdigest()[:16], "plytka": o.get("plytka") or o.get("board") or "",
+            m = {"nr": self.numer(o, sol), "plytka": o.get("plytka") or o.get("board") or "",
                  "program": o.get("program") or NAZWY.get(o.get("aplikacja")) or o.get("aplikacja") or "", "wersja": o.get("wersja") or "", "online": bool(o["online"])}
             if not anonim:
                 m["nazwa"] = o["pokaz"]
+                m["nowsza"] = o.get("najnowsza") or "" if o.get("stan") == "do_aktualizacji" else ""
+                m["mozna"] = self.z_konta(o)
+                m["zadanie"] = (o.get("zadanie") or {}).get("stan") or ""
                 m["ostrzezenie"] = bool(o.get("siec") and o["siec"].get("alarm"))
             lista.append(m)
         return lista[:100]
@@ -110,7 +147,7 @@ class Konto:
             return
         try:
             # dopóki nikt nie wpisał kodu, pytamy tylko, czy już: spis zostaje w domu
-            d = self.pytaj("/api/dom/raport", {"portal": self.wersja, "moduly": self.spis(moduly, k["anonim"], k["sol"]) if k["polaczony"] else []}, k["klucz"])
+            d = self.pytaj("/api/dom/raport", {"portal": self.wersja, "aktualizacje": self.zgoda(k), "moduly": self.spis(moduly, k["anonim"], k["sol"]) if k["polaczony"] else []}, k["klucz"])
             if self.dane is not k:
                 return
             self.blad = None
@@ -119,6 +156,8 @@ class Konto:
                 return self.wyslij(moduly)
             if k["polaczony"]:
                 self.wyslano = time.time()
+            if self.zgoda(k):
+                self.wykonaj(d.get("aktualizuj"), moduly, k["sol"])
         except PermissionError:   # właściciel odłączył dom na serwerze albo kod wygasł
             if self.dane is k:
                 self.zapisz(None)
@@ -127,14 +166,14 @@ class Konto:
             self.blad = str(e)
 
     def pora(self, moduly, teraz):
-        """Czy wysłać: co 10 minut, a gdy coś się zmieniło, już po pół minucie."""
+        """Czy wysłać: co 10 minut (ze zgodą na aktualizacje co minutę), a gdy coś się zmieniło, już po pół minucie."""
         k = self.dane
         if not k:
             return False
         if not k["polaczony"]:
             return True
-        obraz = json.dumps(self.spis(moduly, k["anonim"], k["sol"]), sort_keys=True)
-        if obraz == self.obraz and teraz - self.proba < 600:
+        obraz = json.dumps([self.zgoda(k), self.spis(moduly, k["anonim"], k["sol"])], sort_keys=True)
+        if obraz == self.obraz and teraz - self.proba < (55 if self.zgoda(k) else 600):
             return False
         self.obraz, self.proba = obraz, teraz
         return True

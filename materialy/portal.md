@@ -9,7 +9,7 @@ Cel: jedno miejsce, w którym właściciel widzi swoje moduły, wersje, ostrzeż
 | 1. Portal domowy | `narzedzia/panel` 0.2.0: moduły na żywo, zdarzenia, nazwy i pokoje, aktualizacje, hasło do zmian, pokaz na stronie | napisany, 7 prób na komputerze; czeka na próbę w prawdziwej sieci |
 | 2. Łatwa instalacja | dodatek do Home Assistanta i jeden plik dla Windows, żeby nie trzeba było instalować Pythona | 0.3.0: napisane, buduje się w GitHub Actions; czeka na próbę w domu |
 | 3. Spoza domu bez serwera | instrukcja Tailscale / WireGuard | opis w `narzedzia/panel/SPOZA-DOMU.md`, czeka na próbę |
-| 4. Konta | `narzedzia/konta` 0.1.0 i portal domowy 0.4.0: panel użytkownika, administratora i statystyki | próba z 25.12.2026: działa na jednym komputerze, nie jest wystawiona |
+| 4. Konta | `narzedzia/konta` 0.2.0 i portal domowy 0.5.0: panel użytkownika, administratora i statystyki | próba z 25.12.2026: działa na jednym komputerze, nie jest wystawiona |
 
 ## Etap 4: jak to ma działać
 
@@ -17,14 +17,14 @@ Cel: jedno miejsce, w którym właściciel widzi swoje moduły, wersje, ostrzeż
 - Połączenie domu z kontem: portal domowy pokazuje jednorazowy kod, użytkownik wpisuje go po zalogowaniu.
 - Do serwera idą tylko: nazwa modułu, płytka, wersja, w sieci / nie, ostrzeżenie. **Nie idą:** nazwa i hasło Wi-Fi, adresy IP, klucze, PIN-y,
   imiona domowników, historia temperatur.
-- Na początek tylko podgląd i powiadomienia. Aktualizacja z internetu dopiero później: portal domowy przyjmie wyłącznie polecenie
-  „zainstaluj wersję ze strony projektu”, nigdy dowolny plik.
+- Aktualizacja z konta działa dopiero po osobnej zgodzie w portalu domowym. Portal przyjmuje wyłącznie numer modułu i instaluje wersję ze strony
+  projektu, nigdy dowolny plik. Kocioł, rekuperacja i moduły o nieznanej roli są wyłączone.
 - **Sterowania kotłem, rekuperacją, przekaźnikami i pilotami przez internet nie będzie.** Włamanie na serwer nie może nic włączyć w cudzym domu.
 - Logowanie bez własnych haseł: klucz dostępu (passkey) albo jednorazowy link na e-mail.
 - RODO: polityka prywatności, usuwanie konta jednym przyciskiem, jak najmniej danych.
 
-Napisane są logowanie jednorazowym linkiem, połączenie kodem, zgłoszenia i anonimowe statystyki za zgodą. Nie ma jeszcze: klucza dostępu (passkey),
-powiadomień i aktualizacji z internetu.
+Napisane są logowanie jednorazowym linkiem, połączenie kodem, aktualizacje z konta, zgłoszenia i anonimowe statystyki za zgodą. Nie ma jeszcze: klucza dostępu (passkey) ani
+powiadomień.
 
 ## Co widać w statystykach
 
