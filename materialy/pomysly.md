@@ -41,6 +41,9 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
 ### Panel ze statystykami (24.12.2026, użytkownik pyta: ile osób pobrało jakie oprogramowanie, ile urządzeń pracuje i z jaką wersją)
 - [ ] Najpierw pobrania z wydań GitHub, z podziałem na wersje i płytki (GitHub liczy je sam; pobrań z GitHub Pages nie liczy).
 - [ ] Zgłaszanie się modułów razem z portalem: raz dziennie losowy numer, typ płytki i wersja, bez danych osobowych, tylko za zgodą właściciela. Potrzebny mały serwer.
+- [ ] Gdzie postawić portal: (a) strona na GitHub Pages, a logowanie i dane w darmowej usłudze (Cloudflare Workers z D1, Supabase, Firebase; limity sprawdzić przed wyborem)
+      albo (b) własny mały serwer włączony całą dobę: przez tunel, bez otwartego portu, oddzielony od sieci domowej, z kopiami i aktualizacjami.
+      Wstępnie (b): komputer SERV, który i tak działa całą dobę, w osobnym kontenerze albo maszynie wirtualnej. Nie na urządzeniu z Home Assistantem.
 
 ### Radio sterowane z innych modułów (24.12.2026, użytkownik chce: następne po trybie awaryjnym 1.1)
 Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.
