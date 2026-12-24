@@ -134,14 +134,15 @@
       "pliki": [
         "stl/kc868-a6-tyl.stl",
         "stl/kc868-a6-pokrywa.stl",
-        "stl/kc868-a6-przycisk-x2.stl"
+        "stl/kc868-a6-przycisk-x2.stl",
+        "stl/kc868-a6-klapka-baterii.stl"
       ],
       "licencja": "GPL-3.0",
       "autor": "Bociek",
       "sprawdzona": false,
-      "uwaga_pl": "Przekaźniki K1–K6 tylko do 24 V. Przed drukiem zmierz wysokość ekranika nad płytką.",
-      "uwaga_en": "Relays K1–K6 up to 24 V only. Measure the height of the small display above the board before printing.",
-      "wymiary": "154 × 111 × 25 mm"
+      "uwaga_pl": "Przekaźniki K1–K6 tylko do 24 V. Wersja 3: niższa pokrywa, ekranik wypina się i wkłada z powrotem na wierzch obudowy, klapka na baterię zegara. Spód ekranika musi być co najmniej 10 mm nad płytką.",
+      "uwaga_en": "Relays K1–K6 up to 24 V only. Version 3: lower lid, the small display unplugs and goes back on top of the case, clock battery cover. The underside of the display must be at least 10 mm above the board.",
+      "wymiary": "154 × 111 × 20 mm"
     },
     {
       "id": "d1mini-oled",
