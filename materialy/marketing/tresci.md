@@ -9,6 +9,7 @@ Instalacja 2,8": https://morock.github.io/sterowniki/instalacja.html?plytka=cyd2
 
 **Hasło:** „Chińska technologia, polskie oprogramowanie.”
 **Logo:** `logo/wariant-j2.png` (główne). Okrągła miniaturka i zdjęcie profilowe: `logo/ikona.png`. Na specjalne okazje `logo/wariant-k.png` (biało-czerwona fala). Starsze warianty zostają.
+**Tła:** `logo/tlo-facebook.png`, `logo/tlo-youtube.png`.
 
 **Opis krótki (FB):**
 > Darmowe, otwarte oprogramowanie na tanie płytki ESP32 i ESP8266. Kocioł, rekuperacja, akwarium, pogoda. Z Polski, po godzinach.
