@@ -576,6 +576,528 @@
       "uwaga_pl": "Na płytkę w wersji 1.6. Tylko na biurko do prób i niskie napięcie do 24 V, bo góra płytki jest odkryta.",
       "uwaga_en": "For board version 1.6. Only for bench tests at low voltage up to 24 V, because the top of the board is open.",
       "wymiary": "189,9 × 110 × 9,6 mm"
+    },
+    {
+      "id": "uchwyt-c3",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-c3.webp",
+      "pliki": [
+        "stl/light-sciana_c3.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-s2",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "s2mini"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-s2.webp",
+      "pliki": [
+        "stl/light-sciana_s2.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-td",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-td.webp",
+      "pliki": [
+        "stl/light-sciana_td.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-dk",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "esp32"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-dk.webp",
+      "pliki": [
+        "stl/light-sciana_dk.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Za płytką jest 18 mm miejsca na wtyczki przewodów.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. There are 18 mm behind the board for wire plugs."
+    },
+    {
+      "id": "uchwyt-nm",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "esp8266"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-nm.webp",
+      "pliki": [
+        "stl/light-sciana_nm.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Za płytką jest 18 mm miejsca na wtyczki przewodów.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. There are 18 mm behind the board for wire plugs."
+    },
+    {
+      "id": "uchwyt-dr",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "d1r1"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-dr.webp",
+      "pliki": [
+        "stl/light-sciana_dr.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-wm",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "d1mini-oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-wm.webp",
+      "pliki": [
+        "stl/light-sciana_wm.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-cyd",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "cyd28"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-cyd.webp",
+      "pliki": [
+        "stl/light-sciana_cyd.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-r35",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-r35.webp",
+      "pliki": [
+        "stl/light-sciana_r35.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-s7",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "8048s070"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-s7.webp",
+      "pliki": [
+        "stl/light-sciana_s7.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-p43",
+      "pl": "Uchwyt ścienny do 4,3\" w ramce light",
+      "en": "Wall holder for the 4.3\" in the light bumper",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-p43.webp",
+      "pliki": [
+        "stl/light-sciana_p43.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-p43f",
+      "pl": "Uchwyt ścienny do 4,3\" w fabrycznej obudowie",
+      "en": "Wall holder for the 4.3\" in its factory case",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-p43f.webp",
+      "pliki": [
+        "stl/light-sciana_p43f.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Na wersję z fabrycznymi pleckami, 117 × 69,4 × 13,8 mm. Za modułem jest 18 mm miejsca na wtyczki, do USB-C przyda się kątowa.",
+      "uwaga_en": "For the version with a factory back, 117 × 69.4 × 13.8 mm. 18 mm behind the module for plugs, an angled USB-C plug helps."
+    },
+    {
+      "id": "uchwyt-c35",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "jc3248w535"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-c35.webp",
+      "pliki": [
+        "stl/light-sciana_c35.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Zamiast płaskich plecków light, na 4 wkręty modułu. Za modułem jest 18 mm miejsca na wtyczki, do USB-C przyda się kątowa.",
+      "uwaga_en": "Replaces the light back, uses the 4 screws of the module. 18 mm behind the module for plugs, an angled USB-C plug helps."
+    },
+    {
+      "id": "uchwyt-a6",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "kc868a6"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-a6.webp",
+      "pliki": [
+        "stl/light-sciana_a6.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm. Płytka jest odkryta: tylko niskie napięcie do 24 V i miejsce poza zasięgiem dzieci.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall. The board is open: only low voltage up to 24 V, out of reach of children."
+    },
+    {
+      "id": "uchwyt-a16",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "kc868a16"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-a16.webp",
+      "pliki": [
+        "stl/light-sciana_a16.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm. Płytka jest odkryta: tylko niskie napięcie do 24 V i miejsce poza zasięgiem dzieci.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall. The board is open: only low voltage up to 24 V, out of reach of children."
+    },
+    {
+      "id": "stojak-c3",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-c3.webp",
+      "pliki": [
+        "stl/light-podpora_c3.stl",
+        "stl/light-stopa_S.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Przy sztywnym kablu USB podklej stopę taśmą dwustronną.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. With a stiff USB cable, tape the foot to the desk."
+    },
+    {
+      "id": "stojak-wm",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "d1mini-oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-wm.webp",
+      "pliki": [
+        "stl/light-podpora_wm.stl",
+        "stl/light-stopa_S.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Przy sztywnym kablu USB podklej stopę taśmą dwustronną.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. With a stiff USB cable, tape the foot to the desk."
+    },
+    {
+      "id": "stojak-td",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-td.webp",
+      "pliki": [
+        "stl/light-podpora_td.stl",
+        "stl/light-stopa_S.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Przy sztywnym kablu USB podklej stopę taśmą dwustronną.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. With a stiff USB cable, tape the foot to the desk."
+    },
+    {
+      "id": "stojak-cyd",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "cyd28"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-cyd.webp",
+      "pliki": [
+        "stl/light-podpora_cyd.stl",
+        "stl/light-stopa_M.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+    },
+    {
+      "id": "stojak-r35",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-r35.webp",
+      "pliki": [
+        "stl/light-podpora_r35.stl",
+        "stl/light-stopa_M.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+    },
+    {
+      "id": "stojak-c35",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "jc3248w535"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-c35.webp",
+      "pliki": [
+        "stl/light-podpora_c35.stl",
+        "stl/light-stopa_M.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Plecy są otwarte na wtyczki.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. The back is open for plugs."
+    },
+    {
+      "id": "stojak-p43",
+      "pl": "Podstawka do 4,3\" w ramce light, regulacja kąta",
+      "en": "Desk stand for the 4.3\" in the light bumper, adjustable tilt",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-p43.webp",
+      "pliki": [
+        "stl/light-podpora_p43.stl",
+        "stl/light-stopa_L.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+    },
+    {
+      "id": "stojak-p43f",
+      "pl": "Podstawka do 4,3\" w fabrycznej obudowie, regulacja kąta",
+      "en": "Desk stand for the 4.3\" in its factory case, adjustable tilt",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-p43f.webp",
+      "pliki": [
+        "stl/light-podpora_p43f.stl",
+        "stl/light-stopa_L.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Plecy są otwarte na wtyczki.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. The back is open for plugs."
+    },
+    {
+      "id": "stojak-s7",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "8048s070"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-s7.webp",
+      "pliki": [
+        "stl/light-podpora_s7.stl",
+        "stl/light-stopa_L.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
     }
   ],
   "plytki_dodatkowe": [
