@@ -5,6 +5,7 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pog-st7789
 #     esphome run pog-st7789.yaml --device 192.168.1.195
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
   device_name: pog-st7789
   friendly_name: Pog-ST7789
   nazwa1: "Dom"

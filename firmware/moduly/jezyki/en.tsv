@@ -1280,3 +1280,31 @@ Rada: wystarcza, ale na granicy. Pomoze obrocenie modulu albo przestawienie o me
 Rada: zasieg jest dobry, a siec sie zrywa. Sprawdz router (kanal, restart w nocy) i zasilanie modulu.	Advice: the signal is good but the network drops. Check the router (channel, night restart) and the module's power.
 Rada: o tej porze cos zakloca siec (sasiedzi, sprzet). Mozna zmienic kanal w routerze.	Advice: something disturbs the network at that time (neighbours, devices). Try another router channel.
 Rada: nic nie trzeba zmieniac.	Advice: nothing to change.
+Za malo wolnej pamieci	Not enough free memory
+Brak polaczenia z domem	No connection to home
+Zly adres	Bad address
+Dom odrzucil zapytanie	Home refused the request
+Zla odpowiedz	Bad reply
+, dane sprzed 	, data age 
+Lacze z domem...	Connecting to home...
+Dane sprzed 	Data age 
+wlaczone	on
+niedostepne	unavailable
+Dom z daleka	Home from afar
+DOM Z DALEKA	HOME FROM AFAR
+Laczenie z domem	Connect to home
+Odswieza co	Refresh every
+Adres domu	Home address
+Zapomnij adres	Forget address
+Wybrane odczyty i przyciski z Home Assistanta, gdy modul jest poza domem, np. w sieci z telefonu. Adres wysyla do modulu Home Assistant: akcja \"Bociek: polacz modul\". Laczy sie tylko przy zapalonym ekranie.	Selected readings and buttons from Home Assistant when the module is away, e.g. on a phone hotspot. Home Assistant sends the address to the module: action \"Bociek: connect module\". It connects only while the screen is on.
+Dom z daleka: 	Home from afar: 
+zly adres	bad address
+adres skasowany	address deleted
+Dom z daleka: adres zapisany	Home from afar: address saved
+Dom z daleka: zly adres	Home from afar: bad address
+Dom z daleka: adres skasowany	Home from afar: address deleted
+Chwile, jeszcze lacze...	One moment, connecting...
+wylaczony	off
+poza domem	away
+zawsze	always
+tylko na ekranie	on its screen only

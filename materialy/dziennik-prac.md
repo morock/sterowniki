@@ -139,6 +139,10 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Na stronie doszły instrukcje krok po kroku do 14 modułów (polski, angielski, do druku); dane w `strona/instrukcje.json`, przy zmianie pinu poprawić też tam.
   0.48 na Mobilna1: 5 minut bez błędów, najmniej wolnego RAM 41 kB. Turkus po udanym wgraniu (19:21) nie wrócił do sieci, najpewniej przez powerbank, który odcina prąd przy małym poborze; potwierdzi to ponowne uruchomienie.
   W instrukcjach na stronie są też obudowy każdej płytki ze zdjęciem i plikami STL.
+  Turkus obudzony o 21:09 ma 0.46: wgrana 0.48 nie została zatwierdzona (najpewniej powerbank odciął prąd w pierwszej minucie) i płytka wróciła do poprzedniej wersji. 2 minuty bez błędów.
+  v0.49 (gałąź `v0.49`): moduły, które nie prowadzą kotła, nie mają na razie jego sterownika ani angielskiego (73 kB flash i ok. 4 kB RAM mniej); oba wracają jedną linią w pliku modułu.
+  "Dom z daleka": moduł noszony ze sobą pokazuje przez internet z telefonu wybrane odczyty z Home Assistanta i ma kilka przycisków (integracja `narzedzia/ha/custom_components/bociek_dom`).
+  Integracja sprawdzona na prawdziwym Home Assistancie w teście, czytanie odpowiedzi na komputerze; prawdziwe połączenie https z modułu jeszcze nie.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

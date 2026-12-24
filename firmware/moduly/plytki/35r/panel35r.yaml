@@ -8,6 +8,7 @@
 #     cd $env:USERPROFILE\dev\esphome-kociol35r
 #     esphome run panel35r.yaml --device COMxx
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
   device_name: panel35r
   friendly_name: Panel 3.5R
   wersja: "@WERSJA@"

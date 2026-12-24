@@ -303,7 +303,7 @@ def ekrany_h(t):
           "    case E_RADIO: radio43.buduj(lista); return \"Radio\";\n    case E_GRY: gry.buduj(lista); return \"Gry\";\n")
     t = z("    case E_GRY: gry.odswiez(); break;\n",
           "    case E_RADIO: radio43.odswiez(); break;\n    case E_GRY: gry.odswiez(); break;\n")
-    t = z("case E_GRY: case E_DOM: return E_MENU;", "case E_GRY: case E_DOM: case E_RADIO: return E_MENU;")
+    t = z("case E_GRY: case E_DOM: case E_ZDALNY: return E_MENU;", "case E_GRY: case E_DOM: case E_ZDALNY: case E_RADIO: return E_MENU;")
     # podłączenia: głośnik na kodeku
     t = z("  const std::string gl = \"IO\" + std::to_string(kui.io_glosnik);\n", "  const std::string gl = \"Glosnik\";\n")
     t = z("\"glosnik na zlaczu SPEAK\\nmodul nie wie, czy jest podlaczony\"", "\"kodek ES8311, zlacze SPK\\nradio i MP3: Menu - Radio\"")
@@ -359,7 +359,7 @@ def main():
     CEL.mkdir(parents=True, exist_ok=True)
     pliki = {}
     for z in ZRODLA:
-        for p in [z / "pogodynka.yaml", z / "kociol.yaml", *sorted(z.glob("*.h"))]:
+        for p in [z / "pogodynka.yaml", z / "kociol.yaml", *z.glob("piec*.yaml"), *z.glob("jezyk_*.yaml"), *z.glob("zdalny*.yaml"), *sorted(z.glob("*.h"))]:
             if p.exists():
                 pliki[p.name] = p.read_text(encoding="utf-8-sig")
     if "kociol.yaml" not in pliki or "pogodynka.yaml" not in pliki:

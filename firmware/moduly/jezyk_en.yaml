@@ -1,0 +1,4 @@
+# Polski i angielski, do wyboru w Ustawieniach (v0.47): ok. 35 kB flash
+esphome:
+  build_flags:
+    - -DJEZYK_EN

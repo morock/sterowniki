@@ -4,6 +4,8 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-turkus
 #     esphome run turkus.yaml --device 192.168.1.111
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
+  zdalny_plik: zdalny.yaml       # v0.49: noszony ze sobą, dom przez internet z telefonu
   device_name: turkus
   friendly_name: Turkus
   nazwa1: "Dom"

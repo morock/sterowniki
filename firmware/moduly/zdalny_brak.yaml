@@ -1,0 +1,4 @@
+# Moduł bez "domu z daleka" (v0.49); włącza go zdalny_plik: zdalny.yaml
+esphome:
+  build_flags:
+    - -DBEZ_ZDALNEGO

@@ -8,6 +8,7 @@
 #     cd $env:USERPROFILE\dev\esphome-kociol35
 #     esphome run panel35.yaml --device COMxx
 substitutions:
+  jezyki_plik: jezyk_en.yaml   # duży flash: polski i angielski
   device_name: panel35
   friendly_name: Panel 3.5
   wersja: "@WERSJA@"

@@ -1,0 +1,23 @@
+# Moduł bez funkcji sterownika kotła (v0.49): dane kotła przychodzą z modułu, który ją ma. Zamiennik piec.yaml:
+# te same skrypty, ale puste, więc wspólny program zostaje bez zmian. Oszczędza flash i RAM.
+esphome:
+  build_flags:
+    - -DBEZ_KOTLA
+script:
+  - id: piec_start
+    then: []
+  - id: piec_lista_ustawien
+    then: []
+  - id: piec_co_sekunde
+    parameters:
+      czas_unix: int
+      ok: bool
+    then: []
+  - id: piec_odczyty
+    then: []
+  - id: piec_akcja
+    parameters:
+      a: int
+    then: []
+  - id: koc_ustawienia
+    then: []

@@ -1,0 +1,935 @@
+# Sterownik kotła: liczenie węgla, wejścia podajnika i pompy, ustawienia i pozycje w Home Assistancie.
+# Dołącza go kociol.yaml (kociol_plik: piec.yaml). Moduły, które tylko pokazują dane kotła, mają piec_brak.yaml:
+# te same skrypty, ale puste. Nowy skrypt "piec_..." dopisać w obu plikach.
+script:
+  # polecenia z innych modułów (wołane z sync_modul.wykonaj)
+  - id: piec_start
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          piec_polecenie = [](const char *kto, int co, float v, uint32_t ts) -> bool {
+            static const char *const CO[7] = {"?", "zasyp", "stan zasobnika", "zasobnik pusty", "popiol zwazony", "popielnik oprozniony", "usuniecie zasypu"};
+            if (sync_modul.rola != M_KOCIOL || co < P_ZASYP || co > P_USUN_ZASYP) return false;
+            if ((co == P_ZASYP || co == P_POPIOL) && (v <= 0 || v > 1000)) return false;
+            if (co == P_USTAW_STAN && (v < 0 || v > 2000)) return false;
+            int nr = -1;
+            if (co == P_USUN_ZASYP) {
+              for (int i = 0; i < KOC_ZAL; i++)
+                if (ts && koc.s->zal[i].ts == ts && koc.s->zal[i].kg > 0) nr = i;
+              if (nr < 0) return false;
+            }
+            koc.log(K_INFO, std::string(TL("Polecenie z ")) + kto + ": " + TL(CO[co]));
+            switch (co) {
+              case P_ZASYP: koc.zaladuj(v); break;
+              case P_USTAW_STAN: koc.ustaw_stan(v); break;
+              case P_PUSTY: id(koc_pusty).execute(); break;
+              case P_POPIOL: id(koc_popiol_zapisz).execute(v); break;
+              case P_POPIOL_PUSTY: koc.popiol_oprozniony(); break;
+              case P_USUN_ZASYP: koc.usun_zaladunek(nr); break;
+            }
+            return true;
+          };
+          koc.init(${koc_razem_kg}f, ${koc_razem_imp});
+          prognoza.init();
+          pompa.init();
+  # pozycje na ekranie "Ustawienia kotła"
+  - id: piec_lista_ustawien
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          kui.dodaj_poz({"PODAJNIK", nullptr, nullptr, nullptr, "*Podajnik"});
+          kui.dodaj_poz({"Wejscie", nullptr, id(koc_wejscie)});
+          kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(koc_odwroc)});
+          kui.dodaj_poz({"Liczenie wegla", nullptr, id(koc_metoda)});
+          kui.dodaj_poz({"Gramy na zalaczenie", id(koc_gimp), nullptr, nullptr, "%.1f g"});
+          kui.dodaj_poz({"Wydajnosc (czas)", id(koc_gs), nullptr, nullptr, "%.1f g/s"});
+          kui.dodaj_poz({"POMPA CO", nullptr, nullptr, nullptr, "*Pompa CO"});
+          kui.dodaj_poz({"Wejscie", nullptr, id(pompa_wejscie)});
+          kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(pompa_odwroc)});
+          kui.dodaj_poz({"ZASILANIE PIECA", nullptr, nullptr, nullptr, "*Zasilanie"});
+          kui.dodaj_poz({"Wejscie", nullptr, id(zas_wejscie)});
+          kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(zas_odwroc)});
+          kui.dodaj_poz({"CZUJNIKI DS18B20", nullptr, nullptr, nullptr, "*Czujniki DS"});
+          kui.dodaj_poz({"Woda (zasilanie)", nullptr, id(ds_rola_woda)});
+          kui.dodaj_poz({"Powrot", nullptr, id(ds_rola_powrot)});
+          kui.dodaj_poz({"Spaliny", nullptr, id(ds_rola_spaliny)});
+          kui.dodaj_poz({"Piwnica", nullptr, id(ds_rola_piwnica)});
+          kui.dodaj_poz({"ZASOBNIK I POPIELNIK", nullptr, nullptr, nullptr, "*Zasobnik"});
+          kui.dodaj_poz({"Pojemnosc zasobnika", id(koc_zas_poj), nullptr, nullptr, "%.0f kg"});
+          kui.dodaj_poz({"Prognoza ze sredniej", id(koc_dni), nullptr, nullptr, "%.0f dni"});
+          kui.dodaj_poz({"Pojemnosc popielnika", id(koc_pop_poj), nullptr, nullptr, "%.0f kg"});
+          kui.dodaj_poz({"Popiol z wegla", id(koc_popiol_proc), nullptr, nullptr, "%.1f %%"});
+          kui.dodaj_poz({"OSTRZEZENIA", nullptr, nullptr, nullptr, "*Ostrzezenia"});
+          kui.dodaj_poz({"Wegla na mniej niz", id(koc_alarm_dni), nullptr, nullptr, "%.1f dnia"});
+          kui.dodaj_poz({"Podajnik stoi ponad", id(koc_stoi), nullptr, nullptr, "%.0f min"});
+          kui.dodaj_poz({"Piec zgasl: woda pon.", id(koc_zgasl), nullptr, nullptr, "%.0f st."});
+          kui.dodaj_poz({"KOSZT OGRZEWANIA", nullptr, nullptr, nullptr, "*Cena wegla"});
+          kui.dodaj_poz({"Cena wegla za tone", id(koc_tona_zl), nullptr, nullptr, "%.0f zl"});
+          kui.dodaj_poz({"DZIEN, NOC, PODTRZYMANIE", nullptr, nullptr, nullptr, "*Dzien i noc"});
+          kui.dodaj_poz({"Podtrzymanie: przerwa >", id(koc_podtrz), nullptr, nullptr, "%.0f min"});
+          kui.dodaj_poz({"Dzien od godziny", id(koc_dzien_od), nullptr, nullptr, "%.0f:00"});
+          kui.dodaj_poz({"Dzien do godziny", id(koc_dzien_do), nullptr, nullptr, "%.0f:00"});
+  - id: piec_co_sekunde
+    parameters:
+      czas_unix: int
+      ok: bool
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          const time_t ts = czas_unix;
+          Zdarzenie z;
+          while (wejscia.odbierz(z)) {
+            ESP_LOGI("wejscia", "%s: %s (%u ms)", z.rola == R_PODAJNIK ? "Podajnik" : z.rola == R_POMPA ? "Pompa CO" : "Zasilanie", z.praca ? "start" : "stop", (unsigned) z.ms);
+            if (z.rola == R_PODAJNIK) koc.zdarzenie(z.praca, z.licz, z.ms);
+            if (z.rola == R_POMPA) pompa.zdarzenie(z.praca, z.licz);
+          }
+          koc.ust.ds_woda = ds_nr(id(ds_rola_woda));
+          koc.ust.ds_powrot = ds_nr(id(ds_rola_powrot));
+          koc.woda = id(t_woda).state;
+          koc.woda_trend = koc.ust.ds_woda < 0 ? NAN : pogoda::trendy.zmiana(pogoda::DS_PIERWSZY + koc.ust.ds_woda, false);
+          auto &b = sync_modul.b;
+          b.woda = id(t_woda).state;
+          b.powrot = id(t_powrot).state;
+          b.spaliny = id(t_spaliny).state;
+          b.piwnica = id(t_piwnica).state;
+          b.dht = id(t1).state;
+          b.wilg = id(h1).state;
+          koc.tick(ts, ok, millis());
+          prognoza.tick(koc);
+          pompa.tick(ts, ok);
+          if (pompa.aktywny) koc.pompa_sekunda();
+
+          // dziennik: ekspander odpowiada / przestał odpowiadać
+          static int byl = -1;
+          if (wejscia.potrzebny() && !wejscia.wprost() && millis() > 10000) {
+            int jest = wejscia.adres ? 1 : 0;
+            if (jest != byl) koc.log(jest ? K_OK : K_ALARM, TL("Ekspander: ") + wejscia.opis());
+            byl = jest;
+          }
+
+          // dziennik: zmiany wejść ekspandera bez przypisanej roli (pomaga znaleźć, co gdzie jest)
+          static int maska_ost = -1;
+          if (wejscia.adres) {
+            int m = wejscia.maska;
+            for (int i = 0; i < 16 && maska_ost >= 0; i++) {
+              bool zajete = false;
+              for (auto &w : wejscia.wejscie) zajete |= w == i;
+              if (!zajete && ((m ^ maska_ost) >> i & 1))
+                koc.log(K_INFO, str_sprintf("Wejscie P%d%d: %s", i / 8, i % 8, (m >> i & 1) ? TL("wysokie (wylaczone)") : TL("niskie (wlaczone)")));
+            }
+            maska_ost = m;
+          } else {
+            maska_ost = -1;
+          }
+
+          // dziennik: zanik i powrót zasilania pieca
+          static int zasilanie = -1;
+          static time_t zanik = 0;
+          if (millis() > 10000 && wejscia.stan(R_ZASILANIE) >= 0) {
+            int jest = wejscia.praca[R_ZASILANIE] ? 1 : 0;
+            if (jest != zasilanie) {
+              if (!jest) {
+                koc.log(K_ALARM, TL("Brak zasilania pieca"));
+                zanik = ts;
+              } else if (zasilanie == 0) {
+                koc.log(K_OK, TL("Zasilanie pieca wrocilo") +
+                              (ok && zanik ? TL(" po ") + koc_czas_pracy((uint32_t) (ts - zanik)) : std::string("")));
+              }
+              zasilanie = jest;
+              koc.zmiana = true;
+            }
+          }
+  - id: piec_odczyty
+    then:
+      - lambda: |-
+          auto &o = kolaj::kui.o;
+          o.woda = id(t_woda).state;
+          o.powrot = id(t_powrot).state;
+          o.spaliny = id(t_spaliny).state;
+          o.piwnica = id(t_piwnica).state;
+  - id: piec_akcja
+    parameters:
+      a: int
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          switch (a) {
+            case A_DODAJ: koc.zaladuj(id(koc_wpis).state); break;
+            case A_USTAW_STAN: koc.ustaw_stan(id(koc_wpis).state); break;
+            case A_POPIOL_ZWAZONY: id(koc_popiol_zapisz).execute(id(koc_pop_wpis).state); break;
+            case A_POPIOL_PUSTY: koc.popiol_oprozniony(); break;
+            case A_KAL_START: if (koc.kalibracja) koc.kal_stop(); else koc.kal_start(); break;
+            case A_KAL_ZAPISZ: id(koc_kal_zapisz).execute(); break;
+            case A_ZERUJ_STAT: koc.reset_statystyk(); break;
+            case A_ZASOB_PUSTY: id(koc_pusty).execute(); break;
+            case A_ZERUJ_POMPE: pompa.zeruj_razem(); break;
+          }
+  - id: koc_ustawienia
+    then:
+      - lambda: |-
+          if (!id(koc_gotowy) || kolaj::sync_modul.podglad) return;  // podgląd dostaje ustawienia z pieca
+          using namespace kolaj;
+          auto &u = koc.ust;
+          u.g_s = id(koc_gs).state;
+          u.g_imp = id(koc_gimp).state;
+          u.metoda = id(koc_metoda).current_option() == std::string("Impulsy") ? 1 : 0;
+          u.dzien_od = (int) id(koc_dzien_od).state;
+          u.dzien_do = (int) id(koc_dzien_do).state;
+          u.dni_prognozy = (int) id(koc_dni).state;
+          u.zasobnik_poj = id(koc_zas_poj).state;
+          u.alarm_dni = id(koc_alarm_dni).state;
+          u.podtrz_min = (int) id(koc_podtrz).state;
+          u.stoi_min = (int) id(koc_stoi).state;
+          u.zgasl_temp = id(koc_zgasl).state;
+          u.worek_zl = id(koc_tona_zl).state;  // cena za tonę; układ KocUst zostaje, bo wysyłany jest do podglądów
+          u.worek_kg = 1000;
+          u.popiel_poj = id(koc_pop_poj).state;
+          u.popiol_proc = id(koc_popiol_proc).state;
+          wejscia.wejscie[R_PODAJNIK] = (int) id(koc_wejscie).active_index().value_or(WEJ_BRAK);
+          wejscia.wejscie[R_POMPA] = (int) id(pompa_wejscie).active_index().value_or(WEJ_BRAK);
+          wejscia.odwroc[R_PODAJNIK] = id(koc_odwroc).state;
+          wejscia.odwroc[R_POMPA] = id(pompa_odwroc).state;
+          wejscia.wejscie[R_ZASILANIE] = (int) id(zas_wejscie).active_index().value_or(WEJ_BRAK);
+          wejscia.odwroc[R_ZASILANIE] = id(zas_odwroc).state;
+          koc.zmiana = true;
+  # te same akcje z panelu WWW / Home Assistanta
+  # zasobnik pusty: wylicza wydajność podajnika z zasypanego węgla i zaczyna nowy pomiar
+  - id: koc_pusty
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          float w = koc.zasobnik_pusty();
+          if (std::isnan(w)) return;
+          auto *n = koc.ust.metoda == 1 ? id(koc_gimp) : id(koc_gs);
+          auto c = n->make_call();
+          c.set_value(std::min(n->traits.get_max_value(), std::max(n->traits.get_min_value(), roundf(w * 10) / 10)));
+          c.perform();
+  - id: koc_popiol_zapisz
+    parameters:
+      kg: float
+    then:
+      - lambda: |-
+          float p = kolaj::koc.popiol_zwazony(kg);
+          if (!std::isnan(p)) { auto c = id(koc_popiol_proc).make_call(); c.set_value(roundf(p * 2) / 2); c.perform(); }
+  - id: koc_reset_licznika
+    parameters:
+      nr: int
+    then:
+      - lambda: 'kolaj::koc.reset_licznika(nr);'
+  - id: koc_kal_zapisz
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (koc.kalibracja) koc.kal_stop();
+          float w = koc.kal_wynik();
+          if (std::isnan(w)) {
+            koc.log(K_UWAGA, TL("Kalibracja: za krotki pomiar"));
+            return;
+          }
+          bool imp = koc.ust.metoda == 1;
+          koc.log(K_OK, imp ? str_sprintf("Kalibracja: %.0f g / %u zal. = %.1f g", koc.kal_gram, (unsigned) koc.kal_imp, w)
+                            : str_sprintf("Kalibracja: %.0f g w %.1f s = %.2f g/s", koc.kal_gram, koc.kal_ms_teraz() / 1000.0f, w));
+          auto *n = imp ? id(koc_gimp) : id(koc_gs);
+          auto c = n->make_call();
+          c.set_value(std::min(n->traits.get_max_value(), std::max(n->traits.get_min_value(), roundf(w * 10) / 10)));
+          c.perform();
+          koc.kal_ms = 0;
+          koc.kal_imp = 0;
+
+sensor:
+  - platform: template
+    id: t_woda
+    name: "Temperatura wody (zasilanie)"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_woda));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_powrot
+    name: "Temperatura powrotu"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_powrot));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_spaliny
+    name: "Temperatura spalin"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_spaliny));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: t_piwnica
+    name: "Temperatura piwnicy"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return NAN;
+      sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      int n = kolaj::ds_nr(id(ds_rola_piwnica));
+      return n < 0 ? NAN : DS[n]->state;
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca dziś"
+    icon: mdi:pump
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.sek_dzis / 3600.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO załączenia dziś"
+    icon: mdi:counter
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.zal_dzis) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca wczoraj"
+    icon: mdi:pump
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    update_interval: 300s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.sek_wczoraj / 3600.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO praca razem"
+    icon: mdi:pump
+    unit_of_measurement: h
+    state_class: total_increasing
+    accuracy_decimals: 1
+    update_interval: 300s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::pompa.s.sek_razem / 3600.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_dzis
+    name: "Kocioł spalanie dziś"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 2
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dzis_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_noc
+    name: "Kocioł spalanie w nocy (dziś)"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 2
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.ostatnia_noc()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_dzien
+    name: "Kocioł spalanie w dzień (dziś)"
+    icon: mdi:weather-sunny
+    unit_of_measurement: "kg"
+    accuracy_decimals: 2
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dzis_dzien()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_wczoraj
+    name: "Kocioł spalanie wczoraj"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.wczoraj_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_7
+    name: "Kocioł spalanie 7 dni"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.suma_dni(7)) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_mies
+    name: "Kocioł spalanie w tym miesiącu"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.miesiac_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_sr
+    name: "Kocioł średnio na dobę"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.srednia()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_zas
+    name: "Kocioł zasobnik"
+    icon: mdi:silo
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->zasobnik_kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_dni
+    name: "Kocioł węgla wystarczy na"
+    icon: mdi:calendar-clock
+    unit_of_measurement: "d"
+    accuracy_decimals: 1
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dni_do_konca()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_pop
+    name: "Kocioł popiół w popielniku"
+    icon: mdi:delete-variant
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.popiol_kg()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_sek
+    name: "Kocioł praca podajnika dziś"
+    icon: mdi:screw-lag
+    unit_of_measurement: "min"
+    accuracy_decimals: 1
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.dzis_sek() / 60.0f) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_imp
+    name: "Kocioł załączenia podajnika dziś"
+    icon: mdi:counter
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) ((float) kolaj::koc.dzis_imp()) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_calk
+    name: "Kocioł spalono od początku"
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->licz[2].kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_la
+    name: "Kocioł licznik A"
+    icon: mdi:counter
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->licz[0].kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_s_lb
+    name: "Kocioł licznik B"
+    icon: mdi:counter
+    unit_of_measurement: "kg"
+    accuracy_decimals: 1
+    device_class: weight
+    state_class: measurement
+    update_interval: 30s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.s->licz[1].kg) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł spalanie w podtrzymaniu"
+    icon: mdi:fire-off
+    unit_of_measurement: "kg/h"
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.tryb_kg_h(30, 1)) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł spalanie w pracy ciągłej"
+    icon: mdi:fire
+    unit_of_measurement: "kg/h"
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.tryb_kg_h(30, 0)) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł koszt dziś"
+    icon: mdi:cash
+    unit_of_measurement: "zł"
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.zl(kolaj::koc.dzis_kg())) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł koszt w tym miesiącu"
+    icon: mdi:cash-multiple
+    unit_of_measurement: "zł"
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return kolaj::ma_piec() ? (float) (kolaj::koc.zl(kolaj::koc.miesiac_kg())) : NAN;'
+    web_server: { sorting_group_id: grp_kociol }
+
+text_sensor:
+  - platform: template
+    name: "Piec - stan"
+    icon: mdi:fire
+    update_interval: 10s
+    lambda: |-
+      if (!kolaj::ma_piec()) return {};
+      static const char *const T[4] = {"nieznany", "pali", "podtrzymuje", "stoi"};
+      return std::string(T[kolaj::koc.tryb()]);
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_t_nast
+    name: "Kocioł następny załadunek"
+    icon: mdi:calendar-arrow-right
+    update_interval: 60s
+    lambda: |-
+      if (!kolaj::ma_piec()) return {};
+      time_t t = kolaj::koc.nastepny_zaladunek();
+      return t ? kolaj::koc_data(t) : std::string(TL("brak danych"));
+    web_server: { sorting_group_id: grp_kociol }
+
+binary_sensor:
+  - platform: template
+    name: "Zasilanie pieca"
+    device_class: power
+    lambda: |-
+      if (kolaj::wejscia.stan(kolaj::R_ZASILANIE) < 0) return {};
+      return (bool) kolaj::wejscia.praca[kolaj::R_ZASILANIE];
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Pompa CO pracuje"
+    icon: mdi:pump
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::pompa.aktywny);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    id: koc_b_pod
+    name: "Kocioł podajnik pracuje"
+    icon: mdi:screw-lag
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.aktywny);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł mało węgla"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.malo_wegla());'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Kocioł popielnik pełny"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.popiol_kg() >= kolaj::koc.ust.popiel_poj);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Piec chyba zgasł"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.zgasl);'
+    web_server: { sorting_group_id: grp_kociol }
+  - platform: template
+    name: "Podajnik długo nie rusza"
+    device_class: problem
+    lambda: 'if (!kolaj::ma_piec()) return {}; return (bool) (kolaj::koc.nie_rusza);'
+    web_server: { sorting_group_id: grp_kociol }
+
+switch:
+  - platform: template
+    id: zas_odwroc
+    name: "Zasilanie pieca odwrócone wejście"
+    icon: mdi:swap-vertical
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: pompa_odwroc
+    name: "Pompa CO odwrócone wejście"
+    icon: mdi:swap-vertical
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_odwroc
+    name: "Kocioł odwrócone wejście podajnika"
+    icon: mdi:swap-vertical
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+
+number:
+  - platform: template
+    id: koc_gs
+    name: "Kocioł wydajność podajnika"
+    icon: mdi:scale
+    unit_of_measurement: "g/s"
+    entity_category: config
+    min_value: 0.5
+    max_value: 200
+    step: 0.1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_gimp
+    name: "Kocioł gramy na załączenie"
+    icon: mdi:scale
+    unit_of_measurement: "g"
+    entity_category: config
+    min_value: 1
+    max_value: 2000
+    step: 0.1
+    initial_value: ${koc_gramy}
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_dzien_od
+    name: "Kocioł dzień od godziny"
+    icon: mdi:weather-sunny
+    unit_of_measurement: "h"
+    entity_category: config
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_dzien_do
+    name: "Kocioł dzień do godziny"
+    icon: mdi:weather-night
+    unit_of_measurement: "h"
+    entity_category: config
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 20
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_dni
+    name: "Kocioł prognoza ze średniej dni"
+    icon: mdi:chart-line
+    unit_of_measurement: "d"
+    entity_category: config
+    min_value: 1
+    max_value: 14
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_zas_poj
+    name: "Kocioł pojemność zasobnika"
+    icon: mdi:silo
+    unit_of_measurement: "kg"
+    entity_category: config
+    min_value: 20
+    max_value: 2000
+    step: 10
+    initial_value: ${koc_zasobnik}
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_alarm_dni
+    name: "Kocioł alarm węgla na mniej niż"
+    icon: mdi:alert
+    unit_of_measurement: "d"
+    entity_category: config
+    min_value: 0
+    max_value: 14
+    step: 0.5
+    initial_value: 1
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_podtrz
+    name: "Kocioł podtrzymanie - przerwa dłuższa niż"
+    icon: mdi:timer-sand
+    unit_of_measurement: "min"
+    entity_category: config
+    min_value: 3
+    max_value: 60
+    step: 1
+    initial_value: 9
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_stoi
+    name: "Kocioł ostrzeżenie - podajnik stoi ponad"
+    icon: mdi:timer-alert
+    unit_of_measurement: "min"
+    entity_category: config
+    min_value: 0
+    max_value: 600
+    step: 10
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_zgasl
+    name: "Kocioł piec zgasł - woda poniżej"
+    icon: mdi:thermometer-alert
+    unit_of_measurement: "°C"
+    entity_category: config
+    min_value: 0
+    max_value: 70
+    step: 1
+    initial_value: 40
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_tona_zl
+    name: "Kocioł cena węgla za tonę"
+    icon: mdi:cash
+    unit_of_measurement: "zł"
+    entity_category: config
+    min_value: 0
+    max_value: 5000
+    step: 10
+    initial_value: ${koc_tona}
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_pop_poj
+    name: "Kocioł pojemność popielnika"
+    icon: mdi:delete-variant
+    unit_of_measurement: "kg"
+    entity_category: config
+    min_value: 1
+    max_value: 200
+    step: 1
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_popiol_proc
+    name: "Kocioł popiół z węgla"
+    icon: mdi:percent
+    unit_of_measurement: "%"
+    entity_category: config
+    min_value: 0.5
+    max_value: 40
+    step: 0.5
+    initial_value: 8
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+
+button:
+  - platform: template
+    name: "Kocioł dodaj załadunek (ilość do załadunku)"
+    icon: mdi:tray-arrow-down
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_DODAJ);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł ustaw stan zasobnika (= ilość do załadunku)"
+    icon: mdi:tray-full
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_USTAW_STAN);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zasobnik jest pusty (kalibracja z zasypu)"
+    icon: mdi:tray-remove
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_ZASOB_PUSTY);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zapisz zważony popiół"
+    icon: mdi:scale
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_POPIOL_ZWAZONY);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł popielnik opróżniony"
+    icon: mdi:delete-empty
+    on_press: { then: [lambda: 'id(koc_akcja).execute(kolaj::A_POPIOL_PUSTY);'] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zeruj licznik A"
+    icon: mdi:counter
+    on_press: { then: [script.execute: { id: koc_reset_licznika, nr: 0 }] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+  - platform: template
+    name: "Kocioł zeruj licznik B"
+    icon: mdi:counter
+    on_press: { then: [script.execute: { id: koc_reset_licznika, nr: 1 }] }
+    web_server: { sorting_group_id: grp_kociol_akcje }
+
+select:
+  - platform: template
+    id: ds_rola_woda
+    name: "Czujnik wody (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "${koc_ds_woda}"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_powrot
+    name: "Czujnik powrotu (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "${koc_ds_powrot}"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_spaliny
+    name: "Czujnik spalin (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: ds_rola_piwnica
+    name: "Czujnik piwnicy (DS18B20)"
+    icon: mdi:thermometer-lines
+    entity_category: config
+    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: koc_metoda
+    name: "Kocioł liczenie węgla"
+    icon: mdi:calculator
+    entity_category: config
+    options: ["Czas pracy", "Impulsy"]
+    initial_option: "Impulsy"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  # kolejność opcji jak numery wejść w wejscia.h
+  - platform: template
+    id: koc_wejscie
+    name: "Kocioł wejście podajnika"
+    icon: mdi:import
+    entity_category: config
+    options: &wejscia_lista ["P00", "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "IO16", "IO17", "IO35", "brak"]
+    initial_option: "P01"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: pompa_wejscie
+    name: "Pompa CO wejście"
+    icon: mdi:import
+    entity_category: config
+    options: *wejscia_lista
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }
+  - platform: template
+    id: zas_wejscie
+    name: "Zasilanie pieca wejście"
+    icon: mdi:import
+    entity_category: config
+    options: *wejscia_lista
+    initial_option: "brak"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: koc_ustawienia] }
+    web_server: { sorting_group_id: grp_kociol_ust }

@@ -1,0 +1,37 @@
+polacz:
+  name: Połącz moduł
+  description: Wysyła do modułu jego własny, tajny adres. Moduł musi być w domu i połączony z Home Assistantem.
+  fields:
+    modul:
+      name: Moduł
+      description: Nazwa modułu w sieci, np. mobilna1.
+      required: true
+      example: mobilna1
+      selector: { text: }
+    adres:
+      name: Adres Home Assistanta
+      description: Zwykle puste. Wpisz adres https, gdy Home Assistant go nie zna.
+      example: https://dom.example.com
+      selector: { text: }
+odlacz:
+  name: Odłącz moduł
+  description: Adres modułu przestaje działać od razu (np. zgubiony moduł).
+  fields:
+    modul:
+      name: Moduł
+      required: true
+      example: mobilna1
+      selector: { text: }
+wiadomosc:
+  name: Wiadomość na moduł poza domem
+  description: Pojawi się, gdy moduł następny raz zapyta o dane.
+  fields:
+    tekst:
+      name: Tekst
+      required: true
+      selector: { text: }
+    modul:
+      name: Moduł
+      description: Puste = wszystkie połączone.
+      example: mobilna1
+      selector: { text: }

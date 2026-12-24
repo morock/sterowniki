@@ -4,6 +4,7 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pogpiwnica
 #     esphome run pogpiwnica.yaml --device 192.168.1.187
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
   device_name: pogpiwnica
   friendly_name: PogPiwnica
   nazwa1: "Dom"

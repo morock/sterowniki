@@ -34,7 +34,7 @@ using pogoda::barwa;
 enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_LICZNIKI = 8, E_USTAWIENIA = 9, E_AKW = 10, E_MODULY = 11, E_HARM = 12, E_MENU = 13,
                  E_FUNKCJA = 14, E_WPIS = 15, E_WIFI = 16, E_CZUJNIKI = 17, E_BUDZIKI = 18, E_BUDZIK = 19, E_MAG = 23,
                  E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33,
-                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_SIECWYK = 44 };
+                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_ZDALNY = 45, E_SIECWYK = 44 };
 // co pokazuje strona główna
 enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE };
 
@@ -53,9 +53,11 @@ enum Akcja {
   A_WEBASTO_WL, A_WEBASTO_TIMER_M, A_WEBASTO_TIMER_P,
   A_WEBASTO_TEMP_M, A_WEBASTO_TEMP_P, A_WEBASTO_ALARM_M, A_WEBASTO_ALARM_P,
   A_PRZYP0, A_PRZYP_OST = A_PRZYP0 + 2,  // przypomnienia.h: zrobione dzisiaj
+  A_ZDALNY, A_ZDALNY_ZAPOMNIJ,  // zdalny.h
   A_UST_REK, A_REK_HIST_CZYSC, A_REK_HTTP, A_REK_HTTP0,
   // niżej każda pozycja to początek grupy numerów
-  A_DOM = A_REK_HTTP0 + 5, A_DOM_SERWIS, A_DOM_PIN, A_DOM_WYLOGUJ, A_DOM_BLOKADA, A_DOM_DZIECI, A_DOM_WSPOLNE,  // domownicy.h
+  A_ZDALNY0 = A_REK_HTTP0 + 5,  // + przycisk na ekranie "Dom z daleka"
+  A_DOM = A_ZDALNY0 + 6, A_DOM_SERWIS, A_DOM_PIN, A_DOM_WYLOGUJ, A_DOM_BLOKADA, A_DOM_DZIECI, A_DOM_WSPOLNE,  // domownicy.h
   A_DOM_OSOBA0, A_CYFRA0 = A_DOM_OSOBA0 + 6, A_PANEL0 = A_CYFRA0 + 11, A_PANEL_N0 = A_PANEL0 + 9,
   A_DOM_IMIE0 = A_PANEL_N0 + 9, A_DOM_KASUJ0 = A_DOM_IMIE0 + 6,
   A_GLOWNY0 = A_DOM_KASUJ0 + 6, // + co pokazuje ekran główny (Glowny w uklad.h)

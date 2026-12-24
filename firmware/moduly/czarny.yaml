@@ -4,6 +4,7 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-czarny
 #     esphome run czarny.yaml --device 192.168.1.96
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
   device_name: czarny
   friendly_name: Czarny
   nazwa1: "Dom"

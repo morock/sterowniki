@@ -21,6 +21,7 @@
 #include "bateria.h"
 #include "gry.h"
 #include "webasto.h"
+#include "zdalny.h"
 #include "rek_http.h"
 #include "raport.h"
 
@@ -1003,6 +1004,38 @@ inline lv_obj_t *u_kafel_opis(lv_obj_t *r, int w, int h, const std::string &n, c
 }  // namespace kolaj
 #include "domownicy.h"  // panele domowników (używa u_menu)
 namespace kolaj {
+// v0.49: dom z daleka (zdalny.h) - odczyty i przyciski z Home Assistanta
+inline std::string zdalny_stan(uint32_t &kolor) {
+  static const char *const B[6] = {"", "Za malo wolnej pamieci", "Brak polaczenia z domem", "Zly adres", "Dom odrzucil zapytanie", "Zla odpowiedz"};
+  kolor = 0x8FD3FF;
+  const std::string w = zdalny.wiek(esphome::millis());
+  if (zdalny.nacisnal >= 0) return TL("Wysylam...");
+  if (zdalny.blad != Zdalny::OK) {
+    kolor = 0xFFD166;
+    return std::string(TL(B[zdalny.blad])) + (w.empty() ? "" : TL(", dane sprzed ") + w);
+  }
+  return w.empty() ? std::string(TL("Lacze z domem...")) : TL("Dane sprzed ") + w;
+}
+inline void odswiez_zdalny() {
+  if (!kui.a[0]) return;
+  uint32_t k;
+  u_txt(kui.a[0], zdalny_stan(k));
+  u_kolor(kui.a[0], k);
+}
+inline void buduj_zdalny(lv_obj_t *l) {
+  kui.a[0] = u_napis(l, "", &lv_font_montserrat_12, 0x8FD3FF);
+  lv_obj_t *r = nullptr;
+  for (int i = 0; i < zdalny.d.ile_o; i++) {
+    if (i % 2 == 0) r = u_rzad(l, 40);
+    u_kafel_opis(r, i == zdalny.d.ile_o - 1 && i % 2 == 0 ? 302 : 149, 40, zdalny.d.o[i].w, zdalny.d.o[i].n, A_NIC, false);
+  }
+  for (int i = 0; i < zdalny.d.ile_p; i++) {
+    const auto &p = zdalny.d.p[i];
+    if (i % 2 == 0) r = u_rzad(l, 40);
+    u_kafel_opis(r, i == zdalny.d.ile_p - 1 && i % 2 == 0 ? 302 : 149, 40, p.n, p.stan == 1 ? TL("wlaczone") : p.stan ? TL("niedostepne") : TL("wylaczone"), p.stan > 1 ? A_NIC : A_ZDALNY0 + i, p.stan == 1);
+  }
+  odswiez_zdalny();
+}
 inline void buduj_menu(lv_obj_t *l) {
   if (domownicy.dzieci()) {
     static const Przycisk D[2] = {{"Gry", A_GRY, 0x2E7D32}, {"Pogoda", A_PROGNOZA, 0x1E88E5}};
@@ -1019,6 +1052,7 @@ inline void buduj_menu(lv_obj_t *l) {
     if (i % 2 == 0) g = u_rzad(l, 34);
     lv_obj_set_size(u_przycisk(g, P[i].t, akcja_cb, LV_EVENT_CLICKED, P[i].akcja, P[i].kol, &lv_font_montserrat_16), i == ILE - 1 && i % 2 == 0 ? 302 : 149, 34);
   }
+  if (zdalny.jest()) u_przycisk_szer(l, "Dom z daleka", LV_EVENT_CLICKED, A_ZDALNY, 0x1E88E5);
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
   const Modul *m = uklad.u.zrodlo[0] ? sync_modul.wybrany_modul() : sync_modul.znajdz(uklad.u.odczyt);
@@ -1126,12 +1160,16 @@ inline void odswiez_moduly() {
 //  Funkcja modułu
 // ---------------------------------------------------------------------
 // ekspander obsługuje tylko moduł z funkcją Kociol albo Rekuperacja (przy odczycie pieca widać stan ekspandera pieca)
-inline bool magistrala_wlasna() { return sync_modul.rola == M_KOCIOL || sync_modul.rola == M_REKUPERACJA; }
+inline bool magistrala_wlasna() { return !sync_modul.podglad || sync_modul.rola == M_REKUPERACJA; }
 inline void buduj_funkcje(lv_obj_t *l) {
   u_napis(l, "CO ROBI TEN MODUL (przytrzymaj)", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 30);
   static const char *const T[M_ROL] = {"Kociol", "Brak", "Akwarium", "Rekuper."};
-  for (int i : {(int) M_ODBIOR, (int) M_KOCIOL, (int) M_AKWARIUM, (int) M_REKUPERACJA})
+  for (int i : {(int) M_ODBIOR,
+#ifndef BEZ_KOTLA
+                (int) M_KOCIOL,
+#endif
+                (int) M_AKWARIUM, (int) M_REKUPERACJA})
     lv_obj_set_size(u_przycisk(r, T[i], akcja_cb, LV_EVENT_LONG_PRESSED, A_ROLA0 + i, sync_modul.rola == i ? 0x1E88E5 : 0, &lv_font_montserrat_12), 73, 30);
   u_napis(l, "PODLACZENIA I USTAWIENIA", &lv_font_montserrat_12, 0xFFD166);
   int cz = 0;
@@ -2184,6 +2222,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_MENU: buduj_menu(lista); return "Menu";
     case E_GRY: gry.buduj(lista); return TL("Gry");
     case E_WEBASTO: webasto.buduj(lista); return "Webasto";
+    case E_ZDALNY: buduj_zdalny(lista); return TL("Dom z daleka");
     case E_REK_HTTP: rek_http.buduj(lista); return TL("Rekuperacja");
     case E_FUNKCJA: buduj_funkcje(lista); return TL("Funkcja modulu");
     case E_CZUJNIKI: buduj_czujniki(lista); return TL("Czujniki");
@@ -2236,6 +2275,7 @@ inline void odswiez_podrzedna() {
     case E_PANEL: domownicy.odswiez_panel(); break;
     case E_GRY: gry.odswiez(); break;
     case E_WEBASTO: webasto.odswiez(); break;
+    case E_ZDALNY: odswiez_zdalny(); break;
     case E_REK_HTTP: rek_http.odswiez(); break;
     case E_HARM: odswiez_harm(); break;
     case E_USTAWIENIA: odswiez_ustawienia(); break;
@@ -2260,7 +2300,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
-      kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO) return;
+      kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY) return;
   const int32_t y = lv_obj_get_scroll_y(kui.lista);
   utworz_podrzedna(kui.lista, kui.otwarty);
   odswiez_podrzedna();
@@ -2273,7 +2313,7 @@ inline int poprzedni_() {
       if (kui.grupa >= 0 && kui.skad == E_USTAWIENIA) return E_USTAWIENIA;
       if (kui.grupa >= 0 && kui.skad == E_MAG) return E_MAG;
       return kui.tylko_funkcja ? E_FUNKCJA : E_MENU;
-    case E_FUNKCJA: case E_MODULY: case E_BUDZIKI: case E_GRY: case E_DOM: return E_MENU;
+    case E_FUNKCJA: case E_MODULY: case E_BUDZIKI: case E_GRY: case E_DOM: case E_ZDALNY: return E_MENU;
     case E_WIFI: return domownicy.serwis() ? E_MENU : E_USTAWIENIA;  // E_MENU: serwis wraca do siebie (poprzedni)
     case E_WEBASTO: case E_REK_HTTP: return domownicy.jest(domownicy.osoba) ? E_MENU : E_FUNKCJA;
     case E_PIN: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;

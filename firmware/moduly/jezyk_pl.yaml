@@ -1,0 +1,3 @@
+# Tylko polski (v0.49). Tłumaczenia zostają w jezyki/en.tsv i jezyk_en.h; włącza je jezyki_plik: jezyk_en.yaml
+esphome:
+  build_flags: []

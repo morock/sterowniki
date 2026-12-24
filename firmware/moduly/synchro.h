@@ -133,7 +133,11 @@ struct Modul {
 
 class Synchro {
  public:
+#ifdef BEZ_KOTLA
+  static constexpr bool podglad = true;  // v0.49: kompilator sam wyrzuca wtedy cały kod sterownika kotła
+#else
   bool podglad = false;
+#endif
   uint8_t rola = M_KOCIOL;
   bool chce_kociol = true;    // podgląd: czy teraz potrzebne są dane pieca
   uint8_t chce_rola = M_ROL;  // ekrany którego modułu są otwarte: M_AKWARIUM albo M_REKUPERACJA (M_ROL = żaden)
@@ -225,7 +229,9 @@ class Synchro {
 
   void start(uint8_t r) {
     rola = r;
+#ifndef BEZ_KOTLA
     podglad = r != M_KOCIOL;
+#endif
     b.woda = b.powrot = b.spaliny = b.piwnica = b.dht = b.wilg = NAN;
     if (podglad) {
       koc.tylko_podglad = true;
@@ -937,7 +943,7 @@ class Synchro {
         continue;
       }
       if (h.typ == S_POLECENIE) {
-        if ((rola == M_KOCIOL || rola == M_REKUPERACJA) && h.wersja >= SYNC_NAJSTARSZA && h.wersja <= SYNC_WERSJA &&
+        if ((!podglad || rola == M_REKUPERACJA) && h.wersja >= SYNC_NAJSTARSZA && h.wersja <= SYNC_WERSJA &&
             ile == (int) sizeof(SyncPolecenie))
           polecenie_(h, a);
         continue;
@@ -979,6 +985,8 @@ class Synchro {
 };
 inline Synchro sync_modul;
 // czujniki pieca w Home Assistancie wysyła tylko moduł, który naprawdę go obsługuje
-inline bool ma_piec() { return sync_modul.rola == M_KOCIOL; }
+inline bool ma_piec() { return !sync_modul.podglad; }
+// polecenia z innych modułów dla kotła; ustawia je piec.yaml
+inline bool (*piec_polecenie)(const char *kto, int co, float v, uint32_t ts) = nullptr;
 
 }  // namespace kolaj

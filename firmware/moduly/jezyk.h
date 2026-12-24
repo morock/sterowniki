@@ -13,7 +13,8 @@
 // =====================================================================
 #include <cstdint>
 #include <string>
-#if defined(USE_ESP32) && !defined(BEZ_EKRANU)  // moduły bez dotykowego ekranu (A16) zostają po polsku
+// JEZYK_EN ustawia jezyk_en.yaml (v0.49); bez niego jest sam polski i tabela nie zajmuje flash
+#if defined(USE_ESP32) && !defined(BEZ_EKRANU) && defined(JEZYK_EN)  // moduły bez dotykowego ekranu (A16) zostają po polsku
 #define JEZYK_EKRANU 1
 #endif
 #ifdef JEZYK_EKRANU
@@ -21,7 +22,7 @@
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
 #endif
-#ifndef BEZ_EKRANU
+#ifdef JEZYK_EN
 #include "jezyk_en.h"
 #endif
 
@@ -61,7 +62,7 @@ inline bool jezyk_zapisz([[maybe_unused]] int j) {
 // format_arg: kompilator nadal sprawdza %d i %s według polskiego napisu, a zgodność tłumaczenia sprawdza jezyk.py
 inline const char *TL(const char *t) __attribute__((format_arg(1)));
 inline const char *TL(const char *t) {
-#ifdef BEZ_EKRANU
+#ifndef JEZYK_EN
   return t;
 #else
   if (!t || !*t || jezyk() == J_POLSKI) return t;

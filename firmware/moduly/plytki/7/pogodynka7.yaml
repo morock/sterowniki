@@ -7,6 +7,7 @@
 #     cd $env:USERPROFILE\dev\esphome-kociol7
 #     esphome run pogodynka7.yaml --device 192.168.1.4
 substitutions:
+  jezyki_plik: jezyk_en.yaml   # duży flash: polski i angielski
   device_name: pogodynka7
   friendly_name: Pogodynka 7
   wersja: "@WERSJA@"

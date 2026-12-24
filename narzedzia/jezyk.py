@@ -13,7 +13,7 @@ NAPIS = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 # napisy, których użytkownik na ekranie nie zobaczy: logi, klucze, pliki, nazwy dla Home Assistanta
 POMIN_WIERSZ = re.compile(r'ESP_LOG|^\s*#|nvs_|fopen|strftime|static_assert|^\s*-?\s*(name|id|platform|entity_id|service|action|ssid|password|icon|url|unit_of_measurement'
                           r'|device_class|key|topic|tag|format|format_text|file|substitutions|friendly_name)\s*:|std::regex|esp_err_to_name|nullptr_t')
-PLIKI = sorted(p for p in list(KAT.glob("*.h")) + [KAT / "kociol.yaml", KAT / "pogodynka.yaml"]
+PLIKI = sorted(p for p in list(KAT.glob("*.h")) + [KAT / "kociol.yaml", KAT / "piec.yaml", KAT / "zdalny.yaml", KAT / "pogodynka.yaml"]
                if p.name not in ("jezyk.h", "jezyk_en.h", "duze_cyfry.h", "panel_www.h", "kopia.h", "zrzut.h"))
 
 

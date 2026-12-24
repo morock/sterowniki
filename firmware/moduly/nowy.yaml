@@ -1,6 +1,7 @@
 # Nowy (CYD 2,8") - moduł Odbior, nazwany Nowy.
 # Ten sam program co kociol.yaml; tu tylko nazwa i rola przy pierwszym starcie.
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
   device_name: nowy
   friendly_name: Nowy
   nazwa1: "Dom"

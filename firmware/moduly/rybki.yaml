@@ -4,6 +4,7 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-rybki
 #     esphome run rybki.yaml --device 192.168.1.216
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
   device_name: rybki
   friendly_name: Rybki
   nazwa1: "Dom"

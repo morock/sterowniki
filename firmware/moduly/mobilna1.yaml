@@ -5,6 +5,8 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-mobilna1
 #     esphome run mobilna1.yaml
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
+  zdalny_plik: zdalny.yaml       # v0.49: noszony ze sobą, dom przez internet z telefonu
   device_name: mobilna1
   friendly_name: Mobilna1
   tytul: "Mobilna1"

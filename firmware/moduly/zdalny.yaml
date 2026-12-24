@@ -1,0 +1,36 @@
+# Dom z daleka (v0.49, zdalny.h): dla modułów noszonych ze sobą. Szyfrowane połączenie zajmuje ok. 75 kB flash,
+# więc moduły stojące w domu mają zdalny_brak.yaml.
+esp32:
+  framework:
+    sdkconfig_options:
+      # certyfikaty najczęstszych wystawców (Let's Encrypt, Google, Amazon, DigiCert...)
+      CONFIG_MBEDTLS_CERTIFICATE_BUNDLE: y
+      CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN: y
+      # krzywe i dodatki, których nie używają ani te certyfikaty, ani Wi-Fi
+      CONFIG_MBEDTLS_ECP_DP_SECP192R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP224R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP192K1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP224K1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP256K1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_BP256R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_BP384R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_BP512R1_ENABLED: n
+      CONFIG_MBEDTLS_ERROR_STRINGS: n
+      CONFIG_MBEDTLS_PEM_WRITE_C: n
+      CONFIG_MBEDTLS_X509_CRL_PARSE_C: n
+      CONFIG_MBEDTLS_X509_CSR_PARSE_C: n
+    advanced:
+      include_builtin_idf_components: [esp-tls]
+
+api:
+  actions:
+    # v0.49: adres "domu z daleka"; wysyła go integracja bociek_dom, pusty = zapomnij
+    - action: dom_z_daleka
+      variables:
+        adres: string
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            const bool ok = zdalny.ustaw(std::string(adres.c_str(), adres.size()));
+            koc.log(ok ? K_OK : K_UWAGA, std::string(TL("Dom z daleka: ")) + (!ok ? TL("zly adres") : zdalny.jest() ? zdalny.u.host : TL("adres skasowany")));
+            id(komunikat).execute(ok ? TL("Dom z daleka: adres zapisany") : TL("Dom z daleka: zly adres"));

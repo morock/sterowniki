@@ -3,6 +3,16 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+v0.49 - w budowie (więcej wolnej pamięci i "Dom z daleka")
+  - Dom z daleka: moduł noszony ze sobą łączy się przez internet z telefonu z Home Assistantem w domu. Ekran w Menu: do 8 odczytów,
+    do 6 przycisków, wiek danych i przyczyna, gdy się nie łączy; wiadomości z domu i bateria modułu w Home Assistancie.
+    Ustawienia: wyłączony / poza domem / zawsze, odświeżanie co 1, 5, 15 minut albo tylko na ekranie, zapomnij adres.
+    Mają go Mobilna1, PogPraca, Turkus i samochód (zdalny.yaml, ok. 75 kB flash). Potrzebna integracja bociek_dom:
+    narzedzia/ha/DOM-Z-DALEKA.md. Listę ustala się w Home Assistancie; zamków, bram, ogrzewania i alarmu nie przyjmie.
+  - Na razie bez sterownika kotła w modułach, które go nie prowadzą (piec_brak.yaml): dane kotła odbierają jak dotąd.
+    Rola "Kociol" jest tylko w module kotła i w wersji publicznej 2,8". Powrót: jedna linia, kociol_plik: piec.yaml
+  - Na razie bez angielskiego na płytkach 2,8" i 3,5" rezyst.; tłumaczenia zostają w jezyki/en.tsv. Powrót: jezyki_plik: jezyk_en.yaml
+
 v0.48 - w budowie (moduł poznaje swoją baterię; tylko z miernikiem INA219 / INA3221)
   - Pojemność mierzona sama: po naładowaniu do pełna i rozładowaniu poniżej 45 % oraz po ładowaniu od takiego stanu do pełna.
     Głębszy cykl waży więcej, wynik to średnia, liczy się też część zużyta we śnie. Do pierwszego pomiaru obowiązuje pojemność wpisana.

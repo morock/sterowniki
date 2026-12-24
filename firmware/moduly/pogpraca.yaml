@@ -4,6 +4,8 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pogpraca
 #     esphome run pogpraca.yaml --device 192.168.1.106
 substitutions:
+  kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
+  zdalny_plik: zdalny.yaml       # v0.49: noszony ze sobą, dom przez internet z telefonu
   device_name: pogpraca
   # imię na ekranie tylko w secrets.yaml (repozytorium jest publiczne); nazwa w sieci zostaje pogpraca
   friendly_name: !secret nazwa_pogpraca

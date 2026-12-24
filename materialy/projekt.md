@@ -125,6 +125,11 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Cały napis dla `lv_label_set_text` i wzór `str_sprintf` tłumaczą się same, kawałki sklejane przez `+` trzeba objąć `TL("...")`. Nie tłumaczyć porównań,
   kluczy zapisu, plików CSV ani nazw dla Home Assistanta. `jezyk.h` musi być pierwszy w `includes`. Napis z podstawieniem `${...}` nie zostanie znaleziony w tabeli.
   A16 i panel WWW modułu są nadal po polsku. Skrypty płytek pomijają `TL()` przy szukaniu (`plytki/zamiana.py`).
+- **Części do włączenia przy kompilacji (v0.49):** trzy podstawienia w pliku modułu: `kociol_plik` (`piec.yaml` = sterownik kotła, `piec_brak.yaml` = tylko odbiór),
+  `jezyki_plik` (`jezyk_pl.yaml` / `jezyk_en.yaml`), `zdalny_plik` (`zdalny.yaml` / `zdalny_brak.yaml`). Dyrektywy `#ifdef` w lambdzie YAML muszą być wcięte razem z kodem.
+  Nowy sterujący kod kotła dopisywać do `piec.yaml`, a pusty odpowiednik skryptu do `piec_brak.yaml`.
+- **Dom z daleka (v0.49, `zdalny.h`):** moduł sam pyta Home Assistanta przez https (własny webhook na moduł, integracja `narzedzia/ha/custom_components/bociek_dom`).
+  Adres jest jak hasło: nie logować go. Nie łączyć razem z pogodą (RAM). Testy: `narzedzia/test_zdalny.cpp` i `narzedzia/ha/test_bociek_dom.py`.
 - **Oszczędzanie baterii (v0.46, `oszczedzanie.h`):** po godzinie bez dotykania moduł na baterii śpi i nie ma go w sieci. Przed wgrywaniem przez Wi-Fi
   dotknąć ekranu albo podłączyć ładowarkę. Logikę sprawdza `narzedzia/test_oszczedzanie.cpp`.
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
