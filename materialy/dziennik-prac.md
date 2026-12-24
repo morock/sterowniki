@@ -130,6 +130,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Zmierzone, co zajmuje flash na 2,8" (zestawienie i pomysły na oszczędności: `materialy/pamiec-flash.md`); odchudzania na razie nie robimy.
   Obudowy light: cienkie wersje tuż przy płytce do 14 płytek (małe na zatrzask, 2,8", 3,5" rezyst. i 7" ramka z plecami na wkręty M3 x 12, 4,3" ramka wokół szyby,
   3,5" pojemn. same plecy, KC868-A6 i A16 niska wanienka z otwartą górą). W kreatorze doszedł montaż „Mobilna, light”. Jeszcze bez wydruku.
+  Do obudów light doszły uchwyty ścienne (15, krzyżyki i zatrzaski, ok. 4 mm od ściany) i podstawki z regulacją kąta 5–65° do wersji z ekranem (9, trzy rozmiary stopy, śruba M3 x 25).
+  4,3" ma też uchwyt i podstawkę do wersji w fabrycznej obudowie. Jeszcze bez wydruku; pierwsze małe obudówki light są w druku.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
