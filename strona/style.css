@@ -522,3 +522,14 @@ a.photo:hover img{filter:brightness(1.08)}
 .table-wrap table.opisy td:first-child{width:26%}
 .spis .pam{white-space:nowrap}
 @media (min-width: 641px) { .spis { font-size: .92rem; } .spis th, .spis td { padding-left: 7px; padding-right: 7px; } .spis td:nth-child(2) { white-space: normal; } }
+
+/* zbiór wiedzy */
+.wiedza { padding: 14px 0; border-top: 1px solid var(--line, rgba(128,128,128,.3)); scroll-margin-top: 90px; }
+.wiedza h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.wiedza h3 a { color: inherit; text-decoration: none; }
+.wiedza h3 a:hover { text-decoration: underline; }
+.wiedza p { margin: 0 0 6px; max-width: 75ch; }
+.wiedza-temat { margin-top: 32px; }
+.wiedza-szukaj { width: 100%; max-width: 420px; padding: 10px 12px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; }
+.wiedza [hidden], .wiedza[hidden], .wiedza-temat[hidden] { display: none; }
+.wiedza .status, .small-lead .status { font-size: .72rem; padding: 2px 8px; vertical-align: middle; white-space: nowrap; }

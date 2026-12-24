@@ -1,0 +1,631 @@
+{
+ "stan": "2026-12-24",
+ "licencja": "GPL-3.0",
+ "tematy": [
+  {
+   "id": "wgrywanie",
+   "pl": "Wgrywanie programu",
+   "en": "Flashing"
+  },
+  {
+   "id": "esphome",
+   "pl": "ESPHome, LVGL i pamięć",
+   "en": "ESPHome, LVGL and memory"
+  },
+  {
+   "id": "ekrany",
+   "pl": "Ekrany",
+   "en": "Screens"
+  },
+  {
+   "id": "zasilanie",
+   "pl": "Zasilanie i bateria",
+   "en": "Power and battery"
+  },
+  {
+   "id": "wyjscia",
+   "pl": "Wyjścia, przekaźniki i Home Assistant",
+   "en": "Outputs, relays and Home Assistant"
+  }
+ ],
+ "pamiec": [
+  {
+   "plytka": "LilyGO T-Display",
+   "plytka_en": "LilyGO T-Display",
+   "uklad": "ESP32-D0WDQ6",
+   "flash": "16 MB",
+   "psram": "–",
+   "skad": "odczyt, 2 sztuki",
+   "skad_en": "read, 2 boards"
+  },
+  {
+   "plytka": "CYD 2,8\" (ESP32-2432S028)",
+   "plytka_en": "CYD 2.8\" (ESP32-2432S028)",
+   "uklad": "ESP32-D0WD-V3",
+   "flash": "4 MB",
+   "psram": "–",
+   "skad": "odczyt",
+   "skad_en": "read"
+  },
+  {
+   "plytka": "3,5\" rezystancyjny (3248S035R)",
+   "plytka_en": "3.5\" resistive (3248S035R)",
+   "uklad": "ESP32-D0WD-V3",
+   "flash": "4 MB",
+   "psram": "–",
+   "skad": "odczyt",
+   "skad_en": "read"
+  },
+  {
+   "plytka": "3,5\" pojemnościowy (JC3248W535C)",
+   "plytka_en": "3.5\" capacitive (JC3248W535C)",
+   "uklad": "ESP32-S3",
+   "flash": "16 MB",
+   "psram": "8 MB",
+   "skad": "odczyt, 2 sztuki",
+   "skad_en": "read, 2 boards"
+  },
+  {
+   "plytka": "4,3\" (JC4880P443C)",
+   "plytka_en": "4.3\" (JC4880P443C)",
+   "uklad": "ESP32-P4 + C6",
+   "flash": "16 MB",
+   "psram": "32 MB",
+   "skad": "flash: odczyt, PSRAM: oznaczenie modułu",
+   "skad_en": "flash: read, PSRAM: module marking"
+  },
+  {
+   "plytka": "7\" (8048S070C)",
+   "plytka_en": "7\" (8048S070C)",
+   "uklad": "ESP32-S3",
+   "flash": "16 MB",
+   "psram": "8 MB",
+   "skad": "odczyt",
+   "skad_en": "read"
+  },
+  {
+   "plytka": "ESP32 DevKit",
+   "plytka_en": "ESP32 DevKit",
+   "uklad": "ESP32-D0WD-V3",
+   "flash": "4 MB",
+   "psram": "–",
+   "skad": "odczyt",
+   "skad_en": "read"
+  },
+  {
+   "plytka": "KinCony KC868-A6",
+   "plytka_en": "KinCony KC868-A6",
+   "uklad": "ESP32-D0WD-V3",
+   "flash": "4 MB",
+   "psram": "–",
+   "skad": "odczyt",
+   "skad_en": "read"
+  },
+  {
+   "plytka": "KinCony KC868-A16",
+   "plytka_en": "KinCony KC868-A16",
+   "uklad": "ESP32-D0WD-V3",
+   "flash": "?",
+   "psram": "–",
+   "skad": "esptool pokazał „Unknown”",
+   "skad_en": "esptool said “Unknown”"
+  },
+  {
+   "plytka": "ESP32-C3 z OLED 0,42\"",
+   "plytka_en": "ESP32-C3 with 0.42\" OLED",
+   "uklad": "ESP32-C3",
+   "flash": "4 MB",
+   "psram": "–",
+   "skad": "odczyt",
+   "skad_en": "read"
+  },
+  {
+   "plytka": "Wemos S2 Mini",
+   "plytka_en": "Wemos S2 Mini",
+   "uklad": "ESP32-S2FNR2",
+   "flash": "4 MB",
+   "psram": "2 MB",
+   "skad": "flash: odczyt, PSRAM: oznaczenie układu",
+   "skad_en": "flash: read, PSRAM: chip marking"
+  },
+  {
+   "plytka": "Wemos D1 R1, D1 mini, NodeMCU",
+   "plytka_en": "Wemos D1 R1, D1 mini, NodeMCU",
+   "uklad": "ESP8266EX",
+   "flash": "4 MB",
+   "psram": "–",
+   "skad": "odczyt",
+   "skad_en": "read"
+  }
+ ],
+ "rozmiary": {
+  "esphome": "2026.11.2",
+  "wiersze": [
+   {
+    "plytka": "ESP32-C3 z OLED 0,42\"",
+    "plytka_en": "ESP32-C3 with 0.42\" OLED",
+    "ram": "35,6",
+    "flash": "67,8"
+   },
+   {
+    "plytka": "Wemos S2 Mini",
+    "plytka_en": "Wemos S2 Mini",
+    "ram": "73,8",
+    "flash": "59,2"
+   },
+   {
+    "plytka": "ESP32 DevKit",
+    "plytka_en": "ESP32 DevKit",
+    "ram": "28,8",
+    "flash": "58,8"
+   },
+   {
+    "plytka": "ESP8266",
+    "plytka_en": "ESP8266",
+    "ram": "45,6",
+    "flash": "65,7"
+   },
+   {
+    "plytka": "ESP8266 z I²C",
+    "plytka_en": "ESP8266 with I²C",
+    "ram": "48,0",
+    "flash": "68,0"
+   },
+   {
+    "plytka": "KinCony KC868-A6",
+    "plytka_en": "KinCony KC868-A6",
+    "ram": "36,3",
+    "flash": "65,2"
+   },
+   {
+    "plytka": "LilyGO T-Display",
+    "plytka_en": "LilyGO T-Display",
+    "ram": "31,9",
+    "flash": "67,3"
+   }
+  ]
+ },
+ "wpisy": [
+  {
+   "id": "rozmiar-flash",
+   "temat": "wgrywanie",
+   "pewnosc": "ok",
+   "plytki": [
+    "ESP32"
+   ],
+   "plytki_en": [
+    "ESP32"
+   ],
+   "pl": {
+    "tytul": "Log startowy nie mówi, ile pamięci ma płytka",
+    "tekst": "Linia `SPI Flash Size: 4MB` przy starcie to ustawienie z programu. Nasz T-Display ma 16 MB i też ją pokazuje. Prawdziwy rozmiar podaje `esptool flash-id`. O zewnętrznej pamięci PSRAM ta komenda na zwykłym ESP32 nic nie mówi."
+   },
+   "en": {
+    "tytul": "The boot log does not tell you the flash size",
+    "tekst": "The `SPI Flash Size: 4MB` line at boot is a setting stored in the firmware. Our T-Display has 16 MB and prints it too. `esptool flash-id` reads the real size. On a plain ESP32 that command says nothing about external PSRAM."
+   }
+  },
+  {
+   "id": "port-com",
+   "temat": "wgrywanie",
+   "pewnosc": "ok",
+   "plytki": [
+    "wszystkie"
+   ],
+   "plytki_en": [
+    "all"
+   ],
+   "pl": {
+    "tytul": "Numer portu COM należy do gniazda USB, nie do płytki",
+    "tekst": "Po zamianie płytki w tym samym gnieździe numer może zostać ten sam. Mając kilka płytek, przed wgraniem sprawdź adres MAC: `esptool read-mac`."
+   },
+   "en": {
+    "tytul": "The COM port number belongs to the USB socket, not the board",
+    "tekst": "Swap the board in the same socket and the number may stay the same. With several boards around, check the MAC address before flashing: `esptool read-mac`."
+   }
+  },
+  {
+   "id": "dtr-rts",
+   "temat": "wgrywanie",
+   "pewnosc": "ok",
+   "plytki": [
+    "ESP32"
+   ],
+   "plytki_en": [
+    "ESP32"
+   ],
+   "pl": {
+    "tytul": "Własny skrypt do portu szeregowego może trzymać płytkę w resecie",
+    "tekst": "Ustaw `dtr` i `rts` na `False` przed otwarciem portu. Inaczej linie, które służą do wgrywania, mogą trzymać ESP32 w resecie i log będzie pusty."
+   },
+   "en": {
+    "tytul": "Your own serial script can hold the board in reset",
+    "tekst": "Set `dtr` and `rts` to `False` before opening the port. Otherwise the lines used for flashing can hold the ESP32 in reset and the log stays empty."
+   }
+  },
+  {
+   "id": "s2-tryb",
+   "temat": "wgrywanie",
+   "pewnosc": "ok",
+   "plytki": [
+    "Wemos S2 Mini"
+   ],
+   "plytki_en": [
+    "Wemos S2 Mini"
+   ],
+   "pl": {
+    "tytul": "S2 Mini po wgraniu zostaje w trybie wgrywania",
+    "tekst": "Tryb wgrywania widać w systemie jako USB `303A:0002`. Gdy płytka nie startuje sama po wgraniu, pomaga opcja `--after watchdog-reset` w `esptool`."
+   },
+   "en": {
+    "tytul": "S2 Mini stays in download mode after flashing",
+    "tekst": "Download mode shows up as USB `303A:0002`. If the board does not start by itself after flashing, use the `--after watchdog-reset` option of `esptool`."
+   }
+  },
+  {
+   "id": "a16-433",
+   "temat": "wgrywanie",
+   "pewnosc": "ok",
+   "plytki": [
+    "KinCony KC868-A16"
+   ],
+   "plytki_en": [
+    "KinCony KC868-A16"
+   ],
+   "pl": {
+    "tytul": "KC868-A16: przed wgraniem po USB wyjmij moduły 433 MHz",
+    "tekst": "Moduły radiowe w gniazdach P2 i P7 zmieniają stany pinów startowych. Płytka potrzebuje też zasilania 12 V, samo USB nie wystarczy."
+   },
+   "en": {
+    "tytul": "KC868-A16: remove the 433 MHz modules before flashing over USB",
+    "tekst": "The radio modules in sockets P2 and P7 change the levels of the boot pins. The board also needs its 12 V supply, USB alone is not enough."
+   }
+  },
+  {
+   "id": "gpio12",
+   "temat": "wgrywanie",
+   "pewnosc": "dok",
+   "plytki": [
+    "ESP32"
+   ],
+   "plytki_en": [
+    "ESP32"
+   ],
+   "pl": {
+    "tytul": "GPIO12 w stanie wysokim przy starcie blokuje ESP32",
+    "tekst": "Ten pin wybiera napięcie pamięci flash. Nie podłączaj do niego niczego, co przy włączeniu zasilania daje stan wysoki, np. czujnika z rezystorem do 3,3 V."
+   },
+   "en": {
+    "tytul": "GPIO12 pulled high at boot stops the ESP32",
+    "tekst": "This pin selects the flash voltage. Do not connect anything that drives it high at power-up, such as a sensor with a pull-up to 3.3 V."
+   }
+  },
+  {
+   "id": "bufory-wifi",
+   "temat": "wgrywanie",
+   "pewnosc": "czesc",
+   "plytki": [
+    "ESP32 bez PSRAM"
+   ],
+   "plytki_en": [
+    "ESP32 without PSRAM"
+   ],
+   "pl": {
+    "tytul": "Za mało buforów Wi-Fi psuje aktualizację przez sieć",
+    "tekst": "Po zmniejszeniu buforów odbiorczych z 12 do 8 cztery kolejne aktualizacje kończyły się błędem „Unknown error from ESP”. Po powrocie do 12 i zamknięciu własnego gniazda UDP na czas aktualizacji udały się 3 z 3. Która z tych dwóch zmian pomogła, osobno nie sprawdzaliśmy."
+   },
+   "en": {
+    "tytul": "Too few Wi-Fi buffers break over-the-air updates",
+    "tekst": "After lowering the receive buffers from 12 to 8, four updates in a row ended with “Unknown error from ESP”. With 12 buffers again and our own UDP socket closed during the update, 3 out of 3 succeeded. We did not test which of the two changes helped."
+   }
+  },
+  {
+   "id": "on-boot",
+   "temat": "esphome",
+   "pewnosc": "ok",
+   "plytki": [
+    "wszystkie"
+   ],
+   "plytki_en": [
+    "all"
+   ],
+   "pl": {
+    "tytul": "`on_boot` w pliku płytki zapisuj jako listę",
+    "tekst": "Gdy `esphome: on_boot:` jest słownikiem (bez `-`), zastępuje listy `on_boot` z pakietów zamiast się do nich dopisać. Kompilacja przechodzi bez błędu. U nas S2 Mini przestała przez to wchodzić do sieci modułów."
+   },
+   "en": {
+    "tytul": "Write `on_boot` in the board file as a list",
+    "tekst": "If `esphome: on_boot:` is a dictionary (no `-`), it replaces the `on_boot` lists from packages instead of extending them. The build passes without an error. This kept our S2 Mini out of the module network."
+   }
+  },
+  {
+   "id": "is-ready",
+   "temat": "esphome",
+   "pewnosc": "ok",
+   "plytki": [
+    "KinCony KC868-A6",
+    "KinCony KC868-A16"
+   ],
+   "plytki_en": [
+    "KinCony KC868-A6",
+    "KinCony KC868-A16"
+   ],
+   "pl": {
+    "tytul": "Ekran, którego nie ma, może zawiesić płytkę",
+    "tekst": "Gdy ekran I²C nie jest podłączony, wywołanie `id(ekran).update()` zawieszało nam płytkę. Najpierw sprawdź `id(ekran).is_ready()`."
+   },
+   "en": {
+    "tytul": "A missing display can freeze the board",
+    "tekst": "With no I²C display connected, calling `id(display).update()` froze our board. Check `id(display).is_ready()` first."
+   }
+  },
+  {
+   "id": "lvgl-async",
+   "temat": "esphome",
+   "pewnosc": "ok",
+   "plytki": [
+    "płytki z ekranem dotykowym"
+   ],
+   "plytki_en": [
+    "touch-screen boards"
+   ],
+   "pl": {
+    "tytul": "LVGL: nie przebudowuj ekranu w obsłudze kliknięcia",
+    "tekst": "Usuwanie i tworzenie obiektów z funkcji kliknięcia usuwa element, który właśnie jest obsługiwany. Zleć przebudowę przez `lv_async_call`."
+   },
+   "en": {
+    "tytul": "LVGL: do not rebuild the screen inside a click handler",
+    "tekst": "Deleting and creating objects in a click callback removes the very element being handled. Schedule the rebuild with `lv_async_call`."
+   }
+  },
+  {
+   "id": "esp8266-iram",
+   "temat": "esphome",
+   "pewnosc": "ok",
+   "plytki": [
+    "ESP8266"
+   ],
+   "plytki_en": [
+    "ESP8266"
+   ],
+   "pl": {
+    "tytul": "ESP8266 z I²C ledwo mieści się w pamięci IRAM",
+    "tekst": "Program czujników zajmuje tylko 68 % flash i 48 % RAM, ale osobna pamięć IRAM jest prawie pełna. To ona, a nie flash, ogranicza dodawanie funkcji."
+   },
+   "en": {
+    "tytul": "ESP8266 with I²C barely fits in IRAM",
+    "tekst": "The sensor firmware takes only 68 % of flash and 48 % of RAM, but the separate IRAM is nearly full. IRAM, not flash, limits adding features."
+   }
+  },
+  {
+   "id": "sd-errno5",
+   "temat": "esphome",
+   "pewnosc": "czesc",
+   "plytki": [
+    "CYD 2,8\""
+   ],
+   "plytki_en": [
+    "CYD 2.8\""
+   ],
+   "pl": {
+    "tytul": "Pierwszy zapis na kartę SD po starcie bywa błędny",
+    "tekst": "Zdarza się błąd `errno 5`, a powtórzony zapis przechodzi. Przyczyny jeszcze nie znamy, dlatego program ponawia próbę."
+   },
+   "en": {
+    "tytul": "The first SD card write after boot sometimes fails",
+    "tekst": "We sometimes get `errno 5`, and a retry goes through. We do not know the cause yet, so the firmware retries."
+   }
+  },
+  {
+   "id": "bialy-ekran",
+   "temat": "ekrany",
+   "pewnosc": "ok",
+   "plytki": [
+    "CYD 2,8\""
+   ],
+   "plytki_en": [
+    "CYD 2.8\""
+   ],
+   "pl": {
+    "tytul": "Biały ekran na CYD 2,8\" to zwykle inny sterownik",
+    "tekst": "Płytki pod tą samą nazwą miewają różne sterowniki ekranu. W programie Bociek przytrzymaj BOOT przez 8–20 sekund: moduł przełączy się na następny sterownik i uruchomi ponownie."
+   },
+   "en": {
+    "tytul": "A white screen on the CYD 2.8\" usually means a different driver chip",
+    "tekst": "Boards sold under the same name come with different display drivers. In Bociek, hold BOOT for 8–20 seconds: the module switches to the next driver and restarts."
+   }
+  },
+  {
+   "id": "ppa-43",
+   "temat": "ekrany",
+   "pewnosc": "czesc",
+   "plytki": [
+    "ESP32-P4 4,3\" (JC4880P443C)"
+   ],
+   "plytki_en": [
+    "ESP32-P4 4.3\" (JC4880P443C)"
+   ],
+   "pl": {
+    "tytul": "4,3\": obracanie obrazu układem PPA zawieszało płytkę",
+    "tekst": "Zapis stosów zadań pokazał, że główna pętla czeka bez końca na układ PPA, który obraca obraz o 90°. Jednego przedpołudnia płytka stanęła tak 4 razy. Teraz obraca procesor, a dłuższa próba trwa."
+   },
+   "en": {
+    "tytul": "4.3\": rotating the image with the PPA froze the board",
+    "tekst": "A dump of the task stacks showed the main loop waiting forever for the PPA, which rotates the image by 90°. It froze 4 times in one morning. The CPU now does the rotation, and a longer test is running."
+   }
+  },
+  {
+   "id": "obrot-7",
+   "temat": "ekrany",
+   "pewnosc": "ok",
+   "plytki": [
+    "ESP32-S3 7\" (8048S070C)"
+   ],
+   "plytki_en": [
+    "ESP32-S3 7\" (8048S070C)"
+   ],
+   "pl": {
+    "tytul": "7\": obracaj ekran sterownikiem, nie w LVGL",
+    "tekst": "Obrót w LVGL potrzebuje drugiego bufora w pamięci wewnętrznej, której na tej płytce brakuje. Używamy `id(lcd).set_rotation`."
+   },
+   "en": {
+    "tytul": "7\": rotate in the display driver, not in LVGL",
+    "tekst": "Rotation in LVGL needs a second buffer in internal memory, which is scarce on this board. We use `id(lcd).set_rotation`."
+   }
+  },
+  {
+   "id": "pobor-28",
+   "temat": "zasilanie",
+   "pewnosc": "ok",
+   "plytki": [
+    "CYD 2,8\""
+   ],
+   "plytki_en": [
+    "CYD 2.8\""
+   ],
+   "pl": {
+    "tytul": "Ile prądu oszczędza przygaszenie ekranu",
+    "tekst": "Pomiar INA219 na jednej płytce z włączonym Wi-Fi: pełna jasność ok. 240 mA, ekran przygaszony do 10 % 125–155 mA, zgaszony ok. 120 mA. Resztę pobierają głównie procesor i Wi-Fi, więc dalej pomaga dopiero głęboki sen."
+   },
+   "en": {
+    "tytul": "How much current a dimmed screen saves",
+    "tekst": "Measured with an INA219 on one board with Wi-Fi on: full brightness about 240 mA, dimmed to 10 % 125–155 mA, screen off about 120 mA. The rest is mostly the processor and Wi-Fi, so only deep sleep helps further."
+   }
+  },
+  {
+   "id": "ina-vcc",
+   "temat": "zasilanie",
+   "pewnosc": "dok",
+   "plytki": [
+    "ESP32"
+   ],
+   "plytki_en": [
+    "ESP32"
+   ],
+   "pl": {
+    "tytul": "Miernik INA219 zasilaj z 3,3 V",
+    "tekst": "Na typowym module rezystory linii SDA i SCL idą do jego zasilania. Przy 5 V na pinach ESP32 pojawi się 5 V, a są one przewidziane na 3,3 V."
+   },
+   "en": {
+    "tytul": "Power the INA219 from 3.3 V",
+    "tekst": "On a typical module the SDA and SCL pull-ups go to its supply. At 5 V the ESP32 pins would see 5 V, and they are made for 3.3 V."
+   }
+  },
+  {
+   "id": "bat-35r",
+   "temat": "zasilanie",
+   "pewnosc": "czesc",
+   "plytki": [
+    "ESP32-3248S035R 3,5\""
+   ],
+   "plytki_en": [
+    "ESP32-3248S035R 3.5\""
+   ],
+   "pl": {
+    "tytul": "3,5\" rezystancyjny: jest złącze baterii, nie ma pomiaru",
+    "tekst": "Płytka ładuje akumulator, ale nie znaleźliśmy na niej połączenia z pinem, które pokazałoby napięcie. Wolny jest pin IO35, więc można dodać dzielnik 2 × 100 kΩ. Tego dzielnika jeszcze nie próbowaliśmy."
+   },
+   "en": {
+    "tytul": "3.5\" resistive: battery connector, but no measurement",
+    "tekst": "The board charges a battery, but we found no connection to a pin that would report its voltage. Pin IO35 is free, so a 2 × 100 kΩ divider could be added. We have not tried the divider yet."
+   }
+  },
+  {
+   "id": "zasilacz-7",
+   "temat": "zasilanie",
+   "pewnosc": "ok",
+   "plytki": [
+    "ESP32-S3 7\" (8048S070C)"
+   ],
+   "plytki_en": [
+    "ESP32-S3 7\" (8048S070C)"
+   ],
+   "pl": {
+    "tytul": "7\" potrzebuje mocnego zasilacza",
+    "tekst": "Używamy zasilacza 5 V, co najmniej 2 A."
+   },
+   "en": {
+    "tytul": "The 7\" board needs a strong power supply",
+    "tekst": "We use a 5 V supply rated at 2 A or more."
+   }
+  },
+  {
+   "id": "a16-12v",
+   "temat": "wyjscia",
+   "pewnosc": "ok",
+   "plytki": [
+    "KinCony KC868-A16"
+   ],
+   "plytki_en": [
+    "KinCony KC868-A16"
+   ],
+   "pl": {
+    "tytul": "Wyjścia KC868-A16 dają +12 V, to nie są styki",
+    "tekst": "Nie podłączaj ich wprost do urządzenia, które oczekuje zwarcia styków, np. wejść biegów rekuperatora. Użyj osobnych przekaźników z cewką 12 V."
+   },
+   "en": {
+    "tytul": "KC868-A16 outputs supply +12 V, they are not contacts",
+    "tekst": "Do not wire them straight to equipment that expects a dry contact, such as the speed inputs of a ventilation unit. Use separate relays with a 12 V coil."
+   }
+  },
+  {
+   "id": "pcf-100k",
+   "temat": "wyjscia",
+   "pewnosc": "dok",
+   "plytki": [
+    "KinCony KC868-A6",
+    "KinCony KC868-A16"
+   ],
+   "plytki_en": [
+    "KinCony KC868-A6",
+    "KinCony KC868-A16"
+   ],
+   "pl": {
+    "tytul": "Układ PCF8574 pracuje do 100 kHz",
+    "tekst": "Przekaźniki i wejścia na KC868 idą przez ten układ, więc ustaw `frequency: 100kHz` dla całej magistrali I²C."
+   },
+   "en": {
+    "tytul": "The PCF8574 runs at up to 100 kHz",
+    "tekst": "Relays and inputs on the KC868 go through this chip, so set `frequency: 100kHz` for the whole I²C bus."
+   }
+  },
+  {
+   "id": "ha-akcje",
+   "temat": "wyjscia",
+   "pewnosc": "ok",
+   "plytki": [
+    "Home Assistant"
+   ],
+   "plytki_en": [
+    "Home Assistant"
+   ],
+   "pl": {
+    "tytul": "Przycisk na module nic nie robi w Home Assistancie",
+    "tekst": "W opcjach urządzenia w integracji ESPHome włącz zezwolenie na wykonywanie akcji Home Assistanta. Domyślnie jest wyłączone i nie widać wyraźnego błędu."
+   },
+   "en": {
+    "tytul": "A button on the module does nothing in Home Assistant",
+    "tekst": "In the device options of the ESPHome integration, allow the device to perform Home Assistant actions. It is off by default and there is no obvious error."
+   }
+  },
+  {
+   "id": "rekuperator-bieg1",
+   "temat": "wyjscia",
+   "pewnosc": "ok",
+   "plytki": [
+    "rekuperator na styki"
+   ],
+   "plytki_en": [
+    "ventilation unit with contact inputs"
+   ],
+   "pl": {
+    "tytul": "Rekuperator bez wybranego biegu nie musi stać",
+    "tekst": "Nasz model chodzi na biegu 1, gdy żaden styk nie jest zwarty, nawet po odpięciu przewodu. Wyłącza go dopiero odcięcie zasilania. Podłączenie 230 V zostaw osobie z uprawnieniami."
+   },
+   "en": {
+    "tytul": "A ventilation unit with no speed selected may still run",
+    "tekst": "Our model runs at speed 1 when no contact is closed, even with the cable unplugged. Only cutting its power stops it. Leave mains wiring to a qualified person."
+   }
+  }
+ ]
+}

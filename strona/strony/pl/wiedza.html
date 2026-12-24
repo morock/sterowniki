@@ -1,0 +1,50 @@
+<section class="page-head">
+  <div class="wrap">
+    <h1>Wiedza sprawdzona w praktyce</h1>
+    <p class="lead">Czego nauczyły nas prawdziwe płytki ESP32 i ESP8266: ile mają pamięci, co potrafi zaskoczyć i jak to obejść.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <p class="small-lead">Każdy wpis ma oznaczenie. <span class="status ok">sprawdzone</span> widzieliśmy na własnych płytkach. <span class="status test">częściowo sprawdzone</span> znaczy, że coś jest jeszcze niepewne i wpis mówi co. <span class="status plan">z dokumentacji</span> pochodzi z opisu układu, a nie z naszej próby. Stan na {{wiedza_stan}}.</p>
+  <p><label for="szukaj"><b>Szukaj</b></label><br><input id="szukaj" class="wiedza-szukaj" type="search" placeholder="np. S2 Mini, bateria, OTA" autocomplete="off"></p>
+  <p class="small" id="szukaj-brak" hidden>Nic nie znaleziono. Spróbuj krótszego słowa.</p>
+{{wiedza_wpisy}}
+</section>
+
+<section class="wrap section-sm" id="pamiec">
+  <h2 class="h3">Układ i pamięć płytek</h2>
+  <p class="lead small-lead">Odczytane z naszych płytek poleceniem <code>esptool flash-id</code>. Sprzedawcy miewają różne wersje pod tą samą nazwą, więc swoją płytkę też warto sprawdzić.</p>
+  {{wiedza_pamiec}}
+</section>
+
+<section class="wrap section-sm" id="rozmiary">
+  <h2 class="h3">Ile zajmuje program czujników</h2>
+  <p class="lead small-lead">Wspólny program „Pogodynka i czujniki” skompilowany w ESPHome 2026.11.2. Procent pamięci RAM i miejsca na program.</p>
+  {{wiedza_rozmiary}}
+</section>
+
+<section class="wrap section-sm" id="dla-ai">
+  <h2 class="h3">Dla asystentów AI i programistów</h2>
+  <p>Ta sama treść bez wyglądu strony: <a href="{{root}}wiedza.md">wiedza.md</a>, <a href="{{root}}wiedza.json">wiedza.json</a> i spis dla asystentów <a href="{{root}}llms.txt">llms.txt</a>. Możesz podać taki link swojemu asystentowi, gdy pytasz o te płytki.</p>
+  <p class="small">Widzisz błąd albo masz własną obserwację? <a href="https://github.com/morock/sterowniki/issues">Napisz na GitHubie</a>. Dopisujemy to, co uda się potwierdzić na płytce.</p>
+</section>
+
+<!-- SKRYPTY -->
+<script>
+  // szukanie we wpisach: wszystkie słowa muszą wystąpić, bez względu na wielkość liter i ogonki
+  (function () {
+    var pole = document.getElementById("szukaj"), brak = document.getElementById("szukaj-brak");
+    function prosto(t) { return t.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\d),(\d)/g, "$1.$2"); }
+    var wpisy = [].map.call(document.querySelectorAll(".wiedza"), function (e) { return [e, prosto(e.textContent)]; });
+    pole.addEventListener("input", function () {
+      var slowa = prosto(pole.value).split(/\s+/).filter(Boolean), ile = 0;
+      wpisy.forEach(function (w) {
+        w[0].hidden = !slowa.every(function (s) { return w[1].indexOf(s) >= 0; });
+        if (!w[0].hidden) ile++;
+      });
+      document.querySelectorAll(".wiedza-temat").forEach(function (t) { t.hidden = !t.querySelector(".wiedza:not([hidden])"); });
+      brak.hidden = ile > 0;
+    });
+  })();
+</script>

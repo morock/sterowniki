@@ -33,6 +33,7 @@ WYJSCIE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "_site").resolve()
 PLIKI = {
     "start": ("index.html", "index.html"),
     "plytki": ("plytki.html", "boards.html"),
+    "wiedza": ("wiedza.html", "knowledge.html"),
     "aplikacje": ("aplikacje.html", "apps.html"),
     "pogodynka": ("pogodynka.html", "weather.html"),
     "rekuperacja": ("rekuperacja.html", "ventilation.html"),
@@ -48,12 +49,12 @@ PLIKI = {
 }
 
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
-MENU = ["plytki", "aplikacje", "instalacja", "plany", "wesprzyj"]
+MENU = ["plytki", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
 NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
              "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje"}
 # przycisk „Dalej” na dole strony
 DALEJ = {
-    "plytki": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
+    "plytki": "wiedza", "wiedza": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
     "rekuperacja": "kociol", "kociol": "radio", "radio": "pogodynka7", "pogodynka7": "moduly28", "moduly28": "instalacja", "instalacja": "plany", "plany": "wesprzyj",
 }
 # stare adresy -> nowe (tylko PL, strona była wcześniej tylko po polsku)
@@ -62,7 +63,7 @@ PRZEKIEROWANIA = {"sprzet.html": "plytki.html"}
 JEZYKI = {
     "pl": {
         "root": "",
-        "menu": {"plytki": "Płytki", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
+        "menu": {"plytki": "Płytki", "wiedza": "Wiedza", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
                  "plany": "Plany", "wesprzyj": "Wesprzyj", "start": "Start",
                  "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł", "radio": "Radio",
                  "pogodynka7": "Pogodynka 7\"", "moduly28": "Moduły 2,8\"",
@@ -72,6 +73,7 @@ JEZYKI = {
                       "Bociek: darmowe, otwarte oprogramowanie na moduły ESP32 i ESP8266. Pogodynka, "
                       "rekuperacja, kocioł na ekogroszek. Instalacja z przeglądarki, Home Assistant."),
             "plytki": ("Płytki – Bociek", "Na jakich płytkach działa Bociek: ESP32 i ESP8266, ekrany od 0,42\" do 7\", porównanie procesorów."),
+            "wiedza": ("Wiedza sprawdzona w praktyce – Bociek", "Pamięć, pułapki i pomiary płytek ESP32 i ESP8266, sprawdzone na prawdziwym sprzęcie: CYD, KinCony, T-Display, S2 Mini."),
             "aplikacje": ("Aplikacje – Bociek", "Pogodynka, rekuperacja i kocioł: co potrafi każda aplikacja Bociek."),
             "pogodynka": ("Pogodynka – Bociek", "Temperatura i wilgotność w domu i na zewnątrz, trendy, wykresy, punkt rosy."),
             "rekuperacja": ("Rekuperacja – Bociek", "Sterownik rekuperatora: sprawność odzysku ciepła, oblodzenie, biegi, harmonogram."),
@@ -98,7 +100,7 @@ JEZYKI = {
     },
     "en": {
         "root": "../",
-        "menu": {"plytki": "Boards", "aplikacje": "Apps", "instalacja": "Install",
+        "menu": {"plytki": "Boards", "wiedza": "Know-how", "aplikacje": "Apps", "instalacja": "Install",
                  "plany": "Roadmap", "wesprzyj": "Support", "start": "Home",
                  "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler", "radio": "Radio",
                  "pogodynka7": "Weather station 7\"", "moduly28": "2.8\" modules",
@@ -108,6 +110,7 @@ JEZYKI = {
                       "Bociek: free, open-source firmware for ESP32 and ESP8266 modules. Weather station, "
                       "heat recovery ventilation, coal boiler monitor. Install from your browser, Home Assistant ready."),
             "plytki": ("Boards – Bociek", "Boards supported by Bociek: ESP32 and ESP8266, displays from 0.42\" to 7\", processors compared."),
+            "wiedza": ("Know-how tested on real boards – Bociek", "Memory sizes, pitfalls and measurements for ESP32 and ESP8266 boards, tested on real hardware: CYD, KinCony, T-Display, S2 Mini."),
             "aplikacje": ("Apps – Bociek", "Weather station, ventilation and boiler: what each Bociek app does."),
             "pogodynka": ("Weather station – Bociek", "Indoor and outdoor temperature and humidity, trends, charts, dew point."),
             "rekuperacja": ("Ventilation – Bociek", "Heat recovery ventilation controller: efficiency, frost detection, fan speeds, schedule."),
@@ -228,6 +231,74 @@ def tabela_wersji(jezyk):
     return f'<div class="table-wrap"><table class="matrix"><tbody>{wiersze}</tbody></table></div>'
 
 
+# Zbiór wiedzy: jedno źródło (wiedza.json) dla strony, wiedza.md / en/knowledge.md i llms.txt
+WIEDZA = json.loads((KATALOG / "wiedza.json").read_text(encoding="utf-8"))
+ADRES = "https://morock.github.io/sterowniki/"
+W_TXT = {
+    "pl": {"ok": ("ok", "sprawdzone"), "czesc": ("test", "częściowo sprawdzone"), "dok": ("plan", "z dokumentacji"),
+           "pamiec": "Układ i pamięć płytek", "rozmiary": "Ile zajmuje program czujników", "stan": "Stan na", "dotyczy": "Dotyczy",
+           "n_pamiec": ("Płytka", "Układ", "Flash", "PSRAM", "Skąd wiemy"), "n_rozmiary": ("Płytka", "RAM", "Flash"),
+           "tytul": "Bociek: wiedza o płytkach ESP32 i ESP8266 sprawdzona w praktyce"},
+    "en": {"ok": ("ok", "tested"), "czesc": ("test", "partly tested"), "dok": ("plan", "from documentation"),
+           "pamiec": "Chip and memory of each board", "rozmiary": "How much the sensor firmware takes", "stan": "As of", "dotyczy": "Applies to",
+           "n_pamiec": ("Board", "Chip", "Flash", "PSRAM", "How we know"), "n_rozmiary": ("Board", "RAM", "Flash"),
+           "tytul": "Bociek: ESP32 and ESP8266 board know-how, tested on real hardware"},
+}
+
+
+def wiedza_tabele(j):
+    e = "" if j == "pl" else "_en"
+    liczba = (lambda x: x + " %") if j == "pl" else (lambda x: x.replace(",", ".") + "%")
+    return {"pamiec": [(w["plytka" + e], w["uklad"], w["flash"], w["psram"], w["skad" + e]) for w in WIEDZA["pamiec"]],
+            "rozmiary": [(w["plytka" + e], liczba(w["ram"]), liczba(w["flash"])) for w in WIEDZA["rozmiary"]["wiersze"]]}
+
+
+def wiedza_html(j, co):
+    T, kod = W_TXT[j], lambda t: re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(t, quote=False))
+    if co in ("pamiec", "rozmiary"):
+        glowa = "".join(f"<th>{n}</th>" for n in T["n_" + co])
+        ciala = "".join("<tr>" + "".join(f"<td>{html.escape(k, quote=False)}</td>" for k in w) + "</tr>\n" for w in wiedza_tabele(j)[co])
+        return f'<div class="table-wrap"><table><thead><tr>{glowa}</tr></thead><tbody>\n{ciala}</tbody></table></div>'
+    out = []
+    for t in WIEDZA["tematy"]:
+        out.append(f'<div class="wiedza-temat" id="{t["id"]}">\n<h2 class="h3">{t[j]}</h2>')
+        for w in (w for w in WIEDZA["wpisy"] if w["temat"] == t["id"]):
+            klasa, znak = T[w["pewnosc"]]
+            plytki = ", ".join(w["plytki" if j == "pl" else "plytki_en"])
+            out.append(f'<article class="wiedza" id="{w["id"]}"><h3><a href="#{w["id"]}">{kod(w[j]["tytul"])}</a> <span class="status {klasa}">{znak}</span></h3>'
+                       f'<p>{kod(w[j]["tekst"])}</p><p class="small">{T["dotyczy"]}: {html.escape(plytki, quote=False)}</p></article>')
+        out.append("</div>")
+    return "\n".join(out)
+
+
+def wiedza_md(j):
+    """Ta sama treść jako czysty tekst: dla asystentów AI i do kopiowania."""
+    T, tab = W_TXT[j], wiedza_tabele(j)
+    out = [f"# {T['tytul']}", "", f"{T['stan']}: {WIEDZA['stan']}. {ADRES}{'' if j == 'pl' else 'en/'}{PLIKI['wiedza'][j != 'pl']}. {WIEDZA['licencja']}.", ""]
+    for co in ("pamiec", "rozmiary"):
+        n = T["n_" + co]
+        out += [f"## {T[co]}" + (f" (ESPHome {WIEDZA['rozmiary']['esphome']})" if co == "rozmiary" else ""), "",
+                "| " + " | ".join(n) + " |", "|" + "---|" * len(n), *("| " + " | ".join(w) + " |" for w in tab[co]), ""]
+    for t in WIEDZA["tematy"]:
+        out += [f"## {t[j]}", ""]
+        for w in (w for w in WIEDZA["wpisy"] if w["temat"] == t["id"]):
+            out += [f"### {w[j]['tytul']}", "", f"[{T[w['pewnosc']][1]}] {w[j]['tekst']}", "",
+                    f"{T['dotyczy']}: {', '.join(w['plytki' if j == 'pl' else 'plytki_en'])}", ""]
+    return "\n".join(out)
+
+
+def llms_txt():
+    """llms.txt: spis treści dla asystentów AI (llmstxt.org)."""
+    out = ["# Bociek", "", "> Free, open-source (GPL-3.0) home controller firmware for ESP32 and ESP8266 boards, built with ESPHome: weather station, "
+           "heat recovery ventilation, coal boiler monitor, sensors, internet radio. Installs from the browser, works with Home Assistant.", "",
+           "The know-how files list facts checked on real boards. Each entry is marked: tested, partly tested or from documentation.", "", "## Know-how", "",
+           f"- [Board know-how (English)]({ADRES}en/knowledge.md): memory sizes, pitfalls, measurements",
+           f"- [Wiedza o płytkach (polski)]({ADRES}wiedza.md): to samo po polsku",
+           f"- [The same as JSON]({ADRES}wiedza.json): both languages", "", "## Pages", ""]
+    out += [f"- [{J['tytuly'][k][0]}]({ADRES}en/{PLIKI[k][1]}): {J['tytuly'][k][1]}" for J in [JEZYKI["en"]] for k in PLIKI if k != "wiedza"]
+    return "\n".join(out + ["", "## Source", "", "- [GitHub](https://github.com/morock/sterowniki): firmware and website", ""])
+
+
 def adres(jezyk, klucz, z_jezyka):
     """Adres podstrony `klucz` w języku `jezyk`, widziany ze strony w języku `z_jezyka`."""
     plik = PLIKI[klucz][0 if jezyk == "pl" else 1]
@@ -287,6 +358,10 @@ for jezyk, J in JEZYKI.items():
             "{{zmiany_href}}": adres(jezyk, "zmiany", jezyk),
             "{{zmiany}}": J["menu"]["zmiany"],
             "{{lista_zmian}}": lista_zmian(J) if klucz == "zmiany" else "",
+            "{{wiedza_pamiec}}": wiedza_html(jezyk, "pamiec") if klucz == "wiedza" else "",
+            "{{wiedza_rozmiary}}": wiedza_html(jezyk, "rozmiary") if klucz == "wiedza" else "",
+            "{{wiedza_wpisy}}": wiedza_html(jezyk, "wpisy") if klucz == "wiedza" else "",
+            "{{wiedza_stan}}": WIEDZA["stan"],
             "{{wersje_firmware}}": tabela_wersji(jezyk) if klucz == "zmiany" else "",
         }
         for kod, nazwa in J["motywy"].items():
@@ -306,8 +381,12 @@ for stary, nowy in PRZEKIEROWANIA.items():
         f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={nowy}">'
         f'<link rel="canonical" href="{nowy}"><a href="{nowy}">{nowy}</a>\n', encoding="utf-8")
 
+(WYJSCIE / "wiedza.md").write_text(wiedza_md("pl"), encoding="utf-8")
+(WYJSCIE / "en" / "knowledge.md").write_text(wiedza_md("en"), encoding="utf-8")
+(WYJSCIE / "llms.txt").write_text(llms_txt(), encoding="utf-8")
+
 shutil.copy2(KATALOG / "style.css", WYJSCIE / "style.css")
-for plik in ("bociek.svg", "katalog.json", "instalator.js", "demo.js"):
+for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo.js"):
     if (KATALOG / plik).exists():
         shutil.copy2(KATALOG / plik, WYJSCIE / plik)
 for kat in ("img", "font"):
