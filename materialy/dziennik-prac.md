@@ -115,6 +115,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Nowe części na stronie płytek: czujniki i dodatki (433 MHz, PCA9685, BMP280, LCD 20x4, DHT22, DS18B20, PCF8575) oraz baterie i głośniki.
   Kolumna z pamięcią Flash / PSRAM w tabeli płytek; odczyty zebrane z obu komputerów, bez odczytu został tylko KC868-A16.
   Przejrzane wszystkie zdjęcia płytek na dysku właściciela pod kątem adresów IP.
+  Wemos D1 R1: program z 0.1.1 na 0.3.0, 5 minut bez restartów, 14 modułów w sieci. T-Display ma Miernik 0.04 (najnowszy).
+  Próba snu 0.46: PogPraca zasnęła po godzinie, prąd ok. 240, potem 125-155, przed snem ok. 120 mA. Mobilna1 nie zasnęła przez 75 minut, przyczyna nieznana.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

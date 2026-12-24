@@ -32,6 +32,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Turkus | .111 | CYD 2,8" | **testowy** od 24.12, odbiór; bateria bez miernika (`bateria_jest: "1"`), więc zasypia też na ładowarce; własny klucz API (`esphome-turkus` na stacjonarce) |
 | Rekuperator ESP32 | .55 | ESP32 DevKit | **steruje domem, nie używać do prób** |
 | C3 OLED / S2 Mini / ESP8266 | .65 / .66 / .103 | małe płytki | czujniki, w sieci modułów; ESP8266 od 24.12 (wcześniej własny program rekuperatora) |
+| Wemos D1 R1 (duże) | .74 | ESP8266, 4 MB | czujniki 0.3.0 od 24.12, w sieci modułów; bez podłączonych czujników |
 | Wemos D1 mini z OLED | .101 | ESP8266, OLED 64x48 | czujniki, od 24.12 wspólny program (wcześniej własny `rekuperacja_wemos_oled`) |
 | rekuTEST / KC868-A6 / KC868-A16 nr 2 | .108 / .113 / .117 | bez ekranu dotykowego | tylko testy |
 
