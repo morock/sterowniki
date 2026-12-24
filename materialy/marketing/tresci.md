@@ -8,7 +8,7 @@ Instalacja 2,8": https://morock.github.io/sterowniki/instalacja.html?plytka=cyd2
 **Zdanie o nazwie:** „鹳 (guàn) to po chińsku bocian. To ukłon w stronę ludzi, dzięki którym te moduły są tanie.”
 
 **Hasło:** „Chińska technologia, polskie oprogramowanie.”
-**Logo:** `logo/wariant-h.png` (wg szkicu autora; starsze warianty zostają), także jako zdjęcie profilowe.
+**Logo:** `logo/wariant-i1.png` (główne, wybrane przez autora; starsze warianty zostają), także jako zdjęcie profilowe.
 
 **Opis krótki (FB):**
 > Darmowe, otwarte oprogramowanie na tanie płytki ESP32 i ESP8266. Kocioł, rekuperacja, akwarium, pogoda. Z Polski, po godzinach.
