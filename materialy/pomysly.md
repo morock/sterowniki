@@ -33,6 +33,15 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
       Bateria naładowana do końca: 4,14 V (zmierzył właściciel). Sprawdzić też, przy ilu woltach odcina sama płytka.
 - [ ] 4,3": najpierw ustalić układ ładowania i pomiar baterii.
 
+### Oszczędzanie baterii (24.12.2026, zbieranie pomysłów)
+Tylko moduły z wykrytą baterią i tylko bez ładowarki. Życzenie właściciela: przygaszenie po 20 min, tryb oszczędzania po godzinie nieużywania.
+- [ ] Propozycja, stopnie: 20 min ekran przygaszony; 60 min ekran zgaszony, wolniejszy procesor, oszczędne Wi-Fi, moduł zostaje w sieci
+      i ostrzeżenie zapala ekran; opcjonalnie po kilku godzinach głęboki sen (jest w `bateria.h`: budzi dotyk, dziś tylko przy słabej baterii).
+- [ ] Nie usypiać głęboko: moduł z licznikiem kotła lub innym liczeniem wejść, trwająca aktualizacja. Budzik budzi moduł przed czasem.
+- [ ] Pierwszy dotyk tylko budzi, niczego nie naciska. Podłączenie ładowarki wraca do zwykłej pracy.
+- [ ] Najpierw pomiar poboru (INA219 / INA3221 na PogPraca i Mobilna1): pełny ekran, przygaszony, zgaszony, oszczędne Wi-Fi, głęboki sen.
+- [ ] 3,5" rezystancyjny i 4,3" nie mierzą baterii, więc nie wykryją jej ani ładowarki: do czasu pomiaru bez tej funkcji.
+
 ### Radio sterowane z innych modułów (24.12.2026, na razie tylko w planach)
 Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.
 - [ ] Najpierw w pełni sprawne radio na 4,3": stabilna praca przez wiele godzin, stacje, MP3 z karty, głośność, budzik z radiem.
