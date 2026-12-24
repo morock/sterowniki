@@ -33,6 +33,15 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
       Bateria naładowana do końca: 4,14 V (zmierzył właściciel). Sprawdzić też, przy ilu woltach odcina sama płytka.
 - [ ] 4,3": najpierw ustalić układ ładowania i pomiar baterii.
 
+### Radio sterowane z innych modułów (24.12.2026, na razie tylko w planach)
+Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.
+- [ ] Najpierw w pełni sprawne radio na 4,3": stabilna praca przez wiele godzin, stacje, MP3 z karty, głośność, budzik z radiem.
+- [ ] Pilot na innych modułach przez sieć modułów (`synchro.h`): graj / stop, stacja, głośność, co teraz gra.
+      7" jako duży pilot z listą stacji. Głośnika i pinów na nim nie trzeba.
+- [ ] Gdy grających modułów jest kilka: wybór, na którym ma grać.
+- [ ] Osobna próba, czy 7" może grać sam. Ryzyko: mało wewnętrznego RAM, ekran RGB czyta obraz z PSRAM (kreski, przycinanie dźwięku),
+      a wzmacniacz prawdopodobnie używa IO17 / IO18, czyli pinów czujników (do potwierdzenia na płytce).
+
 ### Do sprawdzenia: karta SD
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
