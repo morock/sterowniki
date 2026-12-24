@@ -128,6 +128,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Obudowa KC868-A6 wersja 3, po przymiarce wydruku przez właściciela: pokrywa niższa o 4,5 mm (całość ok. 20 mm), ekranik na wierzchu, w pokrywie tylko otwór na jego złącze,
   klapka na baterię CR1220, ścianki pokrywy odsunięte o 1 mm od złączy we/wy i zasilania, otwory na 4 kondensatory. Jeszcze bez wydruku.
   Zmierzone, co zajmuje flash na 2,8" (zestawienie i pomysły na oszczędności: `materialy/pamiec-flash.md`); odchudzania na razie nie robimy.
+  Obudowy light: cienkie wersje tuż przy płytce do 14 płytek (małe na zatrzask, 2,8", 3,5" rezyst. i 7" ramka z plecami na wkręty M3 x 12, 4,3" ramka wokół szyby,
+  3,5" pojemn. same plecy, KC868-A6 i A16 niska wanienka z otwartą górą). W kreatorze doszedł montaż „Mobilna, light”. Jeszcze bez wydruku.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
