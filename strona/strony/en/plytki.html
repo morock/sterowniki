@@ -121,14 +121,14 @@
       <p>A ready-made industrial controller instead of a board plus a relay module: screw terminals, 6 isolated inputs, an OLED screen and a clock with a battery holder. It controls a ventilation unit and 16 damper servos (through a PCA9685).</p>
       <p class="small">Checked on the board: the OLED screen, the speed and power relays, detection of the clock, inputs and PCA9685, and updates over the network. Not yet checked with a real ventilation unit. Mains-voltage devices should be connected by an electrician.</p>
       <p class="board-apps">Apps: <b>Ventilation unit</b></p>
-      <p class="small board-links"><a href="#pin-kc868a6">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a6">Install →</a></p>
+      <p class="small board-links"><a href="#pin-kc868a6">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a6">Install →</a> · <a href="{{root}}img/kc868a6-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-kc868a16">
       <img class="board-img" src="{{root}}img/kc868a16.webp" alt="KinCony KC868-A16 board from above: 16 transistor outputs, 16 optocoupled inputs, ESP32, Ethernet socket and USB-C" width="1200" height="870" loading="lazy">
       <div class="board-top"><h2 class="h3">KinCony KC868-A16</h2><span class="status test">testing</span></div>
       <p class="board-model">KC868-A16 REV 1.6: ESP32, 12 V supply, 16 transistor outputs at 12 V, 16 isolated inputs</p>
       <p>A large controller for projects with many inputs and outputs. It supports a 20×4 LCD with five buttons and 16 damper servos through a PCA9685. Four screens: speed and temperatures, inputs and outputs, sensors, network.</p>
-      <p class="small"><b>The outputs supply 12 V, they are not relay contacts.</b> Connect ventilation speeds only through separate relays with 12 V coils. The LCD and buttons are add-ons, not part of the board. The 433 MHz radio, RS485 and Ethernet are not supported yet. The program has not been checked on the board yet.</p>
+      <p class="small"><b>The outputs supply 12 V, they are not relay contacts.</b> Connect ventilation speeds only through separate relays with 12 V coils. The LCD and buttons are add-ons, not part of the board. Tested on the board: LCD with buttons, Wi-Fi and receiving 433 MHz remotes. RS485 and Ethernet are not supported yet.</p>
       <p class="board-apps">Apps: <b>Ventilation unit</b></p>
       <p class="small board-links"><a href="#pin-kc868a16">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a16">Install →</a></p>
     </article>
@@ -155,16 +155,16 @@
       <p>The smallest board in the project, with a built-in tiny screen and a button. The screen shows in turn the clock, temperature, Wi-Fi and input states.</p>
       <p class="board-apps">Apps: <b>Weather and sensors with a tiny screen</b></p>
       <p class="small">Tested on a real board (ESP32-C3FH4): Wi-Fi, web panel, screen, BOO button, LED and the shared network with screen modules.</p>
-      <p class="small board-links"><a href="#pin-c3oled">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=c3oled">Install →</a></p>
+      <p class="small board-links"><a href="#pin-c3oled">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=c3oled">Install →</a> · <a href="{{root}}img/c3oled-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-d1r1">
-      <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
+      <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="1200" height="900" loading="lazy">
       <div class="board-top"><h3 class="h3">Wemos D1 R1</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP8266 (ESP-12F), Arduino Uno shape</p>
       <p>Same chip as NodeMCU, but pins labelled the Arduino way and a DC power jack. Handy for shields.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b> (same firmware as NodeMCU)</p>
       <p class="small">Tested on a real board (4 MB, CH340): Wi-Fi, web panel, updates from the site and the module LED.</p>
-      <p class="small board-links"><a href="#pin-d1r1">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=d1r1">Install →</a></p>
+      <p class="small board-links"><a href="#pin-d1r1">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=d1r1">Install →</a> · <a href="{{root}}img/d1r1-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-s2mini">
       <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini, component side: USB-C, buttons 0 and RST" width="1200" height="900" loading="lazy">
@@ -173,7 +173,7 @@
       <p>Tiny and cheap, with native USB. No Bluetooth. Good for sensors in tight spots.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b></p>
       <p class="small">Tested on a real board (ESP32-S2FNR2): Wi-Fi, web panel, button 0 (short: LED, twice: relay 1, hold: blinking) and the LED with effects.</p>
-      <p class="small board-links"><a href="#pin-s2mini">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=s2mini">Install →</a></p>
+      <p class="small board-links"><a href="#pin-s2mini">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=s2mini">Install →</a> · <a href="{{root}}img/s2mini-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-tdisplay">
       <img class="board-img" src="{{root}}img/t-display.webp" alt="LilyGO T-Display" width="1200" height="744" loading="lazy">
@@ -181,7 +181,7 @@
       <p class="board-model">ESP32 with a 1.14" screen (135×240)</p>
       <p>Colour mini screen, two buttons and a battery connector. Idea: a pocket weather station or a boiler preview.</p>
       <p class="board-apps">Apps: <b>Weather and sensors with screen</b>, <b>Wi-Fi meter</b> (nothing to connect)</p>
-      <p class="small board-links"><a href="#pin-tdisplay">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=tdisplay">Install →</a></p>
+      <p class="small board-links"><a href="#pin-tdisplay">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=tdisplay">Install →</a> · <a href="{{root}}img/t-display-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-relay">
       <img class="board-img" src="{{root}}img/relay-x4.webp" alt="4-relay board" width="480" height="460" loading="lazy">
@@ -190,6 +190,7 @@
       <p>Four relays on screw terminals and a built-in power supply. For pumps, lights, watering.</p>
     </article>
     <article class="board" id="plytka-43">
+      <img class="board-img" src="{{root}}img/jc4880-tyl.webp" alt="JC4880P443C board from the back: ESP32-P4 module, SD card slot and connectors" width="1200" height="705" loading="lazy">
       <div class="board-top"><h3 class="h3">ESP32-P4 with 4.3" screen</h3><span class="status test">testing</span></div>
       <p class="board-model">JC4880P443C-I-W: ESP32-P4 with 32 MB PSRAM and 16 MB flash, Wi-Fi via ESP32-C6, 800×480</p>
       <p>The most powerful board in the project: an IPS screen with capacitive touch, SD card and speaker. It runs the <a href="{{link:moduly28}}">Home module</a> with internet radio and MP3.</p>
@@ -212,8 +213,72 @@
       <p class="small board-links"><a href="#pin-7cali">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=8048s070">Install →</a></p>
     </article>
   </div>
-  <p class="small">Add-on: LCD 2004 display (4 lines of 20 characters) with an I²C adapter, connects to any board with four wires.</p>
   <p class="small">The relay board can switch mains voltage. Leave mains wiring to a qualified electrician.</p>
+</section>
+
+<section class="wrap section-sm" id="dodatki">
+  <h2 class="h3">Sensors and add-ons</h2>
+  <p class="lead small-lead">Small modules we connect to our boards. The firmware detects most of them by itself at startup.</p>
+  <div class="grid2 boards soon">
+    <article class="board">
+      <img class="board-img" src="{{root}}img/radio433.webp" alt="433 MHz receiver with a green tuning coil and an FS1000A transmitter" width="1200" height="705" loading="lazy">
+      <div class="board-top"><h3 class="h3">433 MHz radio</h3><span class="status test">testing</span></div>
+      <p class="board-model">MX-RM-5V receiver and FS1000A transmitter</p>
+      <p>Receives ordinary radio remotes and turns their buttons into controller actions.</p>
+      <p class="small">Connects to the KinCony KC868-A16. Receiving remotes is tested on the board, transmitting is not yet.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/pca9685.webp" alt="PCA9685 servo driver with 16 outputs, a capacitor and a green power terminal" width="1200" height="594" loading="lazy">
+      <div class="board-top"><h3 class="h3">16-servo driver</h3><span class="status test">testing</span></div>
+      <p class="board-model">PCA9685 (HW-170), I²C</p>
+      <p>Moves the damper servos of the heat recovery unit, up to 16 on one board.</p>
+      <p class="small">Power the chip from 3.3 V and the servos (V+) from a separate 5 V supply, 6 V at most. Detection is tested on the KC868-A6, moving servos is not yet.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/bmp280.webp" alt="Purple GY-BM ME/PM 280 pressure sensor module" width="1200" height="1179" loading="lazy">
+      <div class="board-top"><h3 class="h3">Pressure and temperature</h3><span class="status test">testing</span></div>
+      <p class="board-model">BMP180, BMP280 or BME280, I²C</p>
+      <p>Measures pressure and temperature, and the BME280 also humidity.</p>
+      <p class="small">The photo shows a GY-BM ME/PM 280. The same board is sold with either a BMP280 or a BME280.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/lcd2004.webp" alt="KC868-A16 controller in a case with a 20×4 LCD and five yellow buttons" width="1200" height="877" loading="lazy">
+      <div class="board-top"><h3 class="h3">20×4 LCD screen</h3><span class="status ok">works</span></div>
+      <p class="board-model">LCD 2004 with an I²C adapter (PCF8574)</p>
+      <p>A clear text screen: 4 lines of 20 characters. Together with five buttons it operates the KC868-A16.</p>
+      <p class="small">The photo shows our controller with an older firmware version.</p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h3 class="h3">Temperature and humidity</h3><span class="status ok">works</span></div>
+      <p class="board-model">DHT22 and DS18B20</p>
+      <p>The DHT22 measures room temperature and humidity, the DS18B20 the temperature of pipes and water.</p>
+      <p class="small">Up to 4 DS18B20 sensors on one wire. The firmware recognises what is connected.</p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h3 class="h3">Extra inputs and relays</h3><span class="status test">testing</span></div>
+      <p class="board-model">PCF8575, I²C</p>
+      <p>The expander adds 16 pins when a screen board runs out of free ones.</p>
+      <p class="small">We use it with the 2.8" screen (CYD) in the heat recovery role.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap section-sm" id="baterie">
+  <h2 class="h3">Batteries and speakers</h2>
+  <p class="lead small-lead">What we have connected to the modules and what works.</p>
+  <div class="table-wrap">
+    <table class="opisy">
+      <thead><tr><th>Board</th><th>Battery</th><th>Speaker</th></tr></thead>
+      <tbody>
+        <tr><td>2.8" (CYD)</td><td>Li-ion with a charger and a 5 V converter. An INA219 or INA3221 measures voltage, current and percentage</td><td>SPEAK connector: beeps and alarm clocks</td></tr>
+        <tr><td>3.5" capacitive (JC3248W535C)</td><td>3.7 V Li-ion cell straight to the connector on the board. Measures voltage and shows the percentage</td><td>4–8 Ω, 1–3 W, JST 1.25 mm plug: radio, alerts and alarm clocks</td></tr>
+        <tr><td>3.5" resistive (ESP32-3248S035R)</td><td>connector and charging on the board, no voltage measurement</td><td>SPEAK connector: beeps</td></tr>
+        <tr><td>4.3" (JC4880P443C)</td><td>connector on the board, no voltage measurement. Measuring with an INA219 is planned</td><td>SPK connector: radio, MP3, alerts and alarm clocks</td></tr>
+        <tr><td>LilyGO T-Display</td><td>3.7 V Li-ion cell to the connector on the board. Measures voltage and shows the percentage</td><td>none</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Use cells with protection (BMS) and check plus and minus on the plug before connecting: leads with identical plugs can be wired the other way round. Never connect swollen or damaged cells. More: <a href="{{link:moduly28}}#bateria">battery power and battery meter</a>.</p>
 </section>
 
 <section class="wrap section-sm" id="podlaczenie">

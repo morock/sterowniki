@@ -516,3 +516,5 @@ a.photo:hover img{filter:brightness(1.08)}
 .demo-dziennik li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .demo-dziennik time { color: var(--muted); margin-right: 6px; }
 @media (max-width: 860px) { .demo { grid-template-columns: minmax(0, 1fr); } .demo-obudowa { padding: 10px; } }
+.table-wrap table.opisy td{font-family:inherit;white-space:normal;vertical-align:top}
+.table-wrap table.opisy td:first-child{width:26%}
