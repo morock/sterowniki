@@ -89,6 +89,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Wątek o promocji projektu. 0.43 (gałąź `v0.43`): historia 7 dni i dziennik we flashu, w RAM bieżąca godzina i 8 wpisów;
   21 prób historii i 18 prób dziennika na komputerze. Jeszcze bez próby na płytce. 0.42 nie weszła na PogPraca przez Wi-Fi (4 próby); w 0.43 poprawka buforów Wi-Fi.
 - **24.12, 3:00–3:20.** Plany Guan Lab z wątku marketingowego przejrzane i wpisane do `pomysly.md` jako kierunki rozwoju programu.
+- **24.12, 4:15–4:45.** 0.43 na PogPraca i Mobilna1: wgrana po USB, kontrola 310 s bez restartów i błędów, potem 3 udane aktualizacje przez Wi-Fi.
+  Na PogPraca historia (39 godzin) przetrwała restart i aktualizacje. Wygląd ekranów jeszcze niesprawdzony. 4,3": zawieszenie ok. 4:06 mimo nowego C6,
+  zapis USB czeka na następne.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, pliki STL obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

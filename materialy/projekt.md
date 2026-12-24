@@ -128,6 +128,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 - **OTA „Unknown error from ESP” (24.12, PogPraca 0.41 → 0.42, 4 próby, także przy 35 kB wolnego RAM i −45 dBm):** błąd 0xFF w ESPHome to m.in. zerwane
   przesyłanie, nie odrzucony plik. Najpewniejsza przyczyna (niepotwierdzona na płytce): 0.41 zmniejszyła bufory odbiorcze Wi-Fi z 12 do 8, a w czasie OTA nikt
   nie czyta portu 45028 i jego kolejka trzyma 6 z nich. Od 0.43 jest ich 12, a gniazdo zamyka się na czas OTA. Nie schodzić poniżej 12.
+  Sprawdzone 24.12 na dwóch płytkach: 3 z 3 aktualizacji Wi-Fi z 0.43 udane, najmniej wolnego RAM 47–50 kB (0.41: 19 kB).
   Moduł z 0.41 / 0.42 wgrać po USB. Przyczyna nieudanej aktualizacji jest od 0.43 w dzienniku modułu.
 - **Skoki RAM po starcie:** najmniej wolnego jest w pierwszej minucie (Wi-Fi, prognoza, Home Assistant naraz). Log „Dolek RAM” podaje ile i kiedy;
   na resztę modułów 2,8" wersja idzie, gdy na PogPraca zostaje co najmniej 18 kB.
