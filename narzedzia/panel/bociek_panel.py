@@ -48,7 +48,7 @@ try:
 except ImportError:   # potrzebny tylko do szukania modułów, nie do --demo i testów
     ServiceBrowser = ServiceStateChange = Zeroconf = None
 
-WERSJA_PANELU = "0.5.0"
+WERSJA_PANELU = "0.5.1"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
@@ -544,9 +544,17 @@ class Obsluga(BaseHTTPRequestHandler):
         except ValueError:
             return None
 
+    def odrzuc_tresc(self, ile):
+        """Nieprzeczytana treść zrywa w Windows połączenie, zanim dojdzie odpowiedź z odmową."""
+        try:
+            self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), ile)))
+        except (ValueError, OSError):
+            pass
+
     def do_POST(self):
         # nagłówka X-Bociek obca strona nie wyśle bez zgody panelu (CORS), więc nie naciśnie nic za użytkownika
         if not self.host_ok() or self.headers.get("X-Bociek") != "1":
+            self.odrzuc_tresc(ROZMIAR_ZAPYTANIA)
             return self.wyslij(403, {"blad": "Odrzucone: zapytanie spoza strony panelu."})
         u = urllib.parse.urlparse(self.path)
         d = self.tresc()

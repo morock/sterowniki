@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from baza import Baza, Blad, popraw_email, tekst
 
-WERSJA = "0.2.0"
+WERSJA = "0.2.1"
 KATALOG = pathlib.Path(__file__).resolve().parent
 REPO = "morock/sterowniki"
 PLIKI = {"/": ("konta.html", "text/html; charset=utf-8"), "/konta.js": ("konta.js", "text/javascript; charset=utf-8"),
@@ -347,9 +347,17 @@ class Obsluga(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def odrzuc_tresc(self, ile):
+        """Nieprzeczytana treść zrywa w Windows połączenie, zanim dojdzie odpowiedź z odmową."""
+        try:
+            self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), ile)))
+        except (ValueError, OSError):
+            pass
+
     def do_POST(self):
         # nagłówka X-Bociek obca strona nie wyśle bez zgody serwera, a ciasteczko ma SameSite=Strict
         if not self.host_ok() or self.headers.get("X-Bociek") != "1":
+            self.odrzuc_tresc(MAX_TRESC)
             return self.wyslij(403, {"blad": "Odrzucone: zapytanie spoza strony."})
         try:
             ile = int(self.headers.get("Content-Length") or 0)
