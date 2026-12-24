@@ -12,6 +12,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+# programy kompilowane w domu nie mają nazwy w spisie na stronie
+NAZWY = {"kociol28": 'Bociek 2,8"', "pogodynka35": 'Bociek 3,5"', "pogodynka7": 'Bociek 7"', "czujniki": "Bociek Czujniki", "rekuperator": "Rekuperator",
+         "awaryjny": "Program awaryjny"}
+
 
 class BladKonta(Exception):
     pass
@@ -41,10 +45,11 @@ class Konto:
         """Dokładnie to, co wychodzi z domu, i nic więcej. Numer modułu jest losowy: bez MAC-a."""
         lista = []
         for o in moduly:
-            if o["kanal"] == "inne" or not (o.get("projekt") or "").startswith("bociek."):
+            # do konta idą wszystkie Boćki właściciela, do anonimowych statystyk tylko programy publiczne
+            if o["kanal"] == "inne" or anonim and not (o.get("projekt") or "").startswith("bociek."):
                 continue
             m = {"nr": hmac.new(bytes.fromhex(sol), o["klucz"].encode(), hashlib.sha256).hexdigest()[:16], "plytka": o.get("plytka") or o.get("board") or "",
-                 "program": o.get("program") or o.get("aplikacja") or "", "wersja": o.get("wersja") or "", "online": bool(o["online"])}
+                 "program": o.get("program") or NAZWY.get(o.get("aplikacja")) or o.get("aplikacja") or "", "wersja": o.get("wersja") or "", "online": bool(o["online"])}
             if not anonim:
                 m["nazwa"] = o["pokaz"]
                 m["ostrzezenie"] = bool(o.get("siec") and o["siec"].get("alarm"))

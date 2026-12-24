@@ -239,6 +239,7 @@ class Konta(unittest.TestCase):
         self.konto = p.Konto(self.pamiec, k.ust["adres"], "0")
         wspolne = {"plytka": "CYD", "program": "Bociek", "wersja": "0.53", "online": True, "ip": "192.0.2.9", "mac": "AA:BB:CC:00:11:22"}
         self.moduly = [dict(wspolne, klucz="aabbcc001122", pokaz="Kotłownia", kanal="publiczny", projekt="bociek.moduly", siec={"alarm": True, "opis": "Mało węgla"}),
+                       dict(wspolne, klucz="y", pokaz="Biurko", kanal="prywatny", projekt="esptool.kociol28", aplikacja="kociol28", program=None, siec=None),
                        dict(wspolne, klucz="x", pokaz="Cudzy ESPHome", kanal="inne", projekt=None, siec=None)]
 
     def tearDown(self):
@@ -262,7 +263,7 @@ class Konta(unittest.TestCase):
         self.konto.wyslij(self.moduly)
         self.assertTrue(self.konto.stan()["polaczony"])
         m = self.k.baza.moje(self.osoba)["domy"][0]["moduly"]
-        self.assertEqual([(x["nazwa"], x["ostrzezenie"]) for x in m], [("Kotłownia", 1)])
+        self.assertEqual([(x["nazwa"], x["program"], x["ostrzezenie"]) for x in m], [("Biurko", 'Bociek 2,8"', 0), ("Kotłownia", "Bociek", 1)])
         z = "\n".join(self.k.baza.db.iterdump())
         for tajne in ("192.0.2.9", "aabbcc001122", "AA:BB", "Mało węgla", "Cudzy", self.pamiec.konto["klucz"]):
             self.assertNotIn(tajne, z)
