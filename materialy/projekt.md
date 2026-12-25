@@ -49,7 +49,7 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 | 3,5" JC3248W535C (S3, pojemnościowy) | 17 / 18 | 4 / 8 | bateria na 5 (tylko napięcie), dźwięk 42 / 2 / 41, podświetlenie 1 |
 | 3,5" ESP32-3248S035R (rezystancyjny) | 22 / 21 | – | głośnik 26, podświetlenie 27, ST7796 |
 | 4,3" JC4880P443C (P4 + C6) | 32 / 33 | 7 / 8 | najmocniejsza; ES8311, bateria SDA 33, SCL 32, podświetlenie 23 |
-| 7" ESP32-8048S070C (S3) | 17 / 18 | 19 / 20 | zasilacz min. 2 A, mało wolnej pamięci RAM |
+| 7" ESP32-8048S070C (S3) | 17 / 18 (z radiem: brak) | 19 / 20 | zasilacz min. 2 A, mało wolnej pamięci RAM; głośnik na P6 "Speak" (I2S: BCLK 0, LRCLK 18, DOUT 17, sprawdzone 25.12), wariant `przygotuj7.py --radio` |
 
 **Małe płytki**
 

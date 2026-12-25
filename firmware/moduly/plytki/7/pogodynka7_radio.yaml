@@ -1,6 +1,6 @@
 # PRÓBA z radiem: python przygotuj7.py [katalog] --radio, potem ten plik zamiast pogodynka7.yaml.
 # Głośnik na złączu P6 "Speak" (wzmacniacz I2S na płytce): BCLK IO0, LRCLK IO18, DOUT IO17.
-# IO0 podaje użytkownik forum HA, IO17 / IO18 jeszcze niepotwierdzone.
+# Piny sprawdzone na płytce 25.12.2026: radio gra, obraz czysty.
 # Pogodynka 7 (Sunton ESP32-8048S070C, 7" 800x480) - wspólny program modułów 2,8" w wersji 7".
 # Rola przy pierwszym starcie: Odbior, ekran główny: zegar (z pogodą i innymi modułami).
 # Czujników na IO17 / IO18 nie wolno podłączać (dźwięk). I2C IO19/IO20 (z dotykiem) = PCF8575 / INA.
