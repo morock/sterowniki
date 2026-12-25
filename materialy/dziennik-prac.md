@@ -186,6 +186,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Żaden moduł nie jest już w kanale stabilnym, więc samodzielne przejście 0.55 → następna stabilna zostaje niesprawdzone.
   25.12 domowy Bociek dostał nazwę TestTel (TT). 0.60 wstawiona do kanału testowego: minus w zasobniku, licznik i pasek przy szukaniu Wi-Fi.
   3,5" rezystancyjny: przygotowany program awaryjny (ST7796, dotyk na wspólnym SPI) i 0.60 z pilotem radia w podziale awaryjnym.
+  7": radio internetowe przez głośnik na złączu "Speak" (7.04r1). Użytkownik potwierdził: gra, obraz czysty. Piny IO0 / IO17 / IO18, więc czujników na 7" już nie ma.
+  Podczas grania zostawało chwilami 3 kB szybkiej pamięci; 7.04 (radio na stałe) przenosi kilka zadań do PSRAM. Skompilowana, wgranie zlecone.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
