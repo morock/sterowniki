@@ -501,7 +501,7 @@ inline void kal_cb(lv_event_t *e) {
 }
 inline void wpis_ustaw_cb(lv_event_t *e) {
   int kg = dane(e);
-  float v = kg ? kg : roundf(koc.ust.zasobnik_poj - koc.s->zasobnik_kg);  // 0 = "do pełna"
+  float v = kg ? kg : roundf(koc.ust.zasobnik_poj - std::max(0.0f, koc.s->zasobnik_kg));  // 0 = "do pełna"
   if (kui.wpis) kui.wpis->make_call().set_value(std::min(1000.0f, std::max(0.0f, v))).perform();
 }
 inline void zeruj_cb(lv_event_t *e) { if (!zablokowane()) koc.reset_licznika(dane(e)); }
@@ -1201,7 +1201,7 @@ inline uint32_t kolor_zasobnika(float proc) {
   return koc.malo_wegla() ? 0xFF5050 : !std::isnan(d) && d < 2 * koc.ust.alarm_dni ? 0xFFD166 : 0x60C060;
 }
 inline float proc_zasobnika() {
-  return koc.ust.zasobnik_poj > 0 ? koc.s->zasobnik_kg / koc.ust.zasobnik_poj * 100.0f : NAN;
+  return koc.ust.zasobnik_poj > 0 ? std::max(0.0f, koc.s->zasobnik_kg) / koc.ust.zasobnik_poj * 100.0f : NAN;
 }
 
 

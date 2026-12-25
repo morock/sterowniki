@@ -64,7 +64,7 @@ struct KocStan {
   uint32_t dni_sek[KOC_DNI];     // czas pracy podajnika w dniu
   uint32_t dni_imp[KOC_DNI];     // załączenia podajnika w dniu
   int32_t dni_nr[KOC_DNI];       // który dzień siedzi w danym miejscu
-  float zasobnik_kg;             // stan zasobnika
+  float zasobnik_kg;             // stan zasobnika; od v0.60 ujemny = tyle spalono po obliczeniowym zerze
   float popiol_wegiel_kg;        // węgiel spalony od opróżnienia popielnika
   uint32_t popiol_od;            // kiedy opróżniono popielnik
   KocZaladunek zal[KOC_ZAL];     // [0] = najnowszy
@@ -459,7 +459,7 @@ class Kociol {
     s->zal[0].ts = czas_ok ? (uint32_t) teraz : 0;
     s->zal[0].kg = kg;
     s->zal[0].zostalo = kg;
-    s->zasobnik_kg = std::max(0.0f, s->zasobnik_kg) + kg;
+    s->zasobnik_kg = std::max(0.0f, s->zasobnik_kg) + kg;  // minus nie przechodzi na nowy węgiel
     s->pusty_zgloszony = 0;
     if (d->cal_od) d->cal_kg += kg;
     zmien_();
@@ -507,7 +507,7 @@ class Kociol {
     if (i < 0 || i >= KOC_ZAL || s->zal[i].kg <= 0 || tylko_podglad || !sa_dane()) return;
     KocZaladunek z = s->zal[i];
     if (z.ts >= d->cal_od) d->cal_kg = std::max(0.0f, d->cal_kg - z.kg);
-    s->zasobnik_kg = std::max(0.0f, s->zasobnik_kg - z.zostalo);
+    s->zasobnik_kg -= z.zostalo;
     for (int j = i; j < KOC_ZAL - 1; j++) s->zal[j] = s->zal[j + 1];
     memset(&s->zal[KOC_ZAL - 1], 0, sizeof(KocZaladunek));
     zmien_();
@@ -717,12 +717,9 @@ class Kociol {
     d->cal_sek += sek;
     if (kg > 0) {
       s->zasobnik_kg -= kg;
-      if (s->zasobnik_kg < 0) {
-        s->zasobnik_kg = 0;
-        if (!s->pusty_zgloszony) {
-          s->pusty_zgloszony = 1;
-          loguj_(K_UWAGA, TL("Zasobnik pusty wg obliczen - wpisz zaladunek albo popraw wydajnosc podajnika"));
-        }
+      if (s->zasobnik_kg < 0 && !s->pusty_zgloszony) {
+        s->pusty_zgloszony = 1;
+        loguj_(K_UWAGA, TL("Zasobnik pusty wg obliczen - wpisz zaladunek albo popraw wydajnosc podajnika"));
       }
       zuzyj_z_zaladunkow_(kg);
       s->popiol_wegiel_kg += kg;
