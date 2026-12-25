@@ -22,6 +22,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 
 | Moduł | Adres 192.168.1.x | Płytka | Rola, uwagi |
 |---|---|---|---|
+| TestTel (TT) | zmienny | CYD 2,8", …42664c | dawny domowy Bociek; testuje drogę zwykłego użytkownika: instalacja ze strony i aktualizacje z sieci (wersja przenośna, kanał testowy). Nie wgrywać po kablu ani przez OTA |
 | Kocioł | .193 | CYD 2,8" | licznik podajnika, zasobnik, temperatury |
 | PogPraca | .106 | CYD 2,8" | **testowy**, bateria INA219 |
 | Mobilna1 | .81 | CYD 2,8" | **testowy**, przenośny, bateria INA3221 |
