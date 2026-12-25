@@ -48,6 +48,8 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
 
 ### Radio sterowane z innych modułów (24.12.2026, użytkownik chce: następne po trybie awaryjnym 1.1)
 Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.
+25.12 właściciel chce radio także na 7" (S3, 8 MB PSRAM). Najpierw: czy płytka ma złącze głośnika i jakie piny I2S (możliwy konflikt z czujnikami
+IO17 / IO18), potem próba samego dźwięku. Ryzyko: mało szybkiej pamięci (dołek 14 kB) i paski na ekranie, bo obraz ciągle czyta PSRAM.
 - [ ] Pilot na Mobilna1 (v0.54, `pilot.h`): napisany, steruje przez Home Assistanta, więc 4,3" / 3,5" zostają bez zmian. Do sprawdzenia na module.
 - [ ] Najpierw w pełni sprawne radio na 4,3": stabilna praca przez wiele godzin, stacje, MP3 z karty, głośność, budzik z radiem.
 - [ ] Pilot na innych modułach przez sieć modułów (`synchro.h`): graj / stop, stacja, głośność, co teraz gra.
