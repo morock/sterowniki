@@ -1,5 +1,10 @@
 # Wydanie 0.55 (zgoda użytkownika: 25.12.2026)
 
+**Stan 25.12:** wydane jako `v2026.12.25` (commit `1a3dee8`, gałąź `stabilne-055`): 2,8", 4,3" i 7" 0.55. Czujniki i rekuperatory jak w `v2026.12.23`, oba 3,5" w kanale testowym.
+9 z 10 modułów przeszło noc (ok. 4 h) bez samoczynnego restartu; 3,5" (ESP32-S3, jeden z dwóch) zniknął z sieci po 2:21, przyczyna nieznana.
+**Krok 2 nie był zrobiony przed wydaniem:** aktualizacji publicznej 0.33 do 0.55 nikt nie sprawdził na płytce. Podział pamięci jest ten sam, a program się mieści (zostaje 44 656 B).
+Program domowy przeszedł z 0.33 na 0.55 przez Wi-Fi bez utraty ustawień. Emulator nic nie rozstrzygnął: obie wersje stają w nim na braku radia Wi-Fi.
+
 Gałąź `wydanie-055` = `awaryjny` + `main`. Kolejność:
 
 1. **Kanał testowy:** `wydanie-055` → `main`. GitHub zbuduje wszystkie płytki, strona zacznie je proponować jako wersję testową. Dopisać w `changelog.txt` datę zamiast „w budowie”.
