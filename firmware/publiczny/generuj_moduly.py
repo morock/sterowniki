@@ -100,7 +100,7 @@ else:
         AW = OUT_DIR / "awaryjny"
         AW.mkdir(exist_ok=True)
         for f in (ROOT / "awaryjny").iterdir():
-            if f.suffix in (".h", ".yaml") and f.name not in ("mobilna1.yaml", "awaryjny_dom.yaml"):
+            if f.suffix in (".h", ".yaml") and f.name not in ("mobilna1.yaml", "panel35r.yaml", "awaryjny_dom.yaml"):
                 (AW / f.name).write_text(f.read_text(encoding="utf-8").replace("../moduly/", "../"), encoding="utf-8")
         (AW / "przenosny.yaml").write_text(
             "# WYGENEROWANE przez firmware/publiczny/generuj_moduly.py - nie edytuj ręcznie\n"

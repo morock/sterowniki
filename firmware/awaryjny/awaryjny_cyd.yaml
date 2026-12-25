@@ -1,4 +1,10 @@
-# Program awaryjny na płytce ESP32-2432S028 (CYD 2,8"): Wi-Fi, ekran, dotyk, testy
+# Program awaryjny na płytkach ESP32 4 MB: Wi-Fi, ekran, dotyk, testy.
+# Domyślnie ESP32-2432S028 (CYD 2,8"); 3,5" ESP32-3248S035R: sprzet_h: sprzet_35r.h, pin_podswietlenia: GPIO27, dotyk_tryb: "3"
+substitutions:
+  sprzet_h: sprzet_cyd.h
+  pin_podswietlenia: GPIO21
+  dotyk_tryb: "1"    # zanim program główny zapisze swój
+
 esphome:
   includes:
     - ../moduly/jezyk.h
@@ -8,7 +14,7 @@ esphome:
     - ../moduly/miekkie_i2c.h
     - awaryjny_bateria.h
     - awaryjny_siec.h
-    - sprzet_cyd.h
+    - ${sprzet_h}
   on_boot:
     # sieci zapisane na module (te same co w programie głównym) i dwie z pliku; przed startem Wi-Fi
     - priority: 740
@@ -44,6 +50,7 @@ esphome:
         - lambda: |-
             using namespace kolaj;
             awaryjny.siec_awaryjna = "${ap_nazwa}";
+            if (!awaryjny.nota.ekran) awaryjny.nota.dotyk = ${dotyk_tryb};
             sprzet.start(awaryjny.nota.ekran, awaryjny.nota.obrot);
             aw_przerysuj = [] { sprzet.rysuj(awaryjny); awaryjny.brudny = false; };
             aw_przerysuj();
@@ -63,7 +70,7 @@ wifi:
   reboot_timeout: 0s
 
 output:
-  - { platform: ledc, pin: GPIO21, id: podswietlenie_pwm }
+  - { platform: ledc, pin: "${pin_podswietlenia}", id: podswietlenie_pwm }
   - { platform: ledc, pin: GPIO4, id: led_r, inverted: true }
   - { platform: ledc, pin: GPIO16, id: led_g, inverted: true }
   - { platform: ledc, pin: GPIO17, id: led_b, inverted: true }

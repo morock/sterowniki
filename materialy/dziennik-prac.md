@@ -185,6 +185,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Bociek domowy (…42664c): użytkownik zainstalował sam przez stronę wersję przenośną 0.59 (tryb awaryjny, kanał testowy) – drugi moduł z tym podziałem.
   Żaden moduł nie jest już w kanale stabilnym, więc samodzielne przejście 0.55 → następna stabilna zostaje niesprawdzone.
   25.12 domowy Bociek dostał nazwę TestTel (TT). 0.60 wstawiona do kanału testowego: minus w zasobniku, licznik i pasek przy szukaniu Wi-Fi.
+  3,5" rezystancyjny: przygotowany program awaryjny (ST7796, dotyk na wspólnym SPI) i 0.60 z pilotem radia w podziale awaryjnym.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

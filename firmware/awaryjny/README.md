@@ -40,6 +40,17 @@ w chwili zapisu nowego podziału (krok 3, ułamek sekundy) oznacza naprawę kabl
 3. `esphome upload <moduł>.yaml --device ADRES --partition-table` – nowy podział, restart.
 4. W `../moduly/<moduł>.yaml` dopisać `podzial_plik: podzial_awaryjny.yaml` i wgrać program główny.
 
+## Pierwsze wgranie kablem (jeden plik)
+
+Skompilować oba programy na komputerze z `secrets.yaml`, potem
+`python firmware/publiczny/zloz_przenosny.py KOMPILACJA_GŁÓWNEGO wynik.bin KOMPILACJA_AWARYJNEGO` i zapisać `wynik.bin`
+pod 0x0 **bez kasowania pamięci** (plik kończy się przed NVS, ustawienia zostają). Plik zawiera hasła sieci.
+
+## Płytki
+
+`sprzet_h` wybiera ekran i dotyk: `sprzet_cyd.h` (2,8", domyślnie) albo `sprzet_35r.h` (3,5" ESP32-3248S035R, przykład
+w `panel35r.yaml`). Na 3,5" ten sam obraz 320x240 jest powiększany do 480x320 (`powieksz.h`).
+
 ## Późniejsze aktualizacje
 
 Program główny nie nadpisze sam siebie. Najpierw akcja HA `esphome.<moduł>_tryb_awaryjny`, po ok. 15 s

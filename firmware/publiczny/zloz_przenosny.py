@@ -13,11 +13,14 @@ import sys
 import zlib
 
 BUILD, OUT = (pathlib.Path(x).resolve() for x in sys.argv[1:3])
+# wersja domowa: python zloz_przenosny.py KOMPILACJA_GLOWNEGO PLIK.bin KOMPILACJA_AWARYJNEGO
+# (katalogi z .esphome albo .esphome/build/<moduł>; plik zawiera hasła, zostaje na komputerze)
+DOM = pathlib.Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
 NAZWA = "bociek-modul28p"
 
 
 def plik(katalog, nazwa):
-    p = sorted((katalog / ".esphome").rglob(nazwa))
+    p = sorted((katalog / ".esphome" if (katalog / ".esphome").is_dir() else katalog).rglob(nazwa))
     if len(p) != 1:
         sys.exit(f"zloz_przenosny.py: {nazwa} w {katalog}: {len(p)} plików")
     return p[0]
@@ -29,7 +32,7 @@ def dodaj(obraz, adres, dane, koniec):
     obraz[adres:adres + len(dane)] = dane
 
 
-aw = BUILD / "awaryjny"
+aw = DOM or BUILD / "awaryjny"
 podzial = plik(BUILD, "partition-table.bin").read_bytes()
 if podzial != plik(aw, "partition-table.bin").read_bytes():
     sys.exit("zloz_przenosny.py: programy mają różny podział pamięci")
@@ -44,6 +47,11 @@ dodaj(obraz, 0x8000, podzial, 0x9000)
 dodaj(obraz, 0x9000, wpis, 0xA000)
 dodaj(obraz, 0x10000, plik(aw, "firmware.ota.bin").read_bytes(), 0x110000)
 dodaj(obraz, 0x110000, glowny, 0x390000)
+
+if DOM:
+    OUT.write_bytes(obraz)
+    print(f"Gotowe: {OUT} ({len(obraz)} B), zapisać pod 0x0 bez kasowania pamięci")
+    sys.exit()
 
 # manifest.py bierze plik *.factory.bin z .esphome
 cel = plik(BUILD, "firmware.factory.bin")

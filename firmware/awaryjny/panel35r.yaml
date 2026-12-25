@@ -1,0 +1,12 @@
+# Program awaryjny dla panelu 3,5" z dotykiem rezystancyjnym (ESP32-3248S035R). Nazwa taka sama jak w ../moduly/plytki/35r.
+substitutions:
+  device_name: panel35r
+  friendly_name: Panel 3.5R
+  sprzet_h: sprzet_35r.h
+  pin_podswietlenia: GPIO27
+  dotyk_tryb: "3"
+packages:
+  awaryjny: !include awaryjny.yaml
+esphome:
+  includes:
+    - powieksz.h

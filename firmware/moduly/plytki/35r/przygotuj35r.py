@@ -132,7 +132,7 @@ ZMIANY = {
 def main():
     CEL.mkdir(parents=True, exist_ok=True)
     pliki = {p.name: p.read_text(encoding="utf-8-sig")
-             for p in [MOD / "pogodynka.yaml", MOD / "kociol.yaml", *MOD.glob("piec*.yaml"), *MOD.glob("jezyk_*.yaml"), *MOD.glob("zdalny*.yaml"), *MOD.glob("podzial*.*"), *sorted(MOD.glob("*.h"))]}
+             for p in [MOD / "pogodynka.yaml", MOD / "kociol.yaml", *MOD.glob("piec*.yaml"), *MOD.glob("jezyk_*.yaml"), *MOD.glob("zdalny*.yaml"), *MOD.glob("podzial*.*"), MOD / "duzy_program.yaml", MOD / "pilot.yaml", *sorted(MOD.glob("*.h"))]}
     for nazwa, f in ZMIANY.items():
         pliki[nazwa] = f(pliki[nazwa])
     for p in [*TU.glob("*.h"), TU.parent / "35" / "plytka35.h"]:
@@ -146,6 +146,7 @@ def main():
     for nazwa, tekst in pliki.items():
         (CEL / nazwa).write_text(tekst, encoding="utf-8", newline="\n")
     shutil.copy2(TU / "changelog.txt", CEL / "changelog35r.txt")
+    shutil.copytree(MOD / "skladniki", CEL / "skladniki", dirs_exist_ok=True)
     if not (CEL / "secrets.yaml").exists():
         print(f"UWAGA: brak {CEL / 'secrets.yaml'}")
     print(f"Gotowe: {CEL}  (wersja {wersja})")

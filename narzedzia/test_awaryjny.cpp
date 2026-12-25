@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include "../firmware/awaryjny/awaryjny.h"
 #include "../firmware/awaryjny/plotno.h"
+#include "../firmware/awaryjny/powieksz.h"
 using namespace kolaj;
 static int nr = 0;
 static void sprawdz(bool ok, const char *co) {
@@ -22,6 +23,18 @@ static void rysuj(Awaryjny &a, const char *kat, const char *nazwa) {
   Miara p;
   for (int y = 0; y < 240; y += Plotno::PAS) p.p = obraz + y * 320, p.y0 = y, a.rysuj(p);
   if (!kat) return;
+  {  // to samo na ekranie 3,5" (480x320)
+    static uint16_t duzy[480 * 320];
+    for (int y = 0; y < 320; y++) aw_powieksz(obraz + y / 32 * Plotno::PAS * 320, y % 32, duzy + y * 480);
+    FILE *f = fopen((std::string(kat) + "/" + nazwa + "_35.ppm").c_str(), "wb");
+    fprintf(f, "P6\n480 320\n255\n");
+    for (uint16_t q : duzy) {
+      q = q << 8 | q >> 8;
+      const uint8_t c[3] = {(uint8_t) ((q >> 11) << 3), (uint8_t) ((q >> 5 & 63) << 2), (uint8_t) ((q & 31) << 3)};
+      fwrite(c, 1, 3, f);
+    }
+    fclose(f);
+  }
   FILE *f = fopen((std::string(kat) + "/" + nazwa + ".ppm").c_str(), "wb");
   fprintf(f, "P6\n320 240\n255\n");
   for (uint16_t q : obraz) {
@@ -31,7 +44,20 @@ static void rysuj(Awaryjny &a, const char *kat, const char *nazwa) {
   }
   fclose(f);
 }
+static void test_powieksz() {
+  static uint16_t pas[320 * Plotno::PAS], w[480];
+  for (int y = 0; y < Plotno::PAS; y++)
+    for (int x = 0; x < 320; x++) pas[y * 320 + x] = Plotno::kolor565(0x101010 * (y / 3) + 0x080808 * (x & 1));
+  bool ok = true;
+  for (int y = 0; y < 32; y++) {
+    aw_powieksz(pas, y, w);
+    ok &= w[0] == Plotno::kolor565(0x101010 * (y / 4)) && w[479] == Plotno::kolor565(0x101010 * (y / 4) + 0x080808);
+  }
+  sprawdz(ok, "powiekszenie do 480x320: wiersze i kolumny na swoich miejscach");
+  sprawdz(aw_srednia(Plotno::kolor565(0xFFFFFF), Plotno::kolor565(0)) == Plotno::kolor565(0x787C78), "srednia dwoch kolorow");
+}
 int main(int, char **v) {
+  test_powieksz();
   AwNota n{};
   aw_nowy_start(n, 1, "0.50");
   sprawdz(n.ile == 1 && n.starty[0] == 1 && !n.zdrowy, "pierwszy start zapisany");
