@@ -162,7 +162,7 @@ class KartaSD {
       if (proba) vTaskDelay(pdMS_TO_TICKS(50));
       const uint32_t od = esphome::millis();
       struct stat st;
-      const bool jest = stat(sciezka.c_str(), &st) == 0;
+      const bool jest = stat(sciezka.c_str(), &st) == 0 && st.st_size > 0;  // pusty plik też dostaje nagłówek
       const char *etap = "otwarcie";
       errno = 0;
       FILE *f = fopen(sciezka.c_str(), "a");
