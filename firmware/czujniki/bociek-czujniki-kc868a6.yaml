@@ -57,6 +57,7 @@ i2c:
     scan: true
 
 packages:
+  przyczyna_restartu: !include przyczyna_restartu.yaml
   aplikacja: !include aplikacja.yaml
   wejscie1: !include wejscie1.yaml
   rekuperacja: !include rekuperacja-esp32.yaml

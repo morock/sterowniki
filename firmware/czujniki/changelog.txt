@@ -6,6 +6,7 @@ widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 Rekuperator: ESP32 0.2.2, z serwami 0.3.1, KC868-A6 0.2.2, KC868-A16 0.6.4 - w budowie
   - Poprawka: 7-dniowe wykresy temperatur znikały po każdym restarcie i zaniku prądu. Teraz są zapisywane co godzinę
     i przed restartem; po braku prądu na wykresie zostaje przerwa.
+  - Nowe: „Przyczyna restartu” i numer startu w panelu WWW i Home Assistancie (dotąd tylko KC868-A16).
   - Nowe: historia ciśnienia (BMP) dla modułów z ekranem od 0.55.
 
 Wemos D1 mini z OLED Shield 64x48: 0.3.0 - 2026-12-24  (nowa płytka)
