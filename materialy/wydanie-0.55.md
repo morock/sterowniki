@@ -5,6 +5,10 @@
 **Krok 2 nie był zrobiony przed wydaniem:** aktualizacji publicznej 0.33 do 0.55 nikt nie sprawdził na płytce. Podział pamięci jest ten sam, a program się mieści (zostaje 44 656 B).
 Program domowy przeszedł z 0.33 na 0.55 przez Wi-Fi bez utraty ustawień. Emulator nic nie rozstrzygnął: obie wersje stają w nim na braku radia Wi-Fi.
 
+**Krok 2 zrobiony po wydaniu (25.12 rano), dwie płytki 2,8" ze strony, obie z 0.33:**
+- kanał stabilny: instalacja uruchomiona z panelu WWW, 28 s, wstała na 0.55, po ok. 7 min dalej działa (sama wcześniej się nie zaktualizowała, przyczyna nieznana);
+- kanał testowy: po restarcie sama pobrała i uruchomiła 0.55 (22 s, log z USB). W pamięci był ślad przerwanej wcześniej próby.
+
 Gałąź `wydanie-055` = `awaryjny` + `main`. Kolejność:
 
 1. **Kanał testowy:** `wydanie-055` → `main`. GitHub zbuduje wszystkie płytki, strona zacznie je proponować jako wersję testową. Dopisać w `changelog.txt` datę zamiast „w budowie”.

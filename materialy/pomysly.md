@@ -177,3 +177,10 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - Wydanie stabilne, łatwy powrót do starszej wersji, lista „sprawdzone / jeszcze nie”, ostrzeżenia przy 230 V i kotle.
 - Konta dla obcych dopiero po ustaleniu, kto odpowiada za ich dane.
 - Próba kont na SERV: dom połączony, 16 z 16 modułów na koncie. Następny pomysł: aktualizacja zlecana z konta (tylko wersja ze strony projektu, po zgodzie włączonej w domu).
+
+## Aktualizacja ze strony (25.12.2026, do następnej wersji)
+
+- Info: przycisk „Sprawdź aktualizację”, numer nowej wersji i „Zainstaluj”. Dziś z ekranu działa tylko Ustawienia → Restart (moduł sprawdza wersję po starcie).
+- Ponawianie nieudanej automatycznej aktualizacji. ESPHome uruchamia `on_update_available` tylko przy przejściu w stan „jest aktualizacja”; po błędzie stan się nie zmienia,
+  więc moduł nie próbuje ponownie aż do restartu. Do naprawy: przy każdym sprawdzeniu porównać wersje i ponowić, z limitem prób.
+- Do wyjaśnienia: publiczna 0.33 z włączoną automatyczną aktualizacją pokazywała 0.55, ale sama jej nie zainstalowała.

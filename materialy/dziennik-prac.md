@@ -169,7 +169,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Przygotowane wydanie 0.55 (gałąź `wydanie-055`, plan w `materialy/wydanie-0.55.md`): połączone z `main`, testy logiki przechodzą. Czeka na wgrania i zgodę użytkownika.
   25.12 rano: wydanie stabilne `v2026.12.25` (2,8", 4,3" i 7" 0.55) po zgodzie użytkownika; wszystkie płytki 0.55 w kanale testowym. 7" obejrzane przez użytkownika: bez pasków.
   Noc bez samoczynnych restartów na 9 z 10 modułów; jeden 3,5" (ESP32-S3) zniknął z sieci po 2:21. Rekuperator restartuje się ze spadku napięcia także wyłączony. Kocioł jeszcze na 0.33.
-  Do sprawdzenia po wydaniu: aktualizacja publicznej 0.33 do 0.55 na prawdziwej płytce.
+  Aktualizacja publicznej 0.33 do 0.55 sprawdzona na dwóch płytkach 2,8": raz z panelu WWW, raz automatycznie po restarcie. Do poprawy: ponawianie nieudanej próby, przycisk aktualizacji na ekranie (`pomysly.md`).
+  Doszedł trzeci komputer do wgrywania (laptop, ESPHome 2026.11.3).
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
