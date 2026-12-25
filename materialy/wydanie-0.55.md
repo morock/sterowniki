@@ -1,0 +1,34 @@
+# Wydanie 0.55: gotowe do ruszenia, czeka na zgodę użytkownika
+
+Gałąź `wydanie-055` = `awaryjny` + `main`. Kolejność:
+
+1. **Kanał testowy:** `wydanie-055` → `main`. GitHub zbuduje wszystkie płytki, strona zacznie je proponować jako wersję testową. Dopisać w `changelog.txt` datę zamiast „w budowie”.
+2. **Sprawdzenie:** wgrać ze strony (kanał testowy) na jedną płytkę 2,8" i zaktualizować drugą, która ma stabilne 0.33: czy zostały ustawienia i historia.
+3. **Kanał stabilny:** osobny commit tylko z płytkami oznaczonymi niżej „tak”, tag `v2026.12.DD` ze stacjonarki (wzór: opis `v2026.12.23`). Reszta zostaje w wersji testowej.
+4. **Potem:** `materialy/instrukcje/nowosci-0.51.md` na stronę, statusy na stronie, wpis w dzienniku, informacja dla wątku promocji.
+
+## Co jest nowe od 0.33 (tekst do opisu wydania)
+
+- Bateria: pojemność mierzona sama, historia cykli, test baterii i ładowarki, wykresy do 30 dni.
+- Zasięg Wi-Fi pod antenką: wykres i wnioski.
+- Historia czujników z 30 dni, dziennik ze 128 wpisami; wykresy zostają po restarcie.
+- Domownicy z PIN-em, własne przyciski, przypomnienia, raport dnia, wiadomości z odpowiedzią dotykiem.
+- Gry: Memory, pięć poziomów trudności, wspólny ranking modułów.
+- „Dom z daleka”: wybrane odczyty z Home Assistanta przez internet z telefonu (potrzebne https).
+- Wykres ciśnienia z rekuperatora; rekuperator pamięta 7 dni wykresów po braku prądu.
+
+Tryb awaryjny **nie wchodzi** do wersji z instalatora: wymaga innego podziału pamięci i na razie ma go tylko moduł testowy.
+
+## Co sprawdzone
+
+| Płytka | Program | Na module | Do stabilnej |
+|---|---|---|---|
+| CYD 2,8" | 0.55 | Mobilna1, PogPiwnica: bez błędów i restartów | po kroku 2 |
+| CYD 3,5" rezyst. | 0.55 | czeka na wgranie | |
+| ESP32-S3 3,5" | 0.55 | czeka na wgranie | |
+| ESP32-P4 4,3" | 0.55 | czeka na wgranie | |
+| ESP32-S3 7" | 0.55 | czeka na wgranie, obserwować paski na ekranie | |
+| Rekuperator ESP32 | 0.2.3 | wgrany, w obserwacji; jeden restart ze spadku napięcia | |
+| KC868-A6 / A16 | 0.2.2 / 0.6.4 | czeka na wgranie | |
+
+Kompilacja wersji publicznych: patrz niżej. Bez `improv_serial`, bo jego biblioteki nie da się pobrać w chmurze; pełną zrobi GitHub w kroku 1.

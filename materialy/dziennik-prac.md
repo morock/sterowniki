@@ -162,6 +162,10 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Portal domowy 0.6.0 (gałąź `portal`): powiadomienia na telefon przez webhook Home Assistanta, gdy moduł zniknie na 10 minut, wróci albo ma ostrzeżenie. Sprawdzone testami i w przeglądarce, z prawdziwym HA jeszcze nie.
   0.55 na Mobilna1: bez błędów i restartów, najmniej wolnego RAM 41 kB (35 kB chwilowo przy zrzutach); kafelek ciśnienia otwiera wykres i czeka na dane.
   Rekuperator w domu sam się restartuje (24/25.12 ok. 0:32 i 0:49). Do wersji 0.2.2 doszła "Przyczyna restartu"; wgranie na rekuperator i PogPiwnica zlecone.
+  25.12: rekuperator zapisał przyczynę restartu: spadek napięcia (ok. 1:12). To kieruje na zasilacz, przewód albo zakłócenia od przekaźników, nie na program; obserwacja z 0.2.3 trwa.
+  PogPiwnica 0.33 -> 0.55: 5 minut bez błędów, najmniej wolnego RAM 47 kB, wykres ciśnienia rekuperatora się wypełnia. Moduł 7": pełna kopia pamięci przed wgraniem, sprawdzona.
+  Portal domowy 0.7.0 i konta 0.3.0 (gałąź `portal`): polski i angielski, wybór według przeglądarki albo przyciskiem. Sprawdzone testami i w przeglądarce.
+  Przygotowane wydanie 0.55 (gałąź `wydanie-055`, plan w `materialy/wydanie-0.55.md`): połączone z `main`, testy logiki przechodzą. Czeka na wgrania i zgodę użytkownika.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
