@@ -172,7 +172,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Aktualizacja publicznej 0.33 do 0.55 sprawdzona na dwóch płytkach 2,8": raz z panelu WWW, raz automatycznie po restarcie. Do poprawy: ponawianie nieudanej próby, przycisk aktualizacji na ekranie (`pomysly.md`).
   Doszedł trzeci komputer do wgrywania (laptop, ESPHome 2026.11.3).
   0.56 (kanał testowy): aktualizacja z ekranu Info i ponawianie nieudanych prób. Testy i kompilacja dobre, na płytce jeszcze nie sprawdzona.
-  Wersja publiczna modułu przenośnego (`28p`, kanał testowy) i program awaryjny 1.2, który sam pobiera program ze strony. W emulatorze: brak strony, zerwane pobieranie, zła suma, ponowienie i udane pobranie. Na płytce i przez https jeszcze nie.
+  Wersja publiczna modułu przenośnego (`28p`, kanał testowy) i program awaryjny 1.2, który sam pobiera program ze strony. W emulatorze: brak strony, zerwane pobieranie, zła suma, ponowienie i udane pobranie.
+  Mobilna1 dostała kablem wersję publiczną przenośną 0.56: start bez błędów, motyw i ustawienia zostały, najmniej wolnego RAM 40 kB. Wi-Fi dodane przez WPS, ekran Info sprawdził wersję na stronie. Samodzielna aktualizacja przez tryb awaryjny czeka na 0.57.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
