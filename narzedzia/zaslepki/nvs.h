@@ -43,3 +43,12 @@ inline esp_err_t nvs_get_u8(nvs_handle_t h, const char *k, uint8_t *v) {
 inline esp_err_t nvs_set_u8(nvs_handle_t h, const char *k, uint8_t v) { return nvs_set_blob(h, k, &v, 1); }
 inline esp_err_t nvs_erase_key(nvs_handle_t h, const char *k) { return nvs_(h).erase(k) ? ESP_OK : ESP_ERR_NVS_NOT_FOUND; }
 inline esp_err_t nvs_erase_all(nvs_handle_t h) { return nvs_(h).clear(), ESP_OK; }
+
+// zajętość NVS (ekran Info): w teście zawsze pusto
+struct nvs_stats_t {
+  size_t used_entries = 0, free_entries = 1000, available_entries = 1000, total_entries = 1000, namespace_count = 1;
+};
+inline esp_err_t nvs_get_stats(const char *, nvs_stats_t *s) {
+  *s = nvs_stats_t{};
+  return ESP_OK;
+}
