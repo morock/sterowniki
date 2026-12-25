@@ -8,6 +8,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 |---|---|---|---|
 | Wspólny program modułów z ekranem | `firmware/moduly` | 0.33 stabilna na CYD 2,8", na innych ekranach testowa | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
 | Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 (S2 Mini 0.3.1, T-Display 0.4.1) | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
+| Sterownik kota: laser na trzech serwach | `firmware/kot` | 0.1.0, na płytce niesprawdzony | ESP32 DevKit |
 | Rekuperator bez ekranu | `firmware/czujniki` | 0.2.3, z serwami 0.3.1 | ESP32 DevKit, KC868-A6 |
 | KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.6.1 na nr 2: radio 433 MHz odbiera piloty; zapamiętywanie na LCD do sprawdzenia | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
@@ -40,6 +41,9 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary program. Wpisy w Home Assistancie usuwa sam właściciel.
 
 ## 3. Płytki i piny
+
+**Sterownik kota:** serwa GPIO33, 32 i 25, laser GPIO26, serwa z osobnego zasilacza 5 V ze wspólną masą. GPIO34–39 w ESP32 to tylko wejścia.
+Test logiki: `narzedzia/test_kot.cpp`.
 
 **Ekrany (czujnik 1 / czujnik 2 to DHT22 albo do 4 DS18B20, wykrywane same)**
 

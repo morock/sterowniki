@@ -1,0 +1,246 @@
+# =====================================================================
+#  Sterownik kota: ESP32 DevKit i trzy serwa prowadzące kropkę lasera po podłodze
+#
+#    D33  serwo 1      D32  serwo 2      D25  serwo 3
+#    D26  laser (włącz/wyłącz)
+#    Serwa: osobny zasilacz 5 V (ok. 2 A), masa wspólna z ESP32. Nie z pinu 3V3.
+#    D35, D34, D36 i D39 to w ESP32 tylko wejścia: serwa tam nie ruszą.
+#
+#  Laser: tylko klasa 1 albo 2 (do 1 mW). Nie świecić w oczy ludzi i zwierząt, nie kierować na lustra.
+#
+#  Obok tego pliku: kot.h i secrets.yaml (wifi_ssid_1, wifi_password_1, wifi_ssid_2, wifi_password_2).
+#  Obsługa: panel WWW http://sterownik-kota.local albo Home Assistant. Kolejność ustawiania: kot.h.
+# =====================================================================
+substitutions:
+  wersja: "0.1.0"
+  pin_serwo1: GPIO33
+  pin_serwo2: GPIO32
+  pin_serwo3: GPIO25
+  pin_laser: GPIO26
+
+esphome:
+  name: sterownik-kota
+  friendly_name: Sterownik kota
+  project:
+    name: bociek.kot
+    version: ${wersja}
+  includes:
+    - kot.h
+    - kot_pamiec.h
+  on_boot:
+    - priority: -10
+      then:
+        - lambda: |-
+            kot::kot.los = esphome::random_uint32;
+            kot::Dane d{};
+            // numer w nazwie zmienić razem z układem kot::Dane
+            kot_pamiec = global_preferences->make_preference<kot::Dane>(fnv1_hash("kot_kalibracja_1"));
+            kot::kot.wczytaj(kot_pamiec.load(&d) ? d : kot::Dane{});
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+
+api:
+  reboot_timeout: 0s
+  encryption: {}
+
+ota:
+  - platform: esphome
+
+web_server:
+  port: 80
+  version: 3
+
+output:
+  - {platform: ledc, id: serwo1, pin: "${pin_serwo1}", frequency: 50Hz}
+  - {platform: ledc, id: serwo2, pin: "${pin_serwo2}", frequency: 50Hz}
+  - {platform: ledc, id: serwo3, pin: "${pin_serwo3}", frequency: 50Hz}
+  - {platform: gpio, id: laser_wy, pin: "${pin_laser}"}
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          auto &k = kot::kot;
+          k.szybkosc = (int) id(szybkosc).state;
+          k.minuty = (int) id(minuty).state;
+          k.krok(millis(), wifi::global_wifi_component->is_connected());
+          output::FloatOutput *const s[3] = {id(serwo1), id(serwo2), id(serwo3)};
+          static float wyslane[3] = {-1, -1, -1};
+          for (int o = 0; o < 3; o++) {
+            const float x = k.czynne[o] ? k.poz[o] / 20000.0f : 0;  // okres 20 ms
+            if (x != wyslane[o]) s[o]->set_level(wyslane[o] = x);
+          }
+          static int swieci = -1;
+          if (swieci != (int) k.laser) {
+            swieci = k.laser;
+            if (k.laser) id(laser_wy).turn_on(); else id(laser_wy).turn_off();
+          }
+          if (k.zapisz) {
+            k.zapisz = false;
+            if (!kot_pamiec.save(&k.d) || !global_preferences->sync()) k.komunikat = "Zapis do pamieci sie nie udal";
+          }
+  - interval: 500ms
+    then:
+      - lambda: |-
+          if (id(stan).state != kot::kot.komunikat) id(stan).publish_state(kot::kot.komunikat);
+          const std::string o = kot::kot.opis_kalibracji();
+          if (id(opis).state != o) id(opis).publish_state(o);
+
+switch:
+  - platform: template
+    name: "Zabawa"
+    icon: mdi:cat
+    lambda: return kot::kot.tryb == kot::ZABAWA;
+    turn_on_action:
+      - lambda: kot::kot.baw_sie(millis());
+    turn_off_action:
+      - lambda: kot::kot.stop("Zatrzymany");
+  - platform: template
+    name: "Laser"
+    icon: mdi:laser-pointer
+    lambda: return kot::kot.laser;
+    turn_on_action:
+      - lambda: kot::kot.ustaw_laser(true, millis());
+    turn_off_action:
+      - lambda: kot::kot.ustaw_laser(false, millis());
+  - platform: template
+    name: "Kalibracja granic"
+    icon: mdi:tune-variant
+    entity_category: config
+    lambda: return kot::kot.kalibracja;
+    turn_on_action:
+      - lambda: kot::kot.ustaw_kalibracje(true, millis());
+    turn_off_action:
+      - lambda: kot::kot.ustaw_kalibracje(false, millis());
+
+select:
+  - platform: template
+    id: serwo
+    name: "Serwo do ruchu"
+    options: ["Serwo 1", "Serwo 2", "Serwo 3"]
+    optimistic: true
+  - platform: template
+    id: skok
+    name: "Krok ruchu"
+    options: ["Maly", "Sredni", "Duzy"]
+    optimistic: true
+
+number:
+  - platform: template
+    id: szybkosc
+    name: "Szybkość zabawy"
+    icon: mdi:speedometer
+    min_value: 1
+    max_value: 10
+    step: 1
+    initial_value: 4
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: minuty
+    name: "Czas zabawy"
+    icon: mdi:timer-outline
+    unit_of_measurement: min
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+
+button:
+  - platform: template
+    name: "STOP"
+    icon: mdi:stop-circle
+    on_press:
+      - lambda: kot::kot.stop("Zatrzymany");
+  # kroki: ok. 1, 4 i 12 stopni (10 us to mniej więcej 1 stopień)
+  - platform: template
+    name: "Ruch w lewo (-)"
+    icon: mdi:minus
+    on_press:
+      - lambda: |-
+          static const float K[3] = {10, 40, 120};
+          kot::kot.rusz(id(serwo).active_index().value_or(0), -K[id(skok).active_index().value_or(0)], millis());
+  - platform: template
+    name: "Ruch w prawo (+)"
+    icon: mdi:plus
+    on_press:
+      - lambda: |-
+          static const float K[3] = {10, 40, 120};
+          kot::kot.rusz(id(serwo).active_index().value_or(0), K[id(skok).active_index().value_or(0)], millis());
+  - platform: template
+    name: "Zapisz MIN serwa"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_granice(id(serwo).active_index().value_or(0), 0, millis());
+  - platform: template
+    name: "Zapisz MAX serwa"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_granice(id(serwo).active_index().value_or(0), 1, millis());
+  - platform: template
+    name: "Zapisz róg 1"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_rog(0, millis());
+  - platform: template
+    name: "Zapisz róg 2"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_rog(1, millis());
+  - platform: template
+    name: "Zapisz róg 3"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_rog(2, millis());
+  - platform: template
+    name: "Zapisz róg 4"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_rog(3, millis());
+  - platform: template
+    name: "Obrysuj pole"
+    icon: mdi:vector-square
+    on_press:
+      - lambda: kot::kot.obrysuj(millis());
+  - platform: template
+    name: "Skasuj kalibrację"
+    icon: mdi:delete-outline
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.skasuj(millis());
+
+text_sensor:
+  - platform: template
+    id: stan
+    name: "Stan"
+    icon: mdi:information-outline
+    update_interval: never
+  - platform: template
+    id: opis
+    name: "Kalibracja"
+    icon: mdi:clipboard-check-outline
+    update_interval: never
+  - platform: wifi_info
+    ip_address:
+      name: "Adres IP"
+
+sensor:
+  - platform: wifi_signal
+    name: "Sygnał Wi-Fi"
+    update_interval: 60s
+  - platform: uptime
+    name: "Czas działania"
