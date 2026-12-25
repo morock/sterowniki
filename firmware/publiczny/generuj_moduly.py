@@ -32,12 +32,9 @@ PLYTKI = {
     # plytka: (skrypt, plik płytki, nowa nazwa pliku, device_name, friendly_name, projekt, build)
     "7": ("moduly/plytki/7/przygotuj7.py", "pogodynka7.yaml", "bociek-modul7.yaml",
           ("pogodynka7", "Pogodynka 7"), ("bociek-modul7", "Bociek Modul 7"), "bociek.modul7", "modul7-8048s070"),
+    # w tej wersji stabilnej bez 3,5": te dwie płytki są w kanale testowym
     "43": ("moduly/plytki/43/przygotuj43.py", "panel43.yaml", "bociek-panel43.yaml",
            ("panel43", "Panel 4.3"), ("bociek-panel43", "Bociek Panel 4.3"), "bociek.panel43", "panel43-jc4880p443"),
-    "35": ("moduly/plytki/35/przygotuj35.py", "panel35.yaml", "bociek-panel35.yaml",
-           ("panel35", "Panel 3.5"), ("bociek-panel35", "Bociek Panel 3.5"), "bociek.panel35", "panel35-jc3248w535"),
-    "35r": ("moduly/plytki/35r/przygotuj35r.py", "panel35r.yaml", "bociek-panel35r.yaml",
-            ("panel35r", "Panel 3.5R"), ("bociek-panel35r", "Bociek Panel 3.5R"), "bociek.panel35r", "panel35r-cyd35"),
 }
 if len(sys.argv) < 2 or sys.argv[1] not in PLYTKI:
     sys.exit("Użycie: generuj_moduly.py 28|7|43|35|35r [katalog_wyjściowy]")

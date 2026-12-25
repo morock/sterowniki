@@ -9,14 +9,12 @@
 #    37   wejście 2
 #    39   przekaźnik 1
 #    40   przekaźnik 2
-#    8    SDA i 9 SCL: czujniki I2C (lista w i2c_czujniki.yaml)
 #    3V3, GND zasilanie czujników
 #  Nie używać: 0, 45, 46 (piny startowe), 15 (dioda na płytce), 19/20 (USB).
 #
 #  Na samej płytce (nic nie trzeba podłączać):
 #    przycisk 0 (GPIO0):
 #      krótko             – dioda wł./wył.
-#                           (gdy miga ostrzeżenie innego modułu: „Rozumiem”)
 #      dwa razy           – przełącz przekaźnik 1
 #      przytrzymaj 2 s    – miganie diody (szukanie modułu), znowu – zgaś
 #      każde naciśnięcie trafia też do Home Assistanta jako zdarzenie
@@ -29,7 +27,7 @@
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.3.1"
+  wersja: "0.1.2"
   build_id: czujniki-s2mini
   plytka: s2mini
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -53,30 +51,26 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
-  wejscie1: !include wejscie1.yaml
-  i2c_czujniki: !include i2c_czujniki.yaml
-  siec: !include siec.yaml
-  siec_dioda: !include siec_dioda.yaml
   wejscie2: !include wejscie2.yaml
 
 
 esphome:
-  on_boot:  # lista: bez myślnika znikają on_boot z pakietów (siec.yaml, i2c_czujniki.yaml)
-    - priority: -100
-      then:
-        # 3 mignięcia po starcie – płytka żyje
-        - repeat:
-            count: 3
-            then:
-              - light.turn_on:
-                  id: dioda
-                  brightness: 100%
-                  transition_length: 0s
-              - delay: 150ms
-              - light.turn_off:
-                  id: dioda
-                  transition_length: 0s
-              - delay: 250ms
+  on_boot:
+    priority: -100
+    then:
+      # 3 mignięcia po starcie – płytka żyje
+      - repeat:
+          count: 3
+          then:
+            - light.turn_on:
+                id: dioda
+                brightness: 100%
+                transition_length: 0s
+            - delay: 150ms
+            - light.turn_off:
+                id: dioda
+                transition_length: 0s
+            - delay: 250ms
 
 # --- przycisk 0 i dioda na płytce ---
 output:
@@ -158,18 +152,4 @@ binary_sensor:
           - event.trigger:
               id: przycisk_zdarzenie
               event_type: krotko
-          - if:
-              condition:
-                lambda: return siec::moduly.alarm() && id(siec_pokazuj).state;
-              then:
-                - lambda: siec::moduly.rozumiem();
-              else:
-                - light.toggle: dioda
-
-# --- czujniki I2C (i2c_czujniki.yaml) ---
-i2c:
-  id: i2c_zew
-  sda: GPIO8
-  scl: GPIO9
-  frequency: 100kHz
-  scan: false
+          - light.toggle: dioda

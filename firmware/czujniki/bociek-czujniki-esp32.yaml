@@ -9,13 +9,12 @@
 #    D33  wejście 2
 #    D25  przekaźnik 1
 #    D26  przekaźnik 2
-#    D21  SDA i D22 SCL: czujniki I2C (lista w i2c_czujniki.yaml)
 #    3V3, GND zasilanie czujników
 # =====================================================================
 substitutions:
   device_name: bociek
   friendly_name: Bociek
-  wersja: "0.3.0"
+  wersja: "0.1.3"
   build_id: czujniki-esp32
   plytka: esp32
   # publiczny: program ze strony; w plikach *-dom.yaml: dom
@@ -39,15 +38,4 @@ esp32:
 
 packages:
   aplikacja: !include aplikacja.yaml
-  wejscie1: !include wejscie1.yaml
-  i2c_czujniki: !include i2c_czujniki.yaml
-  siec: !include siec.yaml
   wejscie2: !include wejscie2.yaml
-
-# --- czujniki I2C (i2c_czujniki.yaml) ---
-i2c:
-  id: i2c_zew
-  sda: GPIO21
-  scl: GPIO22
-  frequency: 100kHz
-  scan: false
