@@ -1,4 +1,4 @@
-# Wydanie 0.55: gotowe do ruszenia, czeka na zgodę użytkownika
+# Wydanie 0.55 (zgoda użytkownika: 25.12.2026)
 
 Gałąź `wydanie-055` = `awaryjny` + `main`. Kolejność:
 
