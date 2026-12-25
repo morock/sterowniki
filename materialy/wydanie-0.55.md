@@ -27,7 +27,7 @@ Tryb awaryjny **nie wchodzi** do wersji z instalatora: wymaga innego podziału p
 | CYD 3,5" rezyst. | 0.55 | czeka na wgranie | |
 | ESP32-S3 3,5" | 0.55 | 2 moduły, 5 min bez błędów, najmniej RAM 62 kB | |
 | ESP32-P4 4,3" | 0.55 | 5 min bez błędów, najmniej RAM 247 kB | |
-| ESP32-S3 7" | 0.55 | 5 min bez błędów, najmniej RAM 14 kB przy starcie (potem 62 kB); paski do obejrzenia | |
+| ESP32-S3 7" | 0.55 | ok. 1 h bez błędów i restartów, wolny RAM 62 kB (14 kB tylko przy starcie); użytkownik obejrzał ekran: bez pasków | |
 | Rekuperator ESP32 | 0.2.3 | wgrany, w obserwacji; jeden restart ze spadku napięcia | |
 | KC868-A6 / A16 | 0.2.2 / 0.6.4 | czeka na wgranie | |
 
