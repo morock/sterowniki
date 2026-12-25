@@ -16,7 +16,7 @@ Marka jest szersza niż dom: aktualne opisy kont to teksty A i B w `plan-pracy.m
 > Darmowe, otwarte oprogramowanie na tanie płytki ESP32 i ESP8266. Kocioł, rekuperacja, akwarium, pogoda. Z Polski, po godzinach.
 
 **Opis długi (YT i „Informacje”):**
-> Bociek to darmowy, otwarty projekt domowych sterowników na ESP32 i ESP8266 (ESPHome, Home Assistant). Wersja na ekran 2,8" jest stabilna, pozostałe ekrany są w testach. Instalujesz z przeglądarki. Pokazuję budowę, instalację i to, co jeszcze nie działa. Projekt hobbystyczny, bez gwarancji.
+> Bociek to darmowy, otwarty projekt domowych sterowników na ESP32 i ESP8266 (ESPHome, Home Assistant). Wersja na ekrany 2,8", 4,3" i 7" jest stabilna, oba 3,5" są w testach. Instalujesz z przeglądarki. Pokazuję budowę, instalację i to, co jeszcze nie działa. Projekt hobbystyczny, bez gwarancji.
 > Strona: https://morock.github.io/sterowniki/
 
 ## Posty
@@ -32,7 +32,7 @@ Marka jest szersza niż dom: aktualne opisy kont to teksty A i B w `plan-pracy.m
 > To projekt hobbystyczny i nie zastępuje zabezpieczeń kotła ani czujnika czadu.
 
 ### 3. Szukam testerów (do grup, po sprawdzeniu regulaminu)
-> Robię po godzinach darmowy, otwarty program na płytki ESP32 z ekranem (Bociek). Na CYD 2,8" z dwoma gniazdami USB jest wersja stabilna. Szukam kilku osób, które zainstalują go u siebie i napiszą, co jest niejasne albo nie działa. Instalacja z przeglądarki, bez kompilowania. Interfejs po polsku.
+> Robię po godzinach darmowy, otwarty program na płytki ESP32 z ekranem (Bociek). Na CYD 2,8" z dwoma gniazdami USB oraz na ekranach 4,3" i 7" jest wersja stabilna. Szukam kilku osób, które zainstalują go u siebie i napiszą, co jest niejasne albo nie działa. Instalacja z przeglądarki, bez kompilowania. Interfejs po polsku.
 > https://morock.github.io/sterowniki/instalacja.html?plytka=cyd28&aplikacja=modul28
 
 ## Zanim włączysz nagrywanie
@@ -77,6 +77,6 @@ Schemat podłączenia czujnika pokazać ze strony. Przed nagraniem przejść ca�
 3. **Co potrafi** – role, wzajemne widzenie się modułów po UDP bez serwera, wspólne ostrzeżenia, Home Assistant.
 4. **Instalacja** – z przeglądarki (ESP Web Tools), program na ESPHome, kod na GitHubie (GPL-3.0).
 5. **Czego się nauczyłem** – biały ekran i różne sterowniki w „takich samych” płytkach; restarty w grach z braku pamięci (plansza jako jeden element zamiast 49 przycisków).
-6. **Stan i plany** – 2,8" stabilne, 3,5", 4,3" i 7" w testach; w przygotowaniu m.in. przejściówka na czujniki i kreator obudów.
+6. **Stan i plany** – 2,8", 4,3" i 7" stabilne, 3,5" w testach; w przygotowaniu m.in. przejściówka na czujniki i kreator obudów.
 7. **Bezpieczeństwo** – hobby, nie zastępuje zabezpieczeń kotła, wentylacji ani czujnika czadu.
 8. **Prośba** – testy, uwagi, linki do strony i Discussions.

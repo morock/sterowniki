@@ -31,7 +31,7 @@ body:
     attributes:
       label: Wersja
       description: Widać ją na ekranie, w panelu WWW albo w Home Assistancie. Dopisz „testowa”, jeśli to ona.
-      placeholder: np. 0.33
+      placeholder: np. 0.55
     validations:
       required: true
   - type: textarea

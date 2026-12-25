@@ -16,7 +16,7 @@ Na start: grupy 2 i 3. Mają sprzęt, umieją go wgrać i zgłoszą błąd. Grup
 - Darmowy, otwarty (GPL-3.0), po polsku.
 
 ## Co wolno obiecywać
-- **Sprawdzone:** stabilna 0.33 na ekranie 2,8" (CYD ESP32-2432S028). Pozostałe ekrany: „w testach”.
+- **Sprawdzone:** stabilna 0.55 (wydanie v2026.12.25) na ekranach 2,8", 4,3" i 7". Oba 3,5" oraz nowsze czujniki i rekuperatory: „w testach”. Nie pisać jako gotowe: trybu awaryjnego, portalu z kontami, powiadomień na telefon.
 - Inne rzeczy tylko zgodnie ze stanem na stronie. Plany nazywać „w przygotowaniu”.
 - Przy kotle i rekuperacji zawsze: *„Projekt hobbystyczny, bez gwarancji. Nie zastępuje zabezpieczeń kotła ani instalacji. 230 V na własną odpowiedzialność.”*
 
