@@ -15,6 +15,7 @@ import json
 import pathlib
 import re
 import shutil
+import zipfile
 import subprocess
 import sys
 from collections import OrderedDict
@@ -33,6 +34,7 @@ WYJSCIE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "_site").resolve()
 PLIKI = {
     "start": ("index.html", "index.html"),
     "plytki": ("plytki.html", "boards.html"),
+    "wiedza": ("wiedza.html", "knowledge.html"),
     "aplikacje": ("aplikacje.html", "apps.html"),
     "pogodynka": ("pogodynka.html", "weather.html"),
     "rekuperacja": ("rekuperacja.html", "ventilation.html"),
@@ -42,18 +44,20 @@ PLIKI = {
     "radio": ("radio.html", "radio.html"),
     "demo": ("demo.html", "demo.html"),
     "instalacja": ("instalacja.html", "install.html"),
+    "instrukcje": ("instrukcje.html", "guides.html"),
+    "obudowy": ("obudowy.html", "cases.html"),
     "plany": ("plany.html", "roadmap.html"),
     "wesprzyj": ("wesprzyj.html", "support.html"),
     "zmiany": ("zmiany.html", "changes.html"),
 }
 
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
-MENU = ["plytki", "aplikacje", "instalacja", "plany", "wesprzyj"]
+MENU = ["plytki", "instrukcje", "obudowy", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
 NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
              "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje"}
 # przycisk „Dalej” na dole strony
 DALEJ = {
-    "plytki": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
+    "plytki": "wiedza", "wiedza": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
     "rekuperacja": "kociol", "kociol": "radio", "radio": "pogodynka7", "pogodynka7": "moduly28", "moduly28": "instalacja", "instalacja": "plany", "plany": "wesprzyj",
 }
 # stare adresy -> nowe (tylko PL, strona była wcześniej tylko po polsku)
@@ -62,7 +66,7 @@ PRZEKIEROWANIA = {"sprzet.html": "plytki.html"}
 JEZYKI = {
     "pl": {
         "root": "",
-        "menu": {"plytki": "Płytki", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
+        "menu": {"plytki": "Płytki", "instrukcje": "Instrukcje", "obudowy": "Obudowy", "wiedza": "Wiedza", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
                  "plany": "Plany", "wesprzyj": "Wesprzyj", "start": "Start",
                  "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł", "radio": "Radio",
                  "pogodynka7": "Pogodynka 7\"", "moduly28": "Moduły 2,8\"",
@@ -72,6 +76,7 @@ JEZYKI = {
                       "Bociek: darmowe, otwarte oprogramowanie na moduły ESP32 i ESP8266. Pogodynka, "
                       "rekuperacja, kocioł na ekogroszek. Instalacja z przeglądarki, Home Assistant."),
             "plytki": ("Płytki – Bociek", "Na jakich płytkach działa Bociek: ESP32 i ESP8266, ekrany od 0,42\" do 7\", porównanie procesorów."),
+            "wiedza": ("Wiedza sprawdzona w praktyce – Bociek", "Pamięć, pułapki i pomiary płytek ESP32 i ESP8266, sprawdzone na prawdziwym sprzęcie: CYD, KinCony, T-Display, S2 Mini."),
             "aplikacje": ("Aplikacje – Bociek", "Pogodynka, rekuperacja i kocioł: co potrafi każda aplikacja Bociek."),
             "pogodynka": ("Pogodynka – Bociek", "Temperatura i wilgotność w domu i na zewnątrz, trendy, wykresy, punkt rosy."),
             "rekuperacja": ("Rekuperacja – Bociek", "Sterownik rekuperatora: sprawność odzysku ciepła, oblodzenie, biegi, harmonogram."),
@@ -80,6 +85,8 @@ JEZYKI = {
             "pogodynka7": ("Pogodynka 7\" – Bociek", "Pogoda z internetu na ekranie dotykowym 7 cali: teraz, co 3 godziny, 7 dni, smog PM2,5, Home Assistant."),
             "demo": ("Demo modułu z ekranem – Bociek", "Poklikaj ekran modułu Bociek 2,8\" w przeglądarce: kocioł, rekuperacja, zegar i akwarium."),
             "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
+            "instrukcje": ("Instrukcje do modułów – Bociek", "Instrukcja krok po kroku do każdej płytki: wgranie programu, Wi-Fi, podłączenie czujników, obsługa i pomoc."),
+            "obudowy": ("Kreator obudowy – Bociek", "Dobierz obudowę do druku 3D do swojej płytki i dodatków."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
             "moduly28": ("Moduły 2,8\" – jeden program, wiele ról – Bociek", "Wspólny program na płytki CYD 2,8\": kocioł, zegar, pogoda, akwarium, rekuperacja, bateria INA219 / INA3221. Moduły w domu widzą się nawzajem."),
@@ -98,7 +105,7 @@ JEZYKI = {
     },
     "en": {
         "root": "../",
-        "menu": {"plytki": "Boards", "aplikacje": "Apps", "instalacja": "Install",
+        "menu": {"plytki": "Boards", "instrukcje": "Guides", "obudowy": "Cases", "wiedza": "Know-how", "aplikacje": "Apps", "instalacja": "Install",
                  "plany": "Roadmap", "wesprzyj": "Support", "start": "Home",
                  "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler", "radio": "Radio",
                  "pogodynka7": "Weather station 7\"", "moduly28": "2.8\" modules",
@@ -108,6 +115,7 @@ JEZYKI = {
                       "Bociek: free, open-source firmware for ESP32 and ESP8266 modules. Weather station, "
                       "heat recovery ventilation, coal boiler monitor. Install from your browser, Home Assistant ready."),
             "plytki": ("Boards – Bociek", "Boards supported by Bociek: ESP32 and ESP8266, displays from 0.42\" to 7\", processors compared."),
+            "wiedza": ("Know-how tested on real boards – Bociek", "Memory sizes, pitfalls and measurements for ESP32 and ESP8266 boards, tested on real hardware: CYD, KinCony, T-Display, S2 Mini."),
             "aplikacje": ("Apps – Bociek", "Weather station, ventilation and boiler: what each Bociek app does."),
             "pogodynka": ("Weather station – Bociek", "Indoor and outdoor temperature and humidity, trends, charts, dew point."),
             "rekuperacja": ("Ventilation – Bociek", "Heat recovery ventilation controller: efficiency, frost detection, fan speeds, schedule."),
@@ -116,6 +124,8 @@ JEZYKI = {
             "pogodynka7": ("Weather station 7\" – Bociek", "Internet weather on a 7-inch touch screen: now, every 3 hours, 7 days, PM2.5 smog, Home Assistant."),
             "demo": ("Module screen demo – Bociek", "Click through the screen of a 2.8\" Bociek module in your browser: boiler, ventilation, clock and aquarium."),
             "instalacja": ("Install from your browser – Bociek", "Flash Bociek to your board straight from the browser and set up Wi-Fi."),
+            "instrukcje": ("Module guides – Bociek", "Step-by-step guide for every board: installing, Wi-Fi, wiring sensors, everyday use and troubleshooting."),
+            "obudowy": ("Case finder – Bociek", "Find a 3D-printed case for your board and extras."),
             "plany": ("Roadmap – Bociek", "What is next for Bociek."),
             "wesprzyj": ("Support the project – Bociek", "How to help the free Bociek project grow."),
             "moduly28": ("2.8\" modules – one program, many roles – Bociek", "One program for CYD 2.8\" boards: boiler, clock, weather, aquarium, ventilation, INA219 / INA3221 battery. Modules at home see each other."),
@@ -228,6 +238,129 @@ def tabela_wersji(jezyk):
     return f'<div class="table-wrap"><table class="matrix"><tbody>{wiersze}</tbody></table></div>'
 
 
+# Zbiór wiedzy: jedno źródło (wiedza.json) dla strony, wiedza.md / en/knowledge.md i llms.txt
+WIEDZA = json.loads((KATALOG / "wiedza.json").read_text(encoding="utf-8"))
+ADRES = "https://morock.github.io/sterowniki/"
+W_TXT = {
+    "pl": {"ok": ("ok", "sprawdzone"), "czesc": ("test", "częściowo sprawdzone"), "dok": ("plan", "z dokumentacji"),
+           "pamiec": "Układ i pamięć płytek", "rozmiary": "Ile zajmuje program czujników", "stan": "Stan na", "dotyczy": "Dotyczy",
+           "n_pamiec": ("Płytka", "Układ", "Flash", "PSRAM", "Skąd wiemy"), "n_rozmiary": ("Płytka", "RAM", "Flash"),
+           "tytul": "Bociek: wiedza o płytkach ESP32 i ESP8266 sprawdzona w praktyce"},
+    "en": {"ok": ("ok", "tested"), "czesc": ("test", "partly tested"), "dok": ("plan", "from documentation"),
+           "pamiec": "Chip and memory of each board", "rozmiary": "How much the sensor firmware takes", "stan": "As of", "dotyczy": "Applies to",
+           "n_pamiec": ("Board", "Chip", "Flash", "PSRAM", "How we know"), "n_rozmiary": ("Board", "RAM", "Flash"),
+           "tytul": "Bociek: ESP32 and ESP8266 board know-how, tested on real hardware"},
+}
+
+
+def wiedza_tabele(j):
+    e = "" if j == "pl" else "_en"
+    liczba = (lambda x: x + " %") if j == "pl" else (lambda x: x.replace(",", ".") + "%")
+    return {"pamiec": [(w["plytka" + e], w["uklad"], w["flash"], w["psram"], w["skad" + e]) for w in WIEDZA["pamiec"]],
+            "rozmiary": [(w["plytka" + e], liczba(w["ram"]), liczba(w["flash"])) for w in WIEDZA["rozmiary"]["wiersze"]]}
+
+
+def wiedza_html(j, co):
+    T, kod = W_TXT[j], lambda t: re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(t, quote=False))
+    if co in ("pamiec", "rozmiary"):
+        glowa = "".join(f"<th>{n}</th>" for n in T["n_" + co])
+        ciala = "".join("<tr>" + "".join(f"<td>{html.escape(k, quote=False)}</td>" for k in w) + "</tr>\n" for w in wiedza_tabele(j)[co])
+        return f'<div class="table-wrap"><table><thead><tr>{glowa}</tr></thead><tbody>\n{ciala}</tbody></table></div>'
+    out = []
+    for t in WIEDZA["tematy"]:
+        out.append(f'<div class="wiedza-temat" id="{t["id"]}">\n<h2 class="h3">{t[j]}</h2>')
+        for w in (w for w in WIEDZA["wpisy"] if w["temat"] == t["id"]):
+            klasa, znak = T[w["pewnosc"]]
+            plytki = ", ".join(w["plytki" if j == "pl" else "plytki_en"])
+            out.append(f'<article class="wiedza" id="{w["id"]}"><h3><a href="#{w["id"]}">{kod(w[j]["tytul"])}</a> <span class="status {klasa}">{znak}</span></h3>'
+                       f'<p>{kod(w[j]["tekst"])}</p><p class="small">{T["dotyczy"]}: {html.escape(plytki, quote=False)}</p></article>')
+        out.append("</div>")
+    return "\n".join(out)
+
+
+def wiedza_md(j):
+    """Ta sama treść jako czysty tekst: dla asystentów AI i do kopiowania."""
+    T, tab = W_TXT[j], wiedza_tabele(j)
+    out = [f"# {T['tytul']}", "", f"{T['stan']}: {WIEDZA['stan']}. {ADRES}{'' if j == 'pl' else 'en/'}{PLIKI['wiedza'][j != 'pl']}. {WIEDZA['licencja']}.", ""]
+    for co in ("pamiec", "rozmiary"):
+        n = T["n_" + co]
+        out += [f"## {T[co]}" + (f" (ESPHome {WIEDZA['rozmiary']['esphome']})" if co == "rozmiary" else ""), "",
+                "| " + " | ".join(n) + " |", "|" + "---|" * len(n), *("| " + " | ".join(w) + " |" for w in tab[co]), ""]
+    for t in WIEDZA["tematy"]:
+        out += [f"## {t[j]}", ""]
+        for w in (w for w in WIEDZA["wpisy"] if w["temat"] == t["id"]):
+            out += [f"### {w[j]['tytul']}", "", f"[{T[w['pewnosc']][1]}] {w[j]['tekst']}", "",
+                    f"{T['dotyczy']}: {', '.join(w['plytki' if j == 'pl' else 'plytki_en'])}", ""]
+    return "\n".join(out)
+
+
+def llms_txt():
+    """llms.txt: spis treści dla asystentów AI (llmstxt.org)."""
+    out = ["# Bociek", "", "> Free, open-source (GPL-3.0) home controller firmware for ESP32 and ESP8266 boards, built with ESPHome: weather station, "
+           "heat recovery ventilation, coal boiler monitor, sensors, internet radio. Installs from the browser, works with Home Assistant.", "",
+           "The know-how files list facts checked on real boards. Each entry is marked: tested, partly tested or from documentation.", "", "## Know-how", "",
+           f"- [Board know-how (English)]({ADRES}en/knowledge.md): memory sizes, pitfalls, measurements",
+           f"- [Wiedza o płytkach (polski)]({ADRES}wiedza.md): to samo po polsku",
+           f"- [The same as JSON]({ADRES}wiedza.json): both languages", "", "## Pages", ""]
+    out += [f"- [{J['tytuly'][k][0]}]({ADRES}en/{PLIKI[k][1]}): {J['tytuly'][k][1]}" for J in [JEZYKI["en"]] for k in PLIKI if k != "wiedza"]
+    return "\n".join(out + ["", "## Source", "", "- [GitHub](https://github.com/morock/sterowniki): firmware and website", ""])
+
+
+def instrukcje_html(j):
+    """Strona Instrukcje: z instrukcje.json, katalogu płytek i spisu obudów."""
+    D = json.loads((KATALOG / "instrukcje.json").read_text(encoding="utf-8"))
+    ob = json.loads((KATALOG / "obudowy.json").read_text(encoding="utf-8"))
+    kat = json.loads((KATALOG / "katalog.json").read_text(encoding="utf-8"))
+    plytki = {p["id"]: p for p in kat["plytki"] + ob["plytki_dodatkowe"]}
+    buildy = {(b["plytka"], b["aplikacja"]) for b in kat["buildy"]}
+    T = D["teksty"][j]
+    zdj = lambda m: "{{root}}" + m["img"]
+    nazwa = lambda m: html.escape(plytki[m["id"]][j])
+    model = lambda m: html.escape(plytki[m["id"]].get("model_en" if j == "en" else "model") or plytki[m["id"]].get("model", ""))
+    lista = lambda L: "<ul>" + "".join(f"<li>{x}</li>" for x in L) + "</ul>"
+    pary = lambda L: [x[j] for x in L]
+    ekrany = f'<h3>{T["ekr"]}</h3><p>{T["ekr1"]}</p><div class="ekrany">' + "".join(
+        f'<figure class="ekran"><img src="{{{{root}}}}{x["img_en" if j == "en" else "img"]}" alt="{html.escape(x[j])}" width="640" height="480" loading="lazy">'
+        f'<figcaption>{html.escape(x[j])}</figcaption></figure>' for x in D["ekrany"]) + "</div>"
+    out = ['<div class="choices" id="wybor-instrukcji">']
+    out += [f'<a class="choice z-foto" href="#{m["id"]}"><img src="{zdj(m)}" alt="" loading="lazy" width="160" height="120"><b>{nazwa(m)}</b><small>{model(m)}</small></a>'
+            for m in D["moduly"]]
+    out.append("</div>")
+    for m in D["moduly"]:
+        i, ekran = m["id"], m["aplikacja"] in ("modul28", "modul35", "modul7", "panel43")
+        wgr = [T["wgr_brak"]]
+        if m["aplikacja"]:
+            if (i, m["aplikacja"]) not in buildy:
+                sys.exit(f"build.py: instrukcje.json: {i}: nie ma programu {m['aplikacja']} w katalog.json")
+            adr = f'{{{{link:instalacja}}}}?plytka={i}&amp;aplikacja={m["aplikacja"]}'
+            wgr = [T["wgr0"].replace("{i}", adr)] + pary(m["wgranie"]) + ([] if m["wgranie"] else [T["wgr2"]]) + [T["wgr1"]]
+        obudowy = [o for o in ob["obudowy"] if i in o["plytki"]]
+        ok, nie, wym = ("Wydrukowana i sprawdzona", "Jeszcze nietestowana w praktyce", "Wymiary") if j == "pl" else ("Printed and checked", "Not tested in practice yet", "Size")
+        obud = "".join(
+            f'<div class="instr-ob"><img src="{{{{root}}}}{o["img"]}" alt="{html.escape(o[j])}" loading="lazy" width="640" height="480"><div>'
+            f'<b>{html.escape(o[j])}</b><p>{ok if o["sprawdzona"] else nie}'
+            + (f'. {wym}: {o["wymiary"] if j == "pl" else o["wymiary"].replace(",", ".")}' if o.get("wymiary") else "") + "</p>"
+            + (f'<p>{html.escape(o["uwaga_" + j])}</p>' if o.get("uwaga_" + j) else "")
+            + '<p class="instr-stl">' + " ".join(f'<a href="{{{{root}}}}{f}" download>{f.split("/")[-1]}</a>' for f in o["pliki"]) + "</p></div></div>"
+            for o in obudowy)
+        tab = "".join(f'<tr><td>{html.escape(x["gdzie"])}</td><td>{html.escape(x[j])}</td></tr>' for x in m["podlacz"])
+        out.append(f"""<article class="instr" id="{i}">
+<div class="instr-gora"><img src="{zdj(m)}" alt="{nazwa(m)}" loading="lazy" width="640" height="480"><div><h2>{nazwa(m)}</h2><p>{model(m)}</p>
+<button type="button" class="btn ghost instr-druk">{T["druk"]}</button></div></div>
+{f"<p>{T['test']}</p>" if m.get("test") else ""}
+<h3>{T["prz"]}</h3>{lista(pary(m["przygotuj"]))}
+<h3>{T["wgr"]}</h3>{lista(wgr)}
+<h3>{T["wifi"]}</h3>{lista([T["wifi1"], T["wifi2"]] + ([T["wifi3"]] if ekran else []) + [T["wifi4"]])}
+<h3>{T["pod"]}</h3><p>{T["wyl"]} <a href="{{{{link:plytki}}}}">{T["rys"]}</a></p>
+<div class="table-wrap"><table><thead><tr><th>{T["gdzie"]}</th><th>{T["co"]}</th></tr></thead><tbody>{tab}</tbody></table></div>{lista(pary(m["uwagi"]))}
+<h3>{T["obs"]}</h3>{lista(pary(m["obsluga"]))}
+{ekrany if ekran else ""}
+<h3>{T["ob"]}</h3>{lista([T["ob1"].replace("{n}", str(len(obudowy))).replace("{k}", "{{link:obudowy}}?plytka=" + i), T["ob2"]])}<div class="instr-obudowy">{obud}</div>
+<h3>{T["pr"]}</h3>{lista(pary(m["problemy"]) + [T["pr0"]])}
+</article>""")
+    return "\n".join(out)
+
+
 def adres(jezyk, klucz, z_jezyka):
     """Adres podstrony `klucz` w języku `jezyk`, widziany ze strony w języku `z_jezyka`."""
     plik = PLIKI[klucz][0 if jezyk == "pl" else 1]
@@ -287,6 +420,11 @@ for jezyk, J in JEZYKI.items():
             "{{zmiany_href}}": adres(jezyk, "zmiany", jezyk),
             "{{zmiany}}": J["menu"]["zmiany"],
             "{{lista_zmian}}": lista_zmian(J) if klucz == "zmiany" else "",
+            "{{wiedza_pamiec}}": wiedza_html(jezyk, "pamiec") if klucz == "wiedza" else "",
+            "{{wiedza_rozmiary}}": wiedza_html(jezyk, "rozmiary") if klucz == "wiedza" else "",
+            "{{wiedza_wpisy}}": wiedza_html(jezyk, "wpisy") if klucz == "wiedza" else "",
+            "{{instrukcje}}": instrukcje_html(jezyk) if klucz == "instrukcje" else "",
+            "{{wiedza_stan}}": WIEDZA["stan"],
             "{{wersje_firmware}}": tabela_wersji(jezyk) if klucz == "zmiany" else "",
         }
         for kod, nazwa in J["motywy"].items():
@@ -306,13 +444,33 @@ for stary, nowy in PRZEKIEROWANIA.items():
         f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={nowy}">'
         f'<link rel="canonical" href="{nowy}"><a href="{nowy}">{nowy}</a>\n', encoding="utf-8")
 
+(WYJSCIE / "wiedza.md").write_text(wiedza_md("pl"), encoding="utf-8")
+(WYJSCIE / "en" / "knowledge.md").write_text(wiedza_md("en"), encoding="utf-8")
+(WYJSCIE / "llms.txt").write_text(llms_txt(), encoding="utf-8")
+
 shutil.copy2(KATALOG / "style.css", WYJSCIE / "style.css")
-for plik in ("bociek.svg", "katalog.json", "instalator.js", "demo.js"):
+for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo.js", "obudowy.json", "obudowy.js", "instrukcje.js"):
     if (KATALOG / plik).exists():
         shutil.copy2(KATALOG / plik, WYJSCIE / plik)
-for kat in ("img", "font"):
+for kat in ("img", "font", "stl"):
     if (KATALOG / kat).is_dir():
         shutil.copytree(KATALOG / kat, WYJSCIE / kat, dirs_exist_ok=True)
+
+# wszystkie obudowy w jednej paczce, folder na projekt
+def paczka_obudow():
+    ob = json.loads((KATALOG / "obudowy.json").read_text(encoding="utf-8"))["obudowy"]
+    opis = ["Obudowy do druku 3D - Bociek", ADRES + "obudowy.html", "Projekty bez oznaczenia 'sprawdzona' nie byly jeszcze testowane w praktyce.", ""]
+    with zipfile.ZipFile(WYJSCIE / "stl" / "obudowy-wszystkie.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for n, o in enumerate(ob, 1):
+            kat = f"{n:02d}-{o['id']}"
+            for f in o["pliki"]:
+                z.write(KATALOG / f, f"{kat}/{f.split('/')[-1]}")
+            opis += [f"{kat}: {o['pl']}" + (" (sprawdzona)" if o["sprawdzona"] else "")]
+            opis += ["    " + t for t in (o.get("wymiary"), o.get("uwaga_pl")) if t]
+        z.writestr("CZYTAJ.txt", "\ufeff" + "\r\n".join(opis) + "\r\n")
+
+
+paczka_obudow()
 
 
 def demo_dane():

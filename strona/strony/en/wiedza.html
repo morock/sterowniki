@@ -1,0 +1,50 @@
+<section class="page-head">
+  <div class="wrap">
+    <h1>Know-how tested on real boards</h1>
+    <p class="lead">What real ESP32 and ESP8266 boards taught us: how much memory they have, what can surprise you and how to work around it.</p>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <p class="small-lead">Every entry is marked. <span class="status ok">tested</span> means we saw it on our own boards. <span class="status test">partly tested</span> means something is still uncertain, and the entry says what. <span class="status plan">from documentation</span> comes from the chip's documentation, not our own test. As of {{wiedza_stan}}.</p>
+  <p><label for="szukaj"><b>Search</b></label><br><input id="szukaj" class="wiedza-szukaj" type="search" placeholder="e.g. S2 Mini, battery, OTA" autocomplete="off"></p>
+  <p class="small" id="szukaj-brak" hidden>Nothing found. Try a shorter word.</p>
+{{wiedza_wpisy}}
+</section>
+
+<section class="wrap section-sm" id="pamiec">
+  <h2 class="h3">Chip and memory of each board</h2>
+  <p class="lead small-lead">Read from our boards with <code>esptool flash-id</code>. Sellers ship different versions under the same name, so check your own board too.</p>
+  {{wiedza_pamiec}}
+</section>
+
+<section class="wrap section-sm" id="rozmiary">
+  <h2 class="h3">How much the sensor firmware takes</h2>
+  <p class="lead small-lead">The common “Weather and sensors” firmware built with ESPHome 2026.11.2. Share of RAM and of program space.</p>
+  {{wiedza_rozmiary}}
+</section>
+
+<section class="wrap section-sm" id="dla-ai">
+  <h2 class="h3">For AI assistants and developers</h2>
+  <p>The same content without the page design: <a href="{{root}}en/knowledge.md">knowledge.md</a>, <a href="{{root}}wiedza.json">wiedza.json</a> and an index for assistants, <a href="{{root}}llms.txt">llms.txt</a>. You can give such a link to your assistant when asking about these boards.</p>
+  <p class="small">Spotted a mistake or have your own finding? <a href="https://github.com/morock/sterowniki/issues">Write to us on GitHub</a>. We add what we can confirm on a board.</p>
+</section>
+
+<!-- SKRYPTY -->
+<script>
+  // szukanie we wpisach: wszystkie słowa muszą wystąpić, bez względu na wielkość liter i ogonki
+  (function () {
+    var pole = document.getElementById("szukaj"), brak = document.getElementById("szukaj-brak");
+    function prosto(t) { return t.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\d),(\d)/g, "$1.$2"); }
+    var wpisy = [].map.call(document.querySelectorAll(".wiedza"), function (e) { return [e, prosto(e.textContent)]; });
+    pole.addEventListener("input", function () {
+      var slowa = prosto(pole.value).split(/\s+/).filter(Boolean), ile = 0;
+      wpisy.forEach(function (w) {
+        w[0].hidden = !slowa.every(function (s) { return w[1].indexOf(s) >= 0; });
+        if (!w[0].hidden) ile++;
+      });
+      document.querySelectorAll(".wiedza-temat").forEach(function (t) { t.hidden = !t.querySelector(".wiedza:not([hidden])"); });
+      brak.hidden = ile > 0;
+    });
+  })();
+</script>

@@ -11,26 +11,28 @@
   <p class="lead small-lead">Click a name to see the description and photo. "Pins" takes you to the wiring table, "Install" opens the installer with the board already selected.</p>
   <div class="table-wrap">
     <table class="spis">
-      <thead><tr><th>Board</th><th>Chip</th><th>Screen</th><th>Apps</th><th>Status</th><th>Wiring</th><th>Install</th></tr></thead>
+      <thead><tr><th>Board</th><th>Chip</th><th>Flash / PSRAM</th><th>Screen</th><th>Apps</th><th>Status</th><th>Wiring</th><th>Install</th></tr></thead>
       <tbody>
-          <tr><td><a class="spis-nazwa" href="#plytka-jc3248"><img src="{{root}}img/jc3248-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 3.5" screen</a></td><td>ESP32-S3</td><td>3.5" touch</td><td>Home module, Boiler, Ventilation, Radio</td><td><span class="status ok">works</span></td><td><a href="#pin-jc3248">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=jc3248w535">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-cyd28"><img src="{{root}}img/cyd28-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 2.8" screen (CYD)</a></td><td>ESP32</td><td>2.8" touch</td><td>Home module, Weather station</td><td><span class="status ok">works</span></td><td><a href="#pin-cyd28">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd28">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-cyd35"><img src="{{root}}img/cyd35-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 3.5" screen (CYD)</a></td><td>ESP32</td><td>3.5" touch</td><td>Home module, Weather station</td><td><span class="status test">testing</span></td><td><a href="#pin-cyd35">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd35">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-43">ESP32-P4 with 4.3" screen</a></td><td>ESP32-P4 + C6</td><td>4.3" touch</td><td>Home module with radio and MP3</td><td><span class="status test">testing</span></td><td><a href="#plytka-43">Details ↓</a></td><td><a href="{{link:instalacja}}?plytka=jc4880p443">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-7cali"><img src="{{root}}img/pogoda-7cali.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 7" display</a></td><td>ESP32-S3</td><td>7" touch</td><td>Home module, Weather station 7"</td><td><span class="status test">testing</span></td><td><a href="#pin-7cali">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=8048s070">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-esp32"><img src="{{root}}img/esp32-devkit.webp" alt="" width="56" height="42" loading="lazy">ESP32 DevKit</a></td><td>ESP32</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-esp32-devkit">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp32">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-kc868a6"><img src="{{root}}img/kc868a6.webp" alt="" width="56" height="42" loading="lazy">KinCony KC868-A6</a></td><td>ESP32</td><td>0.96" OLED</td><td>Ventilation unit</td><td><span class="status test">testing</span></td><td><a href="#pin-kc868a6">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=kc868a6">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-kc868a16"><img src="{{root}}img/kc868a16.webp" alt="" width="56" height="42" loading="lazy">KinCony KC868-A16</a></td><td>ESP32</td><td>LCD 20×4</td><td>Ventilation unit</td><td><span class="status test">testing</span></td><td><a href="#pin-kc868a16">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=kc868a16">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-nodemcu"><img src="{{root}}img/nodemcu.webp" alt="" width="56" height="42" loading="lazy">NodeMCU (ESP8266)</a></td><td>ESP8266</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-nodemcu">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp8266">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-d1r1"><img src="{{root}}img/d1r1.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 R1</a></td><td>ESP8266</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-d1r1">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1r1">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-d1mini-oled">Wemos D1 mini with OLED Shield</a></td><td>ESP8266</td><td>0.66" OLED</td><td>Weather and sensors</td><td><span class="status test">testing</span></td><td><a href="#plytka-d1mini-oled">Details ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1mini-oled">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-s2mini"><img src="{{root}}img/s2mini.webp" alt="" width="56" height="42" loading="lazy">Wemos S2 Mini</a></td><td>ESP32-S2</td><td>–</td><td>Weather and sensors</td><td><span class="status test">testing</span></td><td><a href="#pin-s2mini">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=s2mini">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-c3oled"><img src="{{root}}img/c3oled.webp" alt="" width="56" height="42" loading="lazy">ESP32-C3 with 0.42" screen</a></td><td>ESP32-C3</td><td>0.42" OLED</td><td>Weather and sensors</td><td><span class="status test">testing</span></td><td><a href="#pin-c3oled">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=c3oled">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-tdisplay"><img src="{{root}}img/t-display.webp" alt="" width="56" height="42" loading="lazy">LilyGO T-Display</a></td><td>ESP32</td><td>1.14" colour</td><td>Sensors with screen, Wi-Fi meter</td><td><span class="status test">testing</span></td><td><a href="#pin-tdisplay">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=tdisplay">Install →</a></td></tr>
-          <tr><td><a class="spis-nazwa" href="#plytka-relay"><img src="{{root}}img/relay-x4.webp" alt="" width="56" height="42" loading="lazy">4-relay board</a></td><td>ESP8266</td><td>–</td><td>–</td><td><span class="status plan">in preparation</span></td><td>–</td><td>soon</td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-jc3248"><img src="{{root}}img/jc3248-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 3.5" screen</a></td><td>ESP32-S3</td><td class="pam">16 MB / 8 MB</td><td>3.5" touch</td><td>Home module, Boiler, Ventilation, Radio</td><td><span class="status ok">works</span></td><td><a href="#pin-jc3248">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=jc3248w535">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-cyd28"><img src="{{root}}img/cyd28-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 2.8" screen (CYD)</a></td><td>ESP32</td><td class="pam">4 MB / none</td><td>2.8" touch</td><td>Home module, Weather station</td><td><span class="status ok">works</span></td><td><a href="#pin-cyd28">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd28">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-cyd35"><img src="{{root}}img/cyd35-plytka.webp" alt="" width="56" height="42" loading="lazy">ESP32 with 3.5" screen (CYD)</a></td><td>ESP32</td><td class="pam">4 MB / none</td><td>3.5" touch</td><td>Home module, Weather station</td><td><span class="status ok">works</span></td><td><a href="#pin-cyd35">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=cyd35">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-43"><img src="{{root}}img/jc4880-tyl.webp" alt="" width="56" height="42" loading="lazy">ESP32-P4 with 4.3" screen</a></td><td>ESP32-P4 + C6</td><td class="pam">16 MB / 32 MB</td><td>4.3" touch</td><td>Home module with radio and MP3</td><td><span class="status test">testing</span></td><td><a href="#plytka-43">Details ↓</a></td><td><a href="{{link:instalacja}}?plytka=jc4880p443">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-7cali"><img src="{{root}}img/pogoda-7cali.webp" alt="" width="56" height="42" loading="lazy">ESP32-S3 with 7" display</a></td><td>ESP32-S3</td><td class="pam">16 MB / 8 MB</td><td>7" touch</td><td>Home module, Weather station 7"</td><td><span class="status test">testing</span></td><td><a href="#pin-7cali">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=8048s070">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-esp32"><img src="{{root}}img/esp32-devkit.webp" alt="" width="56" height="42" loading="lazy">ESP32 DevKit</a></td><td>ESP32</td><td class="pam">4 MB / none</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-esp32-devkit">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp32">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-kc868a6"><img src="{{root}}img/kc868a6.webp" alt="" width="56" height="42" loading="lazy">KinCony KC868-A6</a></td><td>ESP32</td><td class="pam">4 MB / none</td><td>0.96" OLED</td><td>Ventilation unit</td><td><span class="status ok">works</span></td><td><a href="#pin-kc868a6">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=kc868a6">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-kc868a16"><img src="{{root}}img/kc868a16.webp" alt="" width="56" height="42" loading="lazy">KinCony KC868-A16</a></td><td>ESP32</td><td class="pam">4 MB* / none</td><td>LCD 20×4</td><td>Ventilation unit</td><td><span class="status test">testing</span></td><td><a href="#pin-kc868a16">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=kc868a16">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-nodemcu"><img src="{{root}}img/nodemcu.webp" alt="" width="56" height="42" loading="lazy">NodeMCU (ESP8266)</a></td><td>ESP8266</td><td class="pam">4 MB / none</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-nodemcu">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=esp8266">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-d1r1"><img src="{{root}}img/d1r1.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 R1</a></td><td>ESP8266</td><td class="pam">4 MB / none</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-d1r1">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1r1">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-d1mini-oled"><img src="{{root}}img/d1mini-oled.webp" alt="" width="56" height="42" loading="lazy">Wemos D1 mini with OLED Shield</a></td><td>ESP8266</td><td class="pam">4 MB / none</td><td>0.66" OLED</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#plytka-d1mini-oled">Details ↓</a></td><td><a href="{{link:instalacja}}?plytka=d1mini-oled">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-s2mini"><img src="{{root}}img/s2mini.webp" alt="" width="56" height="42" loading="lazy">Wemos S2 Mini</a></td><td>ESP32-S2</td><td class="pam">4 MB / 2 MB</td><td>–</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-s2mini">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=s2mini">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-c3oled"><img src="{{root}}img/c3oled.webp" alt="" width="56" height="42" loading="lazy">ESP32-C3 with 0.42" screen</a></td><td>ESP32-C3</td><td class="pam">4 MB / none</td><td>0.42" OLED</td><td>Weather and sensors</td><td><span class="status ok">works</span></td><td><a href="#pin-c3oled">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=c3oled">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-tdisplay"><img src="{{root}}img/t-display.webp" alt="" width="56" height="42" loading="lazy">LilyGO T-Display</a></td><td>ESP32</td><td class="pam">16 MB / none</td><td>1.14" colour</td><td>Sensors with screen, Wi-Fi meter</td><td><span class="status test">testing</span></td><td><a href="#pin-tdisplay">Pins ↓</a></td><td><a href="{{link:instalacja}}?plytka=tdisplay">Install →</a></td></tr>
+          <tr><td><a class="spis-nazwa" href="#plytka-relay"><img src="{{root}}img/relay-x4.webp" alt="" width="56" height="42" loading="lazy">4-relay board</a></td><td>ESP8266</td><td class="pam">–</td><td>–</td><td>–</td><td><span class="status plan">in preparation</span></td><td>–</td><td>soon</td></tr>
       </tbody>
     </table>
   </div>
+  <p class="small"><b>Flash</b> stores the firmware, <b>PSRAM</b> is extra memory for the screen, radio and history. Sizes come from reading the chip or from the module marking. * Typical for this board, we have not read ours yet. Pitfalls and measurements from our boards are on the <a href="{{link:wiedza}}">Know-how</a> page.</p>
+  <p class="small">Need a 3D-printed case? <a href="{{link:obudowy}}">Case finder →</a></p>
 </section>
 
 <section class="wrap section-sm" id="wyswietlacze">
@@ -64,7 +66,7 @@
       <tbody>
         <tr><td>Cores</td><td>1 × 80/160 MHz</td><td>2 × 240 MHz</td><td>1 × 240 MHz</td><td>1 × 160 MHz (RISC-V)</td><td>2 × 240 MHz</td><td>2 × 360–400 MHz (RISC-V)</td></tr>
         <tr><td>On-chip RAM</td><td>160 KB</td><td>520 KB</td><td>320 KB</td><td>400 KB</td><td>512 KB</td><td>768 KB</td></tr>
-        <tr><td>PSRAM / Flash on our boards</td><td>none / 4 MB</td><td>none / 4 MB</td><td>2 MB / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+        <tr><td>PSRAM / Flash on our boards</td><td>none / 4 MB</td><td>none / 4 MB (T-Display: 16 MB)</td><td>2 MB / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
         <tr><td>Wi-Fi</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 6 via an extra ESP32-C6</td></tr>
         <tr><td>Bluetooth</td><td>none</td><td>4.2 and BLE</td><td>none</td><td>BLE 5</td><td>BLE 5</td><td>BLE 5 via ESP32-C6</td></tr>
         <tr><td>Native USB</td><td>no (converter)</td><td>no (converter)</td><td>yes</td><td>yes</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
@@ -98,7 +100,7 @@
     </article>
     <article class="board" id="plytka-cyd35">
       <img class="board-img" src="{{root}}img/cyd35-plytka.webp" alt="ESP32-3248S035R board (marked ESP32-035) from below: ESP32-WROOM-32 module, SD card, CN1 and P3 connectors" width="1200" height="671" loading="lazy">
-      <div class="board-top"><h2 class="h3">ESP32 with 3.5" screen</h2><span class="status test">testing</span></div>
+      <div class="board-top"><h2 class="h3">ESP32 with 3.5" screen</h2><span class="status ok">works</span></div>
       <p class="board-model">ESP32-3248S035R, marked ESP32-035 on the board: 480×320 screen (ST7796), resistive touch, ESP32-WROOM-32 without PSRAM</p>
       <p>The CYD 2.8" big brother: same chip, SD card and speaker, but a 3.5" screen with easier-to-read values. A good wall weather station.</p>
       <p class="small">Comes with 6 colour themes, as on the 2.8" weather station.</p>
@@ -115,20 +117,20 @@
       <p class="small board-links"><a href="#pin-esp32-devkit">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=esp32">Install →</a></p>
     </article>
     <article class="board" id="plytka-kc868a6">
-      <img class="board-img" src="{{root}}img/kc868a6.webp" alt="KinCony KC868-A6 board from above: 6 relays, ESP32-WROOM-32E, OLED screen and green input connectors" width="1200" height="938" loading="lazy">
-      <div class="board-top"><h2 class="h3">KinCony KC868-A6</h2><span class="status test">testing</span></div>
+      <img class="board-img" src="{{root}}img/kc868a6.webp" alt="KinCony KC868-A6 board running: 6 relays, ESP32-WROOM-32E, OLED screen and green input connectors" width="1200" height="900" loading="lazy">
+      <div class="board-top"><h2 class="h3">KinCony KC868-A6</h2><span class="status ok">works</span></div>
       <p class="board-model">KC868-A6 V1.4SP: ESP32-WROOM-32E, 12 V supply, 6 relays rated 10 A with terminals</p>
       <p>A ready-made industrial controller instead of a board plus a relay module: screw terminals, 6 isolated inputs, an OLED screen and a clock with a battery holder. It controls a ventilation unit and 16 damper servos (through a PCA9685).</p>
       <p class="small">Checked on the board: the OLED screen, the speed and power relays, detection of the clock, inputs and PCA9685, and updates over the network. Not yet checked with a real ventilation unit. Mains-voltage devices should be connected by an electrician.</p>
       <p class="board-apps">Apps: <b>Ventilation unit</b></p>
-      <p class="small board-links"><a href="#pin-kc868a6">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a6">Install →</a></p>
+      <p class="small board-links"><a href="#pin-kc868a6">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a6">Install →</a> · <a href="{{root}}img/kc868a6-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-kc868a16">
       <img class="board-img" src="{{root}}img/kc868a16.webp" alt="KinCony KC868-A16 board from above: 16 transistor outputs, 16 optocoupled inputs, ESP32, Ethernet socket and USB-C" width="1200" height="870" loading="lazy">
       <div class="board-top"><h2 class="h3">KinCony KC868-A16</h2><span class="status test">testing</span></div>
       <p class="board-model">KC868-A16 REV 1.6: ESP32, 12 V supply, 16 transistor outputs at 12 V, 16 isolated inputs</p>
       <p>A large controller for projects with many inputs and outputs. It supports a 20×4 LCD with five buttons and 16 damper servos through a PCA9685. Four screens: speed and temperatures, inputs and outputs, sensors, network.</p>
-      <p class="small"><b>The outputs supply 12 V, they are not relay contacts.</b> Connect ventilation speeds only through separate relays with 12 V coils. The LCD and buttons are add-ons, not part of the board. The 433 MHz radio, RS485 and Ethernet are not supported yet. The program has not been checked on the board yet.</p>
+      <p class="small"><b>The outputs supply 12 V, they are not relay contacts.</b> Connect ventilation speeds only through separate relays with 12 V coils. The LCD and buttons are add-ons, not part of the board. Tested on the board: LCD with buttons, Wi-Fi and receiving 433 MHz remotes. RS485 and Ethernet are not supported yet.</p>
       <p class="board-apps">Apps: <b>Ventilation unit</b></p>
       <p class="small board-links"><a href="#pin-kc868a16">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=kc868a16">Install →</a></p>
     </article>
@@ -150,38 +152,39 @@
   <div class="grid2 boards soon">
     <article class="board" id="plytka-c3oled">
       <img class="board-img" src="{{root}}img/c3oled.webp" alt="ESP32-C3 board with a 0.42 inch OLED screen, USB-C socket and RST and BOO buttons" width="1200" height="900" loading="lazy">
-      <div class="board-top"><h3 class="h3">ESP32-C3 with 0.42" screen</h3><span class="status test">testing</span></div>
+      <div class="board-top"><h3 class="h3">ESP32-C3 with 0.42" screen</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP32-C3 (RISC-V), 72×40 OLED, USB-C</p>
       <p>The smallest board in the project, with a built-in tiny screen and a button. The screen shows in turn the clock, temperature, Wi-Fi and input states.</p>
       <p class="board-apps">Apps: <b>Weather and sensors with a tiny screen</b></p>
       <p class="small">Tested on a real board (ESP32-C3FH4): Wi-Fi, web panel, screen, BOO button, LED and the shared network with screen modules.</p>
-      <p class="small board-links"><a href="#pin-c3oled">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=c3oled">Install →</a></p>
+      <p class="small board-links"><a href="#pin-c3oled">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=c3oled">Install →</a> · <a href="{{root}}img/c3oled-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-d1r1">
-      <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="515" height="645" loading="lazy">
+      <img class="board-img" src="{{root}}img/d1r1.webp" alt="Wemos D1 R1" width="1200" height="900" loading="lazy">
       <div class="board-top"><h3 class="h3">Wemos D1 R1</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP8266 (ESP-12F), Arduino Uno shape</p>
       <p>Same chip as NodeMCU, but pins labelled the Arduino way and a DC power jack. Handy for shields.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b> (same firmware as NodeMCU)</p>
-      <p class="small">Tested on a real board (4 MB, CH340): Wi-Fi, web panel, updates from the site and the module LED.</p>
-      <p class="small board-links"><a href="#pin-d1r1">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=d1r1">Install →</a></p>
+      <p class="small">Tested on a real board (4 MB, CH340): Wi-Fi, web panel, updates from the site, the module LED and the module network (firmware 0.3.0).</p>
+      <p class="small board-links"><a href="#pin-d1r1">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=d1r1">Install →</a> · <a href="{{root}}img/d1r1-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-s2mini">
       <img class="board-img" src="{{root}}img/s2mini.webp" alt="Wemos S2 Mini, component side: USB-C, buttons 0 and RST" width="1200" height="900" loading="lazy">
-      <div class="board-top"><h3 class="h3">Wemos S2 Mini</h3><span class="status test">testing</span></div>
+      <div class="board-top"><h3 class="h3">Wemos S2 Mini</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP32-S2, USB-C</p>
       <p>Tiny and cheap, with native USB. No Bluetooth. Good for sensors in tight spots.</p>
       <p class="board-apps">Apps: <b>Weather and sensors</b></p>
       <p class="small">Tested on a real board (ESP32-S2FNR2): Wi-Fi, web panel, button 0 (short: LED, twice: relay 1, hold: blinking) and the LED with effects.</p>
-      <p class="small board-links"><a href="#pin-s2mini">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=s2mini">Install →</a></p>
+      <p class="small board-links"><a href="#pin-s2mini">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=s2mini">Install →</a> · <a href="{{root}}img/s2mini-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-tdisplay">
-      <img class="board-img" src="{{root}}img/t-display.webp" alt="LilyGO T-Display" width="1200" height="626" loading="lazy">
+      <img class="board-img" src="{{root}}img/t-display.webp" alt="LilyGO T-Display" width="1200" height="744" loading="lazy">
       <div class="board-top"><h3 class="h3">LilyGO T-Display</h3><span class="status test">testing</span></div>
       <p class="board-model">ESP32 with a 1.14" screen (135×240)</p>
       <p>Colour mini screen, two buttons and a battery connector. Idea: a pocket weather station or a boiler preview.</p>
+      <p class="small">Checked on a real board (16 MB): clock screen, Wi-Fi meter and battery reading. The sensor program 0.4.1 runs and sees the other modules on the network.</p>
       <p class="board-apps">Apps: <b>Weather and sensors with screen</b>, <b>Wi-Fi meter</b> (nothing to connect)</p>
-      <p class="small board-links"><a href="#pin-tdisplay">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=tdisplay">Install →</a></p>
+      <p class="small board-links"><a href="#pin-tdisplay">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=tdisplay">Install →</a> · <a href="{{root}}img/t-display-tyl.webp">Photo of the back</a></p>
     </article>
     <article class="board" id="plytka-relay">
       <img class="board-img" src="{{root}}img/relay-x4.webp" alt="4-relay board" width="480" height="460" loading="lazy">
@@ -190,6 +193,7 @@
       <p>Four relays on screw terminals and a built-in power supply. For pumps, lights, watering.</p>
     </article>
     <article class="board" id="plytka-43">
+      <img class="board-img" src="{{root}}img/jc4880-tyl.webp" alt="JC4880P443C board from the back: ESP32-P4 module, SD card slot and connectors" width="1200" height="705" loading="lazy">
       <div class="board-top"><h3 class="h3">ESP32-P4 with 4.3" screen</h3><span class="status test">testing</span></div>
       <p class="board-model">JC4880P443C-I-W: ESP32-P4 with 32 MB PSRAM and 16 MB flash, Wi-Fi via ESP32-C6, 800×480</p>
       <p>The most powerful board in the project: an IPS screen with capacitive touch, SD card and speaker. It runs the <a href="{{link:moduly28}}">Home module</a> with internet radio and MP3.</p>
@@ -197,10 +201,12 @@
       <p class="small board-links"><a href="{{link:instalacja}}?plytka=jc4880p443">Install →</a></p>
     </article>
     <article class="board" id="plytka-d1mini-oled">
-      <div class="board-top"><h3 class="h3">Wemos D1 mini with OLED Shield</h3><span class="status test">testing</span></div>
+      <img class="board-img" src="{{root}}img/d1mini-oled.webp" alt="Wemos D1 mini with the 0.66 inch OLED Shield" width="1200" height="900" loading="lazy">
+      <div class="board-top"><h3 class="h3">Wemos D1 mini with OLED Shield</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP8266, 4 MB flash, 0.66" OLED shield (64×48)</p>
       <p>A small sensor with a glance: clock, temperature, Wi-Fi with IP address and warnings from other modules.</p>
       <p class="small">DHT22 on D5 and D6, DS18B20 on D7, screen and I²C sensors on D2 (SDA) and D1 (SCL), relay on D8.</p>
+      <p class="small board-links"><a href="{{root}}img/d1mini-oled-spod.webp">Photo of the underside with pin labels</a></p>
     </article>
     <article class="board" id="plytka-7cali">
       <img class="board-img" src="{{root}}img/pogoda-7cali.webp" alt="7-inch board in a 3D-printed case: weather for Warsaw, hourly and 7-day forecast" width="1200" height="720" loading="lazy">
@@ -210,8 +216,72 @@
       <p class="small board-links"><a href="#pin-7cali">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=8048s070">Install →</a></p>
     </article>
   </div>
-  <p class="small">Add-on: LCD 2004 display (4 lines of 20 characters) with an I²C adapter, connects to any board with four wires.</p>
   <p class="small">The relay board can switch mains voltage. Leave mains wiring to a qualified electrician.</p>
+</section>
+
+<section class="wrap section-sm" id="dodatki">
+  <h2 class="h3">Sensors and add-ons</h2>
+  <p class="lead small-lead">Small modules we connect to our boards. The firmware detects most of them by itself at startup.</p>
+  <div class="grid2 boards soon">
+    <article class="board">
+      <img class="board-img" src="{{root}}img/radio433.webp" alt="433 MHz receiver with a green tuning coil and an FS1000A transmitter" width="1200" height="705" loading="lazy">
+      <div class="board-top"><h3 class="h3">433 MHz radio</h3><span class="status test">testing</span></div>
+      <p class="board-model">MX-RM-5V receiver and FS1000A transmitter</p>
+      <p>Receives ordinary radio remotes and turns their buttons into controller actions.</p>
+      <p class="small">Connects to the KinCony KC868-A16. Receiving remotes is tested on the board, transmitting is not yet.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/pca9685.webp" alt="PCA9685 servo driver with 16 outputs, a capacitor and a green power terminal" width="1200" height="594" loading="lazy">
+      <div class="board-top"><h3 class="h3">16-servo driver</h3><span class="status test">testing</span></div>
+      <p class="board-model">PCA9685 (HW-170), I²C</p>
+      <p>Moves the damper servos of the heat recovery unit, up to 16 on one board.</p>
+      <p class="small">Power the chip from 3.3 V and the servos (V+) from a separate 5 V supply, 6 V at most. Detection is tested on the KC868-A6, moving servos is not yet.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/bmp280.webp" alt="Purple GY-BM ME/PM 280 pressure sensor module" width="1200" height="1179" loading="lazy">
+      <div class="board-top"><h3 class="h3">Pressure and temperature</h3><span class="status test">testing</span></div>
+      <p class="board-model">BMP180, BMP280 or BME280, I²C</p>
+      <p>Measures pressure and temperature, and the BME280 also humidity.</p>
+      <p class="small">The photo shows a GY-BM ME/PM 280. The same board is sold with either a BMP280 or a BME280.</p>
+    </article>
+    <article class="board">
+      <img class="board-img" src="{{root}}img/lcd2004.webp" alt="KC868-A16 controller in a case with a 20×4 LCD and five yellow buttons" width="1200" height="877" loading="lazy">
+      <div class="board-top"><h3 class="h3">20×4 LCD screen</h3><span class="status ok">works</span></div>
+      <p class="board-model">LCD 2004 with an I²C adapter (PCF8574)</p>
+      <p>A clear text screen: 4 lines of 20 characters. Together with five buttons it operates the KC868-A16.</p>
+      <p class="small">The photo shows our controller with an older firmware version.</p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h3 class="h3">Temperature and humidity</h3><span class="status ok">works</span></div>
+      <p class="board-model">DHT22 and DS18B20</p>
+      <p>The DHT22 measures room temperature and humidity, the DS18B20 the temperature of pipes and water.</p>
+      <p class="small">Up to 4 DS18B20 sensors on one wire. The firmware recognises what is connected.</p>
+    </article>
+    <article class="board">
+      <div class="board-top"><h3 class="h3">Extra inputs and relays</h3><span class="status test">testing</span></div>
+      <p class="board-model">PCF8575, I²C</p>
+      <p>The expander adds 16 pins when a screen board runs out of free ones.</p>
+      <p class="small">We use it with the 2.8" screen (CYD) in the heat recovery role.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap section-sm" id="baterie">
+  <h2 class="h3">Batteries and speakers</h2>
+  <p class="lead small-lead">What we have connected to the modules and what works.</p>
+  <div class="table-wrap">
+    <table class="opisy">
+      <thead><tr><th>Board</th><th>Battery</th><th>Speaker</th></tr></thead>
+      <tbody>
+        <tr><td>2.8" (CYD)</td><td>Li-ion with a charger and a 5 V converter. An INA219 or INA3221 measures voltage, current and percentage</td><td>SPEAK connector: beeps and alarm clocks</td></tr>
+        <tr><td>3.5" capacitive (JC3248W535C)</td><td>3.7 V Li-ion cell straight to the connector on the board. Measures voltage and shows the percentage</td><td>4–8 Ω, 1–3 W, JST 1.25 mm plug: radio, alerts and alarm clocks</td></tr>
+        <tr><td>3.5" resistive (ESP32-3248S035R)</td><td>connector and charging on the board, no voltage measurement</td><td>SPEAK connector: beeps</td></tr>
+        <tr><td>4.3" (JC4880P443C)</td><td>connector on the board, no voltage measurement. Measuring with an INA219 is planned</td><td>SPK connector: radio, MP3, alerts and alarm clocks</td></tr>
+        <tr><td>LilyGO T-Display</td><td>3.7 V Li-ion cell to the connector on the board. Measures voltage and shows the percentage</td><td>none</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Use cells with protection (BMS) and check plus and minus on the plug before connecting: leads with identical plugs can be wired the other way round. Never connect swollen or damaged cells. More: <a href="{{link:moduly28}}#bateria">battery power and battery meter</a>.</p>
 </section>
 
 <section class="wrap section-sm" id="podlaczenie">
@@ -521,10 +591,10 @@
     <summary>Display boards compared</summary>
     <div class="table-wrap">
       <table class="compare">
-        <thead><tr><th></th><th>ESP32-C3 0.42" <span class="status test">testing</span></th><th>LilyGO T-Display 1.14" <span class="status test">testing</span></th><th>CYD 2.8"</th><th>ESP32-3248S035R 3.5" <span class="status test">testing</span></th><th>JC3248W535C 3.5"</th><th>JC4880P443C 4.3" <span class="status test">testing</span></th><th>ESP32-8048S070 7" <span class="status test">testing</span></th></tr></thead>
+        <thead><tr><th></th><th>ESP32-C3 0.42" <span class="status ok">works</span></th><th>LilyGO T-Display 1.14" <span class="status test">testing</span></th><th>CYD 2.8"</th><th>ESP32-3248S035R 3.5" <span class="status ok">works</span></th><th>JC3248W535C 3.5"</th><th>JC4880P443C 4.3" <span class="status test">testing</span></th><th>ESP32-8048S070 7" <span class="status test">testing</span></th></tr></thead>
         <tbody>
           <tr><td>Processor</td><td>ESP32-C3, 1×160 MHz (RISC-V)</td><td>ESP32, 2×240 MHz</td><td>ESP32, 2×240 MHz</td><td>ESP32, 2×240 MHz</td><td>ESP32-S3, 2×240 MHz</td><td>ESP32-P4, 2×360–400 MHz + C6</td><td>ESP32-S3, 2×240 MHz</td></tr>
-          <tr><td>PSRAM / Flash</td><td>none / 4 MB (in chip)</td><td>none / 4 MB</td><td>none / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td><td>8 MB / 16 MB</td></tr>
+          <tr><td>PSRAM / Flash</td><td>none / 4 MB (in chip)</td><td>none / 16 MB</td><td>none / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td><td>8 MB / 16 MB</td></tr>
           <tr><td>Screen</td><td>72×40 mono OLED, I²C</td><td>135×240 IPS, SPI</td><td>240×320 TN, SPI</td><td>320×480 LCD, SPI</td><td>320×480 IPS, QSPI</td><td>480×800 IPS, MIPI-DSI</td><td>800×480, RGB parallel</td></tr>
           <tr><td>Touch</td><td>none (BOO button)</td><td>none (2 buttons)</td><td>resistive</td><td>resistive</td><td>capacitive</td><td>capacitive</td><td>capacitive</td></tr>
           <tr><td>Wireless</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BT 4.2</td><td>Wi-Fi 4, BLE 5</td><td>Wi-Fi 6, BLE 5, Thread/Zigbee</td><td>Wi-Fi 4, BLE 5</td></tr>

@@ -10,6 +10,32 @@ Widzi tylko to, co wpiszesz na listę. Nie przyjmie zamka, bramy, ogrzewania, al
 Home Assistant musi być dostępny spoza domu przez **https**, np. przez Nabu Casa, Cloudflare albo DuckDNS z certyfikatem.
 Sprawdzenie: wyłącz w telefonie Wi-Fi i otwórz aplikację Home Assistant. Samo Tailscale nie wystarczy, bo moduł nie jest w tej sieci.
 
+### Masz tylko adres `http://...:8123`?
+
+Taki adres modułowi nie wystarczy, a hasło do Home Assistanta idzie nim otwartym tekstem. Dwie drogi do https:
+
+**A. Własny adres (np. DDNS) i certyfikat Let's Encrypt.** Potrzebny Home Assistant OS (z dodatkami), publiczne IP i dostęp do routera.
+
+1. Router: przekieruj porty zewnętrzne **80** i **443** na te same porty Home Assistanta.
+2. Dodatek **Let's Encrypt**: wpisz e-mail i swoją domenę, wybierz sprawdzanie `http` i uruchom. W logu ma być informacja o wydanym certyfikacie.
+3. `configuration.yaml`, potem ponowne uruchomienie Home Assistanta:
+
+   ```yaml
+   http:
+     use_x_forwarded_for: true
+     trusted_proxies:
+       - 172.30.33.0/24
+   ```
+
+4. Dodatek **NGINX Home Assistant SSL proxy**: wpisz tę samą domenę i uruchom.
+5. Wyłącz w telefonie Wi-Fi i otwórz `https://twoja-domena`. Gdy działa, **usuń z routera przekierowanie portu 8123**.
+6. Ustawienia → System → Sieć: jako adres z internetu wpisz `https://twoja-domena`.
+7. Certyfikat jest ważny 90 dni. Dodaj automatyzację, która raz w tygodniu uruchamia dodatek Let's Encrypt, a po nim NGINX.
+
+Włącz też w Home Assistancie logowanie dwuskładnikowe (profil użytkownika → Zabezpieczenia).
+
+**B. Bez otwierania portów:** Nabu Casa (płatne) albo tunel Cloudflare (trzeba mieć własną domenę).
+
 ## Instalacja (raz)
 
 1. Skopiuj folder `custom_components/bociek_dom` do folderu `config/custom_components` w Home Assistancie (np. dodatkiem Samba albo Studio Code Server).

@@ -10,29 +10,52 @@
     <div>
       <p class="eyebrow">Free · open source · made in Poland</p>
       <h1>Bociek keeps an eye on your home.</h1>
-      <p class="lead">Free firmware for popular ESP32 and ESP8266 modules: from a board without a screen that costs a few
-        euros to modules with a touch screen. It measures temperature and humidity, looks after your heat
-        recovery ventilation and boiler, plays internet radio, counts, logs and warns you. Use it on the screen, on your phone
-        or in Home Assistant.</p>
+      <p class="lead">Free firmware for low-cost ESP32 and ESP8266 boards. It watches the temperature, boiler and ventilation, shows the weather,
+        plays radio and warns you when something is wrong. No subscription, no account. Use it on the screen, on your phone or in Home Assistant.</p>
       <div class="hero-btns">
         <a class="btn" href="{{link:instalacja}}">Install</a>
         <a class="btn ghost" href="{{link:demo}}">Try the demo</a>
         <a class="btn ghost" href="{{link:aplikacje}}">What it does</a>
       </div>
     </div>
-    <div class="screen" aria-hidden="true">
-      <div class="screen-bar"><span>Bociek · Boiler</span><span>21:47</span></div>
-      <div class="tiles">
-        <div class="tile warm"><small>Feeder</small><b>running</b><i>today 1 h 12 min</i></div>
-        <div class="tile warm"><small>Burned today</small><b>11.4 kg</b><i>3-day avg 12.1 kg</i></div>
-        <div class="tile"><small>Hopper</small><b>38 kg</b><i>refill ~ Thu 2 pm</i></div>
-        <div class="tile"><small>Ash pan</small><b>62%</b><i>empty in ~4 days</i></div>
-        <div class="tile cool"><small>Water</small><b>63.5°C</b><i>return 48.2°C</i></div>
-        <div class="tile cool"><small>Outdoor</small><b>-3.2°C</b><i>88% RH</i></div>
-      </div>
-      <p class="screen-note">Sample screen, illustrative data</p>
-    </div>
+    <a class="screen screen-foto" href="{{link:demo}}">
+      <img src="{{root}}img/ekran-kociol.webp" alt="Module screen: boiler" width="960" height="720">
+      <span class="screen-note">Tap to try the demo. Sample data, Polish interface.</span>
+    </a>
   </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>What we like about it</h2>
+  <p class="lead small-lead">We built it for our own home, so we test the important parts on ourselves.</p>
+  <div class="grid3">
+    <article class="card"><h3>Runs at home, not in the cloud</h3>
+      <p>Modules talk to each other directly over your home Wi-Fi, with no server. The internet is used for weather, time, radio and updates.</p></article>
+    <article class="card"><h3>A board from the drawer will do</h3>
+      <p>Buy the hardware wherever you like or use what you already have. We support more than a dozen boards, with and without a screen.</p></article>
+    <article class="card"><h3>One program, many roles</h3>
+      <p>The same module can be a clock with weather, a boiler display, an aquarium or a ventilation panel. You change the role on the screen.</p></article>
+    <article class="card"><h3>Gets along with Home Assistant</h3>
+      <p>Readings, settings and buttons are in Home Assistant too. If you do not use it, everything works on its own.</p></article>
+    <article class="card"><h3>Everything is free to take</h3>
+      <p>Open code, <a href="{{link:instrukcje}}">step-by-step guides</a>, pinouts and <a href="{{link:obudowy}}">3D-printable cases</a>. Change them any way you like.</p></article>
+    <article class="card"><h3>Something for the kids too</h3>
+      <p>Bomb, Monsters and Minesweeper on the module screen, alarm clocks, and messages you answer with a tap.</p></article>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Start with one board</h2>
+  <p class="lead small-lead">You need no sensors, no soldering iron and no programming. We suggest the 2.8" module (CYD) first: it is the one Bociek has been tested on the most.</p>
+  <div class="grid3 how">
+    <a class="card how-step" href="{{link:instrukcje}}"><span class="num">1</span><h3>Get a 2.8" module</h3>
+      <p>Plus a USB cable that carries data and a computer with Chrome or Edge.</p></a>
+    <a class="card how-step" href="{{link:instalacja}}"><span class="num">2</span><h3>Install from the browser</h3>
+      <p>Plug in the cable, pick the board and click. Then enter your Wi-Fi.</p></a>
+    <a class="card how-step" href="{{link:demo}}"><span class="num">3</span><h3>You have a clock with weather</h3>
+      <p>Add sensors, a boiler or a second module whenever you like. You can try the demo first.</p></a>
+  </div>
+  <p class="note">Start with USB power. Leave wiring of mains-voltage devices to an electrician. With a boiler, Bociek only monitors its work and does not replace its safety devices.</p>
 </section>
 
 <section class="wrap section-sm">
@@ -45,22 +68,29 @@
   </div>
 </section>
 
-<section class="wrap section-sm">
-  <h2>How it works</h2>
-  <div class="grid3 how">
-    <a class="card how-step" href="{{link:plytki}}"><span class="num">1</span><h3>Pick a board</h3>
-      <p>An ESP32 or ESP8266 without a screen, or a module with a 1.14" to 7" screen.</p></a>
-    <a class="card how-step" href="{{link:aplikacje}}"><span class="num">2</span><h3>Pick an app</h3>
-      <p>Weather station, ventilation, boiler, internet radio, 7" weather station or Wi-Fi meter. More are on the way.</p></a>
-    <a class="card how-step" href="{{link:instalacja}}"><span class="num">3</span><h3>Install from the browser</h3>
-      <p>Plug in a USB cable, click and set up Wi-Fi. The installer shows what goes where.</p></a>
+<section class="wrap section-sm" id="awaryjny">
+  <h2>When something goes wrong, the module tells you</h2>
+  <p class="lead small-lead"><span class="status test">testing</span> Update cut off halfway? Power lost? Instead of a black screen, a small backup program starts.
+      It says what happened and what it will do next, guides you through the repair and lets you upload the program again over Wi-Fi. Settings and history stay.</p>
+  <div class="ekrany cztery">
+    <figure class="ekran"><img src="{{root}}img/awaryjny-powod.webp" alt="Cause and plan" width="640" height="480" loading="lazy"><figcaption>Cause and plan</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/awaryjny-stan.webp" alt="Module and battery status" width="640" height="480" loading="lazy"><figcaption>Module and battery status</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/awaryjny-siec.webp" alt="Signal and network test" width="640" height="480" loading="lazy"><figcaption>Signal and network test</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/awaryjny-testy.webp" alt="Screen and memory tests" width="640" height="480" loading="lazy"><figcaption>Screen and memory tests</figcaption></figure>
   </div>
+  <p class="small">The screens were drawn by the real program with sample data; recovery mode is in Polish only. For now we are testing it on a single 2.8" module, and it is not in the installer yet.</p>
 </section>
 
 <section class="wrap section-sm">
   <h2>Apps</h2>
   <p class="lead small-lead">One board, several programs to choose from. Install the one you need.</p>
   <div class="grid3 modules">
+    <a class="module szeroki" href="{{link:moduly28}}">
+      <span class="status ok">works</span>
+      <h3 class="h2m">Modules with a 2.8" screen</h3>
+      <p>The main program: boiler, clock with weather, aquarium or ventilation on one low-cost board. Modules find each other and share their readings and warnings.</p>
+      <span class="more">More →</span>
+    </a>
     <a class="module" href="{{link:pogodynka}}">
       <span class="status ok">works</span>
       <h3 class="h2m">Weather station</h3>
@@ -119,6 +149,44 @@
 </section>
 
 <section class="wrap section-sm">
+  <h2>Everyone at home gets their own screen</h2>
+  <p class="lead small-lead">Tap your name, enter your PIN and you have nine buttons of your own for Home Assistant devices. Green means on. Names and buttons in the pictures are examples. The English menu is still in testing.</p>
+  <div class="ekrany">
+    <figure class="ekran"><img src="{{root}}img/ekran-osoby-en.webp" alt="Pick who you are" width="640" height="480" loading="lazy"><figcaption>Pick who you are</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-pin-en.webp" alt="Enter your PIN" width="640" height="480" loading="lazy"><figcaption>Enter your PIN</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-panel-en.webp" alt="Your buttons" width="640" height="480" loading="lazy"><figcaption>Your buttons</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Coming in the next version</h2>
+  <p class="lead small-lead">These screens are already written and we are testing them on our own modules. They will reach the installer once they are solid.</p>
+  <div class="ekrany">
+    <figure class="ekran"><img src="{{root}}img/ekran-wifi.webp" alt="7 days of Wi-Fi signal" width="640" height="480" loading="lazy"><figcaption>7 days of Wi-Fi signal</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-bateria.webp" alt="Battery chart" width="640" height="480" loading="lazy"><figcaption>Battery chart</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-zdaleka.webp" alt="Home from afar" width="640" height="480" loading="lazy"><figcaption>Home from afar</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-memory-en.webp" alt="Memory" width="640" height="480" loading="lazy"><figcaption>Memory</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-bomba-en.webp" alt="Bomb, 5 levels" width="640" height="480" loading="lazy"><figcaption>Bomb, 5 levels</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-saper-en.webp" alt="Minesweeper, 5 levels" width="640" height="480" loading="lazy"><figcaption>Minesweeper, 5 levels</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-cisnienie-en.webp" alt="7 days of air pressure" width="640" height="480" loading="lazy"><figcaption>7 days of air pressure</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-ranking-en.webp" alt="Family ranking" width="640" height="480" loading="lazy"><figcaption>Family ranking</figcaption></figure>
+    <figure class="ekran"><img src="{{root}}img/ekran-potworki-en.webp" alt="Monsters" width="640" height="480" loading="lazy"><figcaption>Monsters</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <h2>Who it is for</h2>
+  <div class="grid3">
+    <article class="card"><h3>Home and family</h3>
+      <p>Know how much fuel the boiler burns, when to refill it and whether your home is too humid.</p></article>
+    <article class="card"><h3>Learning and young people</h3>
+      <p>Real sensors, real data and open code: a great start in electronics and programming.</p></article>
+    <article class="card"><h3>Technicians and makers</h3>
+      <p>Operating history, charts, an event log and data on the SD card for your own analysis.</p></article>
+  </div>
+</section>
+
+<section class="wrap section-sm">
   <h2>Join Bociek</h2>
   <p class="lead small-lead">Bociek grows thanks to the people who use it. You do not have to code to help.</p>
   <div class="grid3 how">
@@ -146,14 +214,3 @@
   </div>
 </section>
 
-<section class="wrap section-sm">
-  <h2>Who it is for</h2>
-  <div class="grid3">
-    <article class="card"><h3>Home and family</h3>
-      <p>Know how much fuel the boiler burns, when to refill it and whether your home is too humid.</p></article>
-    <article class="card"><h3>Learning and young people</h3>
-      <p>Real sensors, real data and open code: a great start in electronics and programming.</p></article>
-    <article class="card"><h3>Technicians and makers</h3>
-      <p>Operating history, charts, an event log and data on the SD card for your own analysis.</p></article>
-  </div>
-</section>

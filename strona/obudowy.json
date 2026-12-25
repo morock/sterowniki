@@ -1,0 +1,1111 @@
+{
+  "_opis": "Obudowy do druku. Wpis: id, pl, en, plytki (id z katalog.json), miesci (bateria, glosnik, i2c, przekaznik), montaz (sciana, biurko, mobilna, szyna), img, pliki (ścieżki STL), licencja, autor, sprawdzona (true = wydrukowana i złożona). plytki_dodatkowe = płytki spoza instalatora.",
+  "obudowy": [
+    {
+      "id": "c3oled",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-c3oled.webp",
+      "pliki": [
+        "stl/c3-oled-tyl.stl",
+        "stl/c3-oled-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Płytka bez wlutowanych pinów.",
+      "uwaga_en": "Board without soldered pins.",
+      "wymiary": "30,6 × 26,3 × 15,4 mm"
+    },
+    {
+      "id": "s2mini",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "s2mini"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-s2mini.webp",
+      "pliki": [
+        "stl/s2-mini-tyl.stl",
+        "stl/s2-mini-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Płytka bez wlutowanych pinów.",
+      "uwaga_en": "Board without soldered pins.",
+      "wymiary": "40,1 × 31,2 × 15,4 mm"
+    },
+    {
+      "id": "tdisplay",
+      "pl": "Obudówka na zatrzask z oknem i dwoma przyciskami",
+      "en": "Snap-fit case with a window and two buttons",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "biurko"
+      ],
+      "img": "img/obudowa-tdisplay.webp",
+      "pliki": [
+        "stl/t-display-tyl.stl",
+        "stl/t-display-pokrywa.stl",
+        "stl/t-display-przycisk-x2.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Złącze akumulatora przy USB porównaj z płytką przed drukiem.",
+      "uwaga_en": "Compare the battery connector next to USB with your board before printing.",
+      "wymiary": "57,3 × 31 × 16 mm"
+    },
+    {
+      "id": "esp32",
+      "pl": "Obudówka na zatrzask, mieści płytkę z wlutowanymi pinami",
+      "en": "Snap-fit case, fits a board with soldered pins",
+      "plytki": [
+        "esp32"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-esp32.webp",
+      "pliki": [
+        "stl/esp32-devkit-tyl.stl",
+        "stl/esp32-devkit-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "57,5 × 34,2 × 26,5 mm"
+    },
+    {
+      "id": "cyd35",
+      "pl": "Obudowa na wkręty, z krzyżykiem do wieszania",
+      "en": "Screw-together case with a cross-shaped wall hanger",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "pliki": [
+        "stl/ekran35-przod.stl",
+        "stl/ekran35-tyl.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "img": "img/obudowa-cyd35.webp",
+      "uwaga_pl": "Poprawiona wersja 2 po pierwszym wydruku: przesunięte otwory przy gnieździe karty i mocniejszy docisk.",
+      "uwaga_en": "Version 2, corrected after the first print: moved openings near the card slot and a tighter fit."
+    },
+    {
+      "id": "kc868a6",
+      "pl": "Niska obudowa z czterema krzyżykami, tylko do napięć do 24 V",
+      "en": "Low case with four cross-shaped hangers, up to 24 V only",
+      "plytki": [
+        "kc868a6"
+      ],
+      "miesci": [
+        "i2c"
+      ],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/obudowa-kc868a6.webp",
+      "pliki": [
+        "stl/kc868-a6-tyl.stl",
+        "stl/kc868-a6-pokrywa.stl",
+        "stl/kc868-a6-przycisk-x2.stl",
+        "stl/kc868-a6-klapka-baterii.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Przekaźniki K1–K6 tylko do 24 V. Wersja 3: niższa pokrywa, ekranik wypina się i wkłada z powrotem na wierzch obudowy, klapka na baterię zegara. Spód ekranika musi być co najmniej 10 mm nad płytką.",
+      "uwaga_en": "Relays K1–K6 up to 24 V only. Version 3: lower lid, the small display unplugs and goes back on top of the case, clock battery cover. The underside of the display must be at least 10 mm above the board.",
+      "wymiary": "154 × 111 × 20 mm"
+    },
+    {
+      "id": "d1mini-oled",
+      "pl": "Mała obudówka na zatrzask, z krzyżykiem do wieszania",
+      "en": "Small snap-fit case with a cross-shaped wall hanger",
+      "plytki": [
+        "d1mini-oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-d1mini-oled.webp",
+      "pliki": [
+        "stl/wemos-oled-tyl.stl",
+        "stl/wemos-oled-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "40,1 × 31,6 × 18,3 mm",
+      "uwaga_pl": "Zaprojektowana na złożone płytki o łącznej grubości ok. 5,1 mm (od spodu dolnej do wierzchu górnej). Zmierz swoje przed drukiem.",
+      "uwaga_en": "Designed for stacked boards about 5.1 mm thick in total (bottom of the lower board to top of the upper one). Measure yours before printing."
+    },
+    {
+      "id": "nodemcu",
+      "pl": "Obudówka na zatrzask, mieści płytkę z wlutowanymi pinami i wtykami przewodów",
+      "en": "Snap-fit case, fits a board with soldered pins and jumper wires",
+      "plytki": [
+        "esp8266"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-nodemcu.webp",
+      "pliki": [
+        "stl/nodemcu-tyl.stl",
+        "stl/nodemcu-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "63,8 × 36,8 × 26,5 mm",
+      "uwaga_pl": "Na szeroką wersję NodeMCU v3 (LoLin), ok. 58 × 31 mm. Węższa v2 będzie luźna.",
+      "uwaga_en": "For the wide NodeMCU v3 (LoLin), about 58 × 31 mm. The narrower v2 will sit loose."
+    },
+    {
+      "id": "d1r1",
+      "pl": "Obudówka na zatrzask, przewody wchodzą w listwy przez pokrywę",
+      "en": "Snap-fit case, wires plug into the headers through the lid",
+      "plytki": [
+        "d1r1"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana",
+        "biurko"
+      ],
+      "img": "img/obudowa-d1r1.webp",
+      "pliki": [
+        "stl/d1r1-tyl.stl",
+        "stl/d1r1-pokrywa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "wymiary": "74,4 × 59,2 × 22 mm",
+      "uwaga_pl": "Otwory na micro USB, gniazdo zasilania i przycisk RESET. Nakładki (shieldy) się nie mieszczą.",
+      "uwaga_en": "Openings for micro USB, the power jack and the RESET button. Shields do not fit."
+    },
+    {
+      "id": "podstawka",
+      "pl": "Podstawka z regulacją kąta, na gołą płytkę albo płytkę w obudowie do 24 mm grubości",
+      "en": "Tilting stand for a bare board or one in a case up to 24 mm thick",
+      "plytki": [
+        "cyd28",
+        "cyd35"
+      ],
+      "miesci": [
+        "bateria",
+        "glosnik",
+        "i2c"
+      ],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-podstawka.webp",
+      "pliki": [
+        "stl/podstawka-podpora.stl",
+        "stl/podstawka-stopa.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Needs one M3 × 25 mm screw and an M3 nut."
+    },
+    {
+      "id": "light-c3",
+      "pl": "Light: cienka wanienka z pokrywką na zatrzask",
+      "en": "Light: thin tray with a snap-on lid",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-c3.webp",
+      "pliki": [
+        "stl/light-c3_pokrywka.stl",
+        "stl/light-c3_spod.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Płytka bez wlutowanych pinów, przewody wychodzą z tyłu.",
+      "uwaga_en": "Board without soldered pins, wires leave at the back.",
+      "wymiary": "27,8 × 23,5 × 9,2 mm"
+    },
+    {
+      "id": "light-s2",
+      "pl": "Light: cienka wanienka z pokrywką na zatrzask",
+      "en": "Light: thin tray with a snap-on lid",
+      "plytki": [
+        "s2mini"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-s2.webp",
+      "pliki": [
+        "stl/light-s2_pokrywka.stl",
+        "stl/light-s2_spod.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Płytka bez wlutowanych pinów, przewody wychodzą z tyłu.",
+      "uwaga_en": "Board without soldered pins, wires leave at the back.",
+      "wymiary": "37,3 × 28,4 × 9,2 mm"
+    },
+    {
+      "id": "light-td",
+      "pl": "Light: cienka wanienka z pokrywką na zatrzask",
+      "en": "Light: thin tray with a snap-on lid",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-td.webp",
+      "pliki": [
+        "stl/light-td_pokrywka.stl",
+        "stl/light-td_przycisk-x2.stl",
+        "stl/light-td_spod.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Płytka bez wlutowanych pinów. Akumulator się nie mieści, jego przewód wychodzi z tyłu. Wydrukuj 2 przyciski.",
+      "uwaga_en": "Board without soldered pins. The battery does not fit inside, its cable leaves at the back. Print 2 buttons.",
+      "wymiary": "54,5 × 28,2 × 11,8 mm"
+    },
+    {
+      "id": "light-dk",
+      "pl": "Light: cienka wanienka z pokrywką na zatrzask",
+      "en": "Light: thin tray with a snap-on lid",
+      "plytki": [
+        "esp32"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-dk.webp",
+      "pliki": [
+        "stl/light-dk_pokrywka.stl",
+        "stl/light-dk_spod.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Na płytkę z wlutowanymi pinami: piny wychodzą przez dno, przewody wpina się od spodu.",
+      "uwaga_en": "For a board with soldered pins: they pass through the floor and wires plug in from below.",
+      "wymiary": "54,7 × 31,4 × 11 mm"
+    },
+    {
+      "id": "light-nm",
+      "pl": "Light: cienka wanienka z pokrywką na zatrzask",
+      "en": "Light: thin tray with a snap-on lid",
+      "plytki": [
+        "esp8266"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-nm.webp",
+      "pliki": [
+        "stl/light-nm_pokrywka.stl",
+        "stl/light-nm_spod.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Na szeroką wersję NodeMCU v3 (LoLin), ok. 58 × 31 mm. Piny wychodzą przez dno.",
+      "uwaga_en": "For the wide NodeMCU v3 (LoLin), about 58 × 31 mm. The pins pass through the floor.",
+      "wymiary": "61 × 34 × 11 mm"
+    },
+    {
+      "id": "light-dr",
+      "pl": "Light: cienka wanienka z pokrywką na zatrzask",
+      "en": "Light: thin tray with a snap-on lid",
+      "plytki": [
+        "d1r1"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-dr.webp",
+      "pliki": [
+        "stl/light-dr_pokrywka.stl",
+        "stl/light-dr_spod.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Listwy są dostępne przez pokrywkę, gniazdo zasilania wystaje ponad nią.",
+      "uwaga_en": "The headers are reachable through the lid, the power jack sticks out above it.",
+      "wymiary": "71,6 × 56,4 × 16 mm"
+    },
+    {
+      "id": "light-wm",
+      "pl": "Light: cienka wanienka z pokrywką na zatrzask",
+      "en": "Light: thin tray with a snap-on lid",
+      "plytki": [
+        "d1mini-oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-wm.webp",
+      "pliki": [
+        "stl/light-wm_pokrywka.stl",
+        "stl/light-wm_spod.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Na złożone płytki o łącznej grubości ok. 5,1 mm. Zmierz swoje przed drukiem.",
+      "uwaga_en": "For stacked boards about 5.1 mm thick in total. Measure yours before printing.",
+      "wymiary": "37,3 × 28,8 × 12,3 mm"
+    },
+    {
+      "id": "light-cyd",
+      "pl": "Light: cienka ramka i plecy na wkręty",
+      "en": "Light: thin frame and back, held by screws",
+      "plytki": [
+        "cyd28"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-cyd.webp",
+      "pliki": [
+        "stl/light-cyd_plecy.stl",
+        "stl/light-cyd_ramka.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Potrzebne 3 wkręty M3 × 12 mm z łbem stożkowym, wkręcane w plastik.",
+      "uwaga_en": "Needs 3 M3 × 12 mm countersunk screws that cut into the plastic.",
+      "wymiary": "91,2 × 54 × 14 mm"
+    },
+    {
+      "id": "light-r35",
+      "pl": "Light: cienka ramka i plecy na wkręty",
+      "en": "Light: thin frame and back, held by screws",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-r35.webp",
+      "pliki": [
+        "stl/light-r35_plecy.stl",
+        "stl/light-r35_ramka.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Potrzebne 4 wkręty M3 × 12 mm z łbem stożkowym, wkręcane w plastik.",
+      "uwaga_en": "Needs 4 M3 × 12 mm countersunk screws that cut into the plastic.",
+      "wymiary": "106,7 × 58,9 × 14 mm"
+    },
+    {
+      "id": "light-s7",
+      "pl": "Light: cienka ramka i plecy na wkręty",
+      "en": "Light: thin frame and back, held by screws",
+      "plytki": [
+        "8048s070"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-s7.webp",
+      "pliki": [
+        "stl/light-s7_plecy.stl",
+        "stl/light-s7_ramka.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Potrzebne 4 wkręty M3 × 12 mm z łbem stożkowym, wkręcane w plastik.",
+      "uwaga_en": "Needs 4 M3 × 12 mm countersunk screws that cut into the plastic.",
+      "wymiary": "186,2 × 112 × 15,9 mm"
+    },
+    {
+      "id": "light-p43",
+      "pl": "Light: ramka wokół szyby, plecy otwarte",
+      "en": "Light: bumper around the glass, open back",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-p43.webp",
+      "pliki": [
+        "stl/light-p43_ramka.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Na wersję z szybą 114,4 × 66,8 mm, bez fabrycznych plecków. Szyba trzyma się na małych zaczepach. Zmierz ją przed drukiem.",
+      "uwaga_en": "For the version with a 114.4 × 66.8 mm glass and no factory back. Small catches hold the glass. Measure it before printing.",
+      "wymiary": "117,9 × 70,3 × 14,6 mm"
+    },
+    {
+      "id": "light-c35",
+      "pl": "Light: płaskie plecy na fabryczną ramkę",
+      "en": "Light: flat back for the factory frame",
+      "plytki": [
+        "jc3248w535"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-c35.webp",
+      "pliki": [
+        "stl/light-c35_plecy.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Moduł ma już fabryczną ramkę, to tylko osłona tyłu o grubości 1,6 mm. Potrzebne 4 wkręty pasujące do otworów modułu.",
+      "uwaga_en": "The module already has a factory frame, this is only a 1.6 mm back cover. Needs 4 screws that fit the holes in the module.",
+      "wymiary": "94,5 × 62 × 1,6 mm"
+    },
+    {
+      "id": "light-a6",
+      "pl": "Light: niska wanienka z zaczepami, góra otwarta",
+      "en": "Light: low tray with catches, open top",
+      "plytki": [
+        "kc868a6"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-a6.webp",
+      "pliki": [
+        "stl/light-a6_wanienka.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Tylko na biurko do prób i niskie napięcie do 24 V, bo góra płytki jest odkryta.",
+      "uwaga_en": "Only for bench tests at low voltage up to 24 V, because the top of the board is open.",
+      "wymiary": "152,4 × 109,8 × 9,6 mm"
+    },
+    {
+      "id": "light-a16",
+      "pl": "Light: niska wanienka z zaczepami, góra otwarta",
+      "en": "Light: low tray with catches, open top",
+      "plytki": [
+        "kc868a16"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-light-a16.webp",
+      "pliki": [
+        "stl/light-a16_wanienka.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Na płytkę w wersji 1.6. Tylko na biurko do prób i niskie napięcie do 24 V, bo góra płytki jest odkryta.",
+      "uwaga_en": "For board version 1.6. Only for bench tests at low voltage up to 24 V, because the top of the board is open.",
+      "wymiary": "189,9 × 110 × 9,6 mm"
+    },
+    {
+      "id": "uchwyt-c3",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-c3.webp",
+      "pliki": [
+        "stl/light-sciana_c3.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-s2",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "s2mini"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-s2.webp",
+      "pliki": [
+        "stl/light-sciana_s2.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-td",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-td.webp",
+      "pliki": [
+        "stl/light-sciana_td.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-dk",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "esp32"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-dk.webp",
+      "pliki": [
+        "stl/light-sciana_dk.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Za płytką jest 18 mm miejsca na wtyczki przewodów.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. There are 18 mm behind the board for wire plugs."
+    },
+    {
+      "id": "uchwyt-nm",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "esp8266"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-nm.webp",
+      "pliki": [
+        "stl/light-sciana_nm.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Za płytką jest 18 mm miejsca na wtyczki przewodów.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. There are 18 mm behind the board for wire plugs."
+    },
+    {
+      "id": "uchwyt-dr",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "d1r1"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-dr.webp",
+      "pliki": [
+        "stl/light-sciana_dr.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-wm",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "d1mini-oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-wm.webp",
+      "pliki": [
+        "stl/light-sciana_wm.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-cyd",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "cyd28"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-cyd.webp",
+      "pliki": [
+        "stl/light-sciana_cyd.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-r35",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-r35.webp",
+      "pliki": [
+        "stl/light-sciana_r35.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-s7",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "8048s070"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-s7.webp",
+      "pliki": [
+        "stl/light-sciana_s7.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-p43",
+      "pl": "Uchwyt ścienny do 4,3\" w ramce light",
+      "en": "Wall holder for the 4.3\" in the light bumper",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-p43.webp",
+      "pliki": [
+        "stl/light-sciana_p43.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+    },
+    {
+      "id": "uchwyt-p43f",
+      "pl": "Uchwyt ścienny do 4,3\" w fabrycznej obudowie",
+      "en": "Wall holder for the 4.3\" in its factory case",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-p43f.webp",
+      "pliki": [
+        "stl/light-sciana_p43f.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Na wersję z fabrycznymi pleckami, 117 × 69,4 × 13,8 mm. Za modułem jest 18 mm miejsca na wtyczki, do USB-C przyda się kątowa.",
+      "uwaga_en": "For the version with a factory back, 117 × 69.4 × 13.8 mm. 18 mm behind the module for plugs, an angled USB-C plug helps."
+    },
+    {
+      "id": "uchwyt-c35",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "jc3248w535"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-c35.webp",
+      "pliki": [
+        "stl/light-sciana_c35.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Zamiast płaskich plecków light, na 4 wkręty modułu. Za modułem jest 18 mm miejsca na wtyczki, do USB-C przyda się kątowa.",
+      "uwaga_en": "Replaces the light back, uses the 4 screws of the module. 18 mm behind the module for plugs, an angled USB-C plug helps."
+    },
+    {
+      "id": "uchwyt-a6",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "kc868a6"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-a6.webp",
+      "pliki": [
+        "stl/light-sciana_a6.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm. Płytka jest odkryta: tylko niskie napięcie do 24 V i miejsce poza zasięgiem dzieci.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall. The board is open: only low voltage up to 24 V, out of reach of children."
+    },
+    {
+      "id": "uchwyt-a16",
+      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
+      "en": "Wall holder for the light case, cross-shaped holes",
+      "plytki": [
+        "kc868a16"
+      ],
+      "miesci": [],
+      "montaz": [
+        "sciana"
+      ],
+      "img": "img/uchwyt-a16.webp",
+      "pliki": [
+        "stl/light-sciana_a16.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm. Płytka jest odkryta: tylko niskie napięcie do 24 V i miejsce poza zasięgiem dzieci.",
+      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall. The board is open: only low voltage up to 24 V, out of reach of children."
+    },
+    {
+      "id": "stojak-c3",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "c3oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-c3.webp",
+      "pliki": [
+        "stl/light-podpora_c3.stl",
+        "stl/light-stopa_S.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Przy sztywnym kablu USB podklej stopę taśmą dwustronną.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. With a stiff USB cable, tape the foot to the desk."
+    },
+    {
+      "id": "stojak-wm",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "d1mini-oled"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-wm.webp",
+      "pliki": [
+        "stl/light-podpora_wm.stl",
+        "stl/light-stopa_S.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Przy sztywnym kablu USB podklej stopę taśmą dwustronną.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. With a stiff USB cable, tape the foot to the desk."
+    },
+    {
+      "id": "stojak-td",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "tdisplay"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-td.webp",
+      "pliki": [
+        "stl/light-podpora_td.stl",
+        "stl/light-stopa_S.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Przy sztywnym kablu USB podklej stopę taśmą dwustronną.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. With a stiff USB cable, tape the foot to the desk."
+    },
+    {
+      "id": "stojak-cyd",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "cyd28"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-cyd.webp",
+      "pliki": [
+        "stl/light-podpora_cyd.stl",
+        "stl/light-stopa_M.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+    },
+    {
+      "id": "stojak-r35",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "cyd35"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-r35.webp",
+      "pliki": [
+        "stl/light-podpora_r35.stl",
+        "stl/light-stopa_M.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+    },
+    {
+      "id": "stojak-c35",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "jc3248w535"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-c35.webp",
+      "pliki": [
+        "stl/light-podpora_c35.stl",
+        "stl/light-stopa_M.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Plecy są otwarte na wtyczki.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. The back is open for plugs."
+    },
+    {
+      "id": "stojak-p43",
+      "pl": "Podstawka do 4,3\" w ramce light, regulacja kąta",
+      "en": "Desk stand for the 4.3\" in the light bumper, adjustable tilt",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-p43.webp",
+      "pliki": [
+        "stl/light-podpora_p43.stl",
+        "stl/light-stopa_L.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+    },
+    {
+      "id": "stojak-p43f",
+      "pl": "Podstawka do 4,3\" w fabrycznej obudowie, regulacja kąta",
+      "en": "Desk stand for the 4.3\" in its factory case, adjustable tilt",
+      "plytki": [
+        "jc4880p443"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-p43f.webp",
+      "pliki": [
+        "stl/light-podpora_p43f.stl",
+        "stl/light-stopa_L.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3. Plecy są otwarte na wtyczki.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. The back is open for plugs."
+    },
+    {
+      "id": "stojak-s7",
+      "pl": "Podstawka do obudowy light, regulacja kąta",
+      "en": "Desk stand for the light case, adjustable tilt",
+      "plytki": [
+        "8048s070"
+      ],
+      "miesci": [],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/stojak-s7.webp",
+      "pliki": [
+        "stl/light-podpora_s7.stl",
+        "stl/light-stopa_L.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
+      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+    }
+  ],
+  "plytki_dodatkowe": [
+    {
+      "id": "d1mini-oled",
+      "pl": "Wemos D1 mini z ekranikiem",
+      "en": "Wemos D1 mini with a small display",
+      "model": "ESP8266 + OLED Shield 0,66\""
+    }
+  ]
+}
