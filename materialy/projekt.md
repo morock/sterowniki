@@ -199,6 +199,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Więcej o problemach z 24.12:** `materialy/problemy-i-rozwiazania.md`.
 
 ## 8. Stan i co dalej
+- **Tryb awaryjny, dokąd (ustalone 25.12):** moduły z ekranem i 4 MB, gdzie program ledwo się mieści: 2,8" (PogPraca, Turkus i kolejne) i 3,5" rezyst.
+  (`35r` trzeba dopiero przygotować). Nie: kocioł (przy złej wersji sam wraca do poprzedniej), płytki z 16 MB, małe płytki bez ekranu
+  (program jest mały, dwie kopie się mieszczą). Zmiana podziału na istniejącym module wymaga osobnego kroku, zwykła aktualizacja jej nie zrobi.
 
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
 - v0.32: strażnik modułów, praca awaryjna rekuperatora, panele domowników, menu serwisowe. Panele, PIN i przycisk sterujący
