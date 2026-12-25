@@ -131,6 +131,16 @@ text:
     on_value:
       - lambda: 'kolaj::sync_modul.klucz = x;'
 """)
+# v0.57: sieć podana telefonem (strona sieci "Bociek") albo z przeglądarki przez USB trafia też na listę modułu;
+# inaczej przestawała działać po dodaniu drugiej na ekranie i nie znał jej program awaryjny
+src = zamien(src, '        pogoda::loguj(pogoda::K_OK, TL("Wi-Fi polaczone"), t.is_valid() ? t.timestamp : 0);\n',
+             '        pogoda::loguj(pogoda::K_OK, TL("Wi-Fi polaczone"), t.is_valid() ? t.timestamp : 0);\n'
+             '        wifi_config_t siec = {};\n'
+             '        if (esp_wifi_get_config(WIFI_IF_STA, &siec) == ESP_OK) {\n'
+             '          const std::string nazwa((const char *) siec.sta.ssid, strnlen((const char *) siec.sta.ssid, 32));\n'
+             '          const std::string haslo((const char *) siec.sta.password, strnlen((const char *) siec.sta.password, 64));\n'
+             '          if (!nazwa.empty() && !kolaj::uklad.zapisana(nazwa)) kolaj::uklad.dodaj_siec(nazwa, haslo);\n'
+             '        }\n')
 # aktualizacją zajmuje się nowosci.h: ekran Info, ponawianie nieudanych prób, dopisek płytki w numerze wersji
 a = src.index("    on_update_available:\n")
 b = src.index("            - update.perform: aktualizacja\n", a) + len("            - update.perform: aktualizacja\n")
