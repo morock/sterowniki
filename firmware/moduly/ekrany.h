@@ -1703,10 +1703,10 @@ inline void wifi_szukaj() {
   if (!wifi_zegar) wifi_zegar = lv_timer_create(wifi_tik, 50, nullptr);
 }
 inline void buduj_wifi(lv_obj_t *l) {
-  lv_obj_t *sz = u_przycisk_szer(l, LV_SYMBOL_REFRESH " Szukaj sieci", LV_EVENT_CLICKED, A_ODSWIEZ, 0x1E88E5);
-  lv_obj_set_height(sz, 42);
-  kui.a[1] = lv_obj_get_child(sz, 0);
-  kui.bar = u_pasek(l, 8);
+  if (szuka_wifi_od) {  // duży napis i pasek tylko w trakcie szukania
+    kui.a[1] = u_napis(l, "", &lv_font_montserrat_20, 0xFFD166);
+    kui.bar = u_pasek(l, 14);
+  }
   kui.a[0] = u_opis(l, "", 0xC8D0D8);
   for (int i = 0; i < wifi_ile; i++) {
     const SiecWidoczna &w = wifi_lista[i];
@@ -1724,11 +1724,11 @@ inline void buduj_wifi(lv_obj_t *l) {
   u_przycisk_szer(l, "Wykres zasiegu z 7 dni", LV_EVENT_CLICKED, A_SIECWYK, 0x1E88E5, &lv_font_montserrat_12);
 }
 inline void odswiez_wifi() {
-  if (kui.otwarty != E_WIFI || !kui.a[1]) return;
-  u_txt(kui.a[1], szuka_wifi_od ? esphome::str_sprintf(TL("Szukam... znaleziono: %d"), wifi_widac) : std::string(LV_SYMBOL_REFRESH) + " " + TL("Szukaj sieci"));
-  u_bar(kui.bar, wifi_postep(), 0x1E88E5);
-  if (szuka_wifi_od) lv_obj_remove_flag(kui.bar, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(kui.bar, LV_OBJ_FLAG_HIDDEN);
+  if (kui.otwarty != E_WIFI) return;
+  if (szuka_wifi_od && kui.a[1]) {
+    u_txt(kui.a[1], esphome::str_sprintf(TL("Szukam... znaleziono: %d"), wifi_widac));
+    u_bar(kui.bar, wifi_postep(), 0x1E88E5);
+  }
   u_txt(kui.a[0], TL("Teraz: ") + (kui.ssid.empty() ? std::string(TL("brak polaczenia")) : pogoda::bez_ogonkow(kui.ssid)) +
                       (szuka_wifi_od ? std::string() : esphome::str_sprintf(".  Widac sieci: %d", wifi_widac)));
 }
