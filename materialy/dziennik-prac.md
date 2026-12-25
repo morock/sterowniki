@@ -182,6 +182,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   0.57 w kanale testowym: sieć Wi-Fi podana telefonem zostaje na liście modułu. Do zrobienia: czytelny komunikat o pełnej karcie SD (dziś: "No such file or directory").
   Kocioł: 0.55 działała 10,5 h bez restartu, liczniki się zgadzają (od rana 9,09 kg). 25.12 o 17:41 wgrana 0.60 (zasobnik schodzi na minus):
   po 5 min bez błędów, RAM 48 kB (minimum 23), 49 ustawień bez zmian. Samego minusa jeszcze nie widziano, podajnik wtedy nie ruszył.
+  Bociek domowy (…42664c): użytkownik zainstalował sam przez stronę wersję przenośną 0.59 (tryb awaryjny, kanał testowy) – drugi moduł z tym podziałem.
+  Żaden moduł nie jest już w kanale stabilnym, więc samodzielne przejście 0.55 → następna stabilna zostaje niesprawdzone.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
