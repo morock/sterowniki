@@ -31,4 +31,14 @@ Tryb awaryjny **nie wchodzi** do wersji z instalatora: wymaga innego podziału p
 | Rekuperator ESP32 | 0.2.3 | wgrany, w obserwacji; jeden restart ze spadku napięcia | |
 | KC868-A6 / A16 | 0.2.2 / 0.6.4 | czeka na wgranie | |
 
-Kompilacja wersji publicznych: patrz niżej. Bez `improv_serial`, bo jego biblioteki nie da się pobrać w chmurze; pełną zrobi GitHub w kroku 1.
+Kompilacja wersji publicznych (25.12) przeszła dla wszystkich pięciu ekranów:
+
+| Wersja | Flash | RAM |
+|---|---|---|
+| CYD 2,8" | 97,3 % (zostaje 49 kB) | 46,2 % |
+| CYD 3,5" rezyst. | 97,3 % (zostaje 49 kB) | 43,9 % |
+| 7" | 25,6 % | 43,4 % |
+| 4,3" | 27,7 % | 20,1 % |
+| ESP32-S3 3,5" | 26,7 % | 45,2 % |
+
+To próba bez `improv_serial`, bo jego biblioteki nie da się pobrać w chmurze; pełną zrobi GitHub w kroku 1.
