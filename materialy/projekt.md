@@ -8,7 +8,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 |---|---|---|---|
 | Wspólny program modułów z ekranem | `firmware/moduly` | 0.33 stabilna na CYD 2,8", na innych ekranach testowa | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
 | Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 (S2 Mini 0.3.1, T-Display 0.4.1) | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
-| Rekuperator bez ekranu | `firmware/czujniki` | 0.2.2, z serwami 0.3.1 | ESP32 DevKit, KC868-A6 |
+| Rekuperator bez ekranu | `firmware/czujniki` | 0.2.3, z serwami 0.3.1 | ESP32 DevKit, KC868-A6 |
 | KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.6.1 na nr 2: radio 433 MHz odbiera piloty; zapamiętywanie na LCD do sprawdzenia | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
 | Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |

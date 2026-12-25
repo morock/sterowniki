@@ -10,6 +10,8 @@ text_sensor:
     id: przyczyna_restartu
 
 esphome:
+  includes:
+    - przyczyna_restartu.h
   on_boot:
     - priority: -50
       then:
@@ -33,3 +35,32 @@ esphome:
             pref.save(&nr);
             ESP_LOGI("start", "Przyczyna restartu: %s, start nr %u", p, (unsigned) nr);
             id(przyczyna_restartu).publish_state(std::string(p) + ", start nr " + std::to_string(nr));
+
+# Pamięć: jeśli maleje z minuty na minutę, moduł zrestartuje się, gdy jej zabraknie.
+sensor:
+  - platform: template
+    name: "Wolna pamięć"
+    icon: mdi:memory
+    entity_category: diagnostic
+    unit_of_measurement: "kB"
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024.0f;
+  - platform: template
+    name: "Wolna pamięć - najmniej od startu"
+    icon: mdi:memory
+    entity_category: diagnostic
+    unit_of_measurement: "kB"
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024.0f;
+
+# Ślad awarii (adresy w programie) powtarzany w logu panelu WWW przez godzinę po starcie:
+# ESPHome sam wypisuje go tylko na kablu i w logu z kluczem API.
+interval:
+  - interval: 60s
+    then:
+      - lambda: |-
+            #ifdef USE_ESP32_CRASH_HANDLER
+            if (millis() < 3600000UL && esp32::crash_handler_has_data()) esp32::crash_handler_log();
+            #endif
