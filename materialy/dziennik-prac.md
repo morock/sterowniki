@@ -160,6 +160,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Zgłoszenie: brak wykresu ciśnienia i znikające wykresy rekuperatora. Przyczyna: kafelek ciśnienia nie miał wykresu, a 7 dni temperatur było tylko w RAM. Poprawka w 0.55 i rekuperatorach 0.2.2 / 0.3.1 / 0.6.4, sprawdzona testem i kompilacją, na płytce jeszcze nie.
   Strona i instrukcje: ekrany domowników, PIN-u, własnych przycisków, gier, rankingu i wykresów (PL i EN).
   Portal domowy 0.6.0 (gałąź `portal`): powiadomienia na telefon przez webhook Home Assistanta, gdy moduł zniknie na 10 minut, wróci albo ma ostrzeżenie. Sprawdzone testami i w przeglądarce, z prawdziwym HA jeszcze nie.
+  0.55 na Mobilna1: bez błędów i restartów, najmniej wolnego RAM 41 kB (35 kB chwilowo przy zrzutach); kafelek ciśnienia otwiera wykres i czeka na dane.
+  Rekuperator w domu sam się restartuje (24/25.12 ok. 0:32 i 0:49). Do wersji 0.2.2 doszła "Przyczyna restartu"; wgranie na rekuperator i PogPiwnica zlecone.
 
 **Otwarte:** serwa na KC868, test wiadomości, wydanie stabilne, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
