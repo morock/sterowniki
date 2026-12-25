@@ -13,9 +13,13 @@ nie da się zrobić):
   - DHT / DS18B20 na IO17 i IO18 (jedyne wolne piny), karta SD: CS10 MOSI11 CLK12 MISO13,
   - rysowanie powiększone do 800x480 (plytka7.h, plytka7_cyfry.h).
 
-Użycie:  python przygotuj7.py [katalog_kompilacji]   (domyślnie ~\\dev\\esphome-kociol7)
+Użycie:  python przygotuj7.py [katalog_kompilacji] [--radio]   (domyślnie ~\\dev\\esphome-kociol7)
+--radio (próba): głośnik na złączu P6 "Speak" przez wzmacniacz I2S płytki (BCLK IO0, LRCLK IO18,
+  DOUT IO17), radio i MP3 z karty (../43/radio43.h). Czujniki na IO17 / IO18 i przycisk BOOT wtedy
+  nie działają; plik urządzenia to pogodynka7_radio.yaml.
 secrets.yaml w katalogu kompilacji trzeba mieć osobno (nie jest kopiowany ani czytany).
 """
+import importlib.util
 import pathlib
 import re
 import shutil
@@ -27,10 +31,12 @@ import zamiana  # noqa: E402
 TU = pathlib.Path(__file__).resolve().parent
 MOD = TU.parents[1]   # firmware/moduly - wspólny program (pogodynka.yaml + kociol.yaml + *.h)
 POG = KOC = MOD
-CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
+_ARG = [a for a in sys.argv[1:] if not a.startswith("--")]
+CEL = pathlib.Path(_ARG[0] if _ARG else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
 
 # wersja warstwy 7" (dopisywana do wersji wspólnego programu, np. 0.25.7-7.01)
 WERSJA_7 = "7.03"
+WERSJA_7_RADIO = "7.04r1"  # próba z głośnikiem
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
@@ -235,6 +241,77 @@ ZMIANY = {
 }
 
 
+# ---------------------------------------------------------------------
+#  próba: radio (--radio) - zmiany po zwykłych zamianach 7"
+# ---------------------------------------------------------------------
+def radio(pliki):
+    s = importlib.util.spec_from_file_location("przygotuj43", TU.parent / "43" / "przygotuj43.py")
+    P43 = importlib.util.module_from_spec(s)
+    s.loader.exec_module(P43)
+
+    def z(nazwa, stare, nowe, ile=1):
+        pliki[nazwa] = zamien(nazwa, pliki[nazwa], stare, nowe, ile)
+
+    # --- pogodynka.yaml: melodie przez głośnik I2S, bez czujników na IO17 / IO18 i bez BOOT (IO0) ---
+    n = "pogodynka.yaml"
+    z(n, "rtttl:\n  id: glosnik\n  output: glosnik_pwm\n", "rtttl:\n  id: glosnik\n  speaker: glosnik_melodie\n")
+    z(n, "\"GLOSNIK / BUZZER (IO26)\"", "\"GLOSNIK (WZMACNIACZ I2S)\"")
+    z(n, "      CONFIG_FATFS_MAX_LFN: \"255\"\n",
+      "      CONFIG_FATFS_MAX_LFN: \"255\"\n      CONFIG_FATFS_API_ENCODING_UTF_8: y\n")
+    t = pliki[n]
+    t, ile = re.subn(r"  - platform: gpio\n    id: przycisk_boot\n    pin:\n(?:      [^\n]*\n)+",
+                     "  - platform: template   # IO0 to zegar dźwięku\n    id: przycisk_boot\n", t)
+    t, ile2 = re.subn(r"\none_wire:\n.*?\ndisplay:\n", "\ndisplay:\n", t, flags=re.S)
+    if (ile, ile2) != (1, 1):
+        sys.exit("przygotuj7.py: pogodynka.yaml: nie znaleziono przycisku BOOT / one_wire")
+    for nr in ("1", "2"):
+        m = re.search(rf"  - platform: dht\n    id: dht{nr}\n.*?    temperature:\n(.*?)    humidity:\n(.*?)\n(?=\n)", t, re.S)
+        if not m:
+            sys.exit(f"przygotuj7.py: pogodynka.yaml: nie znaleziono dht{nr}")
+        nowe = ""
+        for blok, jedn, klasa in ((m.group(1), "°C", "temperature"), (m.group(2) + "\n", "%", "humidity")):
+            nowe += ("  - platform: template   # bez czujnika: pin zajmuje dźwięk\n    update_interval: never\n"
+                     f"    lambda: 'return NAN;'\n    unit_of_measurement: \"{jedn}\"\n    device_class: {klasa}\n"
+                     "    accuracy_decimals: 1\n    internal: true\n" + re.sub(r"(?m)^  ", "", blok))
+        t = t.replace(m.group(0), nowe, 1)
+    t, ile = re.subn(r"pogoda::czujniki\.ustaw\((\d), [^,]+, id\(dht\d\), id\(ow\d\)\);", r"pogoda::czujniki.ustaw(\1, 18 - \1, nullptr, nullptr);", t)
+    if ile != 2:
+        sys.exit("przygotuj7.py: pogodynka.yaml: nie znaleziono czujniki.ustaw")
+    pliki[n] = t
+
+    # --- czujniki.h: bez DHT i 1-Wire zostają tylko puste zastępniki ---
+    n = "czujniki.h"
+    z(n, "#include \"esphome/components/dht/dht.h\"\n#include \"esphome/components/gpio/one_wire/gpio_one_wire.h\"\n", "")
+    z(n, "\nnamespace pogoda {\n",
+      "\n// 7\" z radiem: IO17 / IO18 zajmuje dźwięk, czujników nie ma\n"
+      "namespace esphome {\nnamespace dht {\nstruct DHT {\n  void setup() {}\n  void update() {}\n};\n}  // namespace dht\n"
+      "namespace gpio {\nstruct GPIOOneWireBus {\n  void setup() {}\n  bool skip() { return false; }\n  bool select(uint64_t) { return false; }\n"
+      "  void write8(uint8_t) {}\n  uint8_t read8() { return 0; }\n  std::vector<uint64_t> get_devices() { return {}; }\n};\n"
+      "}  // namespace gpio\n}  // namespace esphome\n\nnamespace pogoda {\n")
+    z(n, "#include <string>\n", "#include <string>\n#include <vector>\n")
+    z(n, "    pin_[p].tryb = t;\n", "    (void) t;\n")   # zapisany czujnik sprzed radia
+    # szukanie urządzeń, wejścia wprost i miernik baterii nie mogą ruszać pinów dźwięku
+    z("urzadzenia.h", "      else wolny[p] = true;\n", "")
+    z("urzadzenia.h", "    bateria.wl = u.bat;\n    if (u.bat) {\n", "    bateria.wl = false;\n    if (false) {\n")
+    z("wejscia.h", " wprost_ = true;\n", " (void) w;\n")
+
+    # --- radio we wspólnym programie: te same zamiany co na 4,3" ---
+    n = "kociol.yaml"
+    z(n, "    - rek_http.h\n", "    - rek_http.h\n    - radio43_stacje.h\n    - radio43.h\n")
+    z(n, "            case A_GRY: otworz(E_GRY); return;\n",
+      "            case A_RADIO: otworz(E_RADIO); return;\n            case A_GRY: otworz(E_GRY); return;\n")
+    z(n, "\"zlacze SPEAK, sygnal IO26\"", "\"zlacze Speak na plytce (wzmacniacz I2S)\"")
+    pliki["kociol_ui.h"] = P43.kociol_ui_h(pliki["kociol_ui.h"])
+    pliki["pogoda.h"] = P43.pogoda_h(pliki["pogoda.h"]).replace("PLYTKA43", "PLYTKA7")
+    n = "ekrany.h"
+    z(n, "return p7::lx(x);\n", "return x;\n")   # tę zamianę robi też P43.ekrany_h
+    pliki[n] = P43.ekrany_h(pliki[n])
+    z(n, "kodek ES8311, zlacze SPK", "wzmacniacz I2S, zlacze Speak")
+    z(n, "      t = TL(\"wolne\\npodlacz: DHT22 albo do 4 x DS18B20\");\n", "      t = \"zajete przez radio\";\n")
+    for p in ("radio43.h", "radio43_stacje.h"):
+        pliki[p] = (TU.parent / "43" / p).read_text(encoding="utf-8-sig")
+
+
 def main():
     CEL.mkdir(parents=True, exist_ok=True)
     pliki = {}
@@ -242,6 +319,10 @@ def main():
         pliki[p.name] = p.read_text(encoding="utf-8")
     for nazwa, f in ZMIANY.items():
         pliki[nazwa] = f(pliki[nazwa])
+    wersja_7 = WERSJA_7
+    if "--radio" in sys.argv:
+        radio(pliki)
+        wersja_7 = WERSJA_7_RADIO
     for p in TU.glob("*.h"):
         pliki[p.name] = p.read_text(encoding="utf-8")
     # plik urządzenia: wersja wspólnego programu + warstwa 7"
@@ -249,13 +330,13 @@ def main():
     if not w:
         sys.exit("przygotuj7.py: kociol.yaml: brak 'wersja'")
     for p in TU.glob("*.yaml"):
-        pliki[p.name] = p.read_text(encoding="utf-8").replace("@WERSJA@", f"{w.group(1)}-{WERSJA_7}")
+        pliki[p.name] = p.read_text(encoding="utf-8").replace("@WERSJA@", f"{w.group(1)}-{wersja_7}")
     for nazwa, tekst in pliki.items():
         (CEL / nazwa).write_text(tekst, encoding="utf-8", newline="\n")
     shutil.copy2(TU / "changelog.txt", CEL / "changelog7.txt")
     if not (CEL / "secrets.yaml").exists():
         print(f"UWAGA: brak {CEL / 'secrets.yaml'}")
-    print(f"Gotowe: {CEL}  (wersja {w.group(1)}-{WERSJA_7})")
+    print(f"Gotowe: {CEL}  (wersja {w.group(1)}-{wersja_7})")
 
 
 if __name__ == "__main__":

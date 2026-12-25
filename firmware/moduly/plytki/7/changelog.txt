@@ -2,6 +2,12 @@ EspTool 7" - wspólny program modułów 2,8" na płytce ESP32-8048S070C (800x480
 Wersja na ekranie: <wersja wspólnego programu>-7.xx (np. 0.25.7-7.01). Zmiany samego programu: changelog.txt w esphome-kociol28.
 ==========================================================================
 
+7.04r1 - 2026-12-25  (PRÓBA z radiem, przygotuj7.py --radio; skompilowana, jeszcze niesprawdzona na płytce)
+  - Głośnik na złączu P6 "Speak" (wzmacniacz I2S na płytce): BCLK IO0, LRCLK IO18, DOUT IO17 - piny do potwierdzenia.
+  - Menu -> Radio: stacje i MP3 z karty (radio43.h, jak na 4,3" i 3,5"), melodie przez ten sam głośnik.
+  - W tym wariancie nie ma czujników na IO17 / IO18, przycisku BOOT ani miernika baterii na tych pinach.
+  - Zwykła wersja 7" bez zmian.
+
 7.03 - 2026-12-23  (obrót o 180 stopni, jeszcze niesprawdzone na płytce)
   - Obrót obrazu i dotyku bez dodatkowej pamięci (robi go sterownik ekranu przy kopiowaniu).
   - Przydziały pamięci od 1 kB (wcześniej od 4 kB) idą do PSRAM, żeby zostało więcej szybkiej pamięci wewnętrznej.
