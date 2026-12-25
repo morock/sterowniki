@@ -197,6 +197,10 @@ p = OUT_DIR / PLIK
 src = p.read_text(encoding="utf-8")
 src = zamien(src, f"  device_name: {STARA_NAZWA[0]}\n  friendly_name: {STARA_NAZWA[1]}\n",
              f"  device_name: {NAZWA[0]}\n  friendly_name: {NAZWA[1]}\n")
+if PLYTKA in ("28", "35r"):  # v0.58: main.cpp za duży dla ESP32 ("l32r: literal target out of range")
+    src = zamien(src, "\npackages:\n", "\npackages:\n  duzy: !include duzy_program.yaml\n")
+    shutil.copy2(ROOT / "moduly" / "duzy_program.yaml", OUT_DIR / "duzy_program.yaml")
+    shutil.copytree(ROOT / "moduly" / "skladniki", OUT_DIR / "skladniki", dirs_exist_ok=True)
 p.unlink()
 (OUT_DIR / NOWY).write_text(
     "# WYGENEROWANE przez firmware/publiczny/generuj_moduly.py - nie edytuj ręcznie\n" + src, encoding="utf-8")

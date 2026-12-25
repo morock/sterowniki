@@ -142,7 +142,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Zatrzymuje przez `media_pause`, bo po `media_stop` radio samo wznawia po 20 s. Stacje wspólne z radiem: `radio_stacje.h`.
 - **Pełny test poboru (v0.54, `pobor.h`, `pobor_praca.h`):** etapy po 9 s, potem lekki sen i 20 s głębokiego. Prąd ze snu pamięta średnia INA3221 (ok. 7 s); INA219 ma za krótką, więc bez głębokiego snu.
   Karta SD i INA mają wspólny IO23, dlatego zapis i pomiar idą po kolei w pętli programu.
-- **Pułapka `l32r: literal target out of range`:** `main.cpp` jest za duży, stałe leżą za daleko od kodu. Na Mobilna1 rozwiązuje to `duzy_program.yaml` (składnik `skladniki/duzy_program`, flaga tylko dla C++).
+- **Pułapka `l32r: literal target out of range`:** `main.cpp` jest za duży, stałe leżą za daleko od kodu. Na Mobilna1 rozwiązuje to `duzy_program.yaml` (składnik `skladniki/duzy_program`, flaga tylko dla C++). Od 0.58 także w wersjach publicznych 2,8" i 3,5" rezyst. (dodaje go `generuj_moduly.py`); domowe wersje na zwykłym ESP32 mogą go potrzebować przy następnym wzroście.
   Nie dawać `-Wa,--text-section-literals` w `build_flags`: zmienia też asembler ESP-IDF.
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
   zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).

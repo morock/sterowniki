@@ -1,4 +1,4 @@
-# Potrzebne tylko modułom z podziałem pamięci "awaryjny" i pełnym programem (skladniki/duzy_program).
+# Dla modułu przenośnego i wersji publicznych na zwykłym ESP32 (2,8", 3,5" rezyst.), gdzie main.cpp jest za duży (skladniki/duzy_program).
 external_components:
   - source: { type: local, path: skladniki }
     components: [duzy_program]
