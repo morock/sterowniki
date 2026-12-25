@@ -143,14 +143,7 @@ src = zamien(src, '        pogoda::loguj(pogoda::K_OK, TL("Wi-Fi polaczone"), t.
              '          // v0.58: zapis ESPHome zastępuje przy starcie całą listę jedną siecią; skoro jest na liście, można go skasować.\n'
              '          // Po 15 s, bo Improv (USB) zapisuje sieć dopiero po połączeniu.\n'
              '          App.scheduler.set_timeout(wifi::global_wifi_component, "zapis_sieci", 15000, [nazwa, haslo]() {\n'
-             '            nvs_handle_t h;\n'
-             '            if (nazwa.empty() || kolaj::uklad.nowa_siec(nazwa, haslo)) return;\n'
-             '            if (nvs_open("esphome", NVS_READWRITE, &h) != ESP_OK) return;\n'
-             '            bool zmiana = false;\n'
-             '            for (uint32_t klucz : {(uint32_t) App.get_config_version_hash(), (uint32_t) 88491487UL})\n'
-             '              zmiana |= nvs_erase_key(h, std::to_string(klucz).c_str()) == ESP_OK;\n'
-             '            if (zmiana) nvs_commit(h);\n'
-             '            nvs_close(h);\n'
+             '            kolaj::uklad.skasuj_zapis_esphome(nazwa, haslo, App.get_config_version_hash());\n'
              '          });\n'
              '        }\n')
 # aktualizacją zajmuje się nowosci.h: ekran Info, ponawianie nieudanych prób, dopisek płytki w numerze wersji

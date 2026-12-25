@@ -17,6 +17,7 @@
 #include <cstring>
 #include <ctime>
 #include <functional>
+#include <memory>
 #include <string>
 #include "jezyk.h"
 #include "nvs.h"
@@ -118,6 +119,32 @@ class Uklad {
     for (const auto &s : sieci)
       if (ssid == s.ssid) return haslo != s.haslo;
     return true;
+  }
+  // Kasuje sieć zapisaną osobno przez ESPHome (telefon, USB), bo po starcie zastępuje ona całą listę.
+  // Tylko tę samą sieć i tylko wtedy, gdy lista z nią naprawdę leży we flashu.
+  void skasuj_zapis_esphome(const std::string &ssid, const std::string &haslo, uint32_t hash) {
+    if (ssid.empty()) return;
+    nvs_handle_t h;
+    bool trwale = false;
+    {
+      auto lista = std::unique_ptr<SiecWifi[]>(new SiecWifi[SIECI]());
+      size_t rozm = sizeof(sieci);
+      if (nvs_open("kolaj_wifi", NVS_READONLY, &h) != ESP_OK) return;
+      if (nvs_get_blob(h, "sieci", lista.get(), &rozm) == ESP_OK && rozm == sizeof(sieci))
+        for (int i = 0; i < SIECI; i++) trwale |= ssid == lista[i].ssid && haslo == lista[i].haslo;
+      nvs_close(h);
+    }
+    if (!trwale || nvs_open("esphome", NVS_READWRITE, &h) != ESP_OK) return;
+    bool zmiana = false;
+    for (uint32_t klucz : {hash, (uint32_t) 88491487UL}) {  // klucze z WiFiComponent::setup()
+      const std::string k = std::to_string(klucz);
+      char z[33 + 65 + 1] = {};  // SavedWifiSettings: ssid[33], password[65]
+      size_t rozm = 33 + 65;
+      if (nvs_get_blob(h, k.c_str(), z, &rozm) == ESP_OK && rozm == 33 + 65 && ssid == z && haslo == z + 33)
+        zmiana |= nvs_erase_key(h, k.c_str()) == ESP_OK;
+    }
+    if (zmiana) nvs_commit(h);
+    nvs_close(h);
   }
   bool usun_siec(const std::string &ssid) {
     usun_siec_(ssid);

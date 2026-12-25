@@ -177,7 +177,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Publiczny moduł 2,8" w pracy: po naciśnięciu "Sprawdź aktualizację" sam pobrał 0.56 i wstał po ok. 45 s. Wcześniej jej nie widział, bo uruchomił się kilka minut przed publikacją, a pyta co 6 godzin.
   Moduł przenośny: pierwsza aktualizacja ze strony na prawdziwej płytce (0.56 -> 0.57, zlecona na ekranie Info, przez tryb awaryjny) udana; motyw i Wi-Fi zostały (sprawdził użytkownik).
   Ten sam moduł po włączeniu zasilania sam przeszedł z 0.57 na 0.58, bez dotykania ekranu (potwierdził użytkownik).
-  Do 0.59: przed skasowaniem zapisu ESPHome sprawdzić, że to ta sama sieć i że lista naprawdę zapisała się w pamięci.
+  Bociek w pracy: 0.56 -> 0.58 po "Sprawdź aktualizację". Instrukcje nowości są na stronie ("Więcej możliwości").
+  0.59: osobny zapis Wi-Fi z ESPHome znika tylko wtedy, gdy to ta sama sieć i lista jest już we flashu (test_sieci.cpp). Na płytce niesprawdzone.
   0.57 w kanale testowym: sieć Wi-Fi podana telefonem zostaje na liście modułu. Do zrobienia: czytelny komunikat o pełnej karcie SD (dziś: "No such file or directory").
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
