@@ -429,7 +429,7 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: ["28", "7", "43", "35", "35r"]
+        plytka: ["28", "28p", "7", "43", "35", "35r"]
         include:
           - plytka: "28"
             ekran: 2,8"
@@ -437,6 +437,13 @@ jobs:
             yaml: bociek-modul28.yaml
             nazwa: Bociek Modul 2.8
             build: modul28-cyd28
+          # przenośny: dwa programy (główny i awaryjny) złożone w jeden plik
+          - plytka: "28p"
+            ekran: 2,8" przenośny
+            chip: ESP32
+            yaml: bociek-modul28p.yaml
+            nazwa: Bociek Przenosny
+            build: modul28p-cyd28
           - plytka: "7"
             ekran: 7"
             chip: ESP32-S3
@@ -476,7 +483,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: out
-          key: ${{ matrix.build }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/moduly/**', 'firmware/publiczny/generuj_moduly.py', 'firmware/publiczny/generuj_pogodynka.py', 'firmware/publiczny/manifest.py') }}
+          key: ${{ matrix.build }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/moduly/**', matrix.plytka == '28p' && 'firmware/awaryjny/**' || 'firmware/moduly/**', 'firmware/publiczny/generuj_moduly.py', 'firmware/publiczny/generuj_pogodynka.py', 'firmware/publiczny/manifest.py') }}
 
       - name: Pamięć narzędzi
         if: steps.jest.outputs.ok && steps.gotowy.outputs.cache-hit != 'true'
@@ -505,7 +512,18 @@ jobs:
             sed -i "s#${ADRES_STABILNY}#${ADRES_TESTOWY}#g" build/*.yaml
             grep -q "${ADRES_TESTOWY}" build/pogodynka.yaml
           fi
+          if [ "${{ matrix.plytka }}" = 28p ]; then
+            if [ "${{ matrix.kanal }}" = testowy ]; then
+              sed -i "s#${ADRES_STABILNY}#${ADRES_TESTOWY}#g" build/awaryjny/przenosny.yaml
+              grep -q "${ADRES_TESTOWY}" build/awaryjny/przenosny.yaml
+            fi
+            esphome compile build/awaryjny/przenosny.yaml
+          fi
           esphome compile build/${{ matrix.yaml }}
+          if [ "${{ matrix.plytka }}" = 28p ]; then
+            python3 firmware/publiczny/zloz_przenosny.py build out
+            exit 0
+          fi
           python3 firmware/publiczny/manifest.py build out \
             --yaml ${{ matrix.yaml }} --chip ${{ matrix.chip }} \
             --nazwa "${{ matrix.nazwa }}" --prefiks ${{ matrix.build }}

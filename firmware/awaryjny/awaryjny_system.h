@@ -1,5 +1,6 @@
 // Program awaryjny: stan partycji, powrót do programu głównego, sieć i wgrywanie.
 #pragma once
+#include "bootloader_random.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_image_format.h"
@@ -90,6 +91,15 @@ inline void aw_uruchom_glowny(bool samo) {
   aw_zapisz(n);
   ESP_LOGW("awaryjny", "Uruchamiam program glowny");
   esphome::App.safe_reboot();
+}
+// zanim ruszy Wi-Fi, prawdziwą losowość daje tylko przetwornik ADC
+inline std::string aw_losowe_haslo() {
+  bootloader_random_enable();
+  const uint32_t r = esp_random();
+  bootloader_random_disable();
+  char t[12];
+  snprintf(t, sizeof(t), "%08u", (unsigned) (r % 100000000u));
+  return t;
 }
 inline void aw_wgrywanie(int proc) {
   if (proc < 0) {

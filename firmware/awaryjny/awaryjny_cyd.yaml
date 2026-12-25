@@ -1,11 +1,4 @@
 # Program awaryjny na płytce ESP32-2432S028 (CYD 2,8"): Wi-Fi, ekran, dotyk, testy
-substitutions:
-  wifi1_s: !secret wifi_ssid_1
-  wifi1_h: !secret wifi_password_1
-  wifi2_s: !secret wifi_ssid_2
-  wifi2_h: !secret wifi_password_2
-  ap_nazwa: !secret ap_ssid
-
 esphome:
   includes:
     - ../moduly/jezyk.h
@@ -33,6 +26,7 @@ esphome:
             auto *w = wifi::global_wifi_component;
             w->init_sta(2 + n);
             auto dodaj = [w](const char *ssid, const char *haslo, int wazna) {
+              if (!ssid[0]) return;
               wifi::WiFiAP a;
               a.set_ssid(ssid);
               a.set_password(haslo);
@@ -67,15 +61,6 @@ esp32:
 
 wifi:
   reboot_timeout: 0s
-  networks:
-    - ssid: !secret wifi_ssid_1
-      password: !secret wifi_password_1
-    - ssid: !secret wifi_ssid_2
-      password: !secret wifi_password_2
-  ap:
-    ssid: !secret ap_ssid
-    password: !secret ap_password
-    ap_timeout: 30s
 
 output:
   - { platform: ledc, pin: GPIO21, id: podswietlenie_pwm }
@@ -167,6 +152,7 @@ interval:
                 else awaryjny.lista = "Sprawdzam router, internet i nazwy,\nzwykle 5 sekund, najwyżej pół minuty...", aw_test_lacza_start();
                 break;
               case AA_TESTY: case AA_WYJDZ: awaryjny.strona = AS_TESTY; break;
+              case AA_POBIERZ: awaryjny.pobierz_teraz(); break;
               case AA_START: aw_uruchom_glowny(false); break;
               case AA_STOP: awaryjny.wstrzymaj(); break;
               case AA_SPRAWDZ: awaryjny.wynik = aw_sprawdz_program() ? "Program cały" : "Program uszkodzony"; awaryjny.ustal(); awaryjny.nie_spiesz(); break;

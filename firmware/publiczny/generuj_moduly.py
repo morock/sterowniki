@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tworzy publiczne wersje wspólnego programu modułów (kocioł / odbiór / akwarium / rekuperacja):
   28   - ESP32-2432S028 "CYD" (ESP32, 2,8" 320x240)              -> bociek-modul28.yaml
+  28p  - ta sama płytka jako moduł przenośny: program awaryjny, bateria, Dom z daleka, pilot radia -> bociek-modul28p.yaml
   7    - Sunton ESP32-8048S070C (ESP32-S3, 7" 800x480)          -> bociek-modul7.yaml
   43   - Guition JC4880P443C-I-W (ESP32-P4 + C6, 4,3" 800x480)  -> bociek-panel43.yaml
   35   - Guition JC3248W535C (ESP32-S3, 3,5" 480x320)          -> bociek-panel35.yaml
@@ -18,7 +19,7 @@ Kolejno:
      - liczniki i miasto pierwszego startu domyślne (Warszawa, liczniki od zera),
      - porównanie wersji z dopiskiem płytki (0.27-43.02 < 0.27-43.03) przy aktualizacji.
 
-Użycie: python3 firmware/publiczny/generuj_moduly.py 28|7|43|35|35r [katalog_wyjściowy]
+Użycie: python3 firmware/publiczny/generuj_moduly.py 28|28p|7|43|35|35r [katalog_wyjściowy]
 """
 import pathlib
 import shutil
@@ -29,6 +30,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 PLYTKI = {
     "28": (None, "modul28.yaml", "bociek-modul28.yaml",
            ("modul28", "Modul 2.8"), ("bociek-modul28", "Bociek Modul 2.8"), "bociek.modul28", "modul28-cyd28"),
+    "28p": (None, "modul28p.yaml", "bociek-modul28p.yaml",
+            ("modul28p", "Modul przenosny"), ("bociek-modul28p", "Bociek Przenosny"), "bociek.modul28p", "modul28p-cyd28"),
     # plytka: (skrypt, plik płytki, nowa nazwa pliku, device_name, friendly_name, projekt, build)
     "7": ("moduly/plytki/7/przygotuj7.py", "pogodynka7.yaml", "bociek-modul7.yaml",
           ("pogodynka7", "Pogodynka 7"), ("bociek-modul7", "Bociek Modul 7"), "bociek.modul7", "modul7-8048s070"),
@@ -40,11 +43,27 @@ PLYTKI = {
             ("panel35r", "Panel 3.5R"), ("bociek-panel35r", "Bociek Panel 3.5R"), "bociek.panel35r", "panel35r-cyd35"),
 }
 if len(sys.argv) < 2 or sys.argv[1] not in PLYTKI:
-    sys.exit("Użycie: generuj_moduly.py 28|7|43|35|35r [katalog_wyjściowy]")
+    sys.exit("Użycie: generuj_moduly.py 28|28p|7|43|35|35r [katalog_wyjściowy]")
 PLYTKA = sys.argv[1]
 SKRYPT, PLIK, NOWY, STARA_NAZWA, NAZWA, PROJEKT, BUILD = PLYTKI[PLYTKA]
 OUT_DIR = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else ROOT.parent / f"build-modul{PLYTKA}").resolve()
 MANIFEST = f"https://morock.github.io/sterowniki/firmware/{BUILD}/manifest.json"
+
+# ustawienia jak w moduly/mobilna1.yaml
+PRZENOSNY = """  jezyki_plik: jezyk_en.yaml
+  zdalny_plik: zdalny.yaml
+  podzial_plik: podzial_awaryjny.yaml
+  rola: "Odbior"
+  ekran_glowny: "3"
+  ina219: "1"
+  ina_scl: "19"
+  bat_sen: "3.2"
+
+packages:
+  kociol: !include kociol.yaml
+  duzy: !include duzy_program.yaml
+  pilot: !include pilot.yaml
+"""
 
 
 def zamien(tekst, stare, nowe, ile=1):
@@ -64,7 +83,7 @@ if SKRYPT:
 else:
     # 2,8": pliki wspólnego programu wprost z firmware/moduly
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "*.h", "changelog.txt"):
+    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "duzy_program.yaml", "pilot.yaml", "*.h", "changelog.txt"):
         for f in (ROOT / "moduly").glob(wzor):
             shutil.copy2(f, OUT_DIR / f.name)
     # wersja także tutaj: manifest.py czyta ją z pliku płytki
@@ -74,7 +93,21 @@ else:
         "# Moduł 2,8\" (CYD) - wspólny program; rola przy pierwszym starcie, potem z ustawień\n"
         "substitutions:\n"
         f"  device_name: {STARA_NAZWA[0]}\n  friendly_name: {STARA_NAZWA[1]}\n  wersja: \"{wersja}\"\n"
-        "\npackages:\n  kociol: !include kociol.yaml\n", encoding="utf-8")
+        + (PRZENOSNY if PLYTKA == "28p" else "\npackages:\n  kociol: !include kociol.yaml\n"), encoding="utf-8")
+    if PLYTKA == "28p":
+        shutil.copytree(ROOT / "moduly" / "skladniki", OUT_DIR / "skladniki", dirs_exist_ok=True)
+        # program awaryjny z tym samym adresem w sieci; składa je razem zloz_przenosny.py
+        AW = OUT_DIR / "awaryjny"
+        AW.mkdir(exist_ok=True)
+        for f in (ROOT / "awaryjny").iterdir():
+            if f.suffix in (".h", ".yaml") and f.name not in ("mobilna1.yaml", "awaryjny_dom.yaml"):
+                (AW / f.name).write_text(f.read_text(encoding="utf-8").replace("../moduly/", "../"), encoding="utf-8")
+        (AW / "przenosny.yaml").write_text(
+            "# WYGENEROWANE przez firmware/publiczny/generuj_moduly.py - nie edytuj ręcznie\n"
+            f"substitutions:\n  device_name: {NAZWA[0]}\n  friendly_name: {NAZWA[1]}\n"
+            f"  odmiana_plik: awaryjny_publiczny.yaml\n  adres_programu: {MANIFEST}\n"
+            "esphome:\n  name_add_mac_suffix: true\n"
+            "packages:\n  awaryjny: !include awaryjny.yaml\n", encoding="utf-8")
 # 2. pogodynka.yaml w wersji publicznej
 uruchom(ROOT / "publiczny" / "generuj_pogodynka.py", OUT_DIR, OUT_DIR / "pogodynka.yaml", MANIFEST)
 
@@ -102,6 +135,12 @@ text:
 a = src.index("    on_update_available:\n")
 b = src.index("            - update.perform: aktualizacja\n", a) + len("            - update.perform: aktualizacja\n")
 src = src[:a] + src[b:]
+if PLYTKA == "28p":
+    # Jedno miejsce na program: nową wersję wgrywa program awaryjny. Tu trafia każda droga (ekran, automat, Home Assistant),
+    # bo pobieranie zawsze zaczyna się od on_begin; moduł przechodzi tam, zanim cokolwiek skasuje.
+    src = zamien(src, "  - platform: http_request\n    id: ota_http\n    on_begin:\n",
+                 "  - platform: http_request\n    id: ota_http\n    on_begin:\n"
+                 "      - script.execute: { id: tryb_awaryjny_start, powod: 2 }\n")
 p.write_text(src, encoding="utf-8")
 
 # 3. kociol.yaml bez danych autora

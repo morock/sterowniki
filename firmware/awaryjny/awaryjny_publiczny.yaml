@@ -1,0 +1,61 @@
+# Program awaryjny bez haseł (v1.2): sieci tylko z pamięci modułu, program główny pobiera sam ze strony projektu.
+# Hasło strony z formularzem jest losowane przy każdym starcie i widać je na ekranie Naprawa.
+# Moduł podaje: adres_programu (manifest.json programu głównego).
+substitutions:
+  haslo_www: ""
+  wifi1_s: ""
+  wifi1_h: ""
+  wifi2_s: ""
+  wifi2_h: ""
+  ap_nazwa: "Bociek"
+
+wifi:
+  ap:
+    # to samo jawne hasło co w programie głównym (generuj_pogodynka.py)
+    ssid: Bociek
+    password: Bociek-sqvfdj
+    ap_timeout: 30s
+
+esphome:
+  includes:
+    - awaryjny_pobieranie.h
+  on_boot:
+    - priority: 690
+      then:
+        - lambda: 'kolaj::awaryjny.ze_strony = true;'
+
+# te same oszczędności co w ../moduly/zdalny.yaml
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_MBEDTLS_ECP_DP_SECP192R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP224R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP192K1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP224K1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_SECP256K1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_BP256R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_BP384R1_ENABLED: n
+      CONFIG_MBEDTLS_ECP_DP_BP512R1_ENABLED: n
+      CONFIG_MBEDTLS_ERROR_STRINGS: n
+      CONFIG_MBEDTLS_PEM_WRITE_C: n
+      CONFIG_MBEDTLS_X509_CRL_PARSE_C: n
+      CONFIG_MBEDTLS_X509_CSR_PARSE_C: n
+
+http_request:
+  id: http_strona
+  timeout: 10s
+
+ota:
+  - platform: http_request
+    id: ota_strona
+    on_begin: { then: [lambda: 'kolaj::aw_wgrywanie(0);'] }
+    on_progress: { then: [lambda: 'kolaj::aw_wgrywanie((int) x);'] }
+    on_end: { then: [lambda: 'kolaj::aw_wgrywanie(100);'] }
+    on_error: { then: [lambda: 'kolaj::aw_wgrywanie(-1);'] }
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (awaryjny.pora_pobrac()) aw_pobierz(id(http_strona), id(ota_strona), "${adres_programu}");

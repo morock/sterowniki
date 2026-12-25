@@ -23,6 +23,7 @@ BUILDY = {
     "pogodynka-cyd35": ("bociek.pogodynka35", "firmware/esphome-pogodynka35/changelog.txt"),
     "pogodynka7-8048s070": ("bociek.pogodynka7", "firmware/esphome-pogodynka7/changelog.txt"),
     "modul28-cyd28": ("bociek.modul28", "firmware/moduly/changelog.txt"),
+    "modul28p-cyd28": ("bociek.modul28p", "firmware/moduly/changelog.txt"),
     "modul7-8048s070": ("bociek.modul7", "firmware/moduly/plytki/7/changelog.txt"),
     "panel43-jc4880p443": ("bociek.panel43", "firmware/moduly/plytki/43/changelog.txt"),
     "panel35-jc3248w535": ("bociek.panel35", "firmware/moduly/plytki/35/changelog.txt"),

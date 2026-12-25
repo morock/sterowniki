@@ -18,7 +18,7 @@ namespace kolaj {
 
 enum AwStrona : uint8_t { AS_POWOD, AS_NAPRAWA, AS_DIAG, AS_SIEC, AS_TESTY, AS_KOLORY, AS_DOTYK, AS_WGRYWANIE, AS_BATERIA, AS_LISTA };
 enum AwAkcja : uint8_t { AA_NIC, AA_POWOD, AA_NAPRAWA, AA_DIAG, AA_SIEC, AA_TESTY, AA_START, AA_STOP, AA_SPRAWDZ, AA_KOLORY, AA_DOTYK, AA_DZWIEK, AA_DIODA, AA_RAM, AA_FLASH, AA_JASNOSC, AA_WYJDZ,
-                         AA_OKRES, AA_OKRES1, AA_OKRES2, AA_OKRES3, AA_SKANUJ, AA_POLACZENIE, AA_BATERIA };
+                         AA_OKRES, AA_OKRES1, AA_OKRES2, AA_OKRES3, AA_SKANUJ, AA_POLACZENIE, AA_BATERIA, AA_POBIERZ };
 
 struct AwPrzycisk {
   int16_t x, y, w, h;
@@ -151,6 +151,27 @@ inline std::string aw_opis_lacza(const std::string &router, const AwLacze &r, co
   return t + "Wszystko działa.";
 }
 
+// v1.2: program główny do pobrania, z manifest.json na stronie projektu
+struct AwPlik {
+  std::string wersja, adres, md5;
+};
+inline bool aw_manifest(const std::string &j, const std::string &adres_manifestu, AwPlik &p) {
+  auto pole = [&](const char *nazwa, size_t od) -> std::string {
+    size_t a = j.find(std::string("\"") + nazwa + "\"", od);
+    if (a == std::string::npos || (a = j.find(':', a)) == std::string::npos) return "";
+    a = j.find_first_not_of(" \t\r\n", a + 1);
+    if (a == std::string::npos || j[a] != '"') return "";
+    const size_t b = j.find('"', a + 1);
+    return b == std::string::npos ? "" : j.substr(a + 1, b - a - 1);
+  };
+  const size_t ota = j.find("\"ota\"");
+  if (ota == std::string::npos || pole("chipFamily", 0) != "ESP32") return false;
+  p.wersja = pole("version", 0), p.adres = pole("path", ota), p.md5 = pole("md5", ota);
+  if (p.wersja.empty() || p.adres.empty() || p.md5.size() != 32) return false;
+  if (p.adres.find("://") == std::string::npos) p.adres = adres_manifestu.substr(0, adres_manifestu.rfind('/') + 1) + p.adres;
+  return true;
+}
+
 class Awaryjny {
  public:
   AwBateria bat;
@@ -169,6 +190,11 @@ class Awaryjny {
   uint32_t prog_kb = 0, miejsce_kb = 0, nvs_uzyte = 0, nvs_razem = 0;
   std::string wynik;       // wynik ostatniego testu
   int procent = -1;        // wgrywanie
+  bool ze_strony = false;  // v1.2: umie sam pobrać program główny
+  std::string haslo;       // strona z formularzem: wylosowane, puste = to samo co w programie głównym
+  int pob_prob = 0;        // nieudane pobrania
+  uint32_t pob_za = 5;     // za ile sekund następna próba
+  bool pob_reczne = false;
   bool blad_wgrywania = false;
   bool brudny = true;      // trzeba przerysować
   int dx = -1, dy = -1;    // ostatnie dotknięcie (test dotyku)
@@ -183,7 +209,36 @@ class Awaryjny {
   void nie_spiesz(uint32_t s = 15 * 60) {  // ktoś jest przy module
     if (za_ && za_ < s) za_ = s, brudny = true;
   }
-  void wstrzymaj() { za_ = 0, brudny = true; }
+  void wstrzymaj() { za_ = 0, pob_stop_ = true, brudny = true; }
+  // sam pobiera, gdy program główny o to poprosił albo gdy go nie ma
+  bool chce_pobrac() const {
+    if (!ze_strony || procent >= 0) return false;
+    return pob_reczne || (!pob_stop_ && (powod == AW_USZKODZONY || (powod == AW_AKTUALIZACJA && pob_prob < 3)));
+  }
+  void pobierz_teraz() { pob_reczne = true, pob_za = 0, brudny = true; }
+  // co sekundę; true = zacząć pobieranie
+  bool pora_pobrac() {
+    if (!chce_pobrac() || ip.empty() || (bat.slaba() && !pob_reczne)) return false;
+    if (strona == AS_POWOD) brudny = true;
+    if (pob_za) return --pob_za == 0;
+    return true;
+  }
+  void pobrano_zle(const char *dlaczego) {
+    pob_blad = dlaczego;
+    pob_reczne = false;
+    procent = -1;
+    pob_prob++;
+    pob_za = pob_prob == 1 ? 60 : pob_prob == 2 ? 300 : pob_prob < 6 ? 900 : 3600;
+    if (powod == AW_AKTUALIZACJA && pob_prob >= 3 && fakty.program_ok) za_ = 15;  // stary program działa dalej i sam spróbuje później
+    if (strona == AS_WGRYWANIE) strona = AS_POWOD;
+    brudny = true;
+  }
+  void juz_najnowsza() {
+    pob_blad = "Moduł ma już najnowszą wersję.";
+    pob_stop_ = true, pob_reczne = false;
+    za_ = 10, brudny = true;
+  }
+  std::string pob_blad;
   // co sekundę; true = czas uruchomić program główny
   bool sekunda() {
     if (procent >= 0 || !za_) return false;
@@ -195,7 +250,7 @@ class Awaryjny {
   const char *tytul() const {
     switch (powod) {
       case AW_NA_PROSBE: return "Włączony na prośbę";
-      case AW_AKTUALIZACJA: return "Czeka na nowy program";
+      case AW_AKTUALIZACJA: return ze_strony ? "Aktualizacja programu" : "Czeka na nowy program";
       case AW_PODZIAL: return "Zmiana podziału pamięci";
       case AW_USZKODZONY: return kopia ? "Czeka na program główny" : "Program główny jest uszkodzony";
       case AW_PIERWSZY: return "Nowa wersja nie wystartowała";
@@ -205,10 +260,12 @@ class Awaryjny {
   std::string opis() const {
     switch (powod) {
       case AW_NA_PROSBE: return "Ktoś wybrał tryb awaryjny na ekranie\nalbo w Home Assistancie.\nZ programem głównym wszystko dobrze.";
-      case AW_AKTUALIZACJA: return "Moduł jest gotowy na wgranie programu\nz komputera albo z telefonu.";
+      case AW_AKTUALIZACJA: if (ze_strony) return "Moduł sam pobierze nową wersję ze strony\nprojektu. Ustawienia zostają." + blad_();
+        return "Moduł jest gotowy na wgranie programu\nz komputera albo z telefonu.";
       case AW_PODZIAL: return fakty.na_miejscu ? "Program awaryjny jest na swoim miejscu.\nTeraz komputer zmieni podział pamięci\ni wgra program główny. Nie odłączaj prądu."
                                                  : "Pierwsza instalacja: komputer wgra teraz\nprogram awaryjny drugi raz, na jego\nstałe miejsce. Nie odłączaj prądu.";
       case AW_USZKODZONY: if (kopia) return "Program awaryjny jest już zaktualizowany.\nTeraz trzeba wgrać program główny.\nUstawienia i historia zostały.";
+        if (ze_strony) return "Zwykle to przerwane wgrywanie. Ustawienia\nzostały, moduł sam pobierze program." + blad_();
         return "Najczęściej to przerwane wgrywanie, np. brak\nprądu. Ustawienia i historia zostały.\nTrzeba wgrać program jeszcze raz.";
       case AW_PIERWSZY:
         if (fakty.brak_pradu) return "Zabrakło prądu w pierwszej minucie po\nwgraniu wersji " + wersja() + ".\nProgram jest cały.";
@@ -218,6 +275,13 @@ class Awaryjny {
   }
   std::string plan() const {
     char t[96];
+    if (chce_pobrac()) {
+      if (ip.empty()) return "Plan: czekam na Wi-Fi, potem pobiorę.";
+      if (bat.slaba() && !pob_reczne) return "Plan: pobiorę po podłączeniu ładowarki.";
+      if (pob_za > 90) snprintf(t, sizeof(t), "Plan: pobiorę program za %u min.", (unsigned) ((pob_za + 59) / 60));
+      else snprintf(t, sizeof(t), "Plan: pobiorę program za %u s.", (unsigned) pob_za);
+      return t;
+    }
     if (powod == AW_PODZIAL && !fakty.program_ok) return "Plan: czekam na komputer.";
     if (!fakty.program_ok) return "Plan: czekam na wgranie, zobacz Naprawa.";
     if (!za_) return "Plan: czekam na Twoją decyzję.";
@@ -271,6 +335,8 @@ class Awaryjny {
 
  private:
   uint32_t za_ = 0;
+  bool pob_stop_ = false;
+  std::string blad_() const { return pob_blad.empty() ? "" : "\n" + pob_blad; }
   AwPrzycisk przyciski_[16];
   int ile_ = 0;
   void dodaj_(int x, int y, int w, int h, AwAkcja a) {
@@ -302,7 +368,11 @@ class Awaryjny {
   template<typename D> void naprawa_(D &d) {
     d.napis(8, 34, true, AK_BIALY, "Jak wgrać program", false);
     int y = 60;
-    if (!ip.empty()) {
+    if (ze_strony) {
+      przycisk_(d, 4, 58, 312, 32, ip.empty() ? "1. Pobierz ze strony: brak Wi-Fi" : "1. Pobierz program ze strony", ip.empty() ? AK_KARTA : AK_ZIEL, ip.empty() ? AA_NIC : AA_POBIERZ);
+      d.napis(8, 96, false, AK_ZOLTY, ip.empty() ? "2. Telefonem: sieć " + siec_awaryjna + ", http://192.168.4.1" : "2. Albo plik .bin: http://" + ip, false);
+      y = linie_(d, 113, AK_SZARY, "Login admin, hasło " + haslo + ".", 20);
+    } else if (!ip.empty()) {
       d.napis(8, y, false, AK_ZOLTY, "1. Przeglądarka: http://" + ip, false);
       y = linie_(d, y + 17, AK_SZARY, "Login admin, hasło strony modułu, plik .bin.", 20);
       d.napis(8, y, false, AK_ZOLTY, "2. Albo z komputera przez ESPHome,", false);

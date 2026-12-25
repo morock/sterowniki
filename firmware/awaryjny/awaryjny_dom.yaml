@@ -1,0 +1,30 @@
+# Program awaryjny w wersji domowej: sieci i hasła z secrets.yaml, wgrywanie z komputera przez ESPHome
+substitutions:
+  haslo_www: !secret web_password
+  wifi1_s: !secret wifi_ssid_1
+  wifi1_h: !secret wifi_password_1
+  wifi2_s: !secret wifi_ssid_2
+  wifi2_h: !secret wifi_password_2
+  ap_nazwa: !secret ap_ssid
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+  ap:
+    ssid: !secret ap_ssid
+    password: !secret ap_password
+    ap_timeout: 30s
+
+ota:
+  # allow_partition_access: jednorazowa zmiana podziału pamięci przez Wi-Fi
+  - platform: esphome
+    id: ota_komputer
+    password: !secret ota_password
+    allow_partition_access: true
+    on_begin: { then: [lambda: 'kolaj::aw_wgrywanie(0);'] }
+    on_progress: { then: [lambda: 'kolaj::aw_wgrywanie((int) x);'] }
+    on_end: { then: [lambda: 'kolaj::aw_wgrywanie(100);'] }
+    on_error: { then: [lambda: 'kolaj::aw_wgrywanie(-1);'] }

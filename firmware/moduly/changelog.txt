@@ -3,6 +3,14 @@ Płytka: ESP32-2432S028 "CYD" 2,8" 320x240 - dawny sterownik pieca EspminiA
 Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowania").
 ==========================================================================
 
+Moduł przenośny ze strony (testowa)
+  - Ten sam program z trybem awaryjnym, baterią, domem z daleka i pilotem radia, bez haseł w środku. Instalacja przez USB ze strony.
+
+Program awaryjny 1.2 (moduł przenośny ze strony)
+  - Sam pobiera program główny ze strony projektu: przy aktualizacji i wtedy, gdy główny jest uszkodzony. Sprawdza sumę kontrolną.
+  - Gdy się nie uda, próbuje po 1, 5 i 15 minutach, potem co godzinę. Stary program, jeszcze nieskasowany, wraca po trzech próbach.
+  - Hasło strony do ręcznego wgrania jest losowe i widać je na ekranie Naprawa.
+
 Program awaryjny 1.1 (Mobilna1)
   - Bateria: czy widać miernik, napięcie, prąd, na ile wystarczy, wykres. Ostrzeżenie przy wgrywaniu na słabej baterii.
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.

@@ -6,12 +6,15 @@
 #  Moduł podaje: device_name i friendly_name (te same co w programie głównym).
 # =====================================================================
 substitutions:
-  wersja_awaryjna: "1.1"
+  wersja_awaryjna: "1.2"
   sprzet_plik: awaryjny_cyd.yaml
-  haslo_www: !secret web_password
+  # awaryjny_dom.yaml = sieci i hasła z secrets.yaml, wgrywanie z ESPHome;
+  # awaryjny_publiczny.yaml = bez haseł, sieci z pamięci modułu, sam pobiera program ze strony
+  odmiana_plik: awaryjny_dom.yaml
 
 packages:
   sprzet: !include ${sprzet_plik}
+  odmiana: !include ${odmiana_plik}
 
 esphome:
   name: ${device_name}
@@ -44,7 +47,9 @@ esphome:
             using namespace kolaj;
             auto *w = web_server_base::global_web_server_base;
             w->set_auth_username("admin");
-            w->set_auth_password("${haslo_www}");
+            static std::string haslo = "${haslo_www}";
+            if (haslo.empty()) haslo = awaryjny.haslo = aw_losowe_haslo();  // widać je na ekranie Naprawa
+            w->set_auth_password(haslo.c_str());
             w->add_handler(new StronaAwaryjna());
             w->init();
 
@@ -60,15 +65,6 @@ web_server_base:
   id: serwer
 
 ota:
-  # allow_partition_access: jednorazowa zmiana podziału pamięci przez Wi-Fi
-  - platform: esphome
-    id: ota_komputer
-    password: !secret ota_password
-    allow_partition_access: true
-    on_begin: { then: [lambda: 'kolaj::aw_wgrywanie(0);'] }
-    on_progress: { then: [lambda: 'kolaj::aw_wgrywanie((int) x);'] }
-    on_end: { then: [lambda: 'kolaj::aw_wgrywanie(100);'] }
-    on_error: { then: [lambda: 'kolaj::aw_wgrywanie(-1);'] }
   - platform: web_server
     on_begin: { then: [lambda: 'kolaj::aw_wgrywanie(0);'] }
     on_progress: { then: [lambda: 'kolaj::aw_wgrywanie((int) x);'] }

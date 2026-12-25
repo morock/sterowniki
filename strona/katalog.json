@@ -192,6 +192,12 @@
       "uwaga_pl": "W testach, sprawdzony na kilku modułach autora. Wspólny program modułów: Pogodynka plus kocioł na ekogroszek (licznik podajnika, spalanie, prognoza zasypu), akwarium, rekuperacja, zegar z pogodą, synchronizacja z innymi modułami. Rolę wybierasz po instalacji w Ustawieniach. DHT22 na IO22, DS18B20 na IO27, ekspander PCF8575 na IO16 (SDA) / IO17 (SCL). Płytka CYD w wersji z dwoma gniazdami USB (ST7789).",
       "uwaga_en": "Testing, checked on several of the author's modules. Common module program: the Weather station plus a coal boiler monitor (feeder counter, consumption, refill forecast), aquarium, ventilation, clock with weather, sync with other modules. Choose the role after installing, in Settings. DHT22 on IO22, DS18B20 on IO27, PCF8575 expander on IO16 (SDA) / IO17 (SCL). CYD board, the version with two USB ports (ST7789)."
     },
+    "modul28p": {
+      "pl": "Moduł przenośny 2,8\" (bateria, program awaryjny)",
+      "en": "Portable module 2.8\" (battery, rescue program)",
+      "uwaga_pl": "Tylko do testów, pierwsza wersja. Wspólny program modułów dla płytki noszonej ze sobą: drugi, mały program awaryjny pobiera aktualizacje i naprawia główny, do tego dom z daleka przez internet, pilot do radia i angielski na ekranie. Miernik baterii INA219 albo INA3221: SDA na IO23, SCL na IO19. Nie używaj na module kotła. Płytka CYD w wersji z dwoma gniazdami USB (ST7789).",
+      "uwaga_en": "For testing only, first version. The common module program for a board you carry with you: a second, small rescue program downloads updates and repairs the main one, plus remote home over the internet, a radio remote and English on the screen. INA219 or INA3221 battery meter: SDA on IO23, SCL on IO19. Do not use on the boiler module. CYD board, the version with two USB ports (ST7789)."
+    },
     "modul7": {
       "pl": "Moduł domowy 7\" (kocioł, rekuperacja, akwarium, zegar)",
       "en": "Home module 7\" (boiler, ventilation, aquarium, clock)",
@@ -316,6 +322,11 @@
       "plytka": "cyd28",
       "aplikacja": "modul28",
       "manifest": "firmware/modul28-cyd28/manifest.json"
+    },
+    {
+      "plytka": "cyd28",
+      "aplikacja": "modul28p",
+      "manifest": "firmware/modul28p-cyd28/manifest.json"
     },
     {
       "plytka": "cyd35",

@@ -127,6 +127,56 @@ int main(int, char **v) {
   a.strona = AS_KOLORY, rysuj(a, kat, "kolory");
   a.strona = AS_WGRYWANIE, a.procent = 42, rysuj(a, kat, "wgrywanie");
   a.blad_wgrywania = true, rysuj(a, kat, "blad");
+  {  // v1.2: program główny ze strony
+    const std::string m = "https://x.pl/beta/firmware/m/manifest.json";
+    std::string j = "{\n \"name\": \"Bociek\",\n \"version\": \"0.56\",\n \"builds\": [{\"chipFamily\": \"ESP32\", \"parts\": [{\"path\": \"m.factory.bin\", \"offset\": 0}],\n \"ota\": {\"path\": \"m.ota.bin\", \"md5\": \"0123456789abcdef0123456789abcdef\"}}]}";
+    AwPlik p;
+    sprawdz(aw_manifest(j, m, p) && p.wersja == "0.56" && p.adres == "https://x.pl/beta/firmware/m/m.ota.bin" && p.md5.size() == 32, "manifest: wersja, plik OTA (nie factory), suma");
+    std::string zly = j;
+    zly.replace(zly.find("ESP32"), 5, "ESP8266");
+    sprawdz(!aw_manifest("", m, p) && !aw_manifest(j.substr(0, j.size() - 12), m, p) && !aw_manifest(zly, m, p) && !aw_manifest("<html>404</html>", m, p), "manifest uciety, cudzy albo pusty odrzucony");
+    Awaryjny s;
+    s.modul = "Bociek Przenosny", s.siec_awaryjna = "Bociek", s.haslo = "04718253", s.ze_strony = true;
+    s.miejsce_kb = 2560;
+    s.fakty = {false, true, true};
+    s.ustal();
+    for (int i = 0; i < 100; i++) if (s.pora_pobrac()) sprawdz(false, "pobiera bez Wi-Fi");
+    rysuj(s, kat, "pob_bez_wifi");
+    s.strona = AS_NAPRAWA, rysuj(s, kat, "pob_naprawa_ap");
+    sprawdz(s.trafiony(100, 70) == AA_NIC, "bez Wi-Fi przycisk pobierania nieczynny");
+    s.ip = "192.168.100.100", rysuj(s, kat, "pob_naprawa");
+    sprawdz(s.trafiony(100, 70) == AA_POBIERZ, "przycisk pobierania");
+    s.strona = AS_POWOD;
+    int t = 0;
+    while (!s.pora_pobrac() && t < 100) t++;
+    sprawdz(t < 6, "uszkodzony: pobiera zaraz po polaczeniu");
+    s.pobrano_zle("Strona projektu nie odpowiada.");
+    rysuj(s, kat, "pob_blad");
+    for (t = 0; !s.pora_pobrac() && t < 1000; t++) {}
+    sprawdz(t == 59, "druga proba po minucie");
+    for (int i = 0; i < 20; i++) s.pobrano_zle("Pobieranie przerwane.");
+    sprawdz(s.chce_pobrac() && s.pob_za == 3600, "bez programu probuje dalej, raz na godzine");
+    s.wstrzymaj();
+    sprawdz(!s.chce_pobrac(), "wstrzymane");
+    s.pobierz_teraz();
+    sprawdz(s.pora_pobrac(), "przycisk dziala mimo wstrzymania");
+    Awaryjny u;
+    u.modul = "Bociek Przenosny", u.ze_strony = true, u.ip = "192.168.100.100", u.nota.powod = AW_AKTUALIZACJA, u.fakty = {true, false, false};
+    u.ustal();
+    rysuj(u, kat, "pob_aktualizacja");
+    u.bat.jest = true, u.bat.v = 3.3f, u.bat.ma = 200;
+    for (int i = 0; i < 100; i++) if (u.pora_pobrac()) sprawdz(false, "pobiera przy slabej baterii");
+    u.bat.v = 3.9f;
+    for (int i = 0; i < 3; i++) u.pobrano_zle("Strona projektu nie odpowiada.");
+    sprawdz(!u.chce_pobrac() && u.za() == 15, "po trzech bledach wraca do starego programu");
+    Awaryjny w;
+    w.nota.powod = AW_NA_PROSBE, w.ze_strony = true, w.ip = "1.2.3.4", w.fakty = {true, false, false};
+    w.ustal();
+    for (int i = 0; i < 1000; i++) if (w.pora_pobrac()) sprawdz(false, "na prosbe nic nie pobiera sam");
+    Awaryjny d;
+    d.fakty = {false, true, true}, d.ip = "1.2.3.4", d.ustal();
+    sprawdz(!d.chce_pobrac(), "wersja domowa nic nie pobiera");
+  }
   sprawdz(w_granicach, "napisy mieszcza sie na ekranie");
   puts("Wszystko dobrze");
 }

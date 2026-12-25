@@ -56,6 +56,17 @@ głównego, po 5 s sama przepisuje się na swoje stałe miejsce i startuje stamt
 główny". Potem wgrać zwykły program główny. Brak prądu w trakcie nie szkodzi: przepisywanie zaczyna się od nowa.
 Potrzebny jest podział z programem awaryjnym; wersja, która już jest na module, może być stara (1.0).
 
+## Wersja ze strony (od 1.2): moduł przenośny
+
+`python3 firmware/publiczny/generuj_moduly.py 28p KATALOG` składa oba programy bez haseł (`awaryjny_publiczny.yaml`
+zamiast `awaryjny_dom.yaml`), a `zloz_przenosny.py` łączy je w jeden plik do instalacji przez USB. W odróżnieniu od
+zwykłego `firmware.factory.bin` ten plik ma program awaryjny na jego miejscu i nie rusza ustawień (NVS).
+
+Aktualizacja: program główny znajduje nową wersję i przechodzi w tryb awaryjny, a ten czyta `manifest.json`
+z kanału, z którego moduł był instalowany, pobiera plik i sprawdza sumę. Tak samo naprawia uszkodzony program.
+Sieci Wi-Fi bierze z pamięci modułu. Na słabej baterii czeka na ładowarkę. Samego programu awaryjnego strona
+nie aktualizuje: plik wgrywa się ręcznie na ekranie Naprawa albo przez USB.
+
 ## Bateria i sieć
 
 Miernik INA219 / INA3221 na tych samych pinach co w programie głównym (SDA IO23, SCL IO22 albo IO19); kalibracja
