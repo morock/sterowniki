@@ -16,7 +16,7 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
-v0.60 - w budowie
+v0.60 - 2026-12-25 (testowa)
   - Kocioł: stan zasobnika schodzi poniżej zera i pokazuje, ile spalono po obliczeniowym końcu węgla. Załadunek liczy się od zera,
     minus nie zmniejsza nowego węgla. Prognoza i pasek przy minusie pokazują zero.
   - Sieć Wi-Fi: w trakcie szukania duży, żółty napis z liczbą znalezionych sieci i pasek postępu. Kolejne stuknięcia
