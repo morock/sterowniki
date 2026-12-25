@@ -164,6 +164,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Rekuperator w domu sam się restartuje (24/25.12 ok. 0:32 i 0:49). Do wersji 0.2.2 doszła "Przyczyna restartu"; wgranie na rekuperator i PogPiwnica zlecone.
   25.12: rekuperator zapisał przyczynę restartu: spadek napięcia (ok. 1:12). To kieruje na zasilacz, przewód albo zakłócenia od przekaźników, nie na program; obserwacja z 0.2.3 trwa.
   PogPiwnica 0.33 -> 0.55: 5 minut bez błędów, najmniej wolnego RAM 47 kB, wykres ciśnienia rekuperatora się wypełnia. Moduł 7": pełna kopia pamięci przed wgraniem, sprawdzona.
+  0.55 wgrane przez Wi-Fi na 4,3", dwa 3,5" (ESP32-S3), 7" i cztery moduły 2,8": po 5 minut bez błędów i restartów, ustawienia zostały. Poza siecią: 3,5" rezyst., Turkus, PogPraca. Kocioł na końcu.
   Portal domowy 0.7.0 i konta 0.3.0 (gałąź `portal`): polski i angielski, wybór według przeglądarki albo przyciskiem. Sprawdzone testami i w przeglądarce.
   Przygotowane wydanie 0.55 (gałąź `wydanie-055`, plan w `materialy/wydanie-0.55.md`): połączone z `main`, testy logiki przechodzą. Czeka na wgrania i zgodę użytkownika.
 

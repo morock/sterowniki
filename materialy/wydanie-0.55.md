@@ -23,11 +23,11 @@ Tryb awaryjny **nie wchodzi** do wersji z instalatora: wymaga innego podziału p
 
 | Płytka | Program | Na module | Do stabilnej |
 |---|---|---|---|
-| CYD 2,8" | 0.55 | Mobilna1, PogPiwnica: bez błędów i restartów | po kroku 2 |
+| CYD 2,8" | 0.55 | Mobilna1, PogPiwnica i 4 kolejne moduły: 5 min bez błędów i restartów | po kroku 2 |
 | CYD 3,5" rezyst. | 0.55 | czeka na wgranie | |
-| ESP32-S3 3,5" | 0.55 | czeka na wgranie | |
-| ESP32-P4 4,3" | 0.55 | czeka na wgranie | |
-| ESP32-S3 7" | 0.55 | czeka na wgranie, obserwować paski na ekranie | |
+| ESP32-S3 3,5" | 0.55 | 2 moduły, 5 min bez błędów, najmniej RAM 62 kB | |
+| ESP32-P4 4,3" | 0.55 | 5 min bez błędów, najmniej RAM 247 kB | |
+| ESP32-S3 7" | 0.55 | 5 min bez błędów, najmniej RAM 14 kB przy starcie (potem 62 kB); paski do obejrzenia | |
 | Rekuperator ESP32 | 0.2.3 | wgrany, w obserwacji; jeden restart ze spadku napięcia | |
 | KC868-A6 / A16 | 0.2.2 / 0.6.4 | czeka na wgranie | |
 
