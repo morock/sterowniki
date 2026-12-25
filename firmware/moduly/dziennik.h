@@ -193,13 +193,17 @@ class KartaSD {
       bledy_ = 0;
       return true;
     }
-    ostatni_blad_ = esphome::str_sprintf("%s: %s (errno %d)", sciezka.c_str() + 4, strerror(blad), blad);
+    // v0.58: na pełnej karcie system plików zgłasza "No such file or directory", co nic nie mówi
+    odswiez_miejsce();
+    const bool pelna = rozmiar_mb_ && !wolne_mb_;
+    ostatni_blad_ = pelna ? std::string(TL("karta pelna, usun z niej pliki")) : esphome::str_sprintf("%s: %s (errno %d)", sciezka.c_str() + 4, strerror(blad), blad);
     nowy_blad_ = true;
     ESP_LOGW(TAG_D, "Blad zapisu SD: %s", ostatni_blad_.c_str());
     if (++bledy_ >= 3) {
       ESP_LOGW(TAG_D, "3 bledy zapisu z rzedu - odmontowuje karte");
       odmontuj();
       bledy_ = 0;
+      if (pelna) ostatnia_proba_ = esphome::millis(), przerwa_ms_ = 600000;  // nie co minutę, bo zasypuje dziennik
     }
     return false;
   }

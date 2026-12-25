@@ -16,6 +16,10 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.58 - w budowie
+  - Poprawka: sieć podana telefonem nie zastępuje już pozostałych z listy, a nowe hasło do znanej sieci zapisuje się na stałe.
+  - Pełna karta SD: czytelny komunikat zamiast "No such file or directory" i ponowna próba co 10 minut.
+
 v0.57 - 2026-12-25 (testowa)
   - Poprawka: sieć Wi-Fi podana telefonem przez sieć "Bociek" zostaje na liście modułu. Dawniej przestawała działać po dodaniu
     drugiej sieci na ekranie, a na module przenośnym nie znał jej tryb awaryjny.

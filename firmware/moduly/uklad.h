@@ -112,6 +112,13 @@ class Uklad {
     ustaw(sieci[0].haslo, sizeof(sieci[0].haslo), haslo);
     return zapisz_sieci_();
   }
+  // sieć, z którą moduł właśnie się połączył: true = trzeba dopisać ją do listy albo poprawić hasło
+  bool nowa_siec(const std::string &ssid, const std::string &haslo) const {
+    if (ssid.empty()) return false;
+    for (const auto &s : sieci)
+      if (ssid == s.ssid) return haslo != s.haslo;
+    return true;
+  }
   bool usun_siec(const std::string &ssid) {
     usun_siec_(ssid);
     return zapisz_sieci_();

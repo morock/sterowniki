@@ -982,6 +982,7 @@ Zegar zsynchronizowany (NTP)	Clock synchronised (NTP)
 Karta SD wyjeta	SD card removed
 Karta SD wlozona: %u MB, wolne %u MB	SD card inserted: %u MB, %u MB free
 Blad SD:	SD error:
+karta pelna, usun z niej pliki	card full, delete some files
 Karta SD wyjeta lub blad zapisu	SD card removed or write error
 Czujnik %s: %s	Sensor %s: %s
 odczyt OK	reading OK

@@ -139,7 +139,17 @@ src = zamien(src, '        pogoda::loguj(pogoda::K_OK, TL("Wi-Fi polaczone"), t.
              '        if (esp_wifi_get_config(WIFI_IF_STA, &siec) == ESP_OK) {\n'
              '          const std::string nazwa((const char *) siec.sta.ssid, strnlen((const char *) siec.sta.ssid, 32));\n'
              '          const std::string haslo((const char *) siec.sta.password, strnlen((const char *) siec.sta.password, 64));\n'
-             '          if (!nazwa.empty() && !kolaj::uklad.zapisana(nazwa)) kolaj::uklad.dodaj_siec(nazwa, haslo);\n'
+             '          bool dobrze = true;\n'
+             '          if (kolaj::uklad.nowa_siec(nazwa, haslo)) dobrze = kolaj::uklad.dodaj_siec(nazwa, haslo);\n'
+             '          // v0.58: zapis ESPHome zastępuje przy starcie całą listę jedną siecią; skoro jest na liście, można go skasować\n'
+             '          nvs_handle_t h;\n'
+             '          if (dobrze && !nazwa.empty() && nvs_open("esphome", NVS_READWRITE, &h) == ESP_OK) {\n'
+             '            bool zmiana = false;\n'
+             '            for (uint32_t klucz : {(uint32_t) App.get_config_version_hash(), (uint32_t) 88491487UL})\n'
+             '              zmiana |= nvs_erase_key(h, std::to_string(klucz).c_str()) == ESP_OK;\n'
+             '            if (zmiana) nvs_commit(h);\n'
+             '            nvs_close(h);\n'
+             '          }\n'
              '        }\n')
 # aktualizacją zajmuje się nowosci.h: ekran Info, ponawianie nieudanych prób, dopisek płytki w numerze wersji
 a = src.index("    on_update_available:\n")
