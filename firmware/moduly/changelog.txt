@@ -8,6 +8,13 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.56 - w budowie
+  - Info -> "Sprawdz aktualizacje" i "Zainstaluj": nową wersję ze strony można wgrać z ekranu, bez panelu WWW.
+  - Nieudana automatyczna aktualizacja jest ponawiana po 10 min, 1 h, 6 h, a potem raz na dobę. Dawniej moduł czekał do restartu.
+  - Gdy po starcie nie było internetu, moduł szuka nowej wersji co 15 minut, a nie dopiero po 6 godzinach.
+  - Moduł na baterii poniżej 30% sam się nie aktualizuje, czeka na ładowarkę.
+  (Dotyczy modułów z programem ze strony projektu.)
+
 v0.55 - 2026-12-25
   - Poprawka: kafelek ciśnienia rekuperatora otwiera wykres z 24 godzin, 3 i 7 dni. Rekuperator bez ekranu musi mieć nowy
     program (ESP32 i KC868-A6 0.2.2, KC868-A16 0.6.4); starszy nie zapisuje ciśnienia i wykres czeka na dane.

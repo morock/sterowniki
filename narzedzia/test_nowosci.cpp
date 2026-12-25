@@ -1,0 +1,35 @@
+// Test ponawiania aktualizacji ze strony (nowosci.h).
+//   g++ -std=c++17 -Wall -I firmware/moduly -o test_nowosci narzedzia/test_nowosci.cpp && ./test_nowosci
+#include <cstdlib>
+#define NOWOSCI_SAMA_LOGIKA
+#include "../firmware/moduly/nowosci.h"
+using namespace kolaj;
+static int nr = 0;
+static void sprawdz(bool ok, const char *co) {
+  printf("%2d %s %s\n", ++nr, ok ? "OK  " : "BLAD", co);
+  if (!ok) exit(1);
+}
+int main() {
+  sprawdz(wersja_nowsza("0.56", "0.55") && !wersja_nowsza("0.55", "0.56") && !wersja_nowsza("0.56", "0.56"), "numer programu");
+  sprawdz(wersja_nowsza("0.100", "0.99") && wersja_nowsza("1.0", "0.99"), "porownanie liczb, nie napisow");
+  sprawdz(wersja_nowsza("0.56-43.07", "0.55-43.09") && wersja_nowsza("0.56-43.08", "0.56-43.07") && !wersja_nowsza("0.56-43.07", "0.56-43.07"), "dopisek plytki");
+  ProbyAktualizacji p;
+  uint32_t ms = 12000;
+  sprawdz(p.za("0.57", ms) == 0, "nowa wersja od razu");
+  p.proba("0.57", ms);
+  sprawdz(p.ile("0.57") == 1 && p.za("0.57", ms) == 600, "druga proba po 10 minutach");
+  ms += 600000;
+  sprawdz(p.za("0.57", ms) == 0, "minelo 10 minut");
+  p.proba("0.57", ms);
+  sprawdz(p.za("0.57", ms) == 3600, "trzecia po godzinie");
+  p.proba("0.57", ms), sprawdz(p.za("0.57", ms) == 6 * 3600, "czwarta po 6 godzinach");
+  for (int i = 0; i < 20; i++) p.proba("0.57", ms);
+  sprawdz(p.za("0.57", ms) == 24 * 3600, "dalej raz na dobe");
+  sprawdz(p.za("0.58", ms) == 0 && p.ile("0.58") == 0, "nowsza wersja zaczyna od zera");
+  ProbyAktualizacji q;  // restart: liczba prob z pamieci, czas od startu
+  q.z = p.z;
+  sprawdz(q.za("0.57", 12000) > 23 * 3600, "po restarcie nie wgrywa w kolko");
+  ms = 0xFFFFFFFFu - 1000, p.proba("0.59", ms);
+  sprawdz(p.za("0.59", ms + 601000) == 0 && p.za("0.59", ms + 300000) == 300, "przepelnienie zegara");
+  puts("Wszystko OK");
+}

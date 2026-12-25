@@ -98,22 +98,10 @@ text:
     on_value:
       - lambda: 'kolaj::sync_modul.klucz = x;'
 """)
-src = zamien(src, """              - lambda: 'return pogoda::nowsza_wersja(id(aktualizacja).update_info.latest_version.c_str(), "${wersja}");'
-""", """              # wersja z dopiskiem płytki, np. 0.27-43.02: najpierw program, potem dopisek
-              - lambda: |-
-                  auto liczby = [](const char *s, int *v) {
-                    for (int i = 0; i < 5; i++) v[i] = 0;
-                    sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]);
-                    const char *m = strchr(s, '-');
-                    if (m) sscanf(m + 1, "%d.%d", &v[3], &v[4]);
-                  };
-                  int a[5], b[5];
-                  liczby(id(aktualizacja).update_info.latest_version.c_str(), a);
-                  liczby("${wersja}", b);
-                  for (int i = 0; i < 5; i++)
-                    if (a[i] != b[i]) return a[i] > b[i];
-                  return false;
-""")
+# aktualizacją zajmuje się nowosci.h: ekran Info, ponawianie nieudanych prób, dopisek płytki w numerze wersji
+a = src.index("    on_update_available:\n")
+b = src.index("            - update.perform: aktualizacja\n", a) + len("            - update.perform: aktualizacja\n")
+src = src[:a] + src[b:]
 p.write_text(src, encoding="utf-8")
 
 # 3. kociol.yaml bez danych autora
@@ -127,6 +115,15 @@ for i in (1, 2):
 src = zamien(src, "w->init_sta(2 + n);", "w->init_sta(n);")
 src = zamien(src, '  pogoda_miasto: !secret pogoda_miasto\n  pogoda_lat: !secret pogoda_lat\n  pogoda_lon: !secret pogoda_lon\n',
              '  pogoda_miasto: ""\n  pogoda_lat: "52.23"\n  pogoda_lon: "21.01"\n')
+src = zamien(src, "            kolaj::panel_www.wedlug_ustawien();\n", """            kolaj::panel_www.wedlug_ustawien();
+            // aktualizacja ze strony projektu (nowosci.h)
+            kolaj::nowosci.sprawdz = [] { id(aktualizacja).status_clear_error(); id(aktualizacja).update(); };
+            kolaj::nowosci.instaluj = [] { id(aktualizacja).perform(true); };
+            kolaj::nowosci.blad = []() -> bool { return id(aktualizacja).status_has_error(); };
+            kolaj::nowosci.autom = []() -> bool { return id(auto_aktualizacja).state; };
+            kolaj::nowosci.start("${wersja}");
+            id(aktualizacja).add_on_state_callback([] { kolaj::nowosci.stan((int) id(aktualizacja).state, id(aktualizacja).update_info.latest_version); });
+""")
 # strona WWW zawsze włączona: tam ustawia się klucz, hasło i zdalny dostęp (Ustawienia -> RAM)
 src = zamien(src, '  ram_wyl: "0"', '  ram_wyl: "16"')
 src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')

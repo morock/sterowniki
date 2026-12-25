@@ -1378,3 +1378,19 @@ wzmacniacz z cicha melodia	amplifier with a quiet tune
 reszta plytki	rest of the board
 zostaje w glebokim snie, tylko razem: stabilizator 3,3 V, USB CH340, wzmacniacz, uklad dotyku, INA z dioda, karta SD	left in deep sleep, only together: 3.3 V regulator, USB CH340, amplifier, touch chip, INA with LED, SD card
   (czekam na historie)	  (waiting for history)
+Sprawdz aktualizacje	Check for update
+Aktualizacja z ekranu do 	Update from screen to 
+Aktualizacja do 	Updating to 
+, proba %d	, attempt %d
+Sprawdzam...	Checking...
+Nie udalo sie sprawdzic. Czy modul ma internet?	Check failed. Does the module have internet?
+Masz wersje 	You have version 
+. Nowej jeszcze nie szukalem.	. Not checked for a newer one yet.
+Masz najnowsza wersje: 	You have the latest version: 
+Jest nowa wersja 	New version 
+, masz 	 available, you have 
+Automatyczne aktualizacje sa wylaczone.	Automatic updates are off.
+Sama wgra sie po podlaczeniu ladowarki.	It will install once the charger is connected.
+Nieudane proby: %d, nastepna za %d min.	Failed attempts: %d, next in %d min.
+Nieudane proby: %d, nastepna za %d h.	Failed attempts: %d, next in %d h.
+Zainstaluj 	Install 
