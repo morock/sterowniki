@@ -50,6 +50,9 @@ Kody stałe da się podsłuchać, więc nie do bram, zamków ani ogrzewania.
 Radio gra na 4,3" (ma osobny układ dźwięku), a każdy moduł z ekranem może być do niego pilotem.
 25.12 właściciel chce radio także na 7" (S3, 8 MB PSRAM). Najpierw: czy płytka ma złącze głośnika i jakie piny I2S (możliwy konflikt z czujnikami
 IO17 / IO18), potem próba samego dźwięku. Ryzyko: mało szybkiej pamięci (dołek 14 kB) i paski na ekranie, bo obraz ciągle czyta PSRAM.
+Zdjęcie sprzedawcy (25.12): jest złącze P6 "Speak" (2 styki) i układ U4 (8 nóżek, wygląda na NS4168, I2S). Piny do potwierdzenia: BCLK IO0 (tak podaje
+użytkownik forum HA), LRCLK IO18, DOUT IO17. Skutek: czujniki DHT / DS18B20 z IO17 / IO18 i przycisk BOOT nie działają razem z radiem; wolnych pinów płytka
+nie ma, zostaje I2C (IO19 / IO20) albo złącze SPI (IO10-IO13), jeśli nie ma karty SD. Kod radia: `plytki/43/radio43.h`, dźwięk jak w `plytki/35/panel35.yaml`.
 - [ ] Pilot na Mobilna1 (v0.54, `pilot.h`): napisany, steruje przez Home Assistanta, więc 4,3" / 3,5" zostają bez zmian. Do sprawdzenia na module.
 - [ ] Najpierw w pełni sprawne radio na 4,3": stabilna praca przez wiele godzin, stacje, MP3 z karty, głośność, budzik z radiem.
 - [ ] Pilot na innych modułach przez sieć modułów (`synchro.h`): graj / stop, stacja, głośność, co teraz gra.
