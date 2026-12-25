@@ -76,6 +76,10 @@ Adresy z DHCP mogą się zmienić. Moduły o nazwach `ESP32mini…` to stary pro
 
 - Biegi wybiera się zwarciem przewodu wspólnego z jednym z trzech, bez 230 V. Gdy nic nie jest zwarte, rekuperator chodzi na biegu 1,
   dlatego wyłącza go osobny przekaźnik zasilania.
+- **Dotychczasowy sterownik ścienny IB-Tron 3100 FAN 12V ver.3** (zdjęcia 25.12, opis z instrukcji Insbud): RJ-12 od lewej SI, HI, MED, LO, COM, +.
+  COM = minus zasilania, + = plus 12 V, SI = sygnał zabrudzonego filtra (wejście sterownika). Zworka J3: GND = bieg przez zwarcie linii do COM,
+  Vcc = bieg przez podanie + na linię. Od tego zależy, czy przewodem wspólnym przekaźników jest COM, czy +. Położenie J3 do sprawdzenia.
+  Właściciel wybrał 25.12 zamianę na KC868-A6 (przekaźniki 1/2/3 = LO/MED/HI). Zasilania 230 V na razie nie przełączać.
 - **A16 daje na wyjściach +12 V, to nie są styki.** Biegi tylko przez osobne przekaźniki z cewką 12 V.
 - Serwa: PCA9685 na I2C, osobne zasilanie 5 V, wspólna masa.
 - A16 potrzebuje 12 V także do pracy przez USB.
