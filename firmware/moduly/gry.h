@@ -699,7 +699,7 @@ class Gry {
     lv_draw_label(l, &d, &a);
   }
   void rysuj_ranking_(lv_layer_t *l, const lv_area_t &a) const {
-    const int w = lv_area_get_width(&a), x = a.x1, h = 17;
+    const int w = lv_area_get_width(&a), x = a.x1;
     // kolumny w procentach szerokości, wyrównane do prawej
     const int k[5] = {0, w * 52 / 100, w * 68 / 100, w * 84 / 100, w};
     auto wiersz = [&](int y, const std::string &n, const std::string &p, const std::string &r, const std::string &c, const std::string &g, uint32_t kol) {
@@ -709,8 +709,13 @@ class Gry {
     };
     if (!rank_ile) return tekst_(l, x + 4, a.y1 + 8, w - 8, wyniki.kto()[0] ? TL("Nikt jeszcze nie skonczyl takiej gry") : TL("Zaloguj sie i zagraj, zeby byc w rankingu"), 0xC8D0D8, LV_TEXT_ALIGN_LEFT);
     wiersz(a.y1, rank_moje ? wyniki.kto() : TL("Gracz"), TL("Punkty"), TL("Poz."), TL("Czas"), TL("Wygr."), 0x8FD3FF);
+    std::string t = rank_moje ? esphome::str_sprintf("Najdluzsza seria wygranych: %d", rank_seria) : std::string();
+    if (wyniki.modulow() > 1) t += esphome::str_sprintf("%sModuly razem: %d", rank_moje ? ".  " : "", wyniki.modulow());
     static const uint32_t MEDAL[3] = {0xFFD166, 0xCFD8DC, 0xE0A070};
     const int ile = std::min<int>(rank_ile, 6);
+    const bool stopka = ile < 6 && !t.empty();
+    // odstęp z wysokości pola, nie w pikselach: duże ekrany mają czcionkę dwa razy większą
+    const int h = std::min<int>(lv_area_get_height(&a) / (ile + 1 + stopka), lv_font_get_line_height(&lv_font_montserrat_12) * 3 / 2);
     // z ilu gier i poziomów składa się jeden wiersz
     for (int i = 0; i < ile; i++) {
       const int pol = !rank_moje ? Wyniki::pol(rank_gra, rank_poziom) : rank_gra >= 0 || rank_poziom >= 0 ? 1 : Wyniki::pol(i, -1);  // moje: wiersz = gra
@@ -719,9 +724,7 @@ class Gry {
       wiersz(a.y1 + (i + 1) * h, n, std::to_string((unsigned) r.punkty), esphome::str_sprintf("%d/%d", __builtin_popcount(rank[i].grane), pol), r.czas ? sek_(r.czas) : "-",
              r.gry > 99 ? esphome::str_sprintf("%d%%", r.wygrane * 100 / r.gry) : esphome::str_sprintf("%d/%d", r.wygrane, r.gry), !rank_moje && i < 3 ? MEDAL[i] : 0xFFFFFF);
     }
-    std::string t = rank_moje ? esphome::str_sprintf("Najdluzsza seria wygranych: %d", rank_seria) : std::string();
-    if (wyniki.modulow() > 1) t += esphome::str_sprintf("%sModuly razem: %d", rank_moje ? ".  " : "", wyniki.modulow());
-    if (ile < 6 && !t.empty()) tekst_(l, x + 4, a.y1 + (ile + 1) * h + 2, w - 8, t.c_str(), 0xC8D0D8, LV_TEXT_ALIGN_LEFT);
+    if (stopka) tekst_(l, x + 4, a.y1 + (ile + 1) * h, w - 8, t.c_str(), 0xC8D0D8, LV_TEXT_ALIGN_LEFT);
   }
 
   // ---- plansza ----
