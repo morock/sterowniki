@@ -488,44 +488,35 @@
      "en": "a USB data cable and a 5 V power supply, at least 2 A"
     },
     {
-     "pl": "opcjonalnie czujniki DHT22 (temperatura i wilgotność) albo DS18B20 (temperatura) i rezystor 4,7 kΩ do DS18B20",
-     "en": "optional sensors: DHT22 (temperature and humidity) or DS18B20 (temperature) with a 4.7 kΩ resistor for DS18B20"
+     "pl": "opcjonalnie mały głośnik 4–8 Ω, 2–3 W, z wtyczką do złącza „Speak”",
+     "en": "optional small speaker, 4–8 Ω, 2–3 W, with a plug for the “Speak” connector"
     },
     {
-     "pl": "opcjonalnie karta microSD w formacie FAT32 na historię i kopię ustawień",
-     "en": "optional microSD card formatted as FAT32 for history and a settings backup"
+     "pl": "opcjonalnie karta microSD w formacie FAT32 na historię, kopię ustawień i muzykę MP3",
+     "en": "optional microSD card formatted as FAT32 for history, a settings backup and MP3 music"
     }
    ],
    "wgranie": [],
    "podlacz": [
     {
-     "gdzie": "P4 / P5: IO17",
-     "pl": "czujnik 1: DHT22 albo DS18B20",
-     "en": "sensor 1: DHT22 or DS18B20"
+     "gdzie": "P6: Speak",
+     "pl": "głośnik (wzmacniacz jest na płytce)",
+     "en": "speaker (the amplifier is on the board)"
     },
     {
-     "gdzie": "P4 / P5: IO18",
-     "pl": "czujnik 2: DHT22 albo DS18B20",
-     "en": "sensor 2: DHT22 or DS18B20"
-    },
-    {
-     "gdzie": "P4 / P5: 3.3V, GND",
-     "pl": "zasilanie czujników",
-     "en": "sensor supply"
+     "gdzie": "P3 / P4 / P5: IO17, IO18",
+     "pl": "zostaw wolne, tędy idzie dźwięk",
+     "en": "leave free, the sound uses them"
     }
    ],
    "uwagi": [
     {
-     "pl": "Moduł sam rozpoznaje, czy podłączony jest DHT22, czy DS18B20. Po podłączeniu uruchom go ponownie",
-     "en": "The module detects by itself whether a DHT22 or DS18B20 is connected. Restart it after wiring"
+     "pl": "Głośnik podłączaj przy odłączonym zasilaniu",
+     "en": "Connect the speaker with the power off"
     },
     {
-     "pl": "DS18B20: do 4 na jednym przewodzie, jeden rezystor 4,7 kΩ między DATA a 3,3 V",
-     "en": "DS18B20: up to 4 on one wire, a single 4.7 kΩ resistor between DATA and 3.3 V"
-    },
-    {
-     "pl": "Goły DHT22 potrzebuje rezystora 4,7–10 kΩ między DATA a 3,3 V. Czujnik na małej płytce ma go już wbudowany",
-     "en": "A bare DHT22 needs a 4.7–10 kΩ resistor between DATA and 3.3 V. A sensor on a small board already has it"
+     "pl": "Czujników DHT22 i DS18B20 nie da się już podłączyć do tej płytki. Temperatury pokaże z innych modułów i z internetu",
+     "en": "DHT22 and DS18B20 sensors can no longer be connected to this board. It shows temperatures from other modules and the internet"
     },
     {
      "pl": "Na złączu P1 jest 5 V, nie podłączaj tam czujników",
@@ -540,6 +531,10 @@
     {
      "pl": "Zębatka na ekranie głównym otwiera Menu: ustawienia, ekran, dźwięk, Wi-Fi, dziennik, gry",
      "en": "The gear on the main screen opens Menu: settings, screen, sound, Wi-Fi, log and games"
+    },
+    {
+     "pl": "Radio internetowe i MP3 z karty: <b>Menu → Radio</b>. Na początku gra cicho, głośność zmieniasz plusem i minusem",
+     "en": "Internet radio and MP3 from the card: <b>Menu → Radio</b>. It starts quietly, use plus and minus for volume"
     },
     {
      "pl": "Rolę (odbiór, kocioł, akwarium, rekuperacja) wybierasz w <b>Menu → Ustaw funkcje</b>",
@@ -560,8 +555,8 @@
      "en": "The screen flickers or the module restarts: use a stronger supply (at least 2 A) and a shorter cable"
     },
     {
-     "pl": "Czujnik pokazuje „--”: sprawdź, czy DATA jest na właściwym pinie i czy zasilanie to 3,3 V, potem uruchom moduł ponownie",
-     "en": "A sensor shows “--”: check that DATA is on the right pin and the supply is 3.3 V, then restart the module"
+     "pl": "Nie słychać radia: sprawdź wtyczkę w „Speak” i zwiększ głośność w <b>Menu → Radio</b>",
+     "en": "No sound: check the “Speak” plug and turn the volume up in <b>Menu → Radio</b>"
     }
    ]
   },

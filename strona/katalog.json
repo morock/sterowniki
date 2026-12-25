@@ -265,7 +265,9 @@
     {
       "plytka": "8048s070",
       "aplikacja": "modul7",
-      "manifest": "firmware/modul7-8048s070/manifest.json"
+      "manifest": "firmware/modul7-8048s070/manifest.json",
+      "uwaga_pl": "Z radiem: głośnik na złączu Speak (P6), Menu - Radio, start z głośnością 5 %. Czujników DHT22 i DS18B20 nie da się podłączyć, ich piny (IO17, IO18) zajmuje dźwięk.",
+      "uwaga_en": "With radio: speaker on the Speak connector (P6), Menu - Radio, starts at 5 % volume. DHT22 and DS18B20 sensors cannot be connected, the sound uses their pins (IO17, IO18)."
     },
     {
       "plytka": "esp32",

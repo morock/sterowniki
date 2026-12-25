@@ -1,6 +1,7 @@
 # Pogodynka 7 (Sunton ESP32-8048S070C, 7" 800x480) - wspólny program modułów 2,8" w wersji 7".
 # Rola przy pierwszym starcie: Odbior, ekran główny: zegar (z pogodą i innymi modułami).
-# Złącza: IO17 = DHT22 / DS18B20, IO18 = drugi DHT22 / DS18B20, I2C IO19/IO20 (z dotykiem) = PCF8575 / INA.
+# Czujników na IO17 / IO18 nie wolno podłączać (dźwięk). I2C IO19/IO20 (z dotykiem) = PCF8575 / INA.
+# Głośnik na złączu P6 "Speak" (wzmacniacz I2S na płytce): BCLK IO0, LRCLK IO18, DOUT IO17. (sprawdzone 25.12.2026)
 #
 # Składanie i kompilacja (katalog kompilacji ma własny secrets.yaml, także klucz_synchro):
 #     python przygotuj7.py
@@ -21,6 +22,86 @@ substitutions:
   rola: "Odbior"
   ekran_glowny: "3"
   ina219: "0"
+  io_glosnik: "26"   # 26 = "głośnik jest" (na 7" to wzmacniacz I2S, nie pin)
 
 packages:
   kociol: !include kociol.yaml
+
+# Dźwięk (jak na 3,5" pojemnościowym): radio i melodie grają razem przez mikser, na start 5 %.
+esphome:
+  on_boot:
+    - priority: -120
+      then:
+        - lambda: |-
+            kolaj::radio43.start(id(odtwarzacz), id(glosnik_i2s));
+            pogoda::glosnosc43 = [](float a) { return kolaj::radio43.wzmocnienie(a); };
+            if (kolaj::radio43.pierwszy_start()) {
+              ESP_LOGI("radio", "Pierwszy start z glosnikiem: glosnosci 5 %%");
+              auto m = id(odtwarzacz).make_call();
+              m.set_volume(0.05f);
+              m.perform();
+              auto g = id(glosnosc).make_call();
+              g.set_value(5);
+              g.perform();
+              kolaj::dzwieki.u.glosnosc = 5;
+              kolaj::dzwieki.zmien();
+              kolaj::uklad.u.bud_glos = 5;
+              kolaj::uklad.zapisz();
+            }
+
+i2s_audio:
+  - id: i2s_wyj
+    i2s_bclk_pin: { number: GPIO0, ignore_strapping_warning: true }
+    i2s_lrclk_pin: GPIO18
+
+speaker:
+  - platform: i2s_audio
+    id: glosnik_i2s
+    i2s_audio_id: i2s_wyj
+    i2s_dout_pin: GPIO17
+    dac_type: external
+    channel: stereo
+    sample_rate: 48000
+    bits_per_sample: 16bit
+    buffer_duration: 100ms
+  - platform: mixer
+    id: mikser
+    output_speaker: glosnik_i2s
+    num_channels: 2
+    task_stack_in_psram: true   # na 7" brakuje szybkiej pamięci wewnętrznej
+    source_speakers:
+      - id: mikser_media
+      - id: mikser_melodie
+  - platform: resampler
+    id: glosnik_media
+    output_speaker: mikser_media
+    task_stack_in_psram: true
+  - platform: resampler
+    id: glosnik_melodie
+    output_speaker: mikser_melodie
+    task_stack_in_psram: true
+
+media_source:
+  - platform: audio_http
+    id: zrodlo_http
+    buffer_size: 400000
+    task_stack_in_psram: true
+
+media_player:
+  - platform: speaker_source
+    id: odtwarzacz
+    name: "Radio"
+    volume_initial: 0.05
+    volume_min: 0.0
+    volume_max: 1.0
+    media_pipeline:
+      speaker: glosnik_media
+      sources: [zrodlo_http]
+      format: MP3
+    on_state:
+      - lambda: 'kolaj::radio43.na_stan();'
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: 'kolaj::radio43.tick();'

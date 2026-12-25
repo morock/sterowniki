@@ -26,6 +26,10 @@
 #include "esp_random.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#ifdef PLYTKA7
+#include "esp_heap_caps.h"
+#include "freertos/idf_additions.h"
+#endif
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/preferences.h"
@@ -91,7 +95,11 @@ inline void zadanie_skan(void *) {
   nowe_pliki.swap(nowe);
   skan_gotowy = true;  // listę podmienia główna pętla (przejmij()), żeby ekran nie czytał jej w trakcie zmiany
   ESP_LOGI(TAG, "Karta SD: %d plikow MP3", (int) nowe_pliki.size());
+#ifdef PLYTKA7
+  vTaskDeleteWithCaps(nullptr);
+#else
   vTaskDelete(nullptr);
+#endif
 }
 
 // skanowanie w tle (karta może mieć dużo plików)
@@ -99,7 +107,11 @@ inline void skanuj() {
   if (skan_trwa) return;
   skan_trwa = true;
   skan_gotowy = false;
+#ifdef PLYTKA7
+  if (xTaskCreatePinnedToCoreWithCaps(zadanie_skan, "sd_skan", 8192, nullptr, 1, nullptr, 0, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) skan_trwa = false;
+#else
   if (xTaskCreatePinnedToCore(zadanie_skan, "sd_skan", 8192, nullptr, 1, nullptr, 0) != pdPASS) skan_trwa = false;
+#endif
 }
 // wywoływane z głównej pętli: true = jest nowa lista
 inline bool przejmij() {
@@ -220,6 +232,9 @@ inline void uruchom_serwer() {
   cfg.ctrl_port = 32790;
   cfg.max_open_sockets = 3;
   cfg.stack_size = 6144;
+#ifdef PLYTKA7
+  cfg.task_caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+#endif
   cfg.lru_purge_enable = true;
   cfg.uri_match_fn = httpd_uri_match_wildcard;
   cfg.core_id = 0;

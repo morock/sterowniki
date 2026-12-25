@@ -26,6 +26,10 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#ifdef PLYTKA7
+#include "esp_heap_caps.h"
+#include "freertos/idf_additions.h"
+#endif
 
 namespace radio {
 
@@ -513,7 +517,11 @@ inline void uruchom_meta() {
   static bool jest = false;
   if (jest) return;
   jest = true;
+#ifdef PLYTKA7  // ekran RGB zostawia mało szybkiej pamięci: stos w PSRAM (zadanie nie zapisuje flash)
+  xTaskCreatePinnedToCoreWithCaps(zadanie_meta, "radio_meta", 16384, nullptr, 2, nullptr, 0, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+#else
   xTaskCreatePinnedToCore(zadanie_meta, "radio_meta", 16384, nullptr, 2, nullptr, 0);
+#endif
 }
 
 }  // namespace radio

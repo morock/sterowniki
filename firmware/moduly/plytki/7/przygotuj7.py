@@ -9,14 +9,14 @@ nie da się zrobić):
   - procesor ESP32-S3 + PSRAM, ustawienia pamięci sprawdzone na Pogodynce 7",
   - ekran RGB (mipi_rgb) zamiast SPI, bez rozpoznawania sterownika; obrót o 180 stopni w sterowniku ekranu,
   - dotyk GT911 na I2C IO19/IO20 (ta sama magistrala co ekspander PCF8575),
-  - podświetlenie IO2 (1 kHz), bez diody RGB, głośnika i czujnika światła,
-  - DHT / DS18B20 na IO17 i IO18 (jedyne wolne piny), karta SD: CS10 MOSI11 CLK12 MISO13,
+  - podświetlenie IO2 (1 kHz), bez diody RGB i czujnika światła,
+  - karta SD: CS10 MOSI11 CLK12 MISO13,
   - rysowanie powiększone do 800x480 (plytka7.h, plytka7_cyfry.h).
 
-Użycie:  python przygotuj7.py [katalog_kompilacji] [--radio]   (domyślnie ~\\dev\\esphome-kociol7)
---radio (próba): głośnik na złączu P6 "Speak" przez wzmacniacz I2S płytki (BCLK IO0, LRCLK IO18,
-  DOUT IO17), radio i MP3 z karty (../43/radio43.h). Czujniki na IO17 / IO18 i przycisk BOOT wtedy
-  nie działają; plik urządzenia to pogodynka7_radio.yaml.
+Użycie:  python przygotuj7.py [katalog_kompilacji]   (domyślnie ~\\dev\\esphome-kociol7)
+Od 7.04: głośnik na złączu P6 "Speak" przez wzmacniacz I2S płytki (BCLK IO0, LRCLK IO18,
+  DOUT IO17), radio i MP3 z karty (../43/radio43.h). Zajmuje to piny czujników DHT / DS18B20 (IO17 / IO18)
+  i przycisku BOOT (IO0), więc na 7" ich nie ma.
 secrets.yaml w katalogu kompilacji trzeba mieć osobno (nie jest kopiowany ani czytany).
 """
 import importlib.util
@@ -31,12 +31,10 @@ import zamiana  # noqa: E402
 TU = pathlib.Path(__file__).resolve().parent
 MOD = TU.parents[1]   # firmware/moduly - wspólny program (pogodynka.yaml + kociol.yaml + *.h)
 POG = KOC = MOD
-_ARG = [a for a in sys.argv[1:] if not a.startswith("--")]
-CEL = pathlib.Path(_ARG[0] if _ARG else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
+CEL = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "dev" / "esphome-kociol7").resolve()
 
 # wersja warstwy 7" (dopisywana do wersji wspólnego programu, np. 0.25.7-7.01)
-WERSJA_7 = "7.03"
-WERSJA_7_RADIO = "7.04r1"  # próba z głośnikiem
+WERSJA_7 = "7.04"
 
 
 def zamien(nazwa, tekst, stare, nowe, ile=1):
@@ -104,6 +102,10 @@ def pogodynka_yaml(t):
                   "      CONFIG_SPIRAM_USE_MALLOC: y\n"
                   "      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: \"256\"\n"
                   "      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: \"49152\"\n"
+                  "      # 7.04: mDNS do PSRAM (radio zabierało resztkę szybkiej pamięci). Bez SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY:\n"
+                  "      # wyłącza SPIRAM_IGNORE_NOTFOUND, a wtedy Wi-Fi dostaje stałe, duże bufory\n"
+                  "      CONFIG_MDNS_TASK_CREATE_FROM_SPIRAM: y\n"
+                  "      CONFIG_MDNS_MEMORY_ALLOC_SPIRAM: y\n"
                   "      CONFIG_ESP32S3_DATA_CACHE_64KB: y\n"
                   "      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y\n", 1)
     t = z("      # każdy bufor to ok. 1,6 kB; przy 32 + 32 nagły ruch w sieci potrafił zabrać prawie cały wolny RAM\n"
@@ -242,7 +244,7 @@ ZMIANY = {
 
 
 # ---------------------------------------------------------------------
-#  próba: radio (--radio) - zmiany po zwykłych zamianach 7"
+#  głośnik i radio (7.04) - zmiany po zwykłych zamianach 7"
 # ---------------------------------------------------------------------
 def radio(pliki):
     s = importlib.util.spec_from_file_location("przygotuj43", TU.parent / "43" / "przygotuj43.py")
@@ -319,10 +321,7 @@ def main():
         pliki[p.name] = p.read_text(encoding="utf-8")
     for nazwa, f in ZMIANY.items():
         pliki[nazwa] = f(pliki[nazwa])
-    wersja_7 = WERSJA_7
-    if "--radio" in sys.argv:
-        radio(pliki)
-        wersja_7 = WERSJA_7_RADIO
+    radio(pliki)
     for p in TU.glob("*.h"):
         pliki[p.name] = p.read_text(encoding="utf-8")
     # plik urządzenia: wersja wspólnego programu + warstwa 7"
@@ -330,13 +329,13 @@ def main():
     if not w:
         sys.exit("przygotuj7.py: kociol.yaml: brak 'wersja'")
     for p in TU.glob("*.yaml"):
-        pliki[p.name] = p.read_text(encoding="utf-8").replace("@WERSJA@", f"{w.group(1)}-{wersja_7}")
+        pliki[p.name] = p.read_text(encoding="utf-8").replace("@WERSJA@", f"{w.group(1)}-{WERSJA_7}")
     for nazwa, tekst in pliki.items():
         (CEL / nazwa).write_text(tekst, encoding="utf-8", newline="\n")
     shutil.copy2(TU / "changelog.txt", CEL / "changelog7.txt")
     if not (CEL / "secrets.yaml").exists():
         print(f"UWAGA: brak {CEL / 'secrets.yaml'}")
-    print(f"Gotowe: {CEL}  (wersja {w.group(1)}-{wersja_7})")
+    print(f"Gotowe: {CEL}  (wersja {w.group(1)}-{WERSJA_7})")
 
 
 if __name__ == "__main__":
