@@ -358,6 +358,10 @@ def instrukcje_html(j):
 <h3>{T["ob"]}</h3>{lista([T["ob1"].replace("{n}", str(len(obudowy))).replace("{k}", "{{link:obudowy}}?plytka=" + i), T["ob2"]])}<div class="instr-obudowy">{obud}</div>
 <h3>{T["pr"]}</h3>{lista(pary(m["problemy"]) + [T["pr0"]])}
 </article>""")
+    testy = " (" + T["wtest"] + ")"
+    out.append(f'<section id="wiecej"><h2>{T["wie"]}</h2><p>{T["wie1"]}</p>' + "".join(
+        f'<details class="fold" id="{x["id"]}"><summary>{html.escape(x[j])}{testy if x["testy"] else ""}</summary>{lista(pary(x["kroki"]))}</details>'
+        for x in D["wiecej"]) + "</section>")
     return "\n".join(out)
 
 

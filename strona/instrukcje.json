@@ -28,7 +28,10 @@
    "link": "Instaluj",
    "test": "Program na tę płytkę jest w testach, jeszcze bez prawdziwego rekuperatora.",
    "ekr": "Jak to wygląda na ekranie",
-   "ekr1": "Ekrany z wersji 2,8\". Na większych płytkach układ może się trochę różnić. Imiona i przyciski są przykładowe."
+   "ekr1": "Ekrany z wersji 2,8\". Na większych płytkach układ może się trochę różnić. Imiona i przyciski są przykładowe.",
+   "wie": "Więcej możliwości",
+   "wie1": "Dla modułów z ekranem. „W testach” znaczy, że działa w wersji testowej, a nie ma tego jeszcze w stabilnej albo krótko to sprawdzamy.",
+   "wtest": "w testach"
   },
   "en": {
    "prz": "1. Get ready",
@@ -57,7 +60,10 @@
    "link": "Install",
    "test": "The program for this board is in testing, not yet checked with a real ventilation unit.",
    "ekr": "What it looks like",
-   "ekr1": "Screens from the 2.8\" version. The layout may differ a little on larger boards. Names and buttons are examples. The English menu is still in testing."
+   "ekr1": "Screens from the 2.8\" version. The layout may differ a little on larger boards. Names and buttons are examples. The English menu is still in testing.",
+   "wie": "More features",
+   "wie1": "For modules with a screen. “Testing” means it works in the testing version and is not in the stable one yet, or has been tried only briefly.",
+   "wtest": "testing"
   }
  },
  "moduly": [
@@ -1521,6 +1527,160 @@
    "img_en": "img/ekran-bateria.webp",
    "pl": "Wykres baterii, gdy podłączysz miernik (w testach)",
    "en": "Battery chart, once a meter is connected (testing)"
+  }
+ ],
+ "wiecej": [
+  {
+   "id": "aktualizacje",
+   "pl": "Aktualizacje programu",
+   "en": "Program updates",
+   "testy": false,
+   "kroki": [
+    {
+     "pl": "Moduł z internetem sam szuka nowej wersji: krótko po włączeniu, a potem co 6 godzin. Gdy przełącznik „Aktualizuj automatycznie” w panelu WWW jest włączony, sam ją też instaluje",
+     "en": "A module with internet access looks for a new version by itself: shortly after power-on and then every 6 hours. With “Aktualizuj automatycznie” (update automatically) on in the web panel, it installs it too"
+    },
+    {
+     "pl": "Nie chcesz czekać? Naciśnij „Sprawdź aktualizację” w panelu WWW. Od wersji 0.56 możesz też wejść w <b>Menu → Info → Sprawdz aktualizacje</b>",
+     "en": "Do not want to wait? Press “Sprawdź aktualizację” (check for update) in the web panel. From version 0.56 you can also use <b>Menu → Info → Sprawdz aktualizacje</b>"
+    },
+    {
+     "pl": "Aktualizacja trwa kilka minut. Nie odłączaj zasilania, także przez pierwszą minutę po ponownym uruchomieniu. Ustawienia zostają",
+     "en": "An update takes a few minutes. Do not cut the power, also during the first minute after the restart. Settings are kept"
+    },
+    {
+     "pl": "Od wersji 0.56 moduł z baterią poniżej 30 % nie aktualizuje się sam. Podłącz ładowarkę",
+     "en": "From version 0.56 a module with its battery below 30% does not update by itself. Connect a charger"
+    },
+    {
+     "pl": "Moduł zostaje w kanale, z którego był instalowany: stabilnym albo testowym. Aby go zmienić, zainstaluj program jeszcze raz przez USB",
+     "en": "A module stays in the channel it was installed from: stable or testing. To change it, install the program again over USB"
+    }
+   ]
+  },
+  {
+   "id": "wifi",
+   "pl": "Kilka sieci Wi-Fi",
+   "en": "Several Wi-Fi networks",
+   "testy": true,
+   "kroki": [
+    {
+     "pl": "Moduł z ekranem pamięta do trzech sieci, np. dom, pracę i hotspot z telefonu. Dodasz je w <b>Menu → Siec Wi-Fi</b>",
+     "en": "A module with a screen remembers up to three networks, for example home, work and a phone hotspot. Add them in <b>Menu → Siec Wi-Fi</b> (Wi-Fi network)"
+    },
+    {
+     "pl": "Hotspot w telefonie ustaw na 2,4 GHz. Sieci 5 GHz moduł nie widzi",
+     "en": "Set the phone hotspot to 2.4 GHz. The module cannot see 5 GHz networks"
+    },
+    {
+     "pl": "W wersjach starszych niż 0.58 dodawaj kolejne sieci na ekranie modułu. Sieć podana telefonem albo przez USB mogła tam zastąpić pozostałe",
+     "en": "In versions older than 0.58 add further networks on the module's screen. One given by phone or over USB could replace the others"
+    },
+    {
+     "pl": "Po podaniu sieci telefonem uruchom moduł ponownie. Do tego czasu używa tylko tej jednej",
+     "en": "After giving a network by phone, restart the module. Until then it uses only that one"
+    }
+   ]
+  },
+  {
+   "id": "awaryjny",
+   "pl": "Moduł przenośny i tryb awaryjny",
+   "en": "Portable module and rescue mode",
+   "testy": true,
+   "kroki": [
+    {
+     "pl": "Moduł przenośny 2,8\" ma w pamięci drugi, mały program. Włącza się sam, gdy główny nie działa. Możesz go też wywołać w <b>Ustawienia → Tryb awaryjny</b>",
+     "en": "The portable 2.8\" module keeps a second, small program in memory. It starts by itself when the main one does not work. You can also open it in <b>Ustawienia → Tryb awaryjny</b> (Settings → Rescue mode)"
+    },
+    {
+     "pl": "Ekran <b>Powód</b> mówi, co się stało i co moduł zrobi dalej. <b>Naprawa</b> pokazuje, jak wgrać program, a <b>Testy</b> sprawdzają ekran, dotyk, dźwięk i pamięć",
+     "en": "The <b>Powód</b> (reason) screen says what happened and what the module will do next. <b>Naprawa</b> (repair) shows how to install the program and <b>Testy</b> check the screen, touch, sound and memory"
+    },
+    {
+     "pl": "Aktualizacja też idzie przez ten tryb: moduł przechodzi do niego, pobiera nowy program ze strony, sprawdza go i wraca. Nic nie trzeba naciskać",
+     "en": "Updates go through this mode as well: the module enters it, downloads the new program from the website, checks it and returns. Nothing needs to be pressed"
+    },
+    {
+     "pl": "Gdy pobieranie się nie uda, moduł próbuje ponownie po 1, 5 i 15 minutach, a potem co godzinę. Sprawdź wtedy Wi-Fi i ładowarkę",
+     "en": "If a download fails, the module tries again after 1, 5 and 15 minutes and then every hour. Check the Wi-Fi and the charger in that case"
+    },
+    {
+     "pl": "Od razu do głównego programu: naciśnij <b>Uruchom program główny</b> albo przycisk BOOT z tyłu płytki",
+     "en": "Straight back to the main program: press <b>Uruchom program główny</b> (start the main program) or the BOOT button on the back of the board"
+    },
+    {
+     "pl": "Tego programu nie używaj na module, który pilnuje kotła",
+     "en": "Do not use this program on a module that watches a boiler"
+    }
+   ]
+  },
+  {
+   "id": "zdaleka",
+   "pl": "Dom z daleka (moduł przenośny)",
+   "en": "Remote home (portable module)",
+   "testy": true,
+   "kroki": [
+    {
+     "pl": "Poza domem moduł pokazuje przez internet z telefonu do 8 wybranych odczytów z Home Assistanta i ma do 6 przycisków",
+     "en": "Away from home the module uses your phone's internet to show up to 8 chosen readings from Home Assistant and has up to 6 buttons"
+    },
+    {
+     "pl": "Home Assistant musi być dostępny z internetu przez https. Sprawdź to aplikacją w telefonie z wyłączonym Wi-Fi",
+     "en": "Home Assistant must be reachable from the internet over https. Check it with the phone app and Wi-Fi switched off"
+    },
+    {
+     "pl": "Przygotowanie krok po kroku: <a href=\"https://github.com/morock/sterowniki/blob/main/narzedzia/ha/DOM-Z-DALEKA.md\">Dom z daleka na GitHubie</a>",
+     "en": "Setup step by step: <a href=\"https://github.com/morock/sterowniki/blob/main/narzedzia/ha/DOM-Z-DALEKA.md\">Remote home on GitHub</a> (in Polish)"
+    },
+    {
+     "pl": "W podróży włącz hotspot i otwórz <b>Menu → Dom z daleka</b>. Zgubiony moduł odłączysz w Home Assistancie akcją „Odłącz moduł”",
+     "en": "When travelling, turn on the hotspot and open <b>Menu → Dom z daleka</b>. A lost module can be cut off in Home Assistant with the “Odłącz moduł” (disconnect module) action"
+    }
+   ]
+  },
+  {
+   "id": "bateria",
+   "pl": "Bateria: pojemność i testy",
+   "en": "Battery: capacity and tests",
+   "testy": false,
+   "kroki": [
+    {
+     "pl": "Potrzebny jest miernik INA219 albo INA3221. Płytki, które mierzą samo napięcie, nie mają tych pomiarów",
+     "en": "You need an INA219 or INA3221 meter. Boards that measure only the voltage do not have these tests"
+    },
+    {
+     "pl": "Pojemność: naładuj baterię do pełna, rozładuj poniżej 40 % i znów naładuj do pełna. Moduł sam policzy, ile ma mAh, a każdy taki cykl poprawia wynik",
+     "en": "Capacity: charge the battery fully, discharge it below 40% and charge it fully again. The module works out the mAh itself and every such cycle improves the result"
+    },
+    {
+     "pl": "Czas pracy: odłącz ładowarkę, otwórz ekran baterii i naciśnij <b>Test baterii (1 minuta)</b>. Nie dotykaj ekranu, bo dotyk przerywa test",
+     "en": "Running time: unplug the charger, open the battery screen and press <b>Test baterii (1 minuta)</b> (battery test). Do not touch the screen, because a touch stops the test"
+    },
+    {
+     "pl": "Po wymianie ogniwa przytrzymaj w ustawieniach baterii przycisk <b>Nowa bateria</b>, aby moduł uczył się od nowa",
+     "en": "After replacing the cell hold <b>Nowa bateria</b> (new battery) in the battery settings, so the module learns from scratch"
+    }
+   ]
+  },
+  {
+   "id": "sd",
+   "pl": "Karta SD i prośba o pomoc",
+   "en": "SD card and asking for help",
+   "testy": false,
+   "kroki": [
+    {
+     "pl": "Karta w formacie FAT32 przechowuje dziennik, pomiary i kopię ustawień. Moduł działa też bez niej",
+     "en": "A FAT32 card stores the log, measurements and a settings backup. The module also works without it"
+    },
+    {
+     "pl": "„Wolne 0 MB” albo błędy zapisu: zgraj pliki na komputer i sformatuj kartę jako FAT32. Formatowanie kasuje wszystko. Jeśli to nie pomoże, wymień kartę",
+     "en": "“Wolne 0 MB” (0 MB free) or write errors: copy the files to a computer and format the card as FAT32. Formatting erases everything. If that does not help, replace the card"
+    },
+    {
+     "pl": "Prosisz o pomoc? <b>Ustawienia → Karta SD → Pakiet diagnostyczny → Zapisz</b> tworzy na karcie plik <code>pakiet.txt</code> z wersją, pamięcią, zasięgiem i dziennikiem, bez haseł i adresów. Przejrzyj go przed wysłaniem",
+     "en": "Asking for help? <b>Ustawienia → Karta SD → Pakiet diagnostyczny → Zapisz</b> (Settings → SD card → Diagnostic package → Save) creates <code>pakiet.txt</code> on the card with the version, memory, signal and log, without passwords or addresses. Look through it before sending"
+    }
+   ]
   }
  ]
 }

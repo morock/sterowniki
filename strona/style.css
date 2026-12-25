@@ -538,6 +538,9 @@ a.photo:hover img{filter:brightness(1.08)}
 .instr { scroll-margin-top: 90px; }
 .instr[hidden] { display: none; }
 .instr + .instr { margin-top: 48px; }
+#wiecej { margin-top: 48px; }
+#wiecej .fold { scroll-margin-top: 90px; }
+#wiecej li { margin-bottom: .45em; }
 #wybor-instrukcji .choice { text-decoration: none; }
 .instr-gora { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin: 24px 0 8px; }
 .instr-gora img { width: 200px; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; background: var(--line); }
@@ -554,7 +557,7 @@ a.photo:hover img{filter:brightness(1.08)}
 .instr-ob > div { min-width: 0; }
 .instr-stl a { display: inline-block; margin: 0 12px 4px 0; overflow-wrap: anywhere; }
 @media print {
-  header, footer, .dalej, .page-head, #wybor-instrukcji, .instr-druk { display: none !important; }
+  header, footer, .dalej, .page-head, #wybor-instrukcji, #wiecej, .instr-druk { display: none !important; }
   body, .instr, .instr * { background: #fff !important; color: #000 !important; }
   .instr h3, .instr tr, .instr li { break-inside: avoid; }
   .instr h3 { break-after: avoid; }

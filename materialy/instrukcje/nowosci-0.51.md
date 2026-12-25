@@ -1,6 +1,6 @@
 # Nowości na małych modułach: jak z nich korzystać
 
-Tekst do instrukcji na stronie, **dopiero po wydaniu stabilnym**. Do tego czasu działa to tylko na module testowym.
+Skrót jest na stronie Instrukcje, w dziale „Więcej możliwości” (`strona/instrukcje.json`, pole `wiecej`). Tu wersja robocza z szczegółami.
 
 ## Tryb awaryjny
 
