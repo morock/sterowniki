@@ -297,7 +297,8 @@ nowa, bez hasla	new, open
 , zasieg slaby	, weak signal
 Wpisz nazwe sieci	Type network name
 Polacz przez WPS	Connect with WPS
-Szukam sieci...	Scanning...
+Szukaj sieci	Find networks
+Szukam... znaleziono: %d	Scanning... found: %d
 Teraz:	Now:
 brak polaczenia	not connected
 .  Widac sieci: %d	.  Networks in range: %d

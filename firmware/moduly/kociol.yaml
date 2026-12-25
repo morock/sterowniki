@@ -1822,7 +1822,7 @@ script:
             case A_SZUKAJ_CZ: pogoda::czujniki.szukaj(); id(czytaj_czujniki).execute(); return tytul(TL("Szukam czujnikow..."));
             case A_ODSWIEZ:
               if (id(ekran) == E_POGODA) { internet.pobierz(uklad.u.lat, uklad.u.lon); return tytul(TL("Pobieram...")); }
-              if (id(ekran) == E_WIFI) wifi_szukaj();
+              if (id(ekran) == E_WIFI) { if (szuka_wifi_od) return; wifi_szukaj(); }
               else sync_modul.szukaj_modulow();
               lv_async_call(przebuduj, nullptr);
               return;

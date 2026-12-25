@@ -19,6 +19,8 @@ Program awaryjny 1.1 (Mobilna1)
 v0.60 - w budowie
   - Kocioł: stan zasobnika schodzi poniżej zera i pokazuje, ile spalono po obliczeniowym końcu węgla. Załadunek liczy się od zera,
     minus nie zmniejsza nowego węgla. Prognoza i pasek przy minusie pokazują zero.
+  - Sieć Wi-Fi: duży przycisk „Szukaj sieci”, a w trakcie szukania pasek postępu i liczba znalezionych sieci. Kolejne stuknięcia
+    nie zaczynają szukania od nowa.
 
 v0.59 - 2026-12-25 (testowa)
   - Sieć Wi-Fi podana telefonem albo przez USB nie zginie, gdy zapis listy się nie uda ani gdy zaraz potem podasz inną.

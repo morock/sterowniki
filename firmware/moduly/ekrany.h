@@ -10,6 +10,7 @@
 //  w środku duże przyciski biegów, więc rysowana jest osobno.
 // =====================================================================
 #pragma once
+#include <algorithm>
 #include <vector>
 #include "jezyk.h"
 #include "esp_wifi.h"
@@ -1589,49 +1590,65 @@ struct SiecWidoczna {
 };
 inline SiecWidoczna wifi_lista[8];
 inline int wifi_ile = 0;
-inline uint32_t wifi_od = 0;        // start szukania
+inline uint32_t szuka_wifi_od = 0;        // start szukania
 inline const char *const *wifi_stale = nullptr;  // sieci z programu (secrets.yaml)
 inline bool wifi_zapisana(const char *s) {
   for (int i = 0; wifi_stale && i < 2; i++)
     if (strcmp(wifi_stale[i], s) == 0) return true;
   return false;
 }
-inline void wifi_szukaj() {
-  using namespace esphome::wifi;
-  wifi_ile = 0;
-  wifi_od = esphome::millis() | 1;
-  global_wifi_component->set_keep_scan_results(true);  // bez tego zostają tylko znane sieci
-  wifi_scan_config_t c = {};
-  esp_wifi_scan_start(&c, false);
-}
-// po ok. 4 s wyniki są w komponencie Wi-Fi; kopiujemy najsilniejsze i oddajemy pamięć
-inline bool wifi_odbierz() {
-  using namespace esphome::wifi;
-  if (!wifi_od || esphome::millis() - wifi_od < 4000) return false;
-  wifi_od = 0;
-  for (const auto &r : global_wifi_component->get_scan_result()) {
-    const std::string s(r.get_ssid().c_str());
-    if (s.empty() || r.get_is_hidden()) continue;
-    int m = -1;
-    for (int i = 0; i < wifi_ile; i++)
-      if (s == wifi_lista[i].ssid) m = i;
-    if (m >= 0) {
-      wifi_lista[m].rssi = std::max(wifi_lista[m].rssi, r.get_rssi());
-      continue;
-    }
-    if (wifi_ile == 8) {  // zamiast najsłabszej
-      m = 0;
-      for (int i = 1; i < 8; i++)
-        if (wifi_lista[i].rssi < wifi_lista[m].rssi) m = i;
-      if (wifi_lista[m].rssi >= r.get_rssi()) continue;
-    } else {
-      m = wifi_ile++;
-    }
-    Uklad::ustaw(wifi_lista[m].ssid, sizeof(wifi_lista[m].ssid), s);
-    wifi_lista[m].rssi = r.get_rssi();
-    wifi_lista[m].haslo = r.get_with_auth();
+// Szukanie kanał po kanale (1-13), żeby licznik i pasek pokazywały prawdziwy postęp, a połączenie
+// nie zrywało się: między kanałami radio wraca do swojej sieci. Bez połączenia ESPHome szuka samo,
+// wtedy tylko zbieramy jego wyniki i nie wchodzimy mu w drogę.
+constexpr int WIFI_KANALY = 13;
+constexpr uint32_t WIFI_LIMIT = 9000;  // najdłużej tyle trwa całe szukanie
+inline volatile bool wifi_gotowe = false;  // koniec skanu kanału (ustawia zadanie zdarzeń)
+inline int wifi_kanal = 0;                 // 1-13 = trwa, 0 = jeszcze nie ruszyło
+inline uint32_t wifi_krok = 0;             // start kanału
+inline int wifi_widac = 0;                 // ile różnych sieci (lista mieści 8 najsilniejszych)
+inline uint32_t wifi_skroty[40];
+inline lv_timer_t *wifi_zegar = nullptr;
+inline void przebuduj(void *);
+
+inline void wifi_dopisz(const std::string &s, int8_t rssi, bool haslo) {
+  if (s.empty()) return;
+  uint32_t h = 2166136261u;
+  for (char c : s) h = (h ^ (uint8_t) c) * 16777619u;
+  if (std::find(wifi_skroty, wifi_skroty + wifi_widac, h) == wifi_skroty + wifi_widac && wifi_widac < 40) wifi_skroty[wifi_widac++] = h;
+  int m = -1;
+  for (int i = 0; i < wifi_ile; i++)
+    if (s == wifi_lista[i].ssid) m = i;
+  if (m >= 0) {
+    wifi_lista[m].rssi = std::max(wifi_lista[m].rssi, rssi);
+    return;
   }
-  global_wifi_component->set_keep_scan_results(false);
+  if (wifi_ile == 8) {  // zamiast najsłabszej
+    m = 0;
+    for (int i = 1; i < 8; i++)
+      if (wifi_lista[i].rssi < wifi_lista[m].rssi) m = i;
+    if (wifi_lista[m].rssi >= rssi) return;
+  } else {
+    m = wifi_ile++;
+  }
+  Uklad::ustaw(wifi_lista[m].ssid, sizeof(wifi_lista[m].ssid), s);
+  wifi_lista[m].rssi = rssi;
+  wifi_lista[m].haslo = haslo;
+}
+inline void wifi_zbierz() {
+  for (const auto &r : esphome::wifi::global_wifi_component->get_scan_result())
+    if (!r.get_is_hidden()) wifi_dopisz(r.get_ssid().c_str(), r.get_rssi(), r.get_with_auth());
+}
+inline int wifi_postep() {
+  if (!szuka_wifi_od) return 100;
+  const int czas = (int) ((esphome::millis() - szuka_wifi_od) * 100 / WIFI_LIMIT);
+  return std::min(99, wifi_kanal ? std::max(0, wifi_kanal - 1) * 100 / WIFI_KANALY : czas);
+}
+inline void wifi_koniec() {
+  szuka_wifi_od = 0;
+  wifi_kanal = 0;
+  esphome::wifi::global_wifi_component->set_keep_scan_results(false);
+  if (wifi_zegar) lv_timer_delete(wifi_zegar);
+  wifi_zegar = nullptr;
   // sieci zapisane na ekranie, których teraz nie widać - żeby dało się je usunąć
   for (const auto &s : uklad.sieci) {
     bool jest = !s.ssid[0] || wifi_ile == 8;
@@ -1642,9 +1659,54 @@ inline bool wifi_odbierz() {
     wifi_lista[wifi_ile++].haslo = true;
   }
   std::sort(wifi_lista, wifi_lista + wifi_ile, [](const SiecWidoczna &a, const SiecWidoczna &b) { return a.rssi > b.rssi; });
-  return true;
+  if (kui.otwarty == E_WIFI) lv_async_call(przebuduj, nullptr);
+}
+inline void odswiez_wifi();
+inline void wifi_tik(lv_timer_t *) {
+  using namespace esphome::wifi;
+  const uint32_t t = esphome::millis();
+  // wyjście z ekranu, łączenie z wybraną siecią i WPS kończą szukanie, żeby radio było dla nich
+  if (t - szuka_wifi_od > WIFI_LIMIT || wps.trwa() || (kui.otwarty != E_WIFI && t - szuka_wifi_od > 600)) return wifi_koniec();
+  if (!global_wifi_component->is_connected()) {
+    wifi_kanal = 0;
+    wifi_zbierz();
+  } else if (!global_wifi_component->is_roaming_scan_active()) {
+    static bool byl = false;  // komponent Wi-Fi przepisuje wyniki w swoim obiegu, więc odbieramy je tyknięcie później
+    if (wifi_kanal && t - wifi_krok < 1000 && !(byl && wifi_gotowe)) {
+      byl = wifi_gotowe;
+      return odswiez_wifi();
+    }
+    byl = false;
+    if (wifi_kanal) wifi_zbierz();
+    if (wifi_kanal == WIFI_KANALY) return wifi_koniec();
+    wifi_scan_config_t c = {};
+    c.channel = wifi_kanal + 1;
+    c.scan_time.active.min = 60;
+    c.scan_time.active.max = 150;
+    wifi_gotowe = false;
+    if (esp_wifi_scan_start(&c, false) == ESP_OK) {
+      wifi_kanal++;
+      wifi_krok = t;
+    }
+  }
+  odswiez_wifi();
+}
+inline void wifi_szukaj() {
+  if (szuka_wifi_od) return;  // już szuka - kolejne stuknięcia nie zaczynają od nowa
+  static bool zdarzenie = false;
+  if (!zdarzenie)
+    zdarzenie = esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_SCAN_DONE, [](void *, esp_event_base_t, int32_t, void *) { wifi_gotowe = true; },
+                                           nullptr) == ESP_OK;
+  wifi_ile = wifi_widac = wifi_kanal = 0;
+  szuka_wifi_od = esphome::millis() | 1;
+  esphome::wifi::global_wifi_component->set_keep_scan_results(true);  // bez tego zostają tylko znane sieci
+  if (!wifi_zegar) wifi_zegar = lv_timer_create(wifi_tik, 50, nullptr);
 }
 inline void buduj_wifi(lv_obj_t *l) {
+  lv_obj_t *sz = u_przycisk_szer(l, LV_SYMBOL_REFRESH " Szukaj sieci", LV_EVENT_CLICKED, A_ODSWIEZ, 0x1E88E5);
+  lv_obj_set_height(sz, 42);
+  kui.a[1] = lv_obj_get_child(sz, 0);
+  kui.bar = u_pasek(l, 8);
   kui.a[0] = u_opis(l, "", 0xC8D0D8);
   for (int i = 0; i < wifi_ile; i++) {
     const SiecWidoczna &w = wifi_lista[i];
@@ -1662,9 +1724,13 @@ inline void buduj_wifi(lv_obj_t *l) {
   u_przycisk_szer(l, "Wykres zasiegu z 7 dni", LV_EVENT_CLICKED, A_SIECWYK, 0x1E88E5, &lv_font_montserrat_12);
 }
 inline void odswiez_wifi() {
-  if (wifi_odbierz()) lv_async_call(przebuduj, nullptr);
-  u_txt(kui.a[0], wifi_od ? std::string(TL("Szukam sieci...")) : TL("Teraz: ") + (kui.ssid.empty() ? std::string(TL("brak polaczenia")) : pogoda::bez_ogonkow(kui.ssid)) +
-                                                                  esphome::str_sprintf(".  Widac sieci: %d", wifi_ile));
+  if (kui.otwarty != E_WIFI || !kui.a[1]) return;
+  u_txt(kui.a[1], szuka_wifi_od ? esphome::str_sprintf(TL("Szukam... znaleziono: %d"), wifi_widac) : std::string(LV_SYMBOL_REFRESH) + " " + TL("Szukaj sieci"));
+  u_bar(kui.bar, wifi_postep(), 0x1E88E5);
+  if (szuka_wifi_od) lv_obj_remove_flag(kui.bar, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(kui.bar, LV_OBJ_FLAG_HIDDEN);
+  u_txt(kui.a[0], TL("Teraz: ") + (kui.ssid.empty() ? std::string(TL("brak polaczenia")) : pogoda::bez_ogonkow(kui.ssid)) +
+                      (szuka_wifi_od ? std::string() : esphome::str_sprintf(".  Widac sieci: %d", wifi_widac)));
 }
 
 // ---------------------------------------------------------------------
