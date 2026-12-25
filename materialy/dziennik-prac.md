@@ -174,6 +174,8 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   0.56 (kanał testowy): aktualizacja z ekranu Info i ponawianie nieudanych prób. Testy i kompilacja dobre, na płytce jeszcze nie sprawdzona.
   Wersja publiczna modułu przenośnego (`28p`, kanał testowy) i program awaryjny 1.2, który sam pobiera program ze strony. W emulatorze: brak strony, zerwane pobieranie, zła suma, ponowienie i udane pobranie.
   Mobilna1 dostała kablem wersję publiczną przenośną 0.56: start bez błędów, motyw i ustawienia zostały, najmniej wolnego RAM 40 kB. Wi-Fi dodane przez WPS, ekran Info sprawdził wersję na stronie. Samodzielna aktualizacja przez tryb awaryjny czeka na 0.57.
+  Publiczny moduł 2,8" w pracy: po naciśnięciu "Sprawdź aktualizację" sam pobrał 0.56 i wstał po ok. 45 s. Wcześniej jej nie widział, bo uruchomił się kilka minut przed publikacją, a pyta co 6 godzin.
+  0.57 w kanale testowym: sieć Wi-Fi podana telefonem zostaje na liście modułu. Do zrobienia: czytelny komunikat o pełnej karcie SD (dziś: "No such file or directory").
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
