@@ -54,6 +54,7 @@ Zdjęcie sprzedawcy (25.12): jest złącze P6 "Speak" (2 styki) i układ U4 (8 n
 użytkownik forum HA), LRCLK IO18, DOUT IO17. Skutek: czujniki DHT / DS18B20 z IO17 / IO18 i przycisk BOOT nie działają razem z radiem; wolnych pinów płytka
 nie ma, zostaje I2C (IO19 / IO20) albo złącze SPI (IO10-IO13), jeśli nie ma karty SD. Kod radia: `plytki/43/radio43.h`, dźwięk jak w `plytki/35/panel35.yaml`.
 Próba gotowa do wgrania (25.12): `przygotuj7.py KATALOG --radio`, plik `pogodynka7_radio.yaml` (0.60-7.04r1, flash 26,8 %).
+Bateria do 7": brak złącza i ładowania na płytce, więc jak na 2,8" (ładowarka z przetwornicą 5 V); przy radiu INA219 tylko na I2C z dotykiem (IO19 / IO20), do dopisania.
 Obudowa do 7": jest gotowa light-s7 (ramka i plecy) i uchwyt ścienny `light-sciana_s7.stl`; otwór na wtyczkę P6 sprawdzony na zdjęciu płytki, wydruku jeszcze nie było.
 Po wgraniu próby radia (stacjonarka, 25.12): wolny RAM 32 kB, minimum 7 kB (przed: 66 / 10 kB), bez restartów; radio gra i obraz jest czysty (użytkownik, 25.12); do sprawdzenia dłuższe granie i pamięć.
 - [ ] Pilot na Mobilna1 (v0.54, `pilot.h`): napisany, steruje przez Home Assistanta, więc 4,3" / 3,5" zostają bez zmian. Do sprawdzenia na module.
