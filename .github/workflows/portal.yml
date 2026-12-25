@@ -29,13 +29,14 @@ jobs:
       - run: python test_panel.py
       - run: >
           pyinstaller --noconfirm --onefile --console --name BociekPortal --icon icon.png
-          --collect-submodules zeroconf --add-data "panel.html;." --add-data "demo.json;." bociek_panel.py
+          --collect-submodules zeroconf --add-data "panel.html;." --add-data "jezyk.js;." --add-data "demo.json;." bociek_panel.py
       - name: Próba pliku exe
         run: |
           czekaj() { for _ in $(seq 40); do curl -sf "http://localhost:8080/api/moduly" > odp.json && return 0; sleep 1; done; cat log.txt; return 1; }
           ./dist/BociekPortal.exe --demo --bez-przegladarki > log.txt 2>&1 &
           czekaj; grep -q '"demo": true' odp.json
           curl -sf http://localhost:8080/ | grep -q "<title>Bociek Portal"
+          curl -sf http://localhost:8080/jezyk.js | grep -q "JEZYK"
           # drugie uruchomienie ma tylko otworzyć stronę, a nie zająć ten sam port
           timeout 40 ./dist/BociekPortal.exe --demo --bez-przegladarki | grep "już działa\|dzia"
           taskkill //F //IM BociekPortal.exe; sleep 2

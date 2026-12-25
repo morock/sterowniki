@@ -1,6 +1,7 @@
 """Próby serwera kont, bez internetu i bez zapisu:  python3 test_konta.py"""
 import json
 import pathlib
+import re
 import threading
 import time
 import unittest
@@ -197,12 +198,21 @@ class Probka(unittest.TestCase):
         self.assertGreater(k.baza.statystyki()["moduly"], 10)
 
     def test_strona(self):
-        for s in ("/", "/konta.js", "/konta.css", "/prywatnosc"):
+        for s in ("/", "/konta.js", "/konta.css", "/prywatnosc", "/privacy", "/jezyk.js"):
             self.assertEqual(self.pytaj(s)[0], 200)
         self.assertIn("default-src 'none'", self.nagl["Content-Security-Policy"])
         self.assertEqual(self.pytaj("/konta.db")[0], 404)
         html = (pathlib.Path(k.KATALOG) / "konta.html").read_text(encoding="utf-8")
         self.assertNotIn("style=", html)
+
+    def test_jezyk(self):
+        silniki = [(pathlib.Path(k.KATALOG).parent / x / "jezyk.js").read_text(encoding="utf-8").split("// ---- koniec silnika ----")[0].splitlines()[2:] for x in ("panel", "konta")]
+        self.assertEqual(*silniki)   # jeden silnik w dwóch programach
+        slownik = (pathlib.Path(k.KATALOG) / "jezyk.js").read_text(encoding="utf-8")
+        for plik in ("baza.py", "bociek_konta.py"):
+            for t in re.findall(r'(?<!f)"([^"]{8,})"', "\n".join(re.findall(r"raise Blad\((.*)", (pathlib.Path(k.KATALOG) / plik).read_text(encoding="utf-8")))):
+                if not t.startswith(("Nieznany dom", "Zły spis", "Zły numer mod")):   # te czyta portal, nie człowiek
+                    self.assertTrue(f'"{t}":' in slownik, t)
 
 
 if __name__ == "__main__":

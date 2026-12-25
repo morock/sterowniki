@@ -30,11 +30,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from baza import Baza, Blad, popraw_email, tekst
 
-WERSJA = "0.2.1"
+WERSJA = "0.3.0"
 KATALOG = pathlib.Path(__file__).resolve().parent
 REPO = "morock/sterowniki"
 PLIKI = {"/": ("konta.html", "text/html; charset=utf-8"), "/konta.js": ("konta.js", "text/javascript; charset=utf-8"),
-         "/konta.css": ("konta.css", "text/css; charset=utf-8"), "/prywatnosc": ("prywatnosc.html", "text/html; charset=utf-8")}
+         "/konta.css": ("konta.css", "text/css; charset=utf-8"), "/prywatnosc": ("prywatnosc.html", "text/html; charset=utf-8"),
+         "/privacy": ("prywatnosc-en.html", "text/html; charset=utf-8"), "/jezyk.js": ("jezyk.js", "text/javascript; charset=utf-8")}
 MAX_TRESC = 64 * 1024
 
 ust = {"adres": "http://localhost:8090", "rejestracja": "zaproszenie", "za_tunelem": False, "smtp": None, "demo": False, "kontakt": ""}
@@ -73,8 +74,9 @@ def wyslij_link(email, token):
         print(f"Link do logowania dla {email} (15 minut, jeden raz):\n  {link_do(token)}", flush=True)
         return
     m = EmailMessage()
-    m["Subject"], m["From"], m["To"] = "Logowanie do Bocka", s["nadawca"], email
-    m.set_content(f"Link do logowania (działa 15 minut, jeden raz):\n\n{link_do(token)}\n\nJeśli to nie Ty, nic nie rób. Bez tego linku nikt się nie zaloguje.")
+    m["Subject"], m["From"], m["To"] = "Logowanie do Boćka / Bociek login", s["nadawca"], email
+    m.set_content(f"Link do logowania (działa 15 minut, jeden raz):\n\n{link_do(token)}\n\nJeśli to nie Ty, nic nie rób. Bez tego linku nikt się nie zaloguje.\n\n"
+                  "In English: this login link works for 15 minutes and only once. If it was not you, just ignore this message.")
     try:
         with smtplib.SMTP(s["serwer"], s["port"], timeout=20) as p:
             p.starttls(context=ssl.create_default_context())
@@ -337,7 +339,7 @@ class Obsluga(BaseHTTPRequestHandler):
         if s in PLIKI:
             nazwa, typ = PLIKI[s]
             tresc = (KATALOG / nazwa).read_bytes()
-            if nazwa == "prywatnosc.html":
+            if nazwa.startswith("prywatnosc"):
                 tresc = tresc.replace(b"{KONTAKT}", (tekst(ust["kontakt"], 120).replace("&", "&amp;").replace("<", "&lt;") or "(uzupełnij w konta.ini)").encode())
             return self.wyslij(200, tresc, typ)
         if s == "/api/moje-dane":

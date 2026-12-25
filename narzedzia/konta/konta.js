@@ -1,7 +1,7 @@
 "use strict";
 const $ = s => document.querySelector(s);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const data = t => t ? new Date(t * 1000).toLocaleDateString("pl", { day: "numeric", month: "short", year: "numeric" }) : "–";
+const data = t => t ? new Date(t * 1000).toLocaleDateString(JEZYK, { day: "numeric", month: "short", year: "numeric" }) : "–";
 let ja = null, widok = "moduly";
 
 function temu(t) {
@@ -41,7 +41,7 @@ function logowanie() {
     ${ja.rejestracja === "otwarta" ? "" : `<p><small>Na razie konta zakłada administrator, na zaproszenie.</small></p>`}</form>`;
   formularz("#f-link", async d => {
     await api("/api/link", d);
-    $("#tresc").innerHTML = `<div class="pole waskie"><h2>Sprawdź pocztę</h2><p>Jeśli konto <b>${esc(d.email)}</b> istnieje, link już do niego idzie. Zajrzyj też do spamu.</p>
+    $("#tresc").innerHTML = `<div class="pole waskie"><h2>Sprawdź pocztę</h2><p>Jeśli konto <b translate="no">${esc(d.email)}</b> istnieje, link już do niego idzie. Zajrzyj też do spamu.</p>
       ${ja.poczta ? "" : `<p class="cicho">Serwer nie ma jeszcze poczty: link jest w oknie programu na serwerze.</p>`}<div class="akcje"><button class="drugi" id="wroc">Wróć</button></div></div>`;
     $("#wroc").onclick = logowanie;
   });
@@ -63,9 +63,9 @@ function wersja(d, m) {
 }
 function dom(d) {
   const n = d.moduly.filter(m => m.online).length;
-  return `<section class="pole"><div class="gora"><h3>${esc(d.nazwa)}</h3><button class="drugi" data-dom="${d.id}" data-nazwa="${esc(d.nazwa)}">Odłącz</button></div>
+  return `<section class="pole"><div class="gora"><h3 translate="no">${esc(d.nazwa)}</h3><button class="drugi" data-dom="${d.id}" data-nazwa="${esc(d.nazwa)}">Odłącz</button></div>
     <p class="cicho">${d.moduly.length ? `${n} z ${d.moduly.length} modułów w sieci, ` : ""}ostatni meldunek: ${temu(d.ostatnio)}</p>
-    ${d.moduly.length ? `<div class="przewin"><table><tr><th>Moduł</th><th>Płytka</th><th>Wersja</th></tr>${d.moduly.map(m => `<tr><td><span class="kropka ${m.online ? "jest" : ""}"></span>${esc(m.nazwa || "bez nazwy")}
+    ${d.moduly.length ? `<div class="przewin"><table><tr><th>Moduł</th><th>Płytka</th><th>Wersja</th></tr>${d.moduly.map(m => `<tr><td><span class="kropka ${m.online ? "jest" : ""}"></span>${m.nazwa ? `<span translate="no">${esc(m.nazwa)}</span>` : "bez nazwy"}
       ${m.online ? "" : "<br><small>nie ma go w sieci</small>"}${m.ostrzezenie ? `<br><small class="ostrz">ostrzeżenie, zajrzyj do portalu w domu</small>` : ""}</td><td>${esc(m.plytka || "–")}</td><td>${esc(m.wersja || "–")}${wersja(d, m)}</td></tr>`).join("")}</table></div>` : `<p>Czekam na pierwszy meldunek z portalu domowego.</p>`}</section>`;
 }
 async function moduly() {
@@ -88,12 +88,12 @@ async function pomoc() {
   const d = await api("/api/moje");
   $("#tresc").innerHTML = `<div class="siatka"><form class="pole" id="f-zglos"><h3>Nowe zgłoszenie</h3><p class="cicho">Nie wpisuj haseł, adresów IP ani kluczy.</p>
     <label>Temat<input name="temat" required maxlength="80"></label><label>Co się dzieje<textarea name="tresc" rows="6" required maxlength="2000"></textarea></label><p class="blad" role="alert"></p><div class="akcje"><button>Wyślij</button></div></form>
-    <section class="pole"><h3>Moje zgłoszenia</h3>${d.zgloszenia.map(z => `<p><b>${esc(z.temat)}</b> <small>${data(z.kiedy)}, ${z.zamkniete ? "zamknięte" : "otwarte"}</small></p><div class="cytat cicho">${esc(z.tresc)}</div>
-      ${z.odpowiedz ? `<div class="cytat"><b>Odpowiedź:</b> ${esc(z.odpowiedz)}</div>` : ""}`).join("") || `<p class="cicho">Nic tu jeszcze nie ma.</p>`}</section></div>`;
+    <section class="pole"><h3>Moje zgłoszenia</h3>${d.zgloszenia.map(z => `<p><b translate="no">${esc(z.temat)}</b> <small>${data(z.kiedy)}, ${z.zamkniete ? "zamknięte" : "otwarte"}</small></p><div class="cytat cicho" translate="no">${esc(z.tresc)}</div>
+      ${z.odpowiedz ? `<div class="cytat"><b>Odpowiedź:</b> <span translate="no">${esc(z.odpowiedz)}</span></div>` : ""}`).join("") || `<p class="cicho">Nic tu jeszcze nie ma.</p>`}</section></div>`;
   formularz("#f-zglos", async x => { await api("/api/zglos", x); await pokaz(); });
 }
 function konto() {
-  $("#tresc").innerHTML = `<div class="siatka"><section class="pole"><h3>${esc(ja.email)}</h3><div class="akcje"><button class="drugi" id="wyjdz">Wyloguj</button><button class="drugi" id="wszedzie">Wyloguj wszystkie urządzenia</button></div></section>
+  $("#tresc").innerHTML = `<div class="siatka"><section class="pole"><h3 translate="no">${esc(ja.email)}</h3><div class="akcje"><button class="drugi" id="wyjdz">Wyloguj</button><button class="drugi" id="wszedzie">Wyloguj wszystkie urządzenia</button></div></section>
     <section class="pole"><h3>Moje dane</h3><p>Wszystko, co serwer o Tobie wie, w jednym pliku.</p><div class="akcje"><button class="drugi" id="kopia">Pobierz</button></div></section>
     <form class="pole" id="f-usun"><h3>Usuń konto</h3><p>Znikną od razu: adres e-mail, połączone domy i zgłoszenia. Tego nie da się cofnąć.</p>
     <label>Wpisz swój adres e-mail<input name="email" autocomplete="off" required></label><p class="blad" role="alert"></p><div class="akcje"><button class="zle">Usuń konto</button></div></form></div>`;
@@ -106,14 +106,14 @@ function konto() {
 // ---------------------------------------------------------------- administrator
 function slupki(lista, nazwa = x => x.nazwa) {
   const max = Math.max(1, ...lista.map(x => x.ile));
-  return lista.map(x => `<div class="slupek"><span>${esc(nazwa(x))}</span><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="tor" width="100" height="12"/><rect class="pas" width="${100 * x.ile / max}" height="12"/></svg><span>${x.ile}</span></div>`).join("") || `<p class="cicho">Brak danych.</p>`;
+  return lista.map(x => `<div class="slupek"><span translate="no">${esc(nazwa(x))}</span><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="tor" width="100" height="12"/><rect class="pas" width="${100 * x.ile / max}" height="12"/></svg><span>${x.ile}</span></div>`).join("") || `<p class="cicho">Brak danych.</p>`;
 }
 function wykres(dni) {
   if (dni.length < 2) return `<p class="cicho">Wykres pojawi się po dwóch dniach.</p>`;
   const w = 720, h = 170, l = 34, max = Math.max(4, ...dni.map(d => d.moduly));
   const x = i => l + i * (w - l - 8) / (dni.length - 1), y = v => 18 + (h - 46) * (1 - v / max);
   const os = [0, Math.round(max / 2), max].map(v => `<line x1="${l}" x2="${w - 8}" y1="${y(v)}" y2="${y(v)}"/><text x="${l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
-  const krotko = d => new Date(d + "T12:00").toLocaleDateString("pl", { day: "numeric", month: "short" });
+  const krotko = d => new Date(d + "T12:00").toLocaleDateString(JEZYK, { day: "numeric", month: "short" });
   return `<svg class="wykres" viewBox="0 0 ${w} ${h}" role="img" aria-label="Pracujące moduły: od ${dni[0].moduly} do ${dni.at(-1).moduly}">${os}<path d="${dni.map((d, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(d.moduly).toFixed(1)).join("")}"/>
     <text x="${l}" y="${h - 6}">${krotko(dni[0].dzien)}</text><text x="${w - 8}" y="${h - 6}" text-anchor="end">${krotko(dni.at(-1).dzien)}</text></svg>`;
 }
@@ -126,7 +126,7 @@ async function statystyki() {
     <div class="siatka"><section><h2>Oprogramowanie</h2><div class="pole">${slupki(s.wersje, x => x.program + " " + x.wersja)}</div></section>
     <section><h2>Płytki</h2><div class="pole">${slupki(s.plytki)}</div></section></div>
     <h2>Pobrania z GitHuba</h2><div class="pole">${p.blad ? `<p class="ostrz">Nie udało się odświeżyć (${esc(p.blad)}).</p>` : ""}
-    ${p.wydania.map(w => `<h3>${esc(w.wersja)} <small>${esc(w.data)}, razem ${w.razem}</small></h3>${slupki(w.pliki)}<br>`).join("") || `<p class="cicho">Jeszcze nie pobrane.</p>`}
+    ${p.wydania.map(w => `<h3><span translate="no">${esc(w.wersja)}</span> <small>${esc(w.data)}, razem ${w.razem}</small></h3>${slupki(w.pliki)}<br>`).join("") || `<p class="cicho">Jeszcze nie pobrane.</p>`}
     <p><small>Liczą się pliki z wydań na GitHubie. Instalacji prosto ze strony i aktualizacji modułów GitHub nie liczy. Pobranie to nie to samo co osoba.</small></p></div>
     <p><small>Moduł „pracuje”, gdy jego portal domowy zgłosił go w ostatnich 2 dniach. Domów bez portalu albo bez zgody właściciela tu nie widać.</small></p>`;
 }
@@ -134,13 +134,13 @@ async function konta() {
   const d = await api("/api/admin");
   $("#tresc").innerHTML = `<form class="pole" id="f-zapros"><h3>Zaproś</h3><div class="siatka"><label>Adres e-mail<input type="email" name="email" required maxlength="120"></label></div><p class="blad" role="alert"></p><div class="akcje"><button>Utwórz link</button></div></form>
     <h2>Konta (${d.konta.length})</h2><div class="pole przewin"><table><tr><th>E-mail</th><th class="l">Domy</th><th class="l">Moduły</th><th>Założone</th><th>Ostatnio</th><th></th></tr>
-    ${d.konta.map(k => `<tr><td>${esc(k.email)}${k.admin ? "<br><small>administrator</small>" : ""}${k.blokada ? `<br><small class="ostrz">zablokowane</small>` : ""}</td><td class="l">${k.domy}</td><td class="l">${k.moduly}</td><td>${data(k.utworzone)}</td><td>${k.ostatnio ? temu(k.ostatnio) : "–"}</td>
+    ${d.konta.map(k => `<tr><td><span translate="no">${esc(k.email)}</span>${k.admin ? "<br><small>administrator</small>" : ""}${k.blokada ? `<br><small class="ostrz">zablokowane</small>` : ""}</td><td class="l">${k.domy}</td><td class="l">${k.moduly}</td><td>${data(k.utworzone)}</td><td>${k.ostatnio ? temu(k.ostatnio) : "–"}</td>
       <td>${k.admin ? "" : `<button class="drugi" data-konto="${k.id}" data-co="${k.blokada ? "odblokuj" : "zablokuj"}" data-email="${esc(k.email)}">${k.blokada ? "Odblokuj" : "Zablokuj"}</button> <button class="zle" data-konto="${k.id}" data-co="usun" data-email="${esc(k.email)}">Usuń</button>`}</td></tr>`).join("")}</table></div>
     <p><small>Nazw domów i modułów użytkowników tu nie ma, tylko liczby.</small></p>
-    <h2>Dziennik administratora</h2><div class="pole przewin"><table>${d.dziennik.map(x => `<tr><td>${temu(x.kiedy)}</td><td>${esc(x.kto)}</td><td>${esc(x.co)}</td></tr>`).join("") || `<tr><td class="cicho">Pusty.</td></tr>`}</table></div>`;
+    <h2>Dziennik administratora</h2><div class="pole przewin"><table>${d.dziennik.map(x => `<tr><td>${temu(x.kiedy)}</td><td translate="no">${esc(x.kto)}</td><td translate="no">${esc(x.co)}</td></tr>`).join("") || `<tr><td class="cicho">Pusty.</td></tr>`}</table></div>`;
   formularz("#f-zapros", async (x, f) => {
     const { link } = await api("/api/admin/zapros", x); f.reset(); await pokaz();
-    okno(`<h3>Link dla ${esc(x.email)}</h3><p>Działa 15 minut i tylko raz. Wyślij go tej osobie prywatnie.</p><p><code>${esc(link)}</code></p><div class="akcje"><button data-zamknij>Gotowe</button></div>`);
+    okno(`<h3>Link dla ${esc(x.email)}</h3><p>Działa 15 minut i tylko raz. Wyślij go tej osobie prywatnie.</p><p translate="no"><code>${esc(link)}</code></p><div class="akcje"><button data-zamknij>Gotowe</button></div>`);
   });
   document.querySelectorAll("[data-konto]").forEach(b => b.onclick = () => {
     const { konto: id, co, email } = b.dataset, wyslij = () => api("/api/admin/konto", { id, co });
@@ -150,8 +150,8 @@ async function konta() {
 }
 async function zgloszenia() {
   const d = await api("/api/admin");
-  $("#tresc").innerHTML = d.zgloszenia.map(z => `<form class="pole" data-zgl="${z.id}"><div class="gora"><h3>${esc(z.temat)}</h3><small>${esc(z.email)}, ${data(z.kiedy)}, ${z.zamkniete ? "zamknięte" : "otwarte"}</small></div>
-    <div class="cytat">${esc(z.tresc)}</div><label>Odpowiedź<textarea name="tresc" rows="3" maxlength="2000">${esc(z.odpowiedz)}</textarea></label>
+  $("#tresc").innerHTML = d.zgloszenia.map(z => `<form class="pole" data-zgl="${z.id}"><div class="gora"><h3 translate="no">${esc(z.temat)}</h3><small>${esc(z.email)}, ${data(z.kiedy)}, ${z.zamkniete ? "zamknięte" : "otwarte"}</small></div>
+    <div class="cytat" translate="no">${esc(z.tresc)}</div><label>Odpowiedź<textarea name="tresc" rows="3" maxlength="2000" translate="no">${esc(z.odpowiedz)}</textarea></label>
     <label><input type="checkbox" name="zamknij" ${z.zamkniete ? "checked" : ""}>Sprawa zamknięta</label><p class="blad" role="alert"></p><div class="akcje"><button>Zapisz</button></div></form><br>`).join("") || `<p class="pusto">Nie ma zgłoszeń.</p>`;
   document.querySelectorAll("[data-zgl]").forEach(f => { f.id = "z" + f.dataset.zgl; formularz("#" + f.id, async x => { await api("/api/admin/odpowiedz", { id: f.dataset.zgl, tresc: x.tresc, zamknij: !!x.zamknij }); await pokaz(); }); });
 }
@@ -181,5 +181,8 @@ document.addEventListener("click", e => {
   if (b.dataset.widok) pokaz(b.dataset.widok);
   if ("zamknij" in b.dataset) $("#okno").close();
 });
+$("#jezyk").textContent = JEZYK === "pl" ? "English" : "Polski";
+$("#jezyk").onclick = jezykZmien;
+if (JEZYK !== "pl") $("#prywatnosc").href = "/privacy";
 addEventListener("hashchange", start);
 start();

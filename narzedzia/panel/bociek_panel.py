@@ -49,7 +49,7 @@ try:
 except ImportError:   # potrzebny tylko do szukania modułów, nie do --demo i testów
     ServiceBrowser = ServiceStateChange = Zeroconf = None
 
-WERSJA_PANELU = "0.6.0"
+WERSJA_PANELU = "0.7.0"
 STRONA = "https://morock.github.io/sterowniki/"
 TYP_ESPHOME = "_esphomelib._tcp.local."
 TYP_BOCIEK = "_bociek._tcp.local."
@@ -518,6 +518,8 @@ class Obsluga(BaseHTTPRequestHandler):
         sciezka = urllib.parse.urlparse(self.path).path
         if sciezka in ("/", "/index.html"):
             self.wyslij(200, (KATALOG / "panel.html").read_bytes(), "text/html; charset=utf-8")
+        elif sciezka == "/jezyk.js":
+            self.wyslij(200, (KATALOG / "jezyk.js").read_bytes(), "text/javascript; charset=utf-8")
         elif sciezka == "/api/moduly":
             with blokada:
                 lista = spis()

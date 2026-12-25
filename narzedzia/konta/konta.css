@@ -13,6 +13,7 @@ button.drugi, nav button { background:transparent; color:var(--text); border-col
 nav button { border-color:transparent; color:var(--muted); }
 nav button[aria-current=page] { background:var(--surface); color:var(--text); border-color:var(--line); }
 button.zle { background:transparent; color:var(--bad); border-color:var(--bad); }
+button.lacze { background:none; border:0; padding:0; color:var(--accent); font-weight:400; text-decoration:underline; }
 button:disabled { opacity:.5; }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .pole { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }

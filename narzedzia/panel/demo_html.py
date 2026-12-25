@@ -38,6 +38,9 @@ def main():
     js = JS % json.dumps(dane, ensure_ascii=False).replace("<", "\\u003c")
     html = (p.KATALOG / "panel.html").read_text(encoding="utf-8")
     assert html.count("<script>") == 1
+    zewn = '<script src="jezyk.js"></script>'
+    assert html.count(zewn) == 1
+    html = html.replace(zewn, "<script >\n" + (p.KATALOG / "jezyk.js").read_text(encoding="utf-8") + "</script>")
     pathlib.Path(sys.argv[1]).write_text(html.replace("<script>", js + "<script>"), encoding="utf-8")
 
 

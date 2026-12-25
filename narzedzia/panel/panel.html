@@ -69,6 +69,7 @@
     <button class="drugi" id="powiadom" hidden>Powiadomienia</button>
     <button class="drugi" id="konto" hidden>Konto</button>
     <button class="drugi" id="sesja" hidden>Zaloguj</button>
+    <button class="drugi" id="jezyk" translate="no"></button>
   </nav>
   <section id="s-moduly">
     <div class="liczniki" id="liczniki"></div>
@@ -86,6 +87,7 @@
   <section id="s-zdarzenia" hidden><ul class="zdarzenia" id="zdarzenia"></ul></section>
 </main>
 <dialog id="okno"></dialog>
+<script src="jezyk.js"></script>
 <script>
 const NAZWY = { aktualne: "aktualny", do_aktualizacji: "do aktualizacji", nowsze: "nowszy niż na stronie",
                 nieznany: "nie wiadomo", inne: "inne ESPHome", prywatny: "prywatny" };
@@ -123,9 +125,9 @@ function karta(m) {
   const rola = s && s.rola !== "ekran" ? ROLE[s.rola] : m.program || m.aplikacja || (s ? ROLE.ekran : m.board || "");
   const stan = !m.online ? "Niedostępny, widziany " + temu(m.widziany) : s?.opis || m.opis.notatka || s?.wlasny_opis || "";
   return `<article class="karta ${m.online ? "" : "offline"} ${s?.alarm ? "alarm" : ""}">
-    <div class="gora"><div><span class="kropka ${m.online ? "jest" : ""}"></span><b>${esc(m.pokaz)}</b><br><small>${esc([rola, m.plytka].filter(Boolean).join(" · "))}</small></div>
+    <div class="gora"><div><span class="kropka ${m.online ? "jest" : ""}"></span><b translate="no">${esc(m.pokaz)}</b><br><small>${esc([rola, m.plytka].filter(Boolean).join(" · "))}</small></div>
       <span class="st ${m.stan}">${m.kanal === "dom" && m.stan === "nieznany" ? "domowy" : NAZWY[m.stan] || esc(m.stan)}</span></div>
-    <div class="stan">${esc(stan)}</div>
+    <div class="stan" ${m.online ? `translate="no"` : ""}>${esc(stan)}</div>
     ${z ? `<div class="zad ${z.stan}">${esc(z.opis)}</div>` : ""}
     <div class="dol"><small>${m.wersja ? "wersja " + esc(m.wersja) : "wersja nieznana"}${m.stan === "do_aktualizacji" ? " → " + esc(m.najnowsza) : ""}</small>
       <span style="flex:1"></span>
@@ -144,7 +146,7 @@ function rysuj() {
   lista.sort((a, c) => !!c.siec?.alarm - !!a.siec?.alarm || c.online - a.online).forEach(m => (pokoje[m.opis.pokoj || ""] ??= []).push(m));
   const nazwy = Object.keys(pokoje).sort((a, c) => !a - !c || a.localeCompare(c, "pl"));
   const html = !lista.length ? `<p class="pusto">${dane.moduly.length ? "Nic nie pasuje do filtrów." : "Nie widzę jeszcze żadnych modułów. Sprawdź, czy ten komputer i moduły są w tej samej sieci, a zapora Windows wpuszcza Pythona."}</p>`
-    : nazwy.map(p => `${nazwy.length > 1 || p ? `<h2>${esc(p || "Bez pomieszczenia")}</h2>` : ""}<div class="siatka">${pokoje[p].map(karta).join("")}</div>`).join("");
+    : nazwy.map(p => `${nazwy.length > 1 || p ? `<h2 ${p ? `translate="no"` : ""}>${esc(p || "Bez pomieszczenia")}</h2>` : ""}<div class="siatka">${pokoje[p].map(karta).join("")}</div>`).join("");
   if (html !== narysowane) { // bez zmian nie rysujemy od nowa, żeby nie gubić zaznaczenia klawiaturą
     const a = document.activeElement?.dataset, cel = a?.okno ? `[data-okno="${CSS.escape(a.okno)}"]` : a?.akt ? `[data-akt="${CSS.escape(a.akt)}"]` : "";
     $("lista").innerHTML = narysowane = html;
@@ -156,7 +158,7 @@ function szczegoly(k) {
   const w = [["Stan", m.siec?.opis], ["Na ekranie", m.siec?.ekran], ["Program", [m.program || m.aplikacja, KANALY[m.kanal]].filter(Boolean).join(", ")],
     ["Wersja", m.wersja], ["Na stronie", m.najnowsza], ["Płytka", m.plytka || m.board], ["Układ", m.uklad], ["ESPHome", m.esphome], ["MAC", m.mac],
     ["Nazwa w sieci", m.nazwa_mdns], ["Widziany", temu(m.widziany)]].filter(x => x[1]);
-  okno(`<h3>${esc(m.pokaz)}</h3><dl>${w.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}
+  okno(`<h3 translate="no">${esc(m.pokaz)}</h3><dl>${w.map(([a, b]) => `<dt>${a}</dt><dd ${["Stan", "Na ekranie", "Nazwa w sieci"].includes(a) ? `translate="no"` : ""}>${esc(b)}</dd>`).join("")}
     ${m.ip ? `<dt>Adres</dt><dd>${esc(m.ip)}${m.online && m.www ? ` · <a href="${esc(m.www)}" target="_blank" rel="noopener">strona modułu</a><br><small>na ekranach 2,8" włącza się ją w Ustawienia → RAM</small>` : ""}</dd>` : ""}
     ${m.zmiany ? `<dt>Zmiany</dt><dd><a href="${esc(m.zmiany)}" target="_blank" rel="noopener">co nowego</a></dd>` : ""}</dl>
     <form method="dialog" id="f-opis"><label>Nazwa w portalu<input name="nazwa" maxlength="40" value="${esc(m.opis.nazwa)}" placeholder="${esc(m.nazwa)}"></label>
@@ -170,7 +172,7 @@ function szczegoly(k) {
 async function kontoOkno() {
   try {
     const k = await api("/api/konto"), lista = k.podglad;
-    const pokaz = m => `${esc(m.nazwa)}, ${esc(m.plytka || "płytka nieznana")}, ${esc(m.wersja || "bez wersji")}${m.online ? "" : ", poza siecią"}${m.ostrzezenie ? ", ostrzeżenie" : ""}${m.nowsza ? ", jest " + esc(m.nowsza) : ""}`;
+    const pokaz = m => `<span translate="no">${esc(m.nazwa)}</span>, ${esc(m.plytka || "płytka nieznana")}, ${esc(m.wersja || "bez wersji")}${m.online ? "" : ", poza siecią"}${m.ostrzezenie ? ", ostrzeżenie" : ""}${m.nowsza ? ", jest " + esc(m.nowsza) : ""}`;
     const stan = k.kod ? `<p>Zaloguj się na <a href="${esc(k.adres)}" target="_blank" rel="noopener">${esc(k.serwer)}</a> i wpisz kod (ważny 15 minut):</p><p style="font-size:1.8rem;font-weight:700;letter-spacing:.08em;margin:6px 0">${esc(k.kod)}</p>`
       : k.polaczony ? `<p>${k.anonim ? "Włączone są tylko anonimowe statystyki." : `Dom jest połączony z kontem na <a href="${esc(k.adres)}" target="_blank" rel="noopener">${esc(k.serwer)}</a>.`} ${k.wyslano ? "Ostatnio wysłano: " + temu(k.wyslano) + "." : ""}</p>`
       : `<p>Teraz nic nie wychodzi z domu. Po połączeniu zobaczysz swoje moduły także poza domem. Sterować się stamtąd nie da.</p>`;
@@ -199,7 +201,7 @@ async function powiadomOkno() {
       <p>${p.wlaczone ? "Włączone." + (p.ostatnie ? " Ostatnie: " + temu(p.ostatnie) + "." : "") : "Wyłączone."}</p>${p.blad ? `<p class="zad blad">${esc(p.blad)}</p>` : ""}
       <form id="f-pow"><label>Adres webhooka<input name="adres" type="password" autocomplete="off" placeholder="${p.wlaczone ? "zapisany, wklej nowy, aby zmienić" : "http://…:8123/api/webhook/…"}"></label>
       ${pole('name="zniknal"', p.zniknal, `gdy modułu nie ma w sieci dłużej niż ${p.minut} minut`)}${pole('name="alarm"', p.alarm, "gdy moduł ma ostrzeżenie")}
-      <details style="margin-top:12px"><summary>Których modułów pilnować</summary><p class="sub">Odznacz przenośne i te, które często odłączasz.</p>${lista.map(m => pole(`data-pilnuj="${esc(m.klucz)}"`, !p.bez.includes(m.klucz), esc(m.pokaz))).join("")}</details>
+      <details style="margin-top:12px"><summary>Których modułów pilnować</summary><p class="sub">Odznacz przenośne i te, które często odłączasz.</p>${lista.map(m => pole(`data-pilnuj="${esc(m.klucz)}"`, !p.bez.includes(m.klucz), `<span translate="no">${esc(m.pokaz)}</span>`)).join("")}</details>
       <div class="zad" id="zle" role="status"></div>
       <div class="akcje">${p.wlaczone ? `<button type="button" class="drugi" id="pow-wyl">Wyłącz</button><button type="button" class="drugi" id="pow-proba">Wyślij próbne</button>` : ""}
       <button type="button" class="drugi" data-zamknij>Zamknij</button><button>Zapisz</button></div></form>`);
@@ -227,7 +229,7 @@ function zaloguj() {
 }
 async function zdarzenia() {
   const d = (await api("/api/zdarzenia")).zdarzenia;
-  $("zdarzenia").innerHTML = d.length ? d.map(x => `<li><small title="${esc(new Date(x.kiedy * 1000).toLocaleString("pl"))}">${temu(x.kiedy)}</small><span class="${x.rodzaj === "alarm" ? "alarm" : ""}"><b>${esc(x.nazwa)}</b> ${esc(x.tekst)}</span></li>`).join("") : `<li><span>Jeszcze nic się nie wydarzyło.</span></li>`;
+  $("zdarzenia").innerHTML = d.length ? d.map(x => `<li><small title="${esc(new Date(x.kiedy * 1000).toLocaleString(JEZYK))}">${temu(x.kiedy)}</small><span class="${x.rodzaj === "alarm" ? "alarm" : ""}"><b translate="no">${esc(x.nazwa)}</b> <span ${x.rodzaj === "alarm" ? `translate="no"` : ""}>${esc(x.tekst)}</span></span></li>`).join("") : `<li><span>Jeszcze nic się nie wydarzyło.</span></li>`;
 }
 async function pobierz() {
   try {
@@ -264,9 +266,11 @@ $("z-zdarzenia").onclick = () => przejdz("zdarzenia");
 $("sesja").onclick = async () => { if (!dane.moze_zmieniac) return zaloguj(); await api("/api/wyloguj", {}).catch(() => {}); sklad.t = ""; pobierz(); };
 $("wszystkie").onclick = async () => {
   const l = dane.moduly.filter(m => m.mozna_aktualizowac && m.zadanie?.stan !== "praca");
-  if (!confirm(`Aktualizować moduły: ${l.map(m => m.pokaz).join(", ")}?`)) return;
+  if (!confirm(T(`Aktualizować moduły: ${l.map(m => m.pokaz).join(", ")}?`))) return;
   for (const m of l) if (!await zmien("/api/aktualizuj?host=" + encodeURIComponent(m.host), {})) break;
 };
+$("jezyk").textContent = JEZYK === "pl" ? "English" : "Polski";
+$("jezyk").onclick = jezykZmien;
 $("odswiez").onclick = () => zmien("/api/odswiez", {});
 ["szukaj", "inne", "offline"].forEach(id => $(id).addEventListener("input", rysuj));
 pobierz();
