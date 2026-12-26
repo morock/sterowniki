@@ -1,0 +1,36 @@
+partdown 2
+part "Uchwyt scienny 7 cali" {
+  material "PETG"
+  color "#3f6b7d"
+  made by print(walls: 3, infill: 20)
+  or made by print(walls: 3, infill: 20), material "PLA"
+  // Cienka plyta, plecami na sciane
+  sketch base_plan on xy(0.000) { base_s = rect(83.000, 83.000, center: [0.000, 0.000], corner: 3) + rect(94.950, 16.000, center: [47.475, 38.000]) + rect(94.950, 16.000, center: [47.475, -38.000]) + rect(94.950, 16.000, center: [-47.475, 38.000]) + rect(94.950, 16.000, center: [-47.475, -38.000]) + rect(22.000, 57.850, center: [65.000, 28.925]) + rect(16.000, 57.850, center: [-76.000, 28.925]) + rect(22.000, 57.850, center: [60.000, -28.925]) + rect(22.000, 57.850, center: [-60.000, -28.925]) }
+  base = extrude(base_plan, 3.000)
+  // Okno: mniej plastiku
+  sketch window_plan on xy(4.000) { window_s = rect(33.000, 33.000, center: [0.000, 0.000], corner: 4) }
+  window = cut(window_plan, depth: 5.000)
+  // Zaglebienia na lby wkretow
+  sketch pockets_plan on xy(3.010) { pockets_s = rect(20.600, 9.000, center: [30.000, 30.000], corner: 2) + rect(9.000, 20.600, center: [30.000, 30.000], corner: 2) + rect(20.600, 9.000, center: [30.000, -30.000], corner: 2) + rect(9.000, 20.600, center: [30.000, -30.000], corner: 2) + rect(20.600, 9.000, center: [-30.000, 30.000], corner: 2) + rect(9.000, 20.600, center: [-30.000, 30.000], corner: 2) + rect(20.600, 9.000, center: [-30.000, -30.000], corner: 2) + rect(9.000, 20.600, center: [-30.000, -30.000], corner: 2) }
+  pockets = cut(pockets_plan, depth: 1.810)
+  // Krzyzyki: wieszanie i poziomowanie w kazdym obrocie
+  sketch crosses_plan on xy(1.300) { crosses_s = rect(16.000, 4.400, center: [30.000, 30.000], corner: 2) + rect(4.400, 16.000, center: [30.000, 30.000], corner: 2) + circle(d: 8.8, center: [30.000, 30.000]) + rect(16.000, 4.400, center: [30.000, -30.000], corner: 2) + rect(4.400, 16.000, center: [30.000, -30.000], corner: 2) + circle(d: 8.8, center: [30.000, -30.000]) + rect(16.000, 4.400, center: [-30.000, 30.000], corner: 2) + rect(4.400, 16.000, center: [-30.000, 30.000], corner: 2) + circle(d: 8.8, center: [-30.000, 30.000]) + rect(16.000, 4.400, center: [-30.000, -30.000], corner: 2) + rect(4.400, 16.000, center: [-30.000, -30.000], corner: 2) + circle(d: 8.8, center: [-30.000, -30.000]) }
+  crosses = cut(crosses_plan, depth: 1.400)
+  // Dystanse: luz na lby wkretow i powietrze
+  sketch pads_plan on xy(2.600) { pads_s = rect(2.400, 2.400, center: [90.100, 38.000]) + rect(2.400, 2.400, center: [90.100, -38.000]) + rect(2.400, 2.400, center: [-90.100, 38.000]) + rect(2.400, 2.400, center: [-90.100, -38.000]) }
+  pads = extrude(pads_plan, 1.400)
+  // Ograniczniki boczne
+  sketch stops_plan on xy(2.600) { stops_s = rect(20.000, 1.600, center: [65.000, 57.050]) + rect(14.000, 1.600, center: [-76.000, 57.050]) + rect(20.000, 1.600, center: [60.000, -57.050]) + rect(20.000, 1.600, center: [-60.000, -57.050]) }
+  stops = extrude(stops_plan, 3.800)
+  // Zatrzask na krawedz obudowy
+  sketch clip0_plan on xz(-31.000) { clip0_s = polygon([[93.350, 2.600], [93.350, 18.350], [92.200, 19.500], [92.200, 20.000], [94.950, 21.900], [94.950, 2.600]]) }
+  clip0 = extrude(clip0_plan, 14.000, down: true)
+  sketch clip1_plan on xz(45.000) { clip1_s = polygon([[93.350, 2.600], [93.350, 18.350], [92.200, 19.500], [92.200, 20.000], [94.950, 21.900], [94.950, 2.600]]) }
+  clip1 = extrude(clip1_plan, 14.000, down: true)
+  sketch clip2_plan on xz(-31.000) { clip2_s = polygon([[-93.350, 2.600], [-93.350, 18.350], [-92.200, 19.500], [-92.200, 20.000], [-94.950, 21.900], [-94.950, 2.600]]) }
+  clip2 = extrude(clip2_plan, 14.000, down: true)
+  sketch clip3_plan on xz(45.000) { clip3_s = polygon([[-93.350, 2.600], [-93.350, 18.350], [-92.200, 19.500], [-92.200, 20.000], [-94.950, 21.900], [-94.950, 2.600]]) }
+  clip3 = extrude(clip3_plan, 14.000, down: true)
+  frame print_bed = place(base.bottom, at: [0, 0])
+  frame mid = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

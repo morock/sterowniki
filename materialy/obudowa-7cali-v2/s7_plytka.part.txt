@@ -1,0 +1,80 @@
+partdown 2
+part "Plytka 7 cali" {
+  mass 20 g
+  color "#e0a021"
+  bought
+  sketch board_plan on xy(-1.600) { board_s = rect(181.000, 108.000, center: [0.000, 0.000], corner: 3) - circle(d: 3.2, center: [87.000, 50.500]) - circle(d: 3.2, center: [87.000, -50.500]) - circle(d: 3.2, center: [-87.000, 50.500]) - circle(d: 3.2, center: [-87.000, -50.500]) }
+  board = extrude(board_plan, 1.600)
+  sketch lcd_plan on xy(-0.100) { lcd_s = rect(165.000, 100.000, center: [0.000, 0.000]) }
+  lcd = extrude(lcd_plan, 5.500)
+  color lcd "#15233a"
+  sketch rst_plan on xy(-3.600) { rst_s = rect(3.882, 8.798, center: [79.647, 39.157]) }
+  rst_b = extrude(rst_plan, 2.100)
+  sketch boot_plan on xy(-3.600) { boot_s = rect(3.721, 8.805, center: [73.449, 39.123]) }
+  boot_b = extrude(boot_plan, 2.100)
+  sketch sd_plan on xy(-3.600) { sd_s = rect(15.897, 16.056, center: [39.662, 45.972]) }
+  sd_b = extrude(sd_plan, 2.100)
+  sketch p2_plan on xy(-4.800) { p2_s = rect(10.880, 6.028, center: [12.754, 50.986]) }
+  p2_b = extrude(p2_plan, 3.300)
+  sketch p3_plan on xy(-4.800) { p3_s = rect(10.983, 6.111, center: [-7.669, 50.945]) }
+  p3_b = extrude(p3_plan, 3.300)
+  sketch p4_plan on xy(-4.800) { p4_s = rect(10.928, 6.135, center: [-28.140, 50.874]) }
+  p4_b = extrude(p4_plan, 3.300)
+  sketch p5_plan on xy(-4.800) { p5_s = rect(7.154, 4.649, center: [-45.493, 51.676]) }
+  p5_b = extrude(p5_plan, 3.300)
+  sketch p6_plan on xy(-5.800) { p6_s = rect(8.501, 4.710, center: [-60.842, 51.645]) }
+  p6_b = extrude(p6_plan, 4.300)
+  sketch p1_plan on xy(-4.800) { p1_s = rect(6.227, 11.478, center: [-88.313, 15.554]) }
+  p1_b = extrude(p1_plan, 3.300)
+  sketch usb_plan on xy(-5.000) { usb_s = rect(9.755, 10.192, center: [-86.622, 0.068]) }
+  usb_b = extrude(usb_plan, 3.500)
+  sketch esp_plan on xy(-4.800) { esp_s = rect(25.840, 19.002, center: [77.046, 0.228]) }
+  esp_b = extrude(esp_plan, 3.300)
+  sketch u3_plan on xy(-3.400) { u3_s = rect(10.712, 8.534, center: [-75.221, 30.382]) }
+  u3_b = extrude(u3_plan, 1.900)
+  sketch u4_plan on xy(-3.400) { u4_s = rect(5.977, 7.082, center: [-59.213, 41.279]) }
+  u4_b = extrude(u4_plan, 1.900)
+  sketch u1_plan on xy(-2.900) { u1_s = rect(8.882, 8.979, center: [26.773, 18.992]) }
+  u1_b = extrude(u1_plan, 1.400)
+  sketch rn_plan on xy(-2.200) { rn_s = rect(7.430, 3.973, center: [39.297, 29.888]) }
+  rn_b = extrude(rn_plan, 0.700)
+  sketch c7_plan on xy(-2.500) { c7_s = rect(9.589, 3.670, center: [26.917, 11.196]) }
+  c7_b = extrude(c7_plan, 1.000)
+  sketch l3_plan on xy(-2.500) { l3_s = rect(4.289, 3.459, center: [58.080, 20.422]) }
+  l3_b = extrude(l3_plan, 1.000)
+  sketch blokp_plan on xy(-3.200) { blokp_s = rect(28.324, 19.052, center: [0.896, 17.912]) }
+  blokp_b = extrude(blokp_plan, 1.700)
+  sketch u5_plan on xy(-3.200) { u5_s = rect(26.809, 19.776, center: [-35.372, 18.547]) }
+  u5_b = extrude(u5_plan, 1.700)
+  sketch r29_plan on xy(-2.200) { r29_s = rect(3.250, 7.369, center: [-52.330, 37.954]) }
+  r29_b = extrude(r29_plan, 0.700)
+  sketch q_plan on xy(-3.200) { q_s = rect(14.613, 8.347, center: [-74.522, 9.344]) }
+  q_b = extrude(q_plan, 1.700)
+  sketch blokl_plan on xy(-3.200) { blokl_s = rect(18.253, 16.490, center: [-63.856, -1.229]) }
+  blokl_b = extrude(blokl_plan, 1.700)
+  sketch r6_plan on xy(-2.200) { r6_s = rect(3.720, 5.579, center: [-77.958, 16.354]) }
+  r6_b = extrude(r6_plan, 0.700)
+  sketch lcdzl_plan on xy(-4.100) { lcdzl_s = rect(31.371, 8.736, center: [-1.598, -9.662]) }
+  lcdzl_b = extrude(lcdzl_plan, 2.600)
+  sketch tasma_plan on xy(-2.400) { tasma_s = rect(44.562, 40.692, center: [-5.025, -29.922]) }
+  tasma_b = extrude(tasma_plan, 0.900)
+  sketch fpc_plan on xy(-3.800) { fpc_s = rect(13.879, 6.567, center: [69.513, -24.859]) }
+  fpc_b = extrude(fpc_plan, 2.300)
+  sketch dotyk_plan on xy(-3.400) { dotyk_s = rect(20.802, 25.320, center: [62.707, -41.240]) }
+  dotyk_b = extrude(dotyk_plan, 1.900)
+  sketch k1_plan on xy(-3.800) { k1_s = rect(11.390, 7.493, center: [20.788, -24.232]) }
+  k1_b = extrude(k1_plan, 2.300)
+  sketch cr_plan on xy(-2.200) { cr_s = rect(3.365, 7.642, center: [80.560, -14.992]) }
+  cr_b = extrude(cr_plan, 0.700)
+  sketch r17_plan on xy(-2.200) { r17_s = rect(3.634, 5.066, center: [58.053, -21.467]) }
+  r17_b = extrude(r17_plan, 0.700)
+  sketch sdc_plan on xy(-2.200) { sdc_s = rect(3.167, 7.304, center: [28.979, 44.732]) }
+  sdc_b = extrude(sdc_plan, 0.700)
+  sketch q1_plan on xy(-2.800) { q1_s = rect(7.533, 8.716, center: [-72.786, 42.658]) }
+  q1_b = extrude(q1_plan, 1.300)
+  sketch c9_plan on xy(-2.500) { c9_s = rect(9.343, 11.224, center: [-70.919, 28.579]) }
+  c9_b = extrude(c9_plan, 1.000)
+  sketch l5_plan on xy(-2.500) { l5_s = rect(10.685, 3.905, center: [-60.215, 47.376]) }
+  l5_b = extrude(l5_plan, 1.000)
+  frame mid = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

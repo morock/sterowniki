@@ -1,0 +1,22 @@
+partdown 2
+part "Ramka light 7 cali" {
+  material "PETG"
+  color "#efece4"
+  made by print(walls: 3, infill: 20)
+  or made by print(walls: 3, infill: 20), material "PLA"
+  sketch body_plan on xy(-1.600) { body_s = rect(186.200, 112.000, center: [0.000, 0.000], corner: 3.4) }
+  body = extrude(body_plan, 8.700)
+  soft = chamfer(edges(body.top, body.sides), 0.6)
+  sketch pocket_plan on xy(5.500) { pocket_s = rect(183.400, 109.200, center: [0.000, 0.000], corner: 2.4) }
+  pocket = cut(pocket_plan, depth: 8.100)
+  // Okno wieksze od obrazu, ramka nie naciska dotyku
+  sketch window_plan on xy(7.100) { window_s = rect(161.000, 96.000, center: [-1.000, 1.000], corner: 1.5) }
+  window = cut(window_plan, depth: 2.600)
+  sketch posts_plan on xy(0.000) { posts_s = circle(d: 6, center: [87.000, 50.500]) + circle(d: 6, center: [87.000, -50.500]) + circle(d: 6, center: [-87.000, 50.500]) + circle(d: 6, center: [-87.000, -50.500]) }
+  posts = extrude(posts_plan, 5.900)
+  // Wkret M3 wkrecany w plastik
+  sketch pilots_plan on xy(5.900) { pilots_s = circle(d: 2.7, center: [87.000, 50.500]) + circle(d: 2.7, center: [87.000, -50.500]) + circle(d: 2.7, center: [-87.000, 50.500]) + circle(d: 2.7, center: [-87.000, -50.500]) }
+  pilots = cut(pilots_plan, depth: 7.500)
+  frame print_bed = place(body.top, at: [0, 0])
+  frame mid = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

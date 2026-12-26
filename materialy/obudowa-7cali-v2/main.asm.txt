@@ -1,0 +1,12 @@
+partdown 2
+assembly "Obudowa 7 cali v2" {
+  use plecy = part("s7_plecy.part")
+  use plytka = part("s7_plytka.part")
+  use ramka = part("s7_ramka.part")
+  use uchwyt = part("sciana_s7.part")
+  joint j_b = fixed(plecy.mid, plytka.mid, same_way: true)
+  joint j_r = fixed(plecy.mid, ramka.mid, same_way: true)
+  frame w = place(origin: [0, 0, -11.8], z: [0, 0, 1], x: [1, 0, 0])
+  joint j_u = fixed(w, uchwyt.mid, same_way: true)
+  check no_collisions(sweep: [])
+}

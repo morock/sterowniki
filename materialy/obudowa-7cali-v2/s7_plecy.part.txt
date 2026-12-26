@@ -1,0 +1,51 @@
+partdown 2
+part "Plecy light 7 cali" {
+  material "PETG"
+  color "#3f6b7d"
+  made by print(walls: 3, infill: 20)
+  or made by print(walls: 3, infill: 20), material "PLA"
+  sketch floor_plan on xy(-7.800) { floor_s = rect(186.200, 112.000, center: [0.000, 0.000], corner: 3.4) }
+  floor = extrude(floor_plan, 2.200)
+  soft = chamfer(edges(floor.bottom, floor.sides), 0.4)
+  sketch walls_plan on xy(-7.000) { walls_s = rect(186.200, 112.000, center: [0.000, 0.000], corner: 3.4) - rect(183.400, 109.200, center: [0.000, 0.000], corner: 2.4) }
+  walls = extrude(walls_plan, 5.300)
+  // Grubsze wypelnienia miedzy zlaczami, pod plytka
+  sketch ribs_plan on xy(-7.000) { ribs_s = rect(9.400, 2.400, center: [53.300, 53.800]) + rect(11.700, 2.400, center: [24.750, 53.800]) + rect(8.200, 2.400, center: [2.500, 53.800]) + rect(7.900, 2.400, center: [-17.850, 53.800]) + rect(6.400, 2.400, center: [-37.500, 53.800]) + rect(6.100, 2.400, center: [-52.850, 53.800]) + rect(1.400, 2.600, center: [-91.300, 8.300]) }
+  ribs = extrude(ribs_plan, 5.000)
+  sketch posts_plan on xy(-7.000) { posts_s = circle(d: 6.2, center: [87.000, 50.500]) + circle(d: 6.2, center: [87.000, -50.500]) + circle(d: 6.2, center: [-87.000, 50.500]) + circle(d: 6.2, center: [-87.000, -50.500]) }
+  posts = extrude(posts_plan, 5.400)
+  sketch bolts_plan on xy(1.000) { bolts_s = circle(d: 3.4, center: [87.000, 50.500]) + circle(d: 3.4, center: [87.000, -50.500]) + circle(d: 3.4, center: [-87.000, 50.500]) + circle(d: 3.4, center: [-87.000, -50.500]) }
+  bolts = cut(bolts_plan, depth: 20.000)
+  sketch cs0_a on xy(-7.810) { o = circle(d: 6, center: [87.000, 50.500]) }
+  sketch cs0_b on xy(-6.300) { o = circle(d: 3.3, center: [87.000, 50.500]) }
+  sink0 = cut(loft: [cs0_a, cs0_b])
+  sketch cs1_a on xy(-7.810) { o = circle(d: 6, center: [87.000, -50.500]) }
+  sketch cs1_b on xy(-6.300) { o = circle(d: 3.3, center: [87.000, -50.500]) }
+  sink1 = cut(loft: [cs1_a, cs1_b])
+  sketch cs2_a on xy(-7.810) { o = circle(d: 6, center: [-87.000, 50.500]) }
+  sketch cs2_b on xy(-6.300) { o = circle(d: 3.3, center: [-87.000, 50.500]) }
+  sink2 = cut(loft: [cs2_a, cs2_b])
+  sketch cs3_a on xy(-7.810) { o = circle(d: 6, center: [-87.000, -50.500]) }
+  sketch cs3_b on xy(-6.300) { o = circle(d: 3.3, center: [-87.000, -50.500]) }
+  sink3 = cut(loft: [cs3_a, cs3_b])
+  // Zlacza, karta i USB
+  sketch ports_plan on xy(1.000) { ports_s = rect(5.000, 14.000, center: [-93.100, 0.000]) + rect(5.000, 12.500, center: [-93.100, 16.300]) + rect(17.500, 4.000, center: [39.700, 56.000]) + rect(11.500, 4.000, center: [12.500, 56.000]) + rect(12.000, 4.000, center: [-7.900, 56.000]) + rect(12.000, 4.000, center: [-27.800, 56.000]) + rect(9.000, 4.000, center: [-45.200, 56.000]) }
+  ports = cut(ports_plan, depth: 7.600)
+  // BOOT i RST
+  sketch keys_plan on xy(-5.500) { keys_s = rect(13.500, 9.400, center: [76.500, 39.200], corner: 1) }
+  keys = cut(keys_plan, depth: 4.000)
+  sketch vents_plan on xy(-5.500) { vents_s = slot(from: [68, -4], to: [80, -4], width: 1.8) + slot(from: [68, 0], to: [80, 0], width: 1.8) + slot(from: [68, 4], to: [80, 4], width: 1.8) + slot(from: [68, 8], to: [80, 8], width: 1.8) }
+  vents = cut(vents_plan, depth: 4.000)
+  // Glosnik: gniazdo pionowe, wtyczka od tylu i rowek na przewod
+  sketch spk_plan on xy(-5.000) { spk_s = rect(10.500, 6.100, center: [-60.800, 51.650], corner: 1) }
+  spk = cut(spk_plan, depth: 4.000)
+  sketch wire_plan on xy(-6.200) { wire_s = rect(4.000, 4.000, center: [-60.800, 55.500]) }
+  wire = cut(wire_plan, depth: 3.000)
+  // Krzyzyki na sciane, 60 x 60 mm, bez oslony od srodka
+  sketch pockets_plan on xy(-5.500) { pockets_s = rect(20.600, 9.000, center: [30.000, 27.000], corner: 2) + rect(9.000, 20.600, center: [30.000, 27.000], corner: 2) + rect(20.600, 9.000, center: [30.000, -33.000], corner: 2) + rect(9.000, 20.600, center: [30.000, -33.000], corner: 2) + rect(20.600, 9.000, center: [-30.000, 27.000], corner: 2) + rect(9.000, 20.600, center: [-30.000, 27.000], corner: 2) + rect(20.600, 9.000, center: [-30.000, -33.000], corner: 2) + rect(9.000, 20.600, center: [-30.000, -33.000], corner: 2) }
+  pockets = cut(pockets_plan, depth: 0.900)
+  sketch crosses_plan on xy(-5.500) { crosses_s = rect(16.000, 4.400, center: [30.000, 27.000], corner: 2) + rect(4.400, 16.000, center: [30.000, 27.000], corner: 2) + circle(d: 8.8, center: [30.000, 27.000]) + rect(16.000, 4.400, center: [30.000, -33.000], corner: 2) + rect(4.400, 16.000, center: [30.000, -33.000], corner: 2) + circle(d: 8.8, center: [30.000, -33.000]) + rect(16.000, 4.400, center: [-30.000, 27.000], corner: 2) + rect(4.400, 16.000, center: [-30.000, 27.000], corner: 2) + circle(d: 8.8, center: [-30.000, 27.000]) + rect(16.000, 4.400, center: [-30.000, -33.000], corner: 2) + rect(4.400, 16.000, center: [-30.000, -33.000], corner: 2) + circle(d: 8.8, center: [-30.000, -33.000]) }
+  crosses = cut(crosses_plan, depth: 4.000)
+  frame print_bed = place(floor.bottom, at: [0, 0])
+  frame mid = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
