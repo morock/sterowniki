@@ -2434,7 +2434,7 @@ static const Dzial DZIALY[DZIALOW] = {
     {"Dom", "raport, przypomnienia", {"Raport dnia", "Przypomnienia", "Rekuperator"}},
     {"Siec i pogoda", "Wi-Fi, dom z daleka", {"Dom z daleka"}},
     {"Czujniki, bateria", "korekty, karta SD", {"Czujniki", "Karta SD"}},
-    {"Modul", "info, dziennik, RAM", {}},
+    {"Modul", "aktualizacje, info, RAM", {}},
 };
 inline int dzial_grupy(const char *g) {
   for (int d = 0; d < DZIALOW; d++)
@@ -2442,6 +2442,7 @@ inline int dzial_grupy(const char *g) {
       if (x && strcmp(x, g) == 0) return d;
   return DZIALOW - 1;
 }
+inline void (*dzial_modul)(lv_obj_t *) = nullptr;  // v0.67: to samo na górze działu Modul
 inline void (*dzial_siec)(lv_obj_t *) = nullptr;  // v0.64: aktualizacja ze strony pod klawiszami działu (nowosci.h)
 inline void buduj_ustawienia(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
@@ -2467,7 +2468,10 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       lv_obj_set_size(u_przycisk(r, t, akcja_cb, LV_EVENT_CLICKED, akcja, kol, &lv_font_montserrat_16), 149, 42);
     };
     if (kui.dzial == 1) dodaj("Budziki", A_BUDZIKI);
-    if (kui.dzial == DZIALOW - 1) dodaj("Info", A_INFO), dodaj("Dziennik zdarzen", A_DZIENNIK);
+    if (kui.dzial == DZIALOW - 1) {
+      if (dzial_modul) dzial_modul(l);
+      dodaj("Info", A_INFO), dodaj("Co nowego", A_CONOWEGO), dodaj("Dziennik zdarzen", A_DZIENNIK);
+    }
     if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
     if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
     for (int i = 0; i < kui.ile_poz; i++) {
@@ -2612,6 +2616,11 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
     case E_MONITOR: buduj_monitor(lista); return TL("Monitor sieci");
     case E_MONPLIKI: buduj_monpliki(lista); return TL("Zapisane");
+    case E_CONOWEGO: {
+      static std::string t;  // tytuł czyta wywołujący
+      co_nowego.buduj(lista);
+      return (t = co_nowego.tytul()).c_str();
+    }
     default: break;
   }
   const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : kui.dzial >= 0 ? TL(DZIALY[kui.dzial].nazwa) : TL("Ustawienia");
@@ -2692,6 +2701,7 @@ inline int poprzedni_() {
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: case E_MONITOR: return E_WIFI;
     case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
+    case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;

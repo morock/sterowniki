@@ -108,6 +108,8 @@ else:
             f"  odmiana_plik: awaryjny_publiczny.yaml\n  adres_programu: {MANIFEST}\n"
             "esphome:\n  name_add_mac_suffix: true\n"
             "packages:\n  awaryjny: !include awaryjny.yaml\n", encoding="utf-8")
+# historia zmian na ekranie Co nowego musi się zgadzać z changelog.txt
+subprocess.run([sys.executable, str(ROOT.parent / "narzedzia" / "zmiany.py"), "--sprawdz"], check=True)
 # 2. pogodynka.yaml w wersji publicznej
 uruchom(ROOT / "publiczny" / "generuj_pogodynka.py", OUT_DIR, OUT_DIR / "pogodynka.yaml", MANIFEST)
 

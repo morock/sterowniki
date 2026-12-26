@@ -24,6 +24,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.67 - 2026-12-26 (testowa)
+  - Ustawienia -> Moduł: "Co nowego", historia zmian z opisem każdej wersji (tylko po polsku). Po aktualizacji opis nowej wersji
+    pokazuje się raz sam, gdy ktoś dotknie ekranu. Na modułach z małą ilością miejsca widać 10 ostatnich wersji.
+  - "Sprawdz aktualizacje" jest teraz od razu w Ustawienia -> Moduł, a nie w Info.
+
 v0.66 - 2026-12-26 (testowa)
   - Ustawienia -> Ekran: "Pokaz (demo)". Moduł sam przechodzi po najciekawszych ekranach, opisuje je i pokazuje obrazki z trybu awaryjnego
     (obrazki tylko na module przenośnym ze strony). Dotknięcie kończy, budzik i ostrzeżenia przerywają. Przytrzymanie klawisza powtarza pokaz w kółko,
@@ -99,31 +104,31 @@ v0.55 - 2026-12-25
   - Poprawka: kafelek ciśnienia rekuperatora otwiera wykres z 24 godzin, 3 i 7 dni. Rekuperator bez ekranu musi mieć nowy
     program (ESP32 i KC868-A6 0.2.2, KC868-A16 0.6.4); starszy nie zapisuje ciśnienia i wykres czeka na dane.
 
-v0.54 - w budowie (Mobilna1)
+v0.54 - 2026-12-24 (Mobilna1)
   - Menu -> Pilot do radia: stacja, głośność, graj i pauza na module z radiem (4,3" albo 3,5"), przez Home Assistanta.
     Moduł potrzebuje w HA zgody na wykonywanie akcji. Na module z radiem nic się nie zmienia.
   - Bateria -> Pełny test poboru (3 minuty): ile mA bierze ekran, Wi-Fi, procesor, karta SD, dioda, głośnik, lekki i głęboki sen.
     Moduł sam zasypia na 20 s i wraca z wynikiem. Tylko z INA3221; z INA219 bez głębokiego snu.
   - Zmierzoną pojemność baterii można wpisać do ustawień jednym przyciskiem.
 
-v0.53 - w budowie (Mobilna1)
+v0.53 - 2026-12-24 (Mobilna1)
   - Info pokazuje wolne miejsce na program i w EEPROM (ustawienia i wykresy).
   - Log: kiedy i na którym ekranie wolny RAM spada poniżej 45 kB.
 
-v0.52 - w budowie (Mobilna1)
+v0.52 - 2026-12-24 (Mobilna1)
   - Wykres baterii i zasięgu Wi-Fi z 30 dni (24 h, 3, 7, 30 dni). Zostają po restarcie. Przy 30 dniach pionowe linie to poniedziałki.
   - Historia czujników z 30 dni: nowy przycisk 30d (min, max, średnia, wykres co 6 godzin). Zaczyna od zapisanych 7 dni i rośnie.
   - Dziennik: 128 ostatnich wpisów zamiast ok. 28, na stronach (strzałki u góry).
   - Wykresy są w pamięci flash, a w RAM tylko dzisiejszy dzień: ok. 3,4 kB RAM mniej na stałe. Stare zapisy przenoszą się same.
 
-v0.51 - w budowie (Mobilna1)
+v0.51 - 2026-12-24 (Mobilna1)
   - Pakiet diagnostyczny: Ustawienia, KARTA SD, "Pakiet diagnostyczny" zapisuje na karcie pakiet.txt z wersją, pamięcią,
     startami, zasięgiem, baterią, ustawieniami i dziennikiem. Bez haseł i adresów, nazwy zastępuje ***.
   - Mobilna1: wrócił angielski i sterownik kotła, bo program główny ma teraz 2,5 MB miejsca.
   - Dom z daleka: moduł wznawia poprzednie połączenie z serwerem. W emulatorze 0,1 s zamiast 2,5 s
     i ok. 5 kB RAM mniej. Serwer, który nie pamięta połączenia, dostaje zwykłe pełne łączenie.
 
-v0.50 - w budowie (program awaryjny i dużo więcej miejsca)
+v0.50 - 2026-12-24 (program awaryjny i dużo więcej miejsca)
   - Program awaryjny (../awaryjny): osobny mały program, który uruchamia się sam, gdy główny nie działa, albo na życzenie
     (Ustawienia -> Tryb awaryjny, przycisk i akcja tryb_awaryjny w HA). Ekran mówi, z jakiego powodu, co zrobi sam i kiedy,
     jak wgrać program (przeglądarka, telefon, ESPHome); do tego stan modułu i testy: kolory, dotyk, dźwięk, dioda, RAM, flash, jasność.
@@ -131,7 +136,7 @@ v0.50 - w budowie (program awaryjny i dużo więcej miejsca)
     Zmienia się przez Wi-Fi, moduł po module; reszta zostaje przy starym podziale. Nie dla modułu kotła.
   - Wszystkie moduły: program mniejszy o ok. 50 kB (krótsze komunikaty awarii).
 
-v0.49 - w budowie (więcej wolnej pamięci i "Dom z daleka")
+v0.49 - 2026-12-24 (więcej wolnej pamięci i "Dom z daleka")
   - Dom z daleka: moduł noszony ze sobą łączy się przez internet z telefonu z Home Assistantem w domu. Ekran w Menu: do 8 odczytów,
     do 6 przycisków, wiek danych i przyczyna, gdy się nie łączy; wiadomości z domu i bateria modułu w Home Assistancie.
     Ustawienia: wyłączony / poza domem / zawsze, odświeżanie co 1, 5, 15 minut albo tylko na ekranie, zapomnij adres.
@@ -141,7 +146,7 @@ v0.49 - w budowie (więcej wolnej pamięci i "Dom z daleka")
     Rola "Kociol" jest tylko w module kotła i w wersji publicznej 2,8". Powrót: jedna linia, kociol_plik: piec.yaml
   - Na razie bez angielskiego na płytkach 2,8" i 3,5" rezyst.; tłumaczenia zostają w jezyki/en.tsv. Powrót: jezyki_plik: jezyk_en.yaml
 
-v0.48 - w budowie (moduł poznaje swoją baterię; tylko z miernikiem INA219 / INA3221)
+v0.48 - 2026-12-24 (moduł poznaje swoją baterię; tylko z miernikiem INA219 / INA3221)
   - Pojemność mierzona sama: po naładowaniu do pełna i rozładowaniu poniżej 45 % oraz po ładowaniu od takiego stanu do pełna.
     Głębszy cykl waży więcej, wynik to średnia, liczy się też część zużyta we śnie. Do pierwszego pomiaru obowiązuje pojemność wpisana.
   - Procent nie skacze przy obciążeniu i ładowaniu: moduł mierzy opór ogniwa ze skoków prądu i liczy napięcie, jakie byłoby bez obciążenia.
@@ -157,9 +162,9 @@ v0.48 - w budowie (moduł poznaje swoją baterię; tylko z miernikiem INA219 / I
   - Wykresy baterii i Wi-Fi z 7 dni przetrwają restart, aktualizację i sen. Zapis co godzinę, więc po nagłym zaniku zasilania ginie najwyżej ostatnia godzina.
   - Wykres na cały ekran: bateria i Wi-Fi po stuknięciu w wykres, pogoda i kocioł przyciskiem "+". X zamyka.
 
-v0.47 - w budowie (ekran po polsku albo po angielsku)
+v0.47 - 2026-12-24 (ekran po polsku albo po angielsku)
 
-v0.46 - w budowie (oszczędzanie baterii i ekranu)
+v0.46 - 2026-12-24 (oszczędzanie baterii i ekranu)
   - Moduł na baterii: po 20 min ekran przygaszony, po 40 min zgaszony i oszczędne Wi-Fi, po godzinie głęboki sen.
     Bez baterii i na ładowarce: przygaszony po godzinie, zgaszony po dwóch, bez snu. Kto miał własne "Gaśnie po", temu na zasilaczu zostaje.
   - Ustawienia -> Oszczedzanie: bateria (wykryj / jest / nie ma), wszystkie czasy, jasność przygaszonego ekranu, Wi-Fi i średni pobór prądu
@@ -170,7 +175,7 @@ v0.46 - w budowie (oszczędzanie baterii i ekranu)
     przez 90 s słucha ostrzeżeń i śpi dalej; na początku wyłączone.
   - Nie zasypia: moduł z kotłem, akwarium albo rekuperacją, włączone Webasto, budzik za mniej niż 15 minut, 7" i 4,3".
 
-v0.45 - w budowie (gry: pięć poziomów wszędzie, naprawiony wspólny ranking)
+v0.45 - 2026-12-24 (gry: pięć poziomów wszędzie, naprawiony wspólny ranking)
   - Poprawka: moduły z 0.44 odrzucały nawzajem swoje wyniki gier, więc rankingi się rozjeżdżały. Żaden wynik nie zginął -
     po wgraniu 0.45 na oba moduły tabele wyrównują się same.
   - Każdy wynik jest wysyłany dwa razy, moduły dopytują się co 15 minut, a otwarty ranking co 5 s. Ranking łączy do 9 modułów (było 5).
@@ -181,7 +186,7 @@ v0.45 - w budowie (gry: pięć poziomów wszędzie, naprawiony wspólny ranking)
         25 / 60 / 125 / 150 / 200, kolory świecą coraz krócej. Dotychczasowe wyniki Memory są na poziomie Trudnym.
   - Ranking ma 20 wyników: 4 gry po 5 poziomów.
 
-v0.44 - w budowie (gry: poziom Koszmarny i Memory)
+v0.44 - 2026-12-24 (gry: poziom Koszmarny i Memory)
   - Bomba, nowy poziom "Koszmarny": 15 zadań w 42 s. Jedno z nich, w losowym miejscu, to działanie z matematyki
     (dodawanie, odejmowanie albo mnożenie, za każdym razem inne) z czterema wynikami do wyboru. Wygrana 800 punktów i do drugie tyle za zapas czasu.
   - Nowa gra "Memory": cztery kolory zapalają się po kolei, trzeba je powtórzyć, w każdej rundzie dochodzi jeden. Po 10 kolorach
@@ -190,7 +195,7 @@ v0.44 - w budowie (gry: poziom Koszmarny i Memory)
   - Dotychczasowe wyniki zostają. Moduły z v0.35-0.43 nadal widzą wspólny ranking, tylko bez Memory i Koszmarnego.
     Po powrocie do starszej wersji wyniki osób, które zagrały na 0.44, będą na tym module puste.
 
-v0.43 - w budowie (historia i dziennik we flashu)
+v0.43 - 2026-12-24 (historia i dziennik we flashu)
   - Historia 7 dni zostaje w pamięci flash. W RAM jest tylko bieżąca godzina; reszta jest wczytywana na chwilę do wykresu i po 3 s zwalniana.
     Oszczędza to 1,7 kB na każdy DS18B20 i 3,4 kB na każdy DHT. Przełącznik: Ustawienia -> RAM -> "Historia 7 dni we flashu"
     (NIE = cała historia w RAM). Zapis nadal raz na godzinę; jeśli się nie uda, historia czeka w RAM i próbuje ponownie.
@@ -203,7 +208,7 @@ v0.43 - w budowie (historia i dziennik we flashu)
   - 7": więcej drobnych danych w dużej pamięci (na 0.40 zostawało chwilami tylko 7 kB szybkiej).
   - Ustawienia -> RAM: bez pozycji "Krótszy dziennik", bo nie jest już potrzebna.
 
-v0.42 - w budowie (oszczędzanie pamięci, krótsze Menu)
+v0.42 - 2026-12-24 (oszczędzanie pamięci, krótsze Menu)
   - Ustawienia -> RAM: siedem oszczędności, każdą można wyłączyć (NIE = jak dotąd). Na płytkach z większą pamięcią
     (7", 4,3", 3,5" JC3248W535) są wyłączone od początku, bo tam pamięci nie brakuje.
       Strona WWW na żądanie: włącza się ją przyciskiem, sama gaśnie po 15 minutach. Home Assistant, aktualizacje
@@ -217,7 +222,7 @@ v0.42 - w budowie (oszczędzanie pamięci, krótsze Menu)
   - Menu: cztery duże klawisze - Ustawienia, Info, Gry, Domownicy. Ekran, dźwięk, sieć Wi-Fi i restart (Moduł) są w Ustawieniach,
     dziennik otwiera się z Info, a Webasto i rekuperator z "Ustaw funkcje".
 
-v0.41 - w budowie (wspólni domownicy)
+v0.41 - 2026-12-24 (wspólni domownicy)
   - Osoba dodana na jednym module pojawia się na wszystkich modułach z ekranem: imię, PIN i jej 9 przycisków.
     Na innym module wybiera się ją z listy i wpisuje ten sam PIN. Zmiana imienia, PIN-u i przycisku oraz
     usunięcie osoby też się rozchodzą; moduł, który wtedy spał, nadrabia po włączeniu.
@@ -229,12 +234,12 @@ v0.41 - w budowie (wspólni domownicy)
     Log pokazuje, kiedy i przy czym wolnego RAM było najmniej.
   - Kolor przycisku nowej osoby (włączone / wyłączone) pojawia się po restarcie modułu; przycisk działa od razu.
 
-v0.40 - w budowie (mniej RAM)
+v0.40 - 2026-12-24 (mniej RAM)
   - Zaległe wpisy Dziennika idą na kartę SD po kilka, a nie wszystkie naraz: znika krótki skok zużycia pamięci po starcie.
   - Dziennik w pamięci: 36 ostatnich wpisów (było 50; na płytkach z PSRAM nadal 50). Na karcie SD zostają wszystkie.
   - Mniejszy bufor rysowania ekranu.
 
-v0.39 - w budowie (przypomnienia, koszt tygodnia, tryb dla dzieci)
+v0.39 - 2026-12-23 (przypomnienia, koszt tygodnia, tryb dla dzieci)
   - Ustawienia -> Przypomnienia: śmieci (dzień wcześniej), filtry rekuperatora, popiół i przegląd komina. Okno pojawia
     się na wszystkich modułach; "Tak" liczy od nowa, "Nie" pyta następnego dnia. Włączyć na jednym module.
   - Spalanie: koszt ostatnich 7 dni, porównanie z poprzednim tygodniem, a po dwóch tygodniach także przy takiej samej pogodzie.
@@ -244,23 +249,23 @@ v0.39 - w budowie (przypomnienia, koszt tygodnia, tryb dla dzieci)
     Ostrzeżenia, Cena węgla, Dzień i noc). Zapisane wartości działały cały czas.
   - 7": "Obroc ekran" obraca obraz i dotyk o 180 stopni.
 
-v0.38 - w budowie (więcej wolnego RAM)
+v0.38 - 2026-12-23 (więcej wolnego RAM)
   - Usunięte niewidoczne napisy po starej Pogodynce i mniejszy limit buforów Wi-Fi. Ekrany bez zmian.
 
-v0.37 - w budowie (ranking z najlepszych wyników)
+v0.37 - 2026-12-23 (ranking z najlepszych wyników)
   - Punkty w rankingu to suma najlepszych wyników z każdej gry i każdego poziomu; liczba partii nic nie dodaje.
     Poziom bez żadnej partii to 0. Kolumna "Poz." pokazuje, na ilu poziomach ktoś już grał (np. 5/12).
 
-v0.36 - w budowie (okno aktualizacji)
+v0.36 - 2026-12-23 (okno aktualizacji)
   - Podczas aktualizacji na ekranie jest okno "Trwa aktualizacja, nie wyłączaj urządzenia" z paskiem postępu.
     Wygaszony ekran zostaje ciemny. Okno pokazuje program, który już jest na module, więc zadziała od następnego wgrania.
 
-v0.35 - w budowie (wspólny ranking)
+v0.35 - 2026-12-23 (wspólny ranking)
   - Moduły z tym samym kluczem synchronizacji mają wspólny ranking gier: wyniki osoby o tym samym imieniu sumują się,
     rekordy i "Moje wyniki" też są wspólne. Moduł, który śpi, zostaje w rankingu z ostatnimi wynikami.
     Każda gra liczy się raz; pakiety są podpisane. Zalogowany gracz jest osobny na każdym module.
 
-v0.34 - w budowie (profile graczy i rankingi)
+v0.34 - 2026-12-23 (profile graczy i rankingi)
   - Gry: logowanie PIN-em z paneli domowników; gracz zostaje zalogowany do gier, aż się wyloguje (także po restarcie).
     Panel domownika i serwis nadal wylogowują się same po powrocie na ekran główny.
   - Punkty za Bombę, Potworki i Sapera, zapisywane w module. Gość może grać, ale bez zapisu.
@@ -277,7 +282,7 @@ v0.33 - 2026-12-23 (gry; wersja stabilna na CYD 2,8")
   - Restarty w grach: plansza to teraz jeden element zamiast 49 przycisków i zajmuje ok. 10 razy mniej pamięci,
     a odkrywanie pustych pól nie obciąża stosu. "Wybierz gre" wraca do listy gier.
 
-v0.32 - w budowie (strażnik modułów)
+v0.32 - 2026-12-23 (strażnik modułów)
   - Kocioł, akwarium albo rekuperator, który zamilknie na 20 minut, daje ostrzeżenie "nie odpowiada od 14:32"
     (z "Rozumiem" i wpisem w dzienniku). Pozostałe moduły, np. przenośne, są tylko oznaczone na liście.
     Przy awarii własnego Wi-Fi nic nie zgłasza. Po dobie moduł znika z listy.
@@ -295,7 +300,7 @@ v0.32 - w budowie (strażnik modułów)
   - Nowe akcje Home Assistanta: domownik, domownik_kasuj_pin, panel_przycisk. Przyciski działają po włączeniu
     w integracji ESPHome opcji "Zezwól urządzeniu na wykonywanie akcji Home Assistanta".
 
-v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
+v0.31 - 2026-12-23 (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
   - Wiadomości z Home Assistanta na ekranach: akcja esphome.<nazwa>_wiadomosc (tekst, pytanie, minuty)
     na jednym module pokazuje okno na wszystkich z v0.31. Przyciski OK / Później albo Tak / Nie / Później;
     dotknięcie na jednym zamyka okno wszędzie, "Później" wraca za 15 minut. Odpowiedź przychodzi do HA
@@ -317,7 +322,7 @@ v0.31 - w budowie (ekrany baterii, wiadomości, czysty moduł nie udaje kotła)
   - Biały ekran na części płytek 2,8": wybór sterownika ekranu nie działał (był robiony już po starcie
     ekranu, więc zawsze był ST7789). Ekran, który nie podaje numeru, jest teraz sam rozpoznawany jako ILI9341.
 
-v0.30 - w budowie ("Rozumiem" ucisza wszystkie moduły)
+v0.30 - 2026-12-23 ("Rozumiem" ucisza wszystkie moduły)
   - "Rozumiem" na jednym module zamyka okno i wyłącza powtarzany dźwięk na wszystkich
     (wcześniej dźwięk wracał co 15 minut mimo potwierdzenia).
   - Potwierdzenie jest powtarzane, a moduł, który ostrzega, sam je pamięta i rozgłasza,
@@ -325,7 +330,7 @@ v0.30 - w budowie ("Rozumiem" ucisza wszystkie moduły)
   - Potwierdza się konkretne ostrzeżenie: po "Malo wegla" okno "PIEC CHYBA ZGASL" i tak się pokaże.
   - "Malo wegla" nie miga na progu: kończy się dopiero 0,2 dnia powyżej ustawionej granicy.
 
-v0.29 - w budowie (ochrona baterii; na Mobilna1 testowana jako 0.28.1)
+v0.29 - 2026-12-23 (ochrona baterii; na Mobilna1 testowana jako 0.28.1)
   - Moduł z baterią i progiem bat_sen (Mobilna1: 3,2 V) poniżej progu zapisuje dane i zasypia,
     minutę po ostatnim dotknięciu; poniżej 3,0 V od razu. Budzi go dotknięcie ekranu.
     Co 10 minut sam sprawdza, czy podłączono ładowarkę, i wtedy wraca do pracy.
@@ -337,7 +342,7 @@ v0.29 - w budowie (ochrona baterii; na Mobilna1 testowana jako 0.28.1)
   - Wpisy Dziennika, których nie udało się zapisać na kartę, są zapisywane ponownie
     (przy następnym wpisie albo co minutę); wcześniej ginęły po restarcie.
 
-v0.28 - w budowie (gałąź jeden-program: jeden program dla wszystkich płytek)
+v0.28 - 2026-12-22 (gałąź jeden-program: jeden program dla wszystkich płytek)
   - Pogodynka i kocioł w jednym katalogu firmware/moduly; 7" i 4,3" w moduly/plytki.
   - Logi ESPHome na poziomie INFO zamiast DEBUG: bez komunikatów o każdym odczycie
     czujnika, mniej zajętego flasha. Start i stop podajnika / pompy CO oraz wykryty

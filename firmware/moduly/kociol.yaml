@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.66"
+  wersja: "0.67"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -123,6 +123,8 @@ esphome:
     - pobor_praca.h
     - kociol_ui.h
     - pilot.h
+    - zmiany_dane.h
+    - co_nowego.h
     - ekrany.h
     - wykres_sd.h
     - blokada.h
@@ -194,7 +196,9 @@ esphome:
       then:
         - lambda: |-
             kolaj::panel_www.wedlug_ustawien();
-            pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK); kolaj::nowosci.buduj(l); };
+            pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK); };
+            kolaj::dzial_modul = [](lv_obj_t *l) { kolaj::nowosci.buduj(l); };
+            kolaj::co_nowego.start("${wersja}");
             kolaj::dzial_siec = [](lv_obj_t *l) { kolaj::nowosci.buduj_siec(l); };
             kolaj::nowosci.powiedz = [](const char *w) { kolaj::sync_modul.nowosc_wyslij(w); };
             kolaj::sync_modul.nowosc = [](const char *w) { kolaj::nowosci.slysze(w, millis()); };
@@ -947,6 +951,16 @@ interval:
           pogoda::historia.zwolnij_nieuzywane();
           kolaj::ram_dolek.tick(id(ekran), kolaj::internet.zajety());
           kolaj::nowosci.tick(millis());
+          // po aktualizacji raz: co się zmieniło. Dopiero gdy ktoś jest przy ekranie głównym i nic innego nie jest otwarte
+          if (kolaj::co_nowego.czeka() && millis() > 20000 && id(ekran) == 0 && id(backlight).remote_values.is_on() && !kolaj::pokaz.trwa() && !kolaj::blokada.trwa() &&
+              !kolaj::domownicy.dzieci() && !kolaj::uklad.dzwoni() && !kolaj::bud_okno && !kolaj::ost_okno && !kolaj::wiad_okno) {
+            const uint32_t b = lv_display_get_inactive_time(nullptr);
+            if (b > 1500 && b < 10000) {
+              kolaj::co_nowego.pokaz_nowa();
+              kolaj::kui.skad = 0;
+              id(koc_otworz).execute(kolaj::E_CONOWEGO);
+            }
+          }
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA && id(koc_gotowy)) kolaj::rek.przekazniki(millis());
           kolaj::sync_modul.petla();
           kolaj::rek_zdalne.petla();  // ustawienia rekuperatora w sieci (v0.27)
@@ -1594,6 +1608,7 @@ script:
             if (id(ekran) == nr && k.grupa < 0) k.dzial = -1, k.tylko_funkcja = false;
             k.grupa = -1;
           }
+          if (nr == kolaj::E_CONOWEGO) kolaj::co_nowego.otwarta = -1;
           if (nr == kolaj::E_MONPLIKI) kolaj::mon_plik.clear(), kolaj::mon_strona = 0;
           if (nr) id(koc_otworz).execute(nr);
           else id(wroc).execute();
@@ -1749,6 +1764,11 @@ script:
           if (a >= A_MONSIEC0 && a <= A_MONSIEC_OST) {
             const std::string t = mon_szczegoly(a - A_MONSIEC0);
             if (!t.empty()) id(komunikat).execute(t);
+            return;
+          }
+          if (a >= A_ZM0 && a <= A_ZM_OST) {
+            const int nr = co_nowego.strona * CoNowego::NA_STRONIE + a - A_ZM0;
+            if (nr < ZM_ILE) co_nowego.otwarta = nr, otworz(E_CONOWEGO);
             return;
           }
           if (a >= A_MONPLIK0 && a <= A_MONPLIK_OST) {
@@ -2155,7 +2175,9 @@ script:
             #endif
             case A_POKAZ: case A_POKAZ_KOLO: pokaz.start(a == A_POKAZ_KOLO, millis()); return;
             case A_NOWOSCI_SIEC: nowosci.modulom(); id(koc_otworz).execute(E_USTAWIENIA); return;
-            case A_NOWOSCI: nowosci.klik(millis()); return;  // Info albo Ustawienia -> Siec i pogoda
+            case A_NOWOSCI: nowosci.klik(millis()); return;  // Ustawienia -> Modul albo Siec i pogoda
+            case A_CONOWEGO: kui.skad = id(ekran); co_nowego.lista(); otworz(E_CONOWEGO); return;
+            case A_ZM_NOWSZE: case A_ZM_STARSZE: co_nowego.kartka(a == A_ZM_STARSZE ? 1 : -1); otworz(E_CONOWEGO); return;
             case A_INFO:
               if (id(ekran) == E_USTAWIENIA) pogoda::po_wroc = [] { id(koc_otworz).execute(E_USTAWIENIA); };
               przejdz([] { id(otworz_info).execute(); }); return;

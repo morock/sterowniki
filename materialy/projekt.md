@@ -217,6 +217,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Program awaryjny aktualizuje się sam (v0.65, `moduly/awaryjny_nowy.h`, tylko 28p):** `zloz_przenosny.py` publikuje obok manifestu `awaryjny.json`
   (plik, MD5, początek `app_elf_sha256`). Numeru wersji nie da się odczytać z nagłówka programu: ESPHome wpisuje tam własny. Pierwszy sektor zapisywany na końcu.
   Sprawdzone w QEMU: wymiana, zerwane pobieranie, zła suma, odcięty prąd, brak pliku.
+- **Co nowego (v0.67, `moduly/co_nowego.h`):** po każdej zmianie `changelog.txt` uruchomić `python3 narzedzia/zmiany.py` (bez tego `generuj_moduly.py` kończy się błędem). Nagłówek wersji zawsze
+  `v0.67 - RRRR-MM-DD`, bo wersja bez daty nie trafia na ekran. Cała historia (24 kB) na modułach z podziałem awaryjnym i z 16 MB, na pozostałych 10 ostatnich wersji. Numer ekranu 50 zajęty.
 - **Pokaz (v0.66, `moduly/pokaz.h`):** w czasie pokazu `pogoda::pokaz` = true i ekrany same podstawiają przykładowe osoby, ranking i wykresy; dziennik, historia i ustawienia bez zmian.
   Nowy ekran z danymi domowników, siecią albo adresem: sprawdzić, czy nie wejdzie do pokazu. Obrazki trybu awaryjnego robi `narzedzia/pokaz_obrazy.py`
   z ekranów testu (`pokaz_obrazy.h`, ok. 96 kB w programie); mają je tylko moduły z podziałem awaryjnym (`pokaz_obrazy.yaml`).
