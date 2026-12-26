@@ -8,6 +8,7 @@ substitutions:
   wifi2_s: ""
   wifi2_h: ""
   ap_nazwa: "Bociek"
+  ap_haslo: "Bociek-sqvfdj"
 
 wifi:
   ap:

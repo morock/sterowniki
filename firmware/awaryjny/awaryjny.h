@@ -16,13 +16,15 @@
 
 namespace kolaj {
 
-enum AwStrona : uint8_t { AS_POWOD, AS_NAPRAWA, AS_DIAG, AS_SIEC, AS_TESTY, AS_KOLORY, AS_DOTYK, AS_WGRYWANIE, AS_BATERIA, AS_LISTA };
+enum AwStrona : uint8_t { AS_POWOD, AS_NAPRAWA, AS_DIAG, AS_SIEC, AS_TESTY, AS_KOLORY, AS_DOTYK, AS_WGRYWANIE, AS_BATERIA, AS_LISTA, AS_SIECI, AS_HASLO };
 enum AwAkcja : uint8_t { AA_NIC, AA_POWOD, AA_NAPRAWA, AA_DIAG, AA_SIEC, AA_TESTY, AA_START, AA_STOP, AA_SPRAWDZ, AA_KOLORY, AA_DOTYK, AA_DZWIEK, AA_DIODA, AA_RAM, AA_FLASH, AA_JASNOSC, AA_WYJDZ,
-                         AA_OKRES, AA_OKRES1, AA_OKRES2, AA_OKRES3, AA_SKANUJ, AA_POLACZENIE, AA_BATERIA, AA_POBIERZ };
+                         AA_OKRES, AA_OKRES1, AA_OKRES2, AA_OKRES3, AA_SKANUJ, AA_POLACZENIE, AA_BATERIA, AA_POBIERZ,
+                         AA_WYBIERZ, AA_DALEJ, AA_WPS, AA_WLASNA, AA_KLAWISZ, AA_KASUJ, AA_DUZE, AA_ZNAKI, AA_WROC_SIECI, AA_POLACZ };
 
 struct AwPrzycisk {
   int16_t x, y, w, h;
   AwAkcja a;
+  uint8_t nr;  // znak na klawiaturze albo wiersz listy
 };
 
 static const uint32_t AK_TLO = 0x0F1419, AK_KARTA = 0x1B2530, AK_PASEK = 0xB23A1E, AK_BIALY = 0xFFFFFF, AK_SZARY = 0xB8C4CE, AK_ZOLTY = 0xFFD166,
@@ -98,21 +100,23 @@ inline const char *aw_sygnal(int dbm) { return dbm >= -60 ? "bardzo dobry" : dbm
 struct AwFala {
   std::string nazwa;
   int kanal, dbm;
+  bool haslo = true;
 };
-// sieci w okolicy, od najsilniejszej, i rada co do kanału
-inline std::string aw_opis_sieci(std::vector<AwFala> s, const std::string &moja) {
-  if (s.empty()) return "Nie widać żadnej sieci 2,4 GHz.\nRouter może nadawać tylko 5 GHz albo być\nza daleko.";
-  for (size_t i = 1; i < s.size(); i++)
-    for (size_t j = i; j > 0 && s[j].dbm > s[j - 1].dbm; j--) std::swap(s[j], s[j - 1]);
-  std::string t;
+// od najsilniejszej; ta sama nazwa z kilku nadajników raz, ukryte tylko do liczenia tłoku
+inline std::vector<AwFala> aw_do_wyboru(std::vector<AwFala> s) {
+  std::stable_sort(s.begin(), s.end(), [](const AwFala &a, const AwFala &b) { return a.dbm > b.dbm; });
+  std::vector<AwFala> w;
+  for (auto &f : s)
+    if (!f.nazwa.empty() && std::none_of(w.begin(), w.end(), [&](const AwFala &x) { return x.nazwa == f.nazwa; })) w.push_back(f);
+  return w;
+}
+// jedna linia: ile sieci i rada co do kanału
+inline std::string aw_opis_sieci(const std::vector<AwFala> &s, const std::string &moja) {
+  if (s.empty()) return "Nie widać sieci 2,4 GHz. Router za daleko?";
   char b[96];
-  int kanal = 0;
-  for (size_t i = 0; i < s.size(); i++) {
-    if (!kanal && !moja.empty() && s[i].nazwa == moja) kanal = s[i].kanal;
-    if (i >= 6) continue;
-    snprintf(b, sizeof(b), "%d dBm, kanał %d: ", s[i].dbm, s[i].kanal);
-    t += b + (s[i].nazwa.empty() ? "(ukryta)" : s[i].nazwa.substr(0, 20)) + (!moja.empty() && s[i].nazwa == moja ? " *" : "") + "\n";
-  }
+  int kanal = 0, dbm = -200;
+  for (auto &f : s)
+    if (!moja.empty() && f.nazwa == moja && f.dbm > dbm) kanal = f.kanal, dbm = f.dbm;
   auto tlok = [&](int k) {  // cudze sieci na tym kanale i sąsiednich, silniejsze liczą się bardziej
     int x = 0;
     for (auto &f : s)
@@ -122,11 +126,12 @@ inline std::string aw_opis_sieci(std::vector<AwFala> s, const std::string &moja)
   int naj = 1;
   for (int k : {6, 11})
     if (tlok(k) < tlok(naj)) naj = k;
-  if (!kanal) snprintf(b, sizeof(b), "Sieci: %d. Najluźniejszy kanał: %d.", (int) s.size(), naj);
+  if (!kanal) snprintf(b, sizeof(b), "Sieci: %d. Dotknij swojej.", (int) s.size());
   else if (tlok(kanal) <= tlok(naj) + 25) snprintf(b, sizeof(b), "Sieci: %d. Twój kanał %d jest w porządku.", (int) s.size(), kanal);
-  else snprintf(b, sizeof(b), "Sieci: %d. Twój kanał %d jest zatłoczony,\nw routerze lepszy będzie %d.", (int) s.size(), kanal, naj);
-  return t + b;
+  else snprintf(b, sizeof(b), "Sieci: %d. Kanał %d zatłoczony, lepszy %d.", (int) s.size(), kanal, naj);
+  return b;
 }
+inline bool aw_haslo_dobre(const std::string &h) { return h.empty() || (h.size() >= 8 && h.size() <= 63); }
 struct AwLacze {
   int wyslane = 0, wrocily = 0, ms = 0;  // ms = średnio
 };
@@ -181,6 +186,38 @@ class Awaryjny {
   int zaniki = 0;                   // rozłączenia od startu
   bool kopia = false;               // w miejscu programu głównego jest nowsza wersja awaryjnego
   std::string lista, lista_tytul;
+  // v1.3: wybór sieci Wi-Fi
+  std::vector<AwFala> sieci;
+  std::string sieci_opis, wybrana, wpis;
+  int sieci_od = 0;
+  uint8_t klawiatura = 0;    // 0 = małe, 1 = duże litery, 2 = znaki
+  bool zle_haslo = false;    // router odrzucił hasło
+  void szukam_sieci() { strona = AS_SIECI, sieci.clear(), sieci_od = 0, sieci_opis = "Szukam sieci, kilka sekund...", brudny = true; }
+  void sa_sieci(std::vector<AwFala> s) {
+    sieci_opis = aw_opis_sieci(s, ip.empty() ? "" : siec);
+    sieci = aw_do_wyboru(std::move(s));
+    sieci_od = 0, brudny = true;
+  }
+  // co tu się da zrobić bez radia; zwraca akcję dla niego (połączyć) albo AA_NIC
+  AwAkcja klik_sieci(AwAkcja a, int nr) {
+    switch (a) {
+      case AA_WYBIERZ:
+        if (sieci_od + nr >= (int) sieci.size()) return AA_NIC;
+        wybrana = sieci[sieci_od + nr].nazwa, wpis.clear(), klawiatura = 0;
+        if (!sieci[sieci_od + nr].haslo) return AA_POLACZ;
+        strona = AS_HASLO;
+        break;
+      case AA_WROC_SIECI: strona = AS_SIECI; break;
+      case AA_DALEJ: sieci_od = sieci_od + WIERSZY < (int) sieci.size() ? sieci_od + WIERSZY : 0; break;
+      case AA_KLAWISZ: if (wpis.size() < 63) wpis += (char) nr; break;
+      case AA_KASUJ: if (!wpis.empty()) wpis.pop_back(); break;
+      case AA_DUZE: klawiatura = klawiatura == 1 ? 0 : 1; break;
+      case AA_ZNAKI: klawiatura = klawiatura == 2 ? 0 : 2; break;
+      default: return AA_NIC;
+    }
+    brudny = true;
+    return AA_NIC;
+  }
   AwNota nota{};
   AwFakty fakty{};
   AwPowod powod = AW_USZKODZONY;
@@ -313,22 +350,25 @@ class Awaryjny {
     d.napis(312 - d.szerokosc(modul.substr(0, 16), false), 6, false, AK_BIALY, modul.substr(0, 16), false);
     if (strona == AS_WGRYWANIE) return wgrywanie_(d);
     if (strona == AS_DOTYK) return dotyk_(d);
+    if (strona == AS_HASLO) return haslo_(d);
     switch (strona) {
       case AS_NAPRAWA: naprawa_(d); break;
       case AS_DIAG: diag_(d); break;
       case AS_SIEC: siec_(d); break;
+      case AS_SIECI: sieci_(d); break;
       case AS_BATERIA: bateria_(d); break;
       case AS_LISTA: d.napis(8, 34, true, AK_BIALY, lista_tytul, false), linie_(d, 60, AK_SZARY, lista, 17); break;
       case AS_TESTY: testy_(d); break;
       default: powod_(d); break;
     }
     static const char *const Z[5] = {"Powód", "Naprawa", "Stan", "Sieć", "Testy"};
-    for (int i = 0; i < 5; i++) przycisk_(d, 4 + i * 63, 204, 60, 32, Z[i], strona == i ? AK_NIEB : AK_KARTA, (AwAkcja) (AA_POWOD + i));
+    for (int i = 0; i < 5; i++) przycisk_(d, 4 + i * 63, 204, 60, 32, Z[i], strona == i || (i == 3 && strona == AS_SIECI) ? AK_NIEB : AK_KARTA, (AwAkcja) (AA_POWOD + i));
   }
-  AwAkcja trafiony(int x, int y) const {
+  int trafiony_nr = 0;
+  AwAkcja trafiony(int x, int y) {
     for (int i = 0; i < ile_; i++) {
       const AwPrzycisk &p = przyciski_[i];
-      if (x >= p.x - 2 && x < p.x + p.w + 2 && y >= p.y - 2 && y < p.y + p.h + 2) return p.a;
+      if (x >= p.x - 2 && x < p.x + p.w + 2 && y >= p.y - 2 && y < p.y + p.h + 2) return trafiony_nr = p.nr, p.a;
     }
     return AA_NIC;
   }
@@ -337,15 +377,16 @@ class Awaryjny {
   uint32_t za_ = 0;
   bool pob_stop_ = false;
   std::string blad_() const { return pob_blad.empty() ? "" : "\n" + pob_blad; }
-  AwPrzycisk przyciski_[16];
+  static constexpr int WIERSZY = 5, PRZYCISKOW = 48;
+  AwPrzycisk przyciski_[PRZYCISKOW];
   int ile_ = 0;
-  void dodaj_(int x, int y, int w, int h, AwAkcja a) {
-    if (a != AA_NIC && ile_ < 16) przyciski_[ile_++] = {(int16_t) x, (int16_t) y, (int16_t) w, (int16_t) h, a};
+  void dodaj_(int x, int y, int w, int h, AwAkcja a, int nr = 0) {
+    if (a != AA_NIC && ile_ < PRZYCISKOW) przyciski_[ile_++] = {(int16_t) x, (int16_t) y, (int16_t) w, (int16_t) h, a, (uint8_t) nr};
   }
-  template<typename D> void przycisk_(D &d, int x, int y, int w, int h, const char *t, uint32_t kolor, AwAkcja a) {
+  template<typename D> void przycisk_(D &d, int x, int y, int w, int h, const char *t, uint32_t kolor, AwAkcja a, int nr = 0) {
     d.prostokat(x, y, w, h, kolor);
     d.napis(x + w / 2, y + h / 2 - 7, false, a == AA_NIC ? 0x70808C : AK_BIALY, t, true);
-    dodaj_(x, y, w, h, a);
+    dodaj_(x, y, w, h, a, nr);
   }
   template<typename D> int linie_(D &d, int y, uint32_t kolor, const std::string &t, int co = 18) {
     size_t a = 0;
@@ -362,6 +403,7 @@ class Awaryjny {
     d.napis(8, 34, true, powod == AW_NA_PROSBE || powod == AW_AKTUALIZACJA ? AK_BIALY : AK_ZOLTY, tytul(), false);
     linie_(d, 62, AK_SZARY, opis());
     d.napis(8, 122, false, 0x8FD3FF, plan(), false);
+    if (!fakty.program_ok && ze_strony && ip.empty()) return przycisk_(d, 4, 148, 312, 44, "Połącz z Wi-Fi", AK_ZIEL, AA_SKANUJ);
     przycisk_(d, 4, 148, za_ ? 200 : 312, 44, "Uruchom program główny", fakty.program_ok ? AK_ZIEL : AK_KARTA, fakty.program_ok ? AA_START : AA_NIC);
     if (za_) przycisk_(d, 210, 148, 106, 44, "Wstrzymaj", AK_KARTA, AA_STOP);
   }
@@ -442,7 +484,7 @@ class Awaryjny {
     char t[96];
     if (ip.empty()) {
       d.napis(8, 32, false, AK_ZOLTY, "Brak połączenia z Wi-Fi", false);
-      d.napis(8, 49, false, AK_SZARY, "Własna sieć modułu: " + siec_awaryjna, false);
+      d.napis(8, 49, false, AK_SZARY, zle_haslo ? "Router odrzuca hasło. Wpisz je jeszcze raz." : "Własna sieć modułu: " + siec_awaryjna, false);
     } else {
       snprintf(t, sizeof(t), "%s: %d dBm, %s", siec.substr(0, 18).c_str(), rssi, aw_sygnal(rssi));
       d.napis(8, 32, false, AK_BIALY, t, false);
@@ -450,8 +492,54 @@ class Awaryjny {
       d.napis(8, 49, false, AK_SZARY, okres && !stary_do.empty() ? "Zapis programu głównego do " + stary_do : t, false);
     }
     wykres_(d, okres ? w_stary : w_siec, -100, -30, false, [](int v) -> uint32_t { return v >= -67 ? 0x60C060 : v >= -75 ? 0xFFD166 : 0xFF7A59; });
-    przycisk_(d, 4, 167, 154, 32, "Sieci w okolicy", AK_KARTA, AA_SKANUJ);
+    przycisk_(d, 4, 167, 154, 32, ip.empty() ? "Połącz z Wi-Fi" : "Sieci w okolicy", ip.empty() ? AK_ZIEL : AK_KARTA, AA_SKANUJ);
     przycisk_(d, 162, 167, 154, 32, "Test połączenia", AK_KARTA, AA_POLACZENIE);
+  }
+  // v1.3: sieci do wyboru
+  template<typename D> void sieci_(D &d) {
+    d.napis(8, 32, false, AK_BIALY, sieci_opis, false);
+    char t[40];
+    for (int i = 0; i < WIERSZY && sieci_od + i < (int) sieci.size(); i++) {
+      const AwFala &f = sieci[sieci_od + i];
+      const int y = 51 + i * 23;
+      const bool moja = !ip.empty() && f.nazwa == siec;
+      d.prostokat(4, y, 312, 21, moja ? 0x1F4A33 : AK_KARTA);
+      d.napis(10, y + 3, false, AK_BIALY, f.nazwa.substr(0, 20), false);
+      snprintf(t, sizeof(t), "%s%d dBm, k. %d", f.haslo ? "" : "bez hasła, ", f.dbm, f.kanal);
+      d.napis(310 - d.szerokosc(t, false), y + 3, false, f.dbm >= -67 ? 0x7FD69A : f.dbm >= -75 ? AK_ZOLTY : AK_CZERW, t, false);
+      dodaj_(4, y, 312, 21, AA_WYBIERZ, i);
+    }
+    const bool wiecej = (int) sieci.size() > WIERSZY;
+    przycisk_(d, 4, 168, 76, 32, "Odśwież", AK_KARTA, AA_SKANUJ);
+    przycisk_(d, 84, 168, 60, 32, "Dalej", AK_KARTA, wiecej ? AA_DALEJ : AA_NIC);
+    przycisk_(d, 148, 168, 56, 32, "WPS", AK_KARTA, AA_WPS);
+    przycisk_(d, 208, 168, 108, 32, "Własna sieć", AK_KARTA, AA_WLASNA);
+  }
+  template<typename D> void haslo_(D &d) {
+    static const char *const K[3][4] = {{"1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"},
+                                        {"1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"},
+                                        {"`~", "!@#$%^&*()", "-_=+[]{}\\|", ";:'\",.<>/?"}};
+    d.napis(8, 30, false, AK_SZARY, "Hasło do: " + wybrana.substr(0, 24), false);
+    d.prostokat(4, 48, 312, 21, AK_KARTA);
+    size_t od = 0;  // widać koniec długiego hasła
+    while (d.szerokosc(wpis.substr(od), false) > 292) od++;
+    d.napis(10, 51, false, AK_ZOLTY, wpis.substr(od) + "|", false);
+    char t[2] = {};
+    for (int r = 0; r < 4; r++) {
+      const int n = strlen(K[klawiatura][r]);
+      for (int i = 0; i < n; i++) {
+        t[0] = K[klawiatura][r][i];
+        przycisk_(d, 160 - n * 16 + i * 32 + 1, 73 + r * 33, 30, 31, t, AK_KARTA, AA_KLAWISZ, t[0]);
+      }
+    }
+    const int y = 205;
+    przycisk_(d, 2, y, 46, 33, "Wróć", AK_NIEB, AA_WROC_SIECI);
+    przycisk_(d, 52, y, 46, 33, klawiatura == 1 ? "abc" : "ABC", klawiatura == 1 ? AK_NIEB : AK_KARTA, AA_DUZE);
+    przycisk_(d, 102, y, 42, 33, klawiatura == 2 ? "abc" : "#+=", klawiatura == 2 ? AK_NIEB : AK_KARTA, AA_ZNAKI);
+    przycisk_(d, 148, y, 46, 33, "spacja", AK_KARTA, AA_KLAWISZ, ' ');
+    przycisk_(d, 198, y, 46, 33, "Kasuj", AK_KARTA, AA_KASUJ);
+    const bool ok = !wpis.empty() && aw_haslo_dobre(wpis);
+    przycisk_(d, 248, y, 70, 33, "Połącz", ok ? AK_ZIEL : AK_KARTA, ok ? AA_POLACZ : AA_NIC);
   }
   template<typename D> void bateria_(D &d) {
     d.napis(8, 32, false, bat.slaba() ? AK_CZERW : AK_BIALY, "Bateria: " + bat.stan(), false);

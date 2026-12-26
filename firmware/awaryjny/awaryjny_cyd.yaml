@@ -13,7 +13,9 @@ esphome:
     - ../moduly/trwaly.h
     - ../moduly/miekkie_i2c.h
     - awaryjny_bateria.h
+    - ../moduly/wps.h
     - awaryjny_siec.h
+    - awaryjny_wifi.h
     - ${sprzet_h}
   on_boot:
     # sieci zapisane na module (te same co w programie głównym) i dwie z pliku; przed startem Wi-Fi
@@ -50,6 +52,7 @@ esphome:
         - lambda: |-
             using namespace kolaj;
             awaryjny.siec_awaryjna = "${ap_nazwa}";
+            aw_wifi.haslo_ap = "${ap_haslo}";
             if (!awaryjny.nota.ekran) awaryjny.nota.dotyk = ${dotyk_tryb};
             sprzet.start(awaryjny.nota.ekran, awaryjny.nota.obrot);
             aw_przerysuj = [] { sprzet.rysuj(awaryjny); awaryjny.brudny = false; };
@@ -136,7 +139,7 @@ interval:
           if (jest && !byl) {
             awaryjny.nie_spiesz();
             const AwAkcja a = awaryjny.trafiony(x, y);
-            if (a != AA_NIC) awaryjny.brudny = true;
+            const int nr = awaryjny.trafiony_nr;
             if (a >= AA_POWOD && a <= AA_TESTY) awaryjny.wynik.clear();
             switch (a) {
               case AA_POWOD: awaryjny.strona = AS_POWOD; break;
@@ -148,14 +151,9 @@ interval:
                 awaryjny.okres = a - AA_OKRES;
                 aw_stary_wykres(awaryjny.strona == AS_BATERIA);
                 break;
-              case AA_SKANUJ:
-                awaryjny.strona = AS_LISTA, awaryjny.lista_tytul = "Sieci w okolicy", awaryjny.lista = "Szukam, ok. 2 sekundy...";
-                aw_przerysuj();
-                awaryjny.lista = aw_skanuj();
-                break;
               case AA_POLACZENIE:
                 awaryjny.strona = AS_LISTA, awaryjny.lista_tytul = "Test połączenia";
-                if (awaryjny.ip.empty()) awaryjny.lista = "Moduł nie jest połączony z Wi-Fi.\nZobacz Sieci w okolicy: czy Twoja sieć\njest na liście i ma więcej niż -75 dBm.";
+                if (awaryjny.ip.empty()) awaryjny.lista = "Moduł nie jest połączony z Wi-Fi.\nWybierz Połącz z Wi-Fi: czy Twoja sieć\njest na liście i ma więcej niż -75 dBm?";
                 else awaryjny.lista = "Sprawdzam router, internet i nazwy,\nzwykle 5 sekund, najwyżej pół minuty...", aw_test_lacza_start();
                 break;
               case AA_TESTY: case AA_WYJDZ: awaryjny.strona = AS_TESTY; break;
@@ -180,8 +178,13 @@ interval:
                 awaryjny.wynik = "Jasność ekranu: " + std::to_string(jasnosc) + " %";
                 break;
               }
-              default: break;
+              default:
+                aw_wifi.akcja(a);
+                aw_wifi.akcja(awaryjny.klik_sieci(a, nr));
+                break;
             }
+            if (a != AA_NIC) awaryjny.brudny = true;  // po akcji: ona sama mogła już odświeżyć ekran i zostawić stary wynik
           }
           byl = jest;
+          aw_wifi.tick();
           if (awaryjny.brudny && aw_przerysuj) aw_przerysuj();

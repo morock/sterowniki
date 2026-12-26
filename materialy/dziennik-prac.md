@@ -202,3 +202,5 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
+  Tryb awaryjny w praktyce (26.12): aktualizacja modułu przenośnego przerwana utratą Wi-Fi, moduł wszedł w tryb awaryjny, ale nie dało się wybrać innej sieci: lista zostawała na "Szukam". Program awaryjny 1.3: lista sieci, hasło, WPS, własna sieć. Testy logiki i kompilacje dobre (publiczny 979 kB z 1049 kB), na płytce niesprawdzony.
+  Szybka publikacja `[tylko 28p]` przygotowana, pierwsza próba przy 0.65.

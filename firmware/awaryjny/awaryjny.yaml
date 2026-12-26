@@ -6,7 +6,7 @@
 #  Moduł podaje: device_name i friendly_name (te same co w programie głównym).
 # =====================================================================
 substitutions:
-  wersja_awaryjna: "1.2"
+  wersja_awaryjna: "1.3"
   sprzet_plik: awaryjny_cyd.yaml
   # awaryjny_dom.yaml = sieci i hasła z secrets.yaml, wgrywanie z ESPHome;
   # awaryjny_publiczny.yaml = bez haseł, sieci z pamięci modułu, sam pobiera program ze strony

@@ -199,3 +199,6 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 
 - Info: "Sprawdz aktualizacje" / "Zainstaluj". Ponawianie po 10 min, 1 h, 6 h, potem raz na dobę; liczba prób zostaje po restarcie.
 - Do wyjaśnienia: publiczna 0.33 z włączoną automatyczną aktualizacją pokazywała 0.55, ale sama jej nie zainstalowała.
+
+## Program awaryjny aktualizowany sam (26.12.2026, propozycja, czeka na decyzję)
+- [ ] Program główny sprawdza wersję awaryjnego i sam pobiera nowszą ze strony (pierwszy sektor zapisywany na końcu, żeby przerwany zapis nie udawał dobrego programu). Dziś: przez USB ze strony albo plikiem na ekranie Naprawa.

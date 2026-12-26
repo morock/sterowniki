@@ -132,11 +132,48 @@ int main(int, char **v) {
   sprawdz(a.bat.slaba(), "slaba bateria: ostrzezenie");
   a.bat.ma = -500;
   sprawdz(!a.bat.slaba() && a.bat.prad() == "ładowanie, 500 mA", "przy ladowaniu bez ostrzezenia");
-  a.strona = AS_LISTA, a.lista_tytul = "Sieci w okolicy";
   std::vector<AwFala> f = {{"Sasiad", 6, -50}, {"DomowaSiecWiFi", 6, -61}, {"Sasiad2", 5, -58}, {"", 7, -80}, {"Bardzo dluga nazwa sieci sasiada", 11, -85}, {"x", 1, -90}, {"y", 1, -91}};
-  a.lista = aw_opis_sieci(f, a.siec), rysuj(a, kat, "sieci");
-  sprawdz(a.lista.find("zatłoczony") != std::string::npos && a.lista.find("lepszy będzie 1.") != std::string::npos, "rada: wolniejszy kanal");
-  sprawdz(aw_opis_sieci({{"DomowaSiecWiFi", 1, -61}, {"S", 11, -50}}, a.siec).find("w porządku") != std::string::npos && aw_opis_sieci({}, "").find("5 GHz") != std::string::npos, "kanal w porzadku, brak sieci");
+  a.szukam_sieci(), rysuj(a, kat, "sieci_szukam");
+  f.push_back({"Sasiad", 11, -70}), f.push_back({"Kawiarnia", 11, -72, false});
+  a.sa_sieci(f), rysuj(a, kat, "sieci");
+  sprawdz(a.sieci_opis.find("zatłoczony, lepszy 1.") != std::string::npos, "rada: wolniejszy kanal");
+  sprawdz(a.sieci.size() == 7 && a.sieci[0].nazwa == "Sasiad" && a.sieci[0].dbm == -50, "lista: bez ukrytych i powtorek, od najsilniejszej");
+  sprawdz(a.trafiony(100, 60) == AA_WYBIERZ && a.trafiony_nr == 0 && a.trafiony(100, 155) == AA_WYBIERZ && a.trafiony_nr == 4 && a.trafiony(110, 180) == AA_DALEJ, "wiersze i przyciski listy");
+  sprawdz(a.klik_sieci(AA_WYBIERZ, 3) == AA_POLACZ && a.wybrana == "Kawiarnia" && a.wpis.empty(), "siec bez hasla laczy od razu");
+  a.klik_sieci(AA_DALEJ, 0), rysuj(a, kat, "sieci2");
+  sprawdz(a.sieci_od == 5 && a.klik_sieci(AA_WYBIERZ, 4) == AA_NIC && a.strona == AS_SIECI, "druga strona, puste miejsce nic nie robi");
+  a.klik_sieci(AA_DALEJ, 0);
+  sprawdz(a.sieci_od == 0, "po ostatniej stronie znowu pierwsza");
+  a.klik_sieci(AA_WYBIERZ, 0);
+  sprawdz(a.strona == AS_HASLO && a.wybrana == "Sasiad", "siec z haslem: klawiatura");
+  rysuj(a, kat, "haslo_puste");
+  sprawdz(a.trafiony(280, 220) == AA_NIC, "bez hasla nie laczy");
+  {  // każdy znak da się wpisać i trafia tam, gdzie go widać
+    std::string braki;
+    for (int c = 32; c < 127; c++) {
+      bool jest = false;
+      for (int k = 0; k < 3 && !jest; k++) {
+        a.klawiatura = k, rysuj(a, nullptr, "");
+        for (int y = 74; y < 240 && !jest; y += 8)
+          for (int x = 2; x < 320 && !jest; x += 8) jest = a.trafiony(x, y) == AA_KLAWISZ && a.trafiony_nr == c;
+      }
+      if (!jest) braki += (char) c;
+    }
+    if (!braki.empty()) printf("   brak: %s\n", braki.c_str());
+    sprawdz(braki.empty(), "klawiatura ma wszystkie znaki ASCII");
+  }
+  a.klawiatura = 0;
+  for (char c : std::string("Haslo_1234567890-bardzo-dlugie-haslo-z-routera-od-operatora-00")) a.klik_sieci(AA_KLAWISZ, c);
+  for (int i = 0; i < 9; i++) a.klik_sieci(AA_KLAWISZ, 'x');
+  sprawdz(a.wpis.size() == 63, "najwyzej 63 znaki");
+  a.klik_sieci(AA_KASUJ, 0), a.klik_sieci(AA_DUZE, 0), rysuj(a, kat, "haslo_dlugie");
+  sprawdz(a.wpis.size() == 62 && a.klawiatura == 1 && a.trafiony(280, 220) == AA_POLACZ, "kasowanie, duze litery, przycisk Polacz");
+  a.klik_sieci(AA_ZNAKI, 0), rysuj(a, kat, "haslo_znaki");
+  a.klik_sieci(AA_WROC_SIECI, 0);
+  sprawdz(a.strona == AS_SIECI && !aw_haslo_dobre("1234567") && aw_haslo_dobre("") && aw_haslo_dobre("12345678"), "powrot do listy, dlugosc hasla");
+  a.strona = AS_LISTA;
+  a.lista_tytul = "Własna sieć modułu", a.lista = "1. W telefonie wybierz sieć Bociek,\n    hasło Bociek-sqvfdj\n2. Otwórz http://192.168.4.1\n    login admin, hasło 04718253\n3. Wpisz sieć Wi-Fi i jej hasło\n    albo wyślij plik z programem.", rysuj(a, kat, "wlasna");
+  sprawdz(aw_opis_sieci({{"DomowaSiecWiFi", 1, -61}, {"S", 11, -50}}, a.siec).find("w porządku") != std::string::npos && aw_opis_sieci({}, "").find("2,4 GHz") != std::string::npos, "kanal w porzadku, brak sieci");
   a.lista_tytul = "Test połączenia";
   a.lista = aw_opis_lacza("192.168.100.100", {10, 10, 1204}, {5, 0, 0}, -1, -61), rysuj(a, kat, "test_lacza");
   sprawdz(a.lista.find("nie działa internet") != std::string::npos, "test: siec bez internetu");
@@ -145,7 +182,7 @@ int main(int, char **v) {
   a.fakty.program_ok = false, a.kopia = true, a.ustal(), a.strona = AS_POWOD, rysuj(a, kat, "kopia");
   sprawdz(std::string(a.tytul()) == "Czeka na program główny", "po aktualizacji awaryjnego czeka na glowny");
   a.kopia = false;
-  a.strona = AS_SIEC, a.ip = "", rysuj(a, kat, "siec_ap");
+  a.strona = AS_SIEC, a.ip = "", a.zle_haslo = true, rysuj(a, kat, "siec_ap");
   a.strona = AS_NAPRAWA, rysuj(a, kat, "naprawa_ap");
   a.strona = AS_DIAG, rysuj(a, kat, "stan_ap");
   a.strona = AS_TESTY, rysuj(a, kat, "testy");
@@ -168,6 +205,7 @@ int main(int, char **v) {
     s.ustal();
     for (int i = 0; i < 100; i++) if (s.pora_pobrac()) sprawdz(false, "pobiera bez Wi-Fi");
     rysuj(s, kat, "pob_bez_wifi");
+    sprawdz(s.trafiony(100, 170) == AA_SKANUJ, "uszkodzony i bez Wi-Fi: od razu przycisk laczenia");
     s.strona = AS_NAPRAWA, rysuj(s, kat, "pob_naprawa_ap");
     sprawdz(s.trafiony(100, 70) == AA_NIC, "bez Wi-Fi przycisk pobierania nieczynny");
     s.ip = "192.168.100.100", rysuj(s, kat, "pob_naprawa");

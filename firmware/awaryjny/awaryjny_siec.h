@@ -1,10 +1,9 @@
-// Diagnostyka sieci w programie awaryjnym: sieci w okolicy, odpowiedzi routera i internetu, wykresy zapisane przez program główny.
+// Diagnostyka sieci w programie awaryjnym: odpowiedzi routera i internetu, wykresy zapisane przez program główny.
 #pragma once
 #include <atomic>
 #include <ctime>
 #include "esp_netif.h"
 #include "esp_timer.h"
-#include "esp_wifi.h"
 #include "lwip/netdb.h"
 #include "ping/ping_sock.h"
 #include "freertos/FreeRTOS.h"
@@ -14,20 +13,6 @@
 #include "awaryjny.h"
 
 namespace kolaj {
-
-// ok. 2 s; pętla programu w tym czasie stoi
-inline std::string aw_skanuj() {
-  wifi_scan_config_t c = {};
-  c.show_hidden = true;
-  if (esp_wifi_scan_start(&c, true) != ESP_OK) return "Radio jest teraz zajęte łączeniem.\nSpróbuj jeszcze raz za kilka sekund.";
-  uint16_t ile = 0;
-  esp_wifi_scan_get_ap_num(&ile);
-  std::vector<AwFala> s;
-  wifi_ap_record_t r;
-  for (int i = 0; i < ile && i < 40 && esp_wifi_scan_get_ap_record(&r) == ESP_OK; i++) s.push_back({(const char *) r.ssid, r.primary, r.rssi});
-  esp_wifi_clear_ap_list();
-  return aw_opis_sieci(std::move(s), awaryjny.siec);
-}
 
 struct AwPing {
   SemaphoreHandle_t koniec;

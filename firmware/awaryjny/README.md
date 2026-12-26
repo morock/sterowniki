@@ -85,6 +85,11 @@ i pojemność z jego ustawień, tylko do odczytu. Procent liczony z samego napi�
 zapis programu głównego (0.52 lub nowszy) i kończą się na jego ostatnim wpisie, a „5 minut" jest z tej chwili.
 Test połączenia pyta router i 1.1.1.1 oraz sprawdza DNS na `example.com`.
 
+Łączenie z Wi-Fi (od 1.3, `awaryjny_wifi.h`): Powód albo Sieć -> Połącz z Wi-Fi. Na czas szukania obsługa Wi-Fi
+z ESPHome jest wyłączona, wraca po wyjściu z listy. Nowa sieć trafia na początek listy programu głównego (NVS
+`kolaj_wifi`) i moduł uruchamia się ponownie. „Własna sieć” wyłącza szukanie, więc telefon nie traci połączenia;
+na stronie http://192.168.4.1 można wpisać sieć albo wysłać plik.
+
 ## Sprawdzanie
 
 `narzedzia/test_awaryjny.cpp` (logika i wygląd ekranów). Czcionki: `narzedzia/czcionka_awaryjna.py`.

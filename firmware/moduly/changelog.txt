@@ -6,6 +6,11 @@ Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowan
 Moduł przenośny ze strony (testowa)
   - Ten sam program z trybem awaryjnym, baterią, domem z daleka i pilotem radia, bez haseł w środku. Instalacja przez USB ze strony.
 
+Program awaryjny 1.3 (w przygotowaniu)
+  - Łączenie z Wi-Fi na miejscu: lista sieci, hasło z klawiatury na ekranie, WPS albo strona we własnej sieci modułu.
+  - Poprawka: "Sieci w okolicy" zostawało na napisie "Szukam", bo ekran nie odświeżał się po wyszukaniu.
+  - Własna sieć modułu działa także wtedy, gdy moduł nie zna żadnej sieci. Widać, gdy router odrzuca hasło.
+
 Program awaryjny 1.2 (moduł przenośny ze strony)
   - Sam pobiera program główny ze strony projektu: przy aktualizacji i wtedy, gdy główny jest uszkodzony. Sprawdza sumę kontrolną.
   - Gdy się nie uda, próbuje po 1, 5 i 15 minutach, potem co godzinę. Stary program, jeszcze nieskasowany, wraca po trzech próbach.

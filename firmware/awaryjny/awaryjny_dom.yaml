@@ -6,6 +6,7 @@ substitutions:
   wifi2_s: !secret wifi_ssid_2
   wifi2_h: !secret wifi_password_2
   ap_nazwa: !secret ap_ssid
+  ap_haslo: ""
 
 wifi:
   networks:
