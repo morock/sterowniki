@@ -1067,15 +1067,17 @@ inline void buduj_menu(lv_obj_t *l) {
     u_przycisk_szer(l, "Domownicy i serwis (PIN)", LV_EVENT_CLICKED, A_DOM, 0);
     return;
   }
-  // v0.42: ekran, dźwięk, Wi-Fi i restart są w Ustawieniach, dziennik w Info, Webasto i rekuperator w Ustaw funkcje
-  static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Blokada", A_DOTYK_BLOK, 0},
-                                 {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0}, {"Wygas ekran", A_EKRAN_WYLACZ, 0}};
+  // v0.42: ekran, dźwięk, Wi-Fi i restart są w Ustawieniach, dziennik i Info też (v0.64), Webasto i rekuperator w Ustaw funkcje
+  static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0},
+                                 {"Blokada", A_DOTYK_BLOK, 0}, {"Wygas ekran", A_EKRAN_WYLACZ, 0}};
   // v0.62: całość na jednej stronie; "Dom z daleka" jest w "Wybierz modul", tak jak radio
   static const int ILE = sizeof(P) / sizeof(P[0]);
   const bool ciasno = ILE > 6 || kui.co == V_KOCIOL || kui.co == V_AKWARIUM || kui.co == V_REKUPERACJA;  // dodatkowy rząd klawiszy
   u_menu(l, P, ILE, ciasno ? 26 : 34, &lv_font_montserrat_12);
+  if (ILE == 5)  // dwa w drugim rzędzie: na całą szerokość
+    for (int i = 0; i < 2; i++) lv_obj_set_width(lv_obj_get_child(lv_obj_get_child(l, 1), i), 149);
   if (domownicy.jest(domownicy.osoba)) {  // kto jest zalogowany
-    lv_obj_t *n = lv_obj_get_child(lv_obj_get_child(lv_obj_get_child(l, 1), 1), 0);
+    lv_obj_t *n = lv_obj_get_child(lv_obj_get_child(lv_obj_get_child(l, 0), 2), 0);
     const std::string imie = domownicy.u.o[domownicy.osoba].imie;
     u_txt(n, ciasno ? LV_SYMBOL_OK " " + imie : TL("Domownicy") + ("\n" LV_SYMBOL_OK " " + imie));
     lv_obj_set_style_text_align(n, LV_TEXT_ALIGN_CENTER, 0);
@@ -2417,7 +2419,7 @@ static const Dzial DZIALY[DZIALOW] = {
     {"Dom", "raport, przypomnienia", {"Raport dnia", "Przypomnienia", "Rekuperator"}},
     {"Siec i pogoda", "Wi-Fi, dom z daleka", {"Dom z daleka"}},
     {"Czujniki, bateria", "korekty, karta SD", {"Czujniki", "Karta SD"}},
-    {"Modul", "wersja, haslo, RAM", {}},
+    {"Modul", "info, dziennik, RAM", {}},
 };
 inline int dzial_grupy(const char *g) {
   for (int d = 0; d < DZIALOW; d++)
@@ -2450,6 +2452,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       lv_obj_set_size(u_przycisk(r, t, akcja_cb, LV_EVENT_CLICKED, akcja, kol, &lv_font_montserrat_16), 149, 42);
     };
     if (kui.dzial == 1) dodaj("Budziki", A_BUDZIKI);
+    if (kui.dzial == DZIALOW - 1) dodaj("Info", A_INFO), dodaj("Dziennik zdarzen", A_DZIENNIK);
     if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
     if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
     for (int i = 0; i < kui.ile_poz; i++) {

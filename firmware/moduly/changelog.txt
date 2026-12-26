@@ -16,10 +16,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
-v0.64 (w przygotowaniu)
+v0.64 - 2026-12-26 (testowa)
   - "Sprawdz aktualizacje" także w Ustawienia -> Sieć i pogoda (dotąd tylko na ekranie Info).
   - Poprawka: strony w zapisanych monitorowaniach dają się przełączać.
   - Monitor sieci i zapisane: dwie kolumny, dwa razy więcej sieci na stronie. Stuknięcie w sieć pokazuje, kiedy była widoczna.
+  - Info i Dziennik zdarzeń są w Ustawienia -> Moduł, a "Wroc" prowadzi z nich z powrotem.
   - Menu: wszystkie klawisze w jednym kolorze, dolny rząd większy, pod "Domownicy" widać, kto jest zalogowany.
 
 v0.63 - 2026-12-26 (testowa)

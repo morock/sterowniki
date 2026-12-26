@@ -2139,8 +2139,11 @@ script:
             case A_AWARYJNY: id(tryb_awaryjny_start).execute(AW_NA_PROSBE); return;
             #endif
             case A_NOWOSCI: nowosci.klik(millis()); return;  // Info albo Ustawienia -> Siec i pogoda
-            case A_INFO: przejdz([] { id(otworz_info).execute(); }); return;
-            case A_DZIENNIK:  // przycisk na ekranie Info
+            case A_INFO:
+              if (id(ekran) == E_USTAWIENIA) pogoda::po_wroc = [] { id(koc_otworz).execute(E_USTAWIENIA); };
+              przejdz([] { id(otworz_info).execute(); }); return;
+            case A_DZIENNIK:  // Ustawienia -> Modul albo przycisk na ekranie Info
+              if (id(ekran) == E_USTAWIENIA) pogoda::po_wroc = [] { id(koc_otworz).execute(E_USTAWIENIA); };
               przejdz([] { pogoda::info_usun(id(info_lista)); id(otworz_dziennik).execute(); });
               return;
             case A_WWW: panel_www.przelacz(); odswiez_podrzedna(); return;

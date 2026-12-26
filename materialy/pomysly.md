@@ -65,7 +65,7 @@ Po wgraniu próby radia (stacjonarka, 25.12): wolny RAM 32 kB, minimum 7 kB (prz
 - [ ] Osobna próba, czy 7" może grać sam. Ryzyko: mało wewnętrznego RAM, ekran RGB czyta obraz z PSRAM (kreski, przycinanie dźwięku),
       a wzmacniacz prawdopodobnie używa IO17 / IO18, czyli pinów czujników (do potwierdzenia na płytce).
 
-### Moduły mówią sobie o nowej wersji (26.12.2026, użytkownik chce: do zrobienia w v0.64)
+### Moduły mówią sobie o nowej wersji (26.12.2026, użytkownik chce: przełożone z v0.64 na v0.65)
 - [x] „Sprawdz aktualizacje” także w Ustawienia -> Sieć i pogoda; zrobione w kodzie, na płytce niesprawdzone.
 - [ ] Przełącznik do zaznaczenia w Ustawienia -> Sieć i pogoda. Bez zaznaczenia moduł działa jak dotąd (sprawdza po starcie i co 6 h).
 - [ ] Moduł, który znajdzie na stronie nowszą wersję, mówi o tym pozostałym w domowej sieci modułów (UDP 45028); one od razu same sprawdzają stronę.
