@@ -19,11 +19,14 @@ substitutions:
   rola: "Odbior"
   ekran_glowny: "3"
   ina219: "1"
+  klucz_api: !secret api_encryption_key   # v0.69: przepisywane do pamięci modułu (przeniesienie.yaml)
+  haslo_www: !secret web_password
   bat_sen: "3.2"   # poniżej 3,2 V moduł się usypia, budzi go dotknięcie ekranu
 
 packages:
   kociol: !include kociol.yaml
   duzy: !include duzy_program.yaml
   pokaz_obrazy: !include pokaz_obrazy.yaml
+  przeniesienie: !include przeniesienie.yaml   # v0.69: potem moduł dostaje program ze strony
 
 # czujniki baterii w Home Assistancie są we wspólnym kociol.yaml (v0.25)

@@ -24,6 +24,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.69 - 2026-12-26 (testowa)
+  - Moduły domowe mogą przejść na program ze strony i aktualizować się z każdej sieci Wi-Fi, także poza domem.
+    Sieci Wi-Fi, klucze i hasła przechodzą do pamięci modułu, więc plik na stronie jest bez haseł.
+  - Poprawka: dwa moduły z tym samym programem ze strony miały w sieci modułów jedną nazwę i nie widziały się nawzajem.
+  - Moduł przenośny ze strony: czujniki nazywają się "Dom" i "Zewnatrz".
+
 v0.68 - 2026-12-26 (testowa)
   - Poprawka: "Brak programu awaryjnego" przy aktualizacji. Moduł po każdej publikacji wymieniał program awaryjny na taki
     sam i w tym czasie nie mógł zaktualizować głównego. Teraz wymienia go tylko wtedy, gdy ma on nowy numer wersji.

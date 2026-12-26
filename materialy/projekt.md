@@ -219,6 +219,11 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Sprawdzone w QEMU: wymiana, zerwane pobieranie, zła suma, odcięty prąd, brak pliku.
 - **Program awaryjny ze strony (v0.68):** każde budowanie daje inną sumę tego samego programu, dlatego moduł porównuje numer `wersja_awaryjna`. Każda zmiana programu awaryjnego = nowy numer, inaczej
   moduły jej nie pobiorą. Plik na stronie ma początek sumy w nazwie, a stary program jest kasowany dopiero, gdy płyną dane nowego. Powód nieudanej próby jest w Dzienniku.
+- **Moduł domowy na programie ze strony (v0.69, tylko 2,8"):** najpierw jednorazowo program domowy z pakietem `przeniesienie.yaml`
+  (z podziałem awaryjnym, kablem). Przy starcie przepisuje sieci, klucz synchronizacji, klucz API, hasło panelu i nazwę w sieci modułów do NVS
+  i pisze w Dzienniku „Gotowy na program ze strony”. Potem plik 28p kablem pod 0x0 bez kasowania; dalej aktualizacje z sieci.
+  Lista ma 3 sieci: gdy jest pełna, sieć domowa się nie dopisze (komunikat „Nieprzeniesione”). Urządzenie nazywa się potem `bociek-modul28p-xxxxxx`,
+  więc akcje w HA mają inny początek nazwy. W sieci modułów zostaje dawna nazwa (NVS `kolaj_ekr`/`siec`).
 - **Co nowego (v0.67, `moduly/co_nowego.h`):** po każdej zmianie `changelog.txt` uruchomić `python3 narzedzia/zmiany.py` (bez tego `generuj_moduly.py` kończy się błędem). Nagłówek wersji zawsze
   `v0.67 - RRRR-MM-DD`, bo wersja bez daty nie trafia na ekran. Cała historia (24 kB) na modułach z podziałem awaryjnym i z 16 MB, na pozostałych 10 ostatnich wersji. Numer ekranu 50 zajęty.
 - **Pokaz (v0.66, `moduly/pokaz.h`):** w czasie pokazu `pogoda::pokaz` = true i ekrany same podstawiają przykładowe osoby, ranking i wykresy; dziennik, historia i ustawienia bez zmian.

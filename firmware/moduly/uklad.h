@@ -113,6 +113,36 @@ class Uklad {
     ustaw(sieci[0].haslo, sizeof(sieci[0].haslo), haslo);
     return zapisz_sieci_();
   }
+  // v0.69: na wolne miejsce, bez ruszania sieci wpisanych na ekranie; false = lista pełna
+  bool dopisz_siec(const std::string &ssid, const std::string &haslo) {
+    if (ssid.empty() || ssid.size() > 32 || haslo.size() > 64) return false;
+    for (auto &s : sieci) {
+      if (ssid == s.ssid) return true;
+      if (s.ssid[0]) continue;
+      ustaw(s.ssid, sizeof(s.ssid), ssid);
+      ustaw(s.haslo, sizeof(s.haslo), haslo);
+      return zapisz_sieci_();
+    }
+    return false;
+  }
+  // v0.69: nazwa, pod którą moduł widzą inne moduły. Zapisana przy przejściu z programu domowego (przeniesienie.yaml),
+  // inaczej nazwa urządzenia z końcówką adresu, bo dwa moduły z tym samym programem brały się nawzajem za siebie.
+  static bool zapisz_nazwe_w_sieci(const char *nazwa) {
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_ekr", NVS_READWRITE, &h) != ESP_OK) return false;
+    const bool ok = nvs_set_str(h, "siec", nazwa) == ESP_OK && nvs_commit(h) == ESP_OK;
+    nvs_close(h);
+    return ok;
+  }
+  static std::string nazwa_w_sieci(const std::string &domyslna) {
+    char b[24] = {};
+    size_t rozm = sizeof(b);
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_ekr", NVS_READONLY, &h) != ESP_OK) return domyslna;
+    const bool ok = nvs_get_str(h, "siec", b, &rozm) == ESP_OK && b[0];
+    nvs_close(h);
+    return ok ? std::string(b) : domyslna;
+  }
   // sieć, z którą moduł właśnie się połączył: true = trzeba dopisać ją do listy albo poprawić hasło
   bool nowa_siec(const std::string &ssid, const std::string &haslo) const {
     if (ssid.empty()) return false;

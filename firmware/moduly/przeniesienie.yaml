@@ -1,0 +1,45 @@
+# Przejście modułu domowego na program ze strony (v0.69): jednorazowo, dodane w `packages` pliku modułu.
+# Przy starcie przepisuje do pamięci modułu to, co dotąd było wpisane w program: sieci Wi-Fi, klucz synchronizacji,
+# klucz API, hasło panelu WWW i nazwę w sieci modułów. Program ze strony (28p) znajduje je potem na swoich miejscach,
+# więc sam plik na stronie jest bez haseł. Niczego, co już jest w pamięci, nie nadpisuje.
+# Kolejność: ten program, w Dzienniku "Gotowy na program ze strony", potem plik 28p kablem pod 0x0 bez kasowania.
+text:
+  # dokładnie to samo pole co w generuj_moduly.py: ta sama nazwa i długości dają to samo miejsce w pamięci
+  - platform: template
+    id: klucz_synchro_txt
+    name: "Klucz synchronizacji"
+    icon: mdi:key-variant
+    entity_category: config
+    mode: password
+    optimistic: true
+    restore_value: true
+    min_length: 0
+    max_length: 128
+
+esphome:
+  on_boot:
+    - priority: -200
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            std::string brak;
+            // sieci Wi-Fi: na wolne miejsca, sieci z ekranu zostają
+            const char *const S[2][2] = {{"${wifi1_s}", "${wifi1_h}"}, {"${wifi2_s}", "${wifi2_h}"}};
+            for (int i = 0; i < 2; i++)
+              if (S[i][0][0] && !uklad.dopisz_siec(S[i][0], S[i][1])) brak += " Wi-Fi " + std::to_string(i + 1);
+            // klucz synchronizacji
+            if (id(klucz_synchro_txt).state.empty()) id(klucz_synchro_txt).make_call().set_value("${klucz_synchro}").perform();
+            // klucz API pod tym samym numerem, pod którym ESPHome trzyma klucz nadany przez Home Assistanta (api_server.cpp)
+            esphome::api::SavedNoisePsk klucz{};
+            bool ok = base64_decode(std::string("${klucz_api}"), klucz.psk.data(), klucz.psk.size()) == klucz.psk.size();
+            ok = ok && global_preferences->make_preference<esphome::api::SavedNoisePsk>(88491486UL, true).save(&klucz);
+            if (!ok) brak += " klucz API";
+            // hasło panelu WWW
+            if (id(g_web_haslo).empty()) id(g_web_haslo) = "${haslo_www}";
+            // nazwa na ekranie, miasto pogody i nazwy czujników: do tej pory mogły być tylko wartościami z programu
+            uklad.zapisz();
+            // nazwa, pod którą znają ten moduł inne moduły
+            if (!Uklad::zapisz_nazwe_w_sieci("${device_name}")) brak += " nazwa";
+            global_preferences->sync();
+            koc.log(brak.empty() ? K_OK : K_UWAGA, brak.empty() ? std::string("Gotowy na program ze strony") : "Nieprzeniesione:" + brak);
+            ESP_LOGW("przeniesienie", "%s%s", brak.empty() ? "Gotowy na program ze strony" : "Nieprzeniesione:", brak.c_str());

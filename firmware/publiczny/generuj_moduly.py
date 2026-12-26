@@ -53,6 +53,8 @@ MANIFEST = f"https://morock.github.io/sterowniki/firmware/{BUILD}/manifest.json"
 PRZENOSNY = """  jezyki_plik: jezyk_en.yaml
   zdalny_plik: zdalny.yaml
   podzial_plik: podzial_awaryjny.yaml
+  nazwa1: "Dom"
+  nazwa2: "Zewnatrz"
   rola: "Odbior"
   ekran_glowny: "3"
   ina219: "1"
@@ -207,6 +209,9 @@ src = zamien(src, '  koc_razem_imp: "24092"', '  koc_razem_imp: "0"')
 src = zamien(src, "    name: esptool.kociol28\n", f"    name: {PROJEKT}\n")
 src = zamien(src, '            sync_modul.klucz = "${klucz_synchro}";\n',
              "            sync_modul.klucz = id(klucz_synchro_txt).state;\n")
+# v0.69: moduły z tym samym programem ze strony muszą mieć w sieci modułów różne nazwy
+src = zamien(src, '            sync_modul.nazwa = "${device_name}";\n',
+             "            sync_modul.nazwa = Uklad::nazwa_w_sieci(std::string(App.get_name().c_str()));\n")
 p.write_text(src, encoding="utf-8")
 
 # plik płytki: nazwa urządzenia
