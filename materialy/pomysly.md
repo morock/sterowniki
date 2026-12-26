@@ -228,3 +228,7 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [ ] Ustawienia -> Moduł, obok Info: „Co nowego”. Wersje jako klawisze, po stuknięciu opis; po aktualizacji pierwsza wyświetla się raz sama.
 - [ ] Moduły z podziałem awaryjnym i 16 MB: cała historia w programie, spakowana (ok. 19 kB). Zwykłe 2,8", 3,5" rezyst. i kocioł (ok. 15 kB wolnego): tylko kilka ostatnich wersji.
 - Pełna historia jest już na stronie (`zmiany.html`); skrócona wersja na module kończy się jej adresem.
+
+### „Sprawdz aktualizacje” w Ustawienia -> Moduł (26.12.2026, użytkownik chce: v0.67)
+- [ ] Klawisz razem ze stanem (masz wersję…, jest nowa…) przenieść z Info wprost do Ustawienia -> Moduł, obok Info i „Co nowego”. Z Info znika.
+- [ ] W Ustawienia -> Sieć i pogoda zostaje, jak użytkownik prosił wcześniej (v0.64). Poprawić drogę w instrukcjach na stronie (`strona/instrukcje.json`) przy wersji stabilnej.
