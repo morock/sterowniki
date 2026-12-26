@@ -212,3 +212,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
   0.67 na życzenie użytkownika: "Co nowego" (historia 81 wersji na module, opis nowej pokazuje się raz po aktualizacji) i "Sprawdz aktualizacje" od razu w Ustawienia -> Moduł. Testy i obrazki ekranów dobre, na płytce niesprawdzone. Wstawiona do kanału testowego (tylko 28p).
   0.68 (gałąź, niewydane): na Mobilna1 0.66 wymiana awaryjnego na 1.4 nie udała się i bez niego nie dało się wgrać 0.67. Wymiana tylko przy nowym numerze, bezpieczniejsze pobieranie, powód błędu w Dzienniku. Przyczyna na płytce jeszcze nieustalona.
   0.68: przyczyna potwierdzona logiem (mbedTLS -0x7F00, największy blok RAM 16 kB). Dopisany restart w wolnej chwili i pobieranie zaraz po starcie, nowa nazwa opisu na stronie (0.65-0.67 przestaną wymieniać). Symulacja 22/22, kompilacja 28p dobra. Mobilna1 dostanie ją kablem.
+  0.68 wstawiona do kanału testowego (tylko 28p).
