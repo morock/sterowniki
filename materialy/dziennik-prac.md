@@ -195,6 +195,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Przenośny moduł 2,8" (PogPraca) dostał 0.60: ustawienia bez zmian, RAM 60 kB (minimum 30).
 - **26.12:** 0.61: monitor sieci Wi-Fi z zapisem na kartę SD i zapis danych każdego wykresu do CSV. Testy logiki (22) i obrazki ekranów dobre, na płytce jeszcze niesprawdzone. Wstawione do kanału testowego.
   0.62: menu na jednej stronie, blokada dotyku (zębatka 2 s), wygaszanie ekranu, radio na liście modułów i jako ekran główny, ustawienia w sześciu działach. Test na LVGL z prawdziwym dotykiem w symulatorze (10 punktów) i obrazki dobre, na płytce jeszcze niesprawdzone. Instrukcje na stronie (Menu → Ustawienia → Pogoda) poprawić razem z następną wersją stabilną: teraz Ustawienia → Siec i pogoda → Pogoda.
+  26.12: 0.62 wstawiona do kanału testowego.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
