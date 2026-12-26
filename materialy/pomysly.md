@@ -223,3 +223,8 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [x] Dotknięcie = koniec i powrót na ekran główny. Pokaz niczym nie steruje (akcje HA, przekaźniki), nie pokazuje PIN-ów, haseł, nazw sieci ani adresów. Budzik i ostrzeżenia go przerywają.
 - [x] Opcja „w kółko” na wystawę; na baterii jeden przebieg, żeby jej nie rozładować.
 - Uwaga: na zwykłej 2,8" i 3,5" rezyst. zostało ok. 24 kB flash, więc tam wersja krótsza, bez obrazków.
+
+### Co nowego na module (26.12.2026, pytanie użytkownika: v0.67)
+- [ ] Ustawienia -> Moduł, obok Info: „Co nowego”. Wersje jako klawisze, po stuknięciu opis; po aktualizacji pierwsza wyświetla się raz sama.
+- [ ] Moduły z podziałem awaryjnym: cała historia w programie. Zwykłe 2,8" i 3,5" rezyst. (ok. 15 kB wolnego): tylko kilka ostatnich wersji.
+- [ ] Ta sama historia na stronie projektu.
