@@ -65,6 +65,13 @@ Po wgraniu próby radia (stacjonarka, 25.12): wolny RAM 32 kB, minimum 7 kB (prz
 - [ ] Osobna próba, czy 7" może grać sam. Ryzyko: mało wewnętrznego RAM, ekran RGB czyta obraz z PSRAM (kreski, przycinanie dźwięku),
       a wzmacniacz prawdopodobnie używa IO17 / IO18, czyli pinów czujników (do potwierdzenia na płytce).
 
+### Moduły mówią sobie o nowej wersji (26.12.2026, użytkownik chce: do zrobienia w v0.64)
+- [ ] Przełącznik do zaznaczenia w Ustawienia -> Sieć i pogoda. Bez zaznaczenia moduł działa jak dotąd (sprawdza po starcie i co 6 h).
+- [ ] Moduł, który znajdzie na stronie nowszą wersję, mówi o tym pozostałym w domowej sieci modułów (UDP 45028); one od razu same sprawdzają stronę.
+      Wiadomość znaczy tylko „sprawdź stronę”: bez adresu i pliku, z limitem, jak często moduł na nią reaguje. Program dalej tylko ze strony, z sumą kontrolną.
+- [ ] Uwaga: wersja publiczna nie ma wspólnego klucza sieci modułów, więc trzeba rozstrzygnąć, jak przyjmie taką wiadomość.
+- Pilnowanie GitHuba przez SERV albo Home Assistanta: na razie nie (użytkownik wybrał tylko pierwszą opcję).
+
 ### Do sprawdzenia: karta SD
 - [ ] Pierwszy zapis po starcie daje errno 5 (PogPraca i Mobilna1, obie z baterią na IO23 = linia danych karty).
       v0.31 powtarza zapis od razu, ale przyczyna nie jest znana. W logu szukać „SD proba 1”.
