@@ -74,6 +74,11 @@ class AwNowy {
         if (aw_wersja() == "v" + p.wersja) return;  // ta sama wersja, tylko zbudowana jeszcze raz
         plik_ = p;
         ile_ = 0;
+        // szyfrowane dane przychodzą w kawałkach po 16 kB: gdy pamięć jest pocięta, nie ruszać działającego programu (Mobilna1, 0.66)
+        if (!brak() && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 28 * 1024) {
+          przerwa_ = 1800000;
+          return;
+        }
         // miejsce na dane przed połączeniem: brak pamięci ma wyjść, zanim cokolwiek zostanie skasowane
         bufor_.reset(new (std::nothrow) uint8_t[2 * SEKTOR]);
         if (!bufor_) return koniec_("RAM");
