@@ -89,6 +89,18 @@ class Kot {
     poz[o] = cel;
   }
 
+  // ustawienie serwa na podaną pozycję (suwak); granice obowiązują jak przy ruchu krokami
+  void ustaw(int o, float us, uint32_t ms) {
+    if (o < 0 || o >= OSI || !std::isfinite(us)) return;
+    if (tryb == ZABAWA || tryb == OBRYS) stop("Ruch reczny");
+    tryb = RECZNY;
+    ostatnie_ = ms;
+    czynne[o] = true;
+    poz[o] = ogranicz_(o, us);
+    komunikat = std::fabs(poz[o] - us) > 0.5f ? "Serwo " + std::to_string(o + 1) + ": dalej nie wolno (granica)"
+                                              : "Serwo " + std::to_string(o + 1) + ": " + std::to_string((int) std::lround(poz[o])) + " us";
+  }
+
   bool zapisz_granice(int o, int k, uint32_t ms) {
     ostatnie_ = ms;
     if (o < 0 || o >= OSI) return false;
@@ -119,7 +131,7 @@ class Kot {
     for (int o = 0; o < OSI; o++) d.rog[r][o] = poz[o];
     d.sa_rogi |= 1 << r;
     zapisz = true;
-    komunikat = "Zapisany rog " + std::to_string(r + 1);
+    komunikat = "Zapisany punkt " + std::to_string(r + 1);
     return true;
   }
 

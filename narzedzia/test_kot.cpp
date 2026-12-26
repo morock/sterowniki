@@ -111,5 +111,13 @@ int main() {
   int c = 0;
   while (p.tryb == ZABAWA && c < 10000) p.krok(ms += 20, true), c++;
   ma(c * 20 >= 60000 && c * 20 < 60100, "czas zabawy przez przepelnienie licznika");
+  {  // suwaki (0.2.0)
+    Kot k;
+    skalibruj(k);
+    k.ustaw(0, 1500, ms), ma(k.poz[0] == 1500 && k.tryb == RECZNY, "suwak ustawia serwo");
+    k.ustaw(0, 2400, ms), ma(k.poz[0] == 2000, "suwak nie wychodzi poza MAX");
+    k.ustaw(0, 600, ms), ma(k.poz[0] == 1000, "ani poza MIN");
+    k.ustaw(3, 1500, ms), k.ustaw(-1, 1500, ms), k.ustaw(0, NAN, ms), ma(k.poz[0] == 1000, "zly numer i brak liczby nic nie ruszaja");
+  }
   puts("wszystko OK");
 }

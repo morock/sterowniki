@@ -12,7 +12,7 @@
 #  Obsługa: panel WWW http://sterownik-kota.local albo Home Assistant. Kolejność ustawiania: kot.h.
 # =====================================================================
 substitutions:
-  wersja: "0.1.0"
+  wersja: "0.2.0"
   pin_serwo1: GPIO33
   pin_serwo2: GPIO32
   pin_serwo3: GPIO25
@@ -61,6 +61,13 @@ ota:
 web_server:
   port: 80
   version: 3
+  sorting_groups:
+    - {id: g_opis, name: "Jak skalibrować", sorting_weight: 0}
+    - {id: g_glowne, name: "Sterowanie", sorting_weight: 1}
+    - {id: g_s1, name: "Serwo 1", sorting_weight: 2}
+    - {id: g_s2, name: "Serwo 2", sorting_weight: 3}
+    - {id: g_s3, name: "Serwo 3", sorting_weight: 4}
+    - {id: g_pole, name: "Punkty pokoju", sorting_weight: 5}
 
 output:
   - {platform: ledc, id: serwo1, pin: "${pin_serwo1}", frequency: 50Hz}
@@ -97,10 +104,16 @@ interval:
           if (id(stan).state != kot::kot.komunikat) id(stan).publish_state(kot::kot.komunikat);
           const std::string o = kot::kot.opis_kalibracji();
           if (id(opis).state != o) id(opis).publish_state(o);
+          number::Number *const su[3] = {id(suwak1), id(suwak2), id(suwak3)};
+          for (int i = 0; i < 3; i++) {
+            const float p = std::round(kot::kot.poz[i]);
+            if (!su[i]->has_state() || su[i]->state != p) su[i]->publish_state(p);
+          }
 
 switch:
   - platform: template
     name: "Zabawa"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 5}
     icon: mdi:cat
     lambda: return kot::kot.tryb == kot::ZABAWA;
     turn_on_action:
@@ -109,6 +122,7 @@ switch:
       - lambda: kot::kot.stop("Zatrzymany");
   - platform: template
     name: "Laser"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 4}
     icon: mdi:laser-pointer
     lambda: return kot::kot.laser;
     turn_on_action:
@@ -117,6 +131,7 @@ switch:
       - lambda: kot::kot.ustaw_laser(false, millis());
   - platform: template
     name: "Kalibracja granic"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 3}
     icon: mdi:tune-variant
     entity_category: config
     lambda: return kot::kot.kalibracja;
@@ -125,22 +140,56 @@ switch:
     turn_off_action:
       - lambda: kot::kot.ustaw_kalibracje(false, millis());
 
-select:
-  - platform: template
-    id: serwo
-    name: "Serwo do ruchu"
-    options: ["Serwo 1", "Serwo 2", "Serwo 3"]
-    optimistic: true
-  - platform: template
-    id: skok
-    name: "Krok ruchu"
-    options: ["Maly", "Sredni", "Duzy"]
-    optimistic: true
-
 number:
+  - platform: template
+    id: suwak1
+    name: "Serwo 1 - pozycja"
+    icon: mdi:axis-arrow
+    unit_of_measurement: us
+    mode: slider
+    min_value: 600
+    max_value: 2400
+    step: 10
+    update_interval: never
+    set_action:
+      - lambda: |-
+          kot::kot.ustaw(0, x, millis());
+          id(suwak1).publish_state(kot::kot.poz[0]);
+    web_server: {sorting_group_id: g_s1, sorting_weight: 1}
+  - platform: template
+    id: suwak2
+    name: "Serwo 2 - pozycja"
+    icon: mdi:axis-arrow
+    unit_of_measurement: us
+    mode: slider
+    min_value: 600
+    max_value: 2400
+    step: 10
+    update_interval: never
+    set_action:
+      - lambda: |-
+          kot::kot.ustaw(1, x, millis());
+          id(suwak2).publish_state(kot::kot.poz[1]);
+    web_server: {sorting_group_id: g_s2, sorting_weight: 1}
+  - platform: template
+    id: suwak3
+    name: "Serwo 3 - pozycja"
+    icon: mdi:axis-arrow
+    unit_of_measurement: us
+    mode: slider
+    min_value: 600
+    max_value: 2400
+    step: 10
+    update_interval: never
+    set_action:
+      - lambda: |-
+          kot::kot.ustaw(2, x, millis());
+          id(suwak3).publish_state(kot::kot.poz[2]);
+    web_server: {sorting_group_id: g_s3, sorting_weight: 1}
   - platform: template
     id: szybkosc
     name: "Szybkość zabawy"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 7}
     icon: mdi:speedometer
     min_value: 1
     max_value: 10
@@ -151,6 +200,7 @@ number:
   - platform: template
     id: minuty
     name: "Czas zabawy"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 8}
     icon: mdi:timer-outline
     unit_of_measurement: min
     min_value: 1
@@ -163,61 +213,79 @@ number:
 button:
   - platform: template
     name: "STOP"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 6}
     icon: mdi:stop-circle
     on_press:
       - lambda: kot::kot.stop("Zatrzymany");
-  # kroki: ok. 1, 4 i 12 stopni (10 us to mniej więcej 1 stopień)
   - platform: template
-    name: "Ruch w lewo (-)"
-    icon: mdi:minus
-    on_press:
-      - lambda: |-
-          static const float K[3] = {10, 40, 120};
-          kot::kot.rusz(id(serwo).active_index().value_or(0), -K[id(skok).active_index().value_or(0)], millis());
-  - platform: template
-    name: "Ruch w prawo (+)"
-    icon: mdi:plus
-    on_press:
-      - lambda: |-
-          static const float K[3] = {10, 40, 120};
-          kot::kot.rusz(id(serwo).active_index().value_or(0), K[id(skok).active_index().value_or(0)], millis());
-  - platform: template
-    name: "Zapisz MIN serwa"
+    name: "Zapisz MIN - serwo 1"
     entity_category: config
     on_press:
-      - lambda: kot::kot.zapisz_granice(id(serwo).active_index().value_or(0), 0, millis());
+      - lambda: kot::kot.zapisz_granice(0, 0, millis());
+    web_server: {sorting_group_id: g_s1, sorting_weight: 2}
   - platform: template
-    name: "Zapisz MAX serwa"
+    name: "Zapisz MAX - serwo 1"
     entity_category: config
     on_press:
-      - lambda: kot::kot.zapisz_granice(id(serwo).active_index().value_or(0), 1, millis());
+      - lambda: kot::kot.zapisz_granice(0, 1, millis());
+    web_server: {sorting_group_id: g_s1, sorting_weight: 3}
   - platform: template
-    name: "Zapisz róg 1"
+    name: "Zapisz MIN - serwo 2"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_granice(1, 0, millis());
+    web_server: {sorting_group_id: g_s2, sorting_weight: 2}
+  - platform: template
+    name: "Zapisz MAX - serwo 2"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_granice(1, 1, millis());
+    web_server: {sorting_group_id: g_s2, sorting_weight: 3}
+  - platform: template
+    name: "Zapisz MIN - serwo 3"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_granice(2, 0, millis());
+    web_server: {sorting_group_id: g_s3, sorting_weight: 2}
+  - platform: template
+    name: "Zapisz MAX - serwo 3"
+    entity_category: config
+    on_press:
+      - lambda: kot::kot.zapisz_granice(2, 1, millis());
+    web_server: {sorting_group_id: g_s3, sorting_weight: 3}
+  - platform: template
+    name: "Zapisz punkt 1 pokoju (blisko z lewej)"
+    web_server: {sorting_group_id: g_pole, sorting_weight: 1}
     entity_category: config
     on_press:
       - lambda: kot::kot.zapisz_rog(0, millis());
   - platform: template
-    name: "Zapisz róg 2"
+    name: "Zapisz punkt 2 pokoju (blisko z prawej)"
+    web_server: {sorting_group_id: g_pole, sorting_weight: 2}
     entity_category: config
     on_press:
       - lambda: kot::kot.zapisz_rog(1, millis());
   - platform: template
-    name: "Zapisz róg 3"
+    name: "Zapisz punkt 3 pokoju (daleko z prawej)"
+    web_server: {sorting_group_id: g_pole, sorting_weight: 3}
     entity_category: config
     on_press:
       - lambda: kot::kot.zapisz_rog(2, millis());
   - platform: template
-    name: "Zapisz róg 4"
+    name: "Zapisz punkt 4 pokoju (daleko z lewej)"
+    web_server: {sorting_group_id: g_pole, sorting_weight: 4}
     entity_category: config
     on_press:
       - lambda: kot::kot.zapisz_rog(3, millis());
   - platform: template
     name: "Obrysuj pole"
+    web_server: {sorting_group_id: g_pole, sorting_weight: 5}
     icon: mdi:vector-square
     on_press:
       - lambda: kot::kot.obrysuj(millis());
   - platform: template
     name: "Skasuj kalibrację"
+    web_server: {sorting_group_id: g_pole, sorting_weight: 6}
     icon: mdi:delete-outline
     entity_category: config
     on_press:
@@ -225,13 +293,43 @@ button:
 
 text_sensor:
   - platform: template
+    name: "Instrukcja 1"
+    icon: mdi:numeric-1-circle-outline
+    lambda: |-
+      return {"Włącz \"Kalibracja granic\". Każdym suwakiem dojedź ostrożnie w jedną skrajność i zapisz MIN, potem w drugą i zapisz MAX. Stań, zanim coś się oprze lub zacznie buczeć."};
+    update_interval: 60s
+    web_server: {sorting_group_id: g_opis, sorting_weight: 1}
+  - platform: template
+    name: "Instrukcja 2"
+    icon: mdi:numeric-2-circle-outline
+    lambda: |-
+      return {"Wyłącz \"Kalibracja granic\", włącz \"Laser\". Punkty to 4 rogi prostokąta na podłodze, po którym może biegać kropka: bez mebli, ścian wyżej i miejsc, gdzie świeci w oczy."};
+    update_interval: 60s
+    web_server: {sorting_group_id: g_opis, sorting_weight: 2}
+  - platform: template
+    name: "Instrukcja 3"
+    icon: mdi:numeric-3-circle-outline
+    lambda: |-
+      return {"Suwakami ustaw kropkę w rogu i zapisz. Kolejność dookoła: 1 blisko z lewej, 2 blisko z prawej, 3 daleko z prawej, 4 daleko z lewej (patrząc od lasera)."};
+    update_interval: 60s
+    web_server: {sorting_group_id: g_opis, sorting_weight: 3}
+  - platform: template
+    name: "Instrukcja 4"
+    icon: mdi:numeric-4-circle-outline
+    lambda: |-
+      return {"Na koniec \"Obrysuj pole\" i sprawdź, czy kropka nie wychodzi poza bezpieczny teren. Dopiero potem \"Zabawa\". \"STOP\" zatrzymuje wszystko."};
+    update_interval: 60s
+    web_server: {sorting_group_id: g_opis, sorting_weight: 4}
+  - platform: template
     id: stan
     name: "Stan"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 1}
     icon: mdi:information-outline
     update_interval: never
   - platform: template
     id: opis
     name: "Kalibracja"
+    web_server: {sorting_group_id: g_glowne, sorting_weight: 2}
     icon: mdi:clipboard-check-outline
     update_interval: never
   - platform: wifi_info
