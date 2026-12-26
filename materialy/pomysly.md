@@ -241,3 +241,11 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - Zrobione w v0.67, na płytce niesprawdzone.
 - [x] Klawisz razem ze stanem (masz wersję…, jest nowa…) przenieść z Info wprost do Ustawienia -> Moduł, obok Info i „Co nowego”. Z Info znika.
 - [x] W Ustawienia -> Sieć i pogoda zostaje, jak użytkownik prosił wcześniej (v0.64). Poprawić drogę w instrukcjach na stronie (`strona/instrukcje.json`) przy wersji stabilnej.
+
+### Pomiar poboru zewnętrznym amperomierzem (26.12.2026, użytkownik chce; do zaplanowania)
+- Użytkownik odczytuje miernik, zarządca przełącza stany przez sieć. Cel: ile naprawdę bierze sen (podobno ok. 60 mA, niepotwierdzone), ile kosztuje pobudka co 10 minut i sprawdzanie ostrzeżeń, i jak dokładna jest INA.
+- Amperomierz szeregowo w plusie baterii, USB odłączone. Rozruch na zakresie 10 A.
+- [ ] Stany po ok. 1 minucie: ekran 100 / 50 / 10 %, zgaszony, oszczędne Wi-Fi, bez Wi-Fi, karta SD, głośnik, lekki sen, głęboki sen; do tego chwila pobudki i 90 s sprawdzania ostrzeżeń.
+- [ ] W programie: ręczny tryb pomiaru, który trzyma wybrany stan przez minutę i pokazuje jego nazwę oraz wskazanie INA (dziś etapy testu mają 9 s, głęboki sen 20 s).
+- [ ] Głęboki sen drugi raz bez karty SD i osobno sama płytka bez INA i czujników: co bierze prąd we śnie.
+- Tabela: stan, amperomierz, INA, różnica. Wynik do `strona/wiedza.json`.
