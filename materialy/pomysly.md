@@ -204,3 +204,8 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [ ] Info i Ustawienia -> Moduł: linia „Program awaryjny: 1.3”.
 - [ ] Program awaryjny, ekran Stan: własny numer wersji (dziś widać tylko wersję programu głównego).
 - Uwaga: nagłówek programu zawiera wersję ESPHome, nie naszą, więc numer trzeba zapisać osobno (np. program awaryjny w NVS przy starcie, główny po udanej wymianie).
+
+### Kto jest zalogowany (26.12.2026, użytkownik chce: v0.66)
+- [ ] Ekran główny: małe imię zalogowanego domownika; bez zalogowanego nic nie widać.
+- [ ] Domownicy: wszystkie osoby w jednym kolorze, tylko zalogowana w innym odcieniu motywu (`domownicy.h`, dziś brąz 0x5D4037 = uprawnienie "serwis").
+      Uprawnienie serwisu zostaje widoczne inaczej, np. małym znaczkiem przy imieniu.
