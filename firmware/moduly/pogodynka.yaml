@@ -991,7 +991,7 @@ script:
           info_ustaw(I_UKLAD, opis_ukladu());
           info_ustaw(I_FLASH, opis_pamieci());
           #ifdef Z_AWARYJNYM
-          info_ustaw(I_AWARYJNY, kolaj::aw_wersja());
+          info_ustaw(I_AWARYJNY, kolaj::TL(kolaj::aw_wersja().c_str()));
           #endif
           info_ustaw(I_MIEJSCE, opis_miejsca());
           info_ustaw(I_EEPROM, opis_eeprom());

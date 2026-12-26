@@ -6,7 +6,7 @@
 //  Dawniej automat próbował tylko raz, w chwili wykrycia nowej wersji, i po nieudanym pobraniu czekał do restartu.
 //  Teraz: od razu, po 10 min, 1 h, 6 h, a potem raz na dobę. Liczba prób jest zapisana w pamięci przed każdą próbą,
 //  więc wersja, która się zawiesza i cofa, nie wgrywa się w kółko.
-//  Moduł na baterii poniżej 30% czeka na ładowarkę (sam; przycisk działa zawsze).
+//  Moduł na baterii poniżej 3,4 V sam czeka na ładowarkę; z przycisku wgra po ostrzeżeniu i drugim dotknięciu (v0.70).
 // =====================================================================
 #include <cstdint>
 #include <cstdio>
@@ -143,6 +143,11 @@ class Nowosci {
       if (klik_zajete) klik_zajete();
       return;
     }
+    if (nowsza() && malo_pradu() && !(ostrzezony_(ms) && ms - ostrzegl_ > 1000)) {  // szybkie podwójne stuknięcie to jeszcze nie zgoda
+      ostrzegl_ = ms ? ms : 1;
+      odswiez_(ms);
+      return;
+    }
     if (nowsza()) return wgraj_(ms, true);
     pytaj_(ms);
     odswiez_(ms);
@@ -159,10 +164,13 @@ class Nowosci {
     odswiez_(esphome::millis());
   }
 
-  static bool czeka_na_prad() { return bateria.z_baterii() && bateria.proc < 30; }
+  static bool malo_pradu() { return bateria.z_baterii() && bateria.na_ogniwo() < 3.4f; }
+  // zaraz po starcie miernik jeszcze nic nie zmierzył, a sprawdzenie strony bywa szybsze (Mobilna1, 0.69)
+  static bool czeka_na_prad() { return malo_pradu() || (bateria.wl && !bateria.jest() && esphome::millis() < 60000); }
 
  private:
   bool zajete_() const { return zajete && zajete(); }
+  bool ostrzezony_(uint32_t ms) const { return ostrzegl_ && ms - ostrzegl_ < 20000; }
   bool nowsza() const { return (stan_ == JEST || stan_ == INSTALUJE) && wersja_nowsza(wersja_.c_str(), moja_); }
   void pytaj_(uint32_t ms) {
     pytane_ = ms;
@@ -189,8 +197,10 @@ class Nowosci {
     if (stan_ == NIEZNANY) return std::string(TL("Masz wersje ")) + moja_ + TL(". Nowej jeszcze nie szukalem.");
     if (!nowsza()) return std::string(TL("Masz najnowsza wersje: ")) + moja_;
     std::string t = std::string(TL("Jest nowa wersja ")) + wersja_ + TL(", masz ") + moja_ + ". ";
+    if (malo_pradu() && ostrzezony_(ms))
+      return esphome::str_sprintf(TL("Bateria %.2f V: modul moze zgasnac w trakcie. Najlepiej podlacz ladowarke albo dotknij jeszcze raz, zeby wgrac mimo to."), bateria.na_ogniwo());
     if (!autom()) return t + TL("Automatyczne aktualizacje sa wylaczone.");
-    if (czeka_na_prad()) return t + TL("Sama wgra sie po podlaczeniu ladowarki.");
+    if (malo_pradu()) return t + TL("Bateria slaba: sama wgra sie po podlaczeniu ladowarki.");
     const int n = proby_.ile(wersja_.c_str());
     if (!n) return t;
     const int m = proby_.za(wersja_.c_str(), ms) / 60 + 1;
@@ -199,7 +209,8 @@ class Nowosci {
   }
   void odswiez_(uint32_t ms) {
     if (!opis_) return;
-    const std::string t = tekst_(ms), p = nowsza() ? std::string(TL("Zainstaluj ")) + wersja_ : std::string(TL("Sprawdz aktualizacje"));
+    const std::string t = tekst_(ms), p = nowsza() && malo_pradu() && ostrzezony_(ms) ? std::string(TL("Wgraj mimo to"))
+                                               : nowsza() ? std::string(TL("Zainstaluj ")) + wersja_ : std::string(TL("Sprawdz aktualizacje"));
     if (t != lv_label_get_text(opis_)) lv_label_set_text(opis_, t.c_str());
     if (p != lv_label_get_text(przycisk_)) lv_label_set_text(przycisk_, p.c_str());
   }
@@ -211,6 +222,7 @@ class Nowosci {
   Pogloski pogl_;
   std::string powiedziane_;
   uint8_t powiem_ = 0;
+  uint32_t ostrzegl_ = 0;  // kiedy pokazaliśmy ostrzeżenie o słabej baterii
   uint32_t powiem_ms_ = 0;
   uint32_t ost_ = 0, sprawdza_ = 0, pytane_ = 0, zmiana_ = 0;
   bool nieudane_ = false;

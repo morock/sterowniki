@@ -140,7 +140,7 @@ inline void aw_wersja_zapisz(const std::string &wersja) {
 }
 inline std::string aw_wersja() {
   const std::string s = aw_suma();
-  if (s.empty()) return "--";
+  if (s.empty()) return "brak";
   nvs_handle_t h;
   char b[40] = "";
   size_t n = sizeof(b);
@@ -148,7 +148,7 @@ inline std::string aw_wersja() {
     if (nvs_get_str(h, "wersja", b, &n) != ESP_OK) b[0] = 0;
     nvs_close(h);
   }
-  return strncmp(b, s.c_str(), 16) == 0 && b[16] == ' ' ? std::string("v") + (b + 17) : std::string("?");
+  return strncmp(b, s.c_str(), 16) == 0 && b[16] == ' ' ? std::string("v") + (b + 17) : std::string("nieznany");  // jest, ale jeszcze nie startował i ma inną sumę niż na stronie
 }
 // ---- program główny ----
 inline AwNota aw_nota{};

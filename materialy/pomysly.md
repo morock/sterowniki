@@ -241,7 +241,3 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - Zrobione w v0.67, na płytce niesprawdzone.
 - [x] Klawisz razem ze stanem (masz wersję…, jest nowa…) przenieść z Info wprost do Ustawienia -> Moduł, obok Info i „Co nowego”. Z Info znika.
 - [x] W Ustawienia -> Sieć i pogoda zostaje, jak użytkownik prosił wcześniej (v0.64). Poprawić drogę w instrukcjach na stronie (`strona/instrukcje.json`) przy wersji stabilnej.
-
-## Plan na 0.70 (propozycja z 26.12.2026)
-- Program przenośny 28p bez sterownika kotła (`piec_brak.yaml`): więcej RAM i miejsca, mniej encji. Dane kotła z sieci modułów zostają.
-- Info: "jest, numer nieznany" zamiast "?" przy programie awaryjnym; "przytrzymaj" przy przycisku Tryb awaryjny.

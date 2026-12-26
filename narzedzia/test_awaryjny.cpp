@@ -238,8 +238,15 @@ int main(int, char **v) {
       p.prog_kb = 1880, p.miejsce_kb = 2560, p.ram_kb = 180, p.nvs_uzyte = 8, p.nvs_razem = 100;
       p.strona = AS_DIAG, rysuj(p, kat, "pokaz3");
     }
-    u.bat.jest = true, u.bat.v = 3.3f, u.bat.ma = 200;
-    for (int i = 0; i < 100; i++) if (u.pora_pobrac()) sprawdz(false, "pobiera przy slabej baterii");
+    u.bat.jest = true, u.bat.v = 3.15f, u.bat.ma = 200;
+    for (int i = 0; i < 100; i++) if (u.pora_pobrac()) sprawdz(false, "pobiera przy pustej baterii");
+    u.bat.v = 3.3f;
+    sprawdz(!u.bez_pradu(), "aktualizacja wymuszona w programie glownym: 3,3 V wystarcza");
+    {
+      Awaryjny z;
+      z.fakty = {false, false, false}, z.ze_strony = true, z.ip = "1.2.3.4", z.bat = u.bat, z.ustal();
+      sprawdz(z.chce_pobrac() && z.bez_pradu(), "uszkodzony program: przy 3,3 V czeka na ladowarke");
+    }
     u.bat.v = 3.9f;
     for (int i = 0; i < 3; i++) u.pobrano_zle("Strona projektu nie odpowiada.");
     sprawdz(!u.chce_pobrac() && u.za() == 15, "po trzech bledach wraca do starego programu");

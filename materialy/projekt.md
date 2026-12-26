@@ -219,6 +219,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Sprawdzone w QEMU: wymiana, zerwane pobieranie, zła suma, odcięty prąd, brak pliku.
 - **Program awaryjny ze strony (v0.68):** każde budowanie daje inną sumę tego samego programu, dlatego moduł porównuje numer `wersja_awaryjna`. Każda zmiana programu awaryjnego = nowy numer, inaczej
   moduły jej nie pobiorą. Plik na stronie ma początek sumy w nazwie, a stary program jest kasowany dopiero, gdy płyną dane nowego. Powód nieudanej próby jest w Dzienniku.
+- **28p bez sterownika kotła (v0.70):** generator wstawia `kociol_plik: piec_brak.yaml`. W roli Odbior nic się nie zmienia, bo dane kotła i tak przychodzą z jego modułu; rola Kocioł zmienia się w Odbior.
+- **Bateria a aktualizacja (v0.70):** próg 3,4 V na ogniwo (`nowosci.h`), z przycisku drugie dotknięcie wymusza. Program awaryjny przy zleconej aktualizacji zatrzymuje się dopiero poniżej 3,2 V.
 - **Moduł domowy na programie ze strony (v0.69, tylko 2,8"):** najpierw jednorazowo program domowy z pakietem `przeniesienie.yaml`
   (z podziałem awaryjnym, kablem). Przy starcie przepisuje sieci, klucz synchronizacji, klucz API, hasło panelu i nazwę w sieci modułów do NVS
   i pisze w Dzienniku „Gotowy na program ze strony”. Potem plik 28p kablem pod 0x0 bez kasowania; dalej aktualizacje z sieci.

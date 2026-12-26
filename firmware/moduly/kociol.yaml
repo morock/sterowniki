@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.69"
+  wersja: "0.70"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -586,8 +586,8 @@ esphome:
             kui.dodaj_poz({"Historia pomiarow", nullptr, nullptr, nullptr, "!", nullptr, "Wyczysc", A_HISTORIA});
             kui.dodaj_poz({"Uruchom ponownie", nullptr, nullptr, nullptr, "!", nullptr, "Restart", A_RESTART});
             #ifdef Z_AWARYJNYM
-            kui.dodaj_poz({"Program awaryjny", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return aw_wersja(); }});
-            kui.dodaj_poz({"Tryb awaryjny", nullptr, nullptr, nullptr, "!", nullptr, "Wejdz", A_AWARYJNY});
+            kui.dodaj_poz({"Program awaryjny", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return TL(aw_wersja().c_str()); }});
+            kui.dodaj_poz({"Tryb awaryjny (przytrzymaj)", nullptr, nullptr, nullptr, "!", nullptr, "Wejdz", A_AWARYJNY});
             kui.dodaj_poz({"Osobny maly program: diagnostyka, testy plytki i wgrywanie. Wraca sam po 15 minutach.", nullptr, nullptr, nullptr, "?"});
             #endif
             kui.dodaj_poz({"Czerwone przyciski dzialaja po przytrzymaniu. Wyczysc kasuje wykresy czujnikow tego modulu; liczniki pieca zostaja.", nullptr, nullptr, nullptr, "?"});

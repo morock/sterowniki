@@ -50,7 +50,8 @@ OUT_DIR = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else ROOT.parent / f"bui
 MANIFEST = f"https://morock.github.io/sterowniki/firmware/{BUILD}/manifest.json"
 
 # ustawienia jak w moduly/mobilna1.yaml
-PRZENOSNY = """  jezyki_plik: jezyk_en.yaml
+PRZENOSNY = """  kociol_plik: piec_brak.yaml   # v0.70: bez sterownika kotła, tylko jego dane (więcej wolnego RAM-u)
+  jezyki_plik: jezyk_en.yaml
   zdalny_plik: zdalny.yaml
   podzial_plik: podzial_awaryjny.yaml
   nazwa1: "Dom"

@@ -76,7 +76,8 @@ struct AwBateria {
       if (v <= N[k]) return (int) (P[k - 1] + (v - N[k - 1]) / (N[k] - N[k - 1]) * (P[k] - P[k - 1]));
     return 100;
   }
-  bool slaba() const { return jest && v < 3.45f && ma > -20; }
+  bool slaba() const { return jest && v < 3.4f && ma > -20; }
+  bool pusta() const { return jest && v < 3.2f && ma > -20; }
   std::string stan() const {
     if (!jest) return "nie widać miernika INA";
     char t[48];
@@ -253,10 +254,12 @@ class Awaryjny {
     if (!ze_strony || procent >= 0) return false;
     return pob_reczne || (!pob_stop_ && (powod == AW_USZKODZONY || (powod == AW_AKTUALIZACJA && pob_prob < 3)));
   }
+  // aktualizację zlecił program główny i sam ocenił baterię (albo użytkownik wymusił), więc tu tylko obrona przed zgaśnięciem
+  bool bez_pradu() const { return !pob_reczne && (powod == AW_AKTUALIZACJA ? bat.pusta() : bat.slaba()); }
   void pobierz_teraz() { pob_reczne = true, pob_za = 0, brudny = true; }
   // co sekundę; true = zacząć pobieranie
   bool pora_pobrac() {
-    if (!chce_pobrac() || ip.empty() || (bat.slaba() && !pob_reczne)) return false;
+    if (!chce_pobrac() || ip.empty() || bez_pradu()) return false;
     if (strona == AS_POWOD) brudny = true;
     if (pob_za) return --pob_za == 0;
     return true;
@@ -315,7 +318,7 @@ class Awaryjny {
     char t[96];
     if (chce_pobrac()) {
       if (ip.empty()) return "Plan: czekam na Wi-Fi, potem pobiorę.";
-      if (bat.slaba() && !pob_reczne) return "Plan: pobiorę po podłączeniu ładowarki.";
+      if (bez_pradu()) return "Plan: pobiorę po podłączeniu ładowarki.";
       if (pob_za > 90) snprintf(t, sizeof(t), "Plan: pobiorę program za %u min.", (unsigned) ((pob_za + 59) / 60));
       else snprintf(t, sizeof(t), "Plan: pobiorę program za %u s.", (unsigned) pob_za);
       return t;

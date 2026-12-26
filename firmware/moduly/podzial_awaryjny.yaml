@@ -62,7 +62,7 @@ api:
     # przed wgraniem nowego programu: moduł czeka na niego 15 minut, potem wraca sam
     - action: tryb_awaryjny
       then:
-        - script.execute: { id: tryb_awaryjny_start, powod: 2 }
+        - script.execute: { id: tryb_awaryjny_start, powod: 1 }  # 2 = pobiera ze strony i od razu wraca
 
 button:
   - platform: template

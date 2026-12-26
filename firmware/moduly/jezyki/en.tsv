@@ -1391,7 +1391,7 @@ Masz najnowsza wersje: 	You have the latest version:
 Jest nowa wersja 	New version 
 , masz 	 available, you have 
 Automatyczne aktualizacje sa wylaczone.	Automatic updates are off.
-Sama wgra sie po podlaczeniu ladowarki.	It will install once the charger is connected.
+Bateria slaba: sama wgra sie po podlaczeniu ladowarki.	Low battery: it will install once the charger is connected.
 Nieudane proby: %d, nastepna za %d min.	Failed attempts: %d, next in %d min.
 Nieudane proby: %d, nastepna za %d h.	Failed attempts: %d, next in %d h.
 Zainstaluj 	Install 
@@ -1493,3 +1493,6 @@ aktualizacje, info, RAM	updates, info, RAM
 Stuknij wersje, zeby zobaczyc, co sie zmienilo.	Tap a version to see what changed (in Polish).
 Stuknij wersje, zeby zobaczyc, co sie zmienilo. Starsze: morock.github.io/sterowniki	Tap a version to see what changed (in Polish). Older: morock.github.io/sterowniki
 Restart: pamiec dla programu awaryjnego	Restart: memory for the rescue program
+Tryb awaryjny (przytrzymaj)	Recovery mode (hold)
+Wgraj mimo to	Install anyway
+Bateria %.2f V: modul moze zgasnac w trakcie. Najlepiej podlacz ladowarke albo dotknij jeszcze raz, zeby wgrac mimo to.	Battery %.2f V: the module may shut down during the update. Connect a charger, or tap again to install anyway.

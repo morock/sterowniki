@@ -6,6 +6,9 @@ Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowan
 Moduł przenośny ze strony (testowa)
   - Ten sam program z trybem awaryjnym, baterią, domem z daleka i pilotem radia, bez haseł w środku. Instalacja przez USB ze strony.
 
+Program awaryjny 1.5 (2026-12-26, moduł przenośny ze strony)
+  - Aktualizacja wymuszona przy słabej baterii rusza od razu; dopiero poniżej 3,2 V czeka na ładowarkę.
+
 Program awaryjny 1.4 (2026-12-26, moduł przenośny ze strony)
   - Ekran Stan pokazuje własny numer programu awaryjnego i podaje go programowi głównemu.
 
@@ -23,6 +26,14 @@ Program awaryjny 1.1 (Mobilna1)
   - Bateria: czy widać miernik, napięcie, prąd, na ile wystarczy, wykres. Ostrzeżenie przy wgrywaniu na słabej baterii.
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
+
+v0.70 - 2026-12-26 (testowa)
+  - Moduł przenośny ze strony: bez sterownika kotła, więc ma więcej wolnego RAM-u. Wykresy, wyliczenia i zasypy pokazuje jak
+    dotąd z modułu kotła. Moduł podłączony do pieca potrzebuje zwykłej wersji 2,8".
+  - Aktualizacja na baterii: poniżej 3,4 V moduł sam czeka na ładowarkę, a z przycisku można ją wymusić po ostrzeżeniu.
+    Poprawka: zaraz po starcie moduł nie znał jeszcze stanu baterii i zaczynał aktualizację bez sprawdzenia.
+  - Numer programu awaryjnego: "nieznany" zamiast "?" i "brak" zamiast "--". Przy trybie awaryjnym jest napis "przytrzymaj".
+  - Poprawka: tryb awaryjny włączony akcją z Home Assistanta od razu wracał do programu głównego.
 
 v0.69 - 2026-12-26 (testowa)
   - Moduły domowe mogą przejść na program ze strony i aktualizować się z każdej sieci Wi-Fi, także poza domem.
