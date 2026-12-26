@@ -197,6 +197,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   0.62: menu na jednej stronie, blokada dotyku (zębatka 2 s), wygaszanie ekranu, radio na liście modułów i jako ekran główny, ustawienia w sześciu działach. Test na LVGL z prawdziwym dotykiem w symulatorze (10 punktów) i obrazki dobre, na płytce jeszcze niesprawdzone. Instrukcje na stronie (Menu → Ustawienia → Pogoda) poprawić razem z następną wersją stabilną: teraz Ustawienia → Siec i pogoda → Pogoda.
   26.12: 0.62 wstawiona do kanału testowego.
   Moduł przenośny 2,8" ma już 0.62 z kanału testowego; blokada dotyku i wygaszanie ekranu działają na płytce (sprawdził użytkownik). Radio na ekranie głównym i działy ustawień: jeszcze bez potwierdzenia.
+  0.63: klawisze Wi-Fi i monitora u góry, ekran zostaje na monitorze, przeglądanie zapisanych monitorowań z karty, pewniejszy powrót Wi-Fi, kafle ustawień w kolorze klawiszy. Na 0.62 użytkownik potwierdził: Wi-Fi po monitorowaniu wróciło. 0.63 na płytce jeszcze niesprawdzona.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

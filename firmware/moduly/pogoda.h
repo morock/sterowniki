@@ -135,6 +135,7 @@ inline Trendy trendy;
 // v0.46: oszczedzanie.h - przygaszony ekran (najwyżej tyle %, 0 = zwykła jasność) i kto gasi ekran
 inline uint8_t przygaszony = 0;
 inline bool gasi_sam = false;
+inline bool zostan = false;  // v0.63: ekran zostaje mimo 90 s bez dotyku (monitor sieci)
 inline float jasnosc_auto(float v, float v_jasno, float v_ciemno, float min_proc, float max_proc) {
   if (std::isnan(v)) return max_proc;
   if (v_ciemno <= v_jasno + 0.01f) v_ciemno = v_jasno + 0.01f;

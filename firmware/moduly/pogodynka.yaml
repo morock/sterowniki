@@ -1878,7 +1878,7 @@ lvgl:
       then:
         - if:
             condition:
-              lambda: 'return id(ekran) != 0;'
+              lambda: 'return id(ekran) != 0 && !pogoda::zostan;'
             then:
               - script.execute: wroc
     - timeout: 3600s

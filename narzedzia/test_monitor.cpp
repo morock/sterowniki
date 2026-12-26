@@ -103,6 +103,25 @@ int main() {
   ma(MonitorLogika::wiersz(z.s[0]).rfind("2026-12-26 ", 0) == 0, "po ustawieniu zegara prawdziwa data");
   for (auto *x : {&m, &d, &s, &b, &z}) x->zwolnij();
   ma(!m.s && !m.zapisz(T), "po zwolnieniu nic nie robi");
+  {  // odczyt zapisanego pliku (v0.63)
+    MonitorLogika q;
+    nowy(q);
+    q.przygotuj(T + 90000);
+    for (int i = 0; i < 30; i++) q.widac(o(500 + i, i ? ("S" + std::to_string(i)).c_str() : "=wzor", -90 + i, i % 5 ? 3 : 0), T + 90000 + i);
+    q.zapisz(T + 90100);
+    const std::string plik = q.plik;
+    FILE *f = fopen(plik.c_str(), "a");
+    fputs("2026-12-27 07:40:12;urwany wier", f);
+    fclose(f);
+    q.zwolnij();
+    MonPlik p;
+    MonPlik::Zapis z[8];
+    ma(p.otworz(plik) && p.razem == 30 && p.ile() == 30 && p.bez_hasla == 6, "odczyt: 30 sieci, 6 bez hasla, urwany wiersz pominiety");
+    ma(p.czytaj(0, z, 8) == 8 && z[0].nazwa == "S29" && z[0].naj == -61 && z[7].nazwa == "S22", "najsilniejsze pierwsze");
+    ma(p.czytaj(24, z, 8) == 6 && z[5].nazwa == "=wzor" && z[5].kanal == 1 + 500 % 13 && z[5].zabezp == "bez hasla" && z[5].od.size() == 19, "ostatnia strona, nazwa bez apostrofu");
+    ma(p.czytaj(30, z, 8) == 0 && !p.otworz("/tmp/mon_test/nie-ma.csv") && p.ile() == 0, "poza koncem i brak pliku");
+    ma(MonPlik::data("sieci-2026-12-26-0740.csv") == "26.12.2026  07:40" && MonPlik::data("sieci-2026-12-26-0740-2.csv") == "26.12.2026  07:40 (2)" && MonPlik::data("sieci-bez-daty.csv") == "sieci-bez-daty", "nazwa pliku jako data");
+  }
   puts(zle ? "SA BLEDY" : "wszystko OK");
   return zle;
 }

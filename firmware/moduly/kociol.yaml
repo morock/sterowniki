@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.62"
+  wersja: "0.63"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -1408,7 +1408,12 @@ interval:
           static int widok_byl = -1;  // pogoda albo strona innego modułu
           const int widok_jest = id(widok) * 10 + kui.co;
           if (id(ekran) != ekran_byl || widok_jest != widok_byl) { ekran_byl = id(ekran); widok_byl = widok_jest; ekran_od = millis(); }
-          if (id(ekran) != 0 && millis() - ekran_od > 90000 && lv_display_get_inactive_time(nullptr) > 90000) id(wroc).execute();
+          // v0.63: dopóki trwa monitor sieci, po 90 s bez dotyku wraca jego ekran, a nie główny
+          pogoda::zostan = monitor.trwa() && !domownicy.dzieci() && !domownicy.zamkniete(E_MONITOR);
+          if (millis() - ekran_od > 90000 && lv_display_get_inactive_time(nullptr) > 90000) {
+            if (!pogoda::zostan) { if (id(ekran) != 0) id(wroc).execute(); }
+            else if (id(ekran) != E_MONITOR) id(koc_otworz).execute(E_MONITOR);
+          }
           // mało pamięci = brak nowych połączeń: najpierw zamykamy ekran, a gdy to nie pomoże - restart (liczniki są zapisywane)
           static int malo_s = 0;
           const unsigned wolne = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
@@ -1573,6 +1578,7 @@ script:
             if (id(ekran) == nr && k.grupa < 0) k.dzial = -1, k.tylko_funkcja = false;
             k.grupa = -1;
           }
+          if (nr == kolaj::E_MONPLIKI) kolaj::mon_plik.clear(), kolaj::mon_strona = 0;
           if (nr) id(koc_otworz).execute(nr);
           else id(wroc).execute();
   # v0.47: nowy język; 3 s na przeklikanie do właściwego, potem restart
@@ -1722,6 +1728,14 @@ script:
             uklad.zmien();
             internet.od_nowa();
             otworz(E_POGODA);
+            return;
+          }
+          if (a >= A_MONPLIK0 && a <= A_MONPLIK_OST) {
+            const int i = mon_strona * MON_PLIKOW + a - A_MONPLIK0;
+            if (i >= (int) mon_lista.size()) return;
+            mon_plik = mon_lista[i];
+            mon_strona = 0;
+            otworz(E_MONPLIKI);
             return;
           }
           if (a >= A_DZIAL0 && a <= A_DZIAL_OST) {
@@ -1961,7 +1975,7 @@ script:
             #ifdef PELNY_POBOR
             case A_POBOR: otworz(E_POBOR); return;
             case A_POBOR_START:
-              if (pobor.trwa() || bateria.test.trwa() || monitor.trwa()) return;
+              if (pobor.trwa() || bateria.test.trwa() || monitor.zajety()) return;
               if (!bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
               if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
               if (uklad.dzwoni() || uklad.drzemie() || webasto.wl) return tytul(TL("Teraz nie mozna"));
@@ -1970,7 +1984,7 @@ script:
               return;
             #endif
             case A_BAT_TEST:
-              if (bateria.test.trwa() || pobor.trwa() || monitor.trwa()) return;
+              if (bateria.test.trwa() || pobor.trwa() || monitor.zajety()) return;
               if (bateria.adc || !bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
               if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
               bateria.test.start(millis());
@@ -1978,7 +1992,7 @@ script:
               return;
             case A_PODLACZ: kui.skad = id(ekran); otworz(E_PODLACZ); return;
             case A_WPS:
-              if (monitor.trwa()) return tytul(TL("Teraz nie mozna"));
+              if (monitor.zajety()) return tytul(TL("Teraz nie mozna"));
               wps.start();
               otworz(E_WPS);
               return;
@@ -1994,8 +2008,10 @@ script:
               return;
             case A_MONITOR_NOWSZE: case A_MONITOR_STARSZE:
               mon_strona += a == A_MONITOR_STARSZE ? 1 : -1;
-              odswiez_podrzedna();
+              if (id(ekran) == E_MONPLIKI) lv_async_call(przebuduj, nullptr);
+              else odswiez_podrzedna();
               return;
+            case A_MONPLIKI: mon_plik.clear(); mon_strona = 0; otworz(E_MONPLIKI); return;
             case A_MONITOR_STOP: {
               std::string t;
               if (monitor.trwa()) {

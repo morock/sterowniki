@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <vector>
 #include "jezyk.h"
+#include <dirent.h>
 #include "esp_wifi.h"
 #include "esphome/components/wifi/wifi_component.h"
 #include "kociol_ui.h"
@@ -1726,7 +1727,7 @@ inline void wifi_tik(lv_timer_t *) {
   odswiez_wifi();
 }
 inline void wifi_szukaj() {
-  if (szuka_wifi_od || monitor.trwa()) return;  // już szuka - kolejne stuknięcia nie zaczynają od nowa
+  if (szuka_wifi_od || monitor.zajety()) return;  // już szuka - kolejne stuknięcia nie zaczynają od nowa
   static bool zdarzenie = false;
   if (!zdarzenie)
     zdarzenie = esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_SCAN_DONE, [](void *, esp_event_base_t, int32_t, void *) { wifi_gotowe = true; },
@@ -1737,6 +1738,12 @@ inline void wifi_szukaj() {
   if (!wifi_zegar) wifi_zegar = lv_timer_create(wifi_tik, 50, nullptr);
 }
 inline void buduj_wifi(lv_obj_t *l) {
+  // v0.63: klawisze u góry, sieci pod nimi
+  static const Przycisk P[] = {{"Wpisz nazwe", A_SIEC_NAZWA, 0}, {"Polacz WPS", A_WPS, 0}, {"Zasieg 7 dni", A_SIECWYK, 0x1E88E5}};
+  u_menu(l, P, 3, 30, &lv_font_montserrat_12);
+  lv_obj_t *r = u_rzad(l, 30);
+  lv_obj_set_size(u_przycisk(r, monitor.trwa() ? "Monitor dziala - pokaz" : "Monitoruj sieci", akcja_cb, LV_EVENT_CLICKED, A_MONITOR, 0x1E88E5, &lv_font_montserrat_12), 149, 30);
+  lv_obj_set_size(u_przycisk(r, "Monitor: zapisane", akcja_cb, LV_EVENT_CLICKED, A_MONPLIKI, 0x1E88E5, &lv_font_montserrat_12), 149, 30);
   if (szuka_wifi_od) {  // duży napis i pasek tylko w trakcie szukania
     kui.a[1] = u_napis(l, "", &lv_font_montserrat_20, 0xFFD166);
     kui.bar = u_pasek(l, 14);
@@ -1752,11 +1759,6 @@ inline void buduj_wifi(lv_obj_t *l) {
     lv_obj_add_event_cb(k, akcja_cb, LV_EVENT_SHORT_CLICKED, (void *) (intptr_t) (A_SIEC0 + i));
     if (wl) lv_obj_add_event_cb(k, akcja_cb, LV_EVENT_LONG_PRESSED, (void *) (intptr_t) (A_SIEC_USUN0 + i));
   }
-  lv_obj_t *r = u_rzad(l, 30);
-  lv_obj_set_size(u_przycisk(r, "Wpisz nazwe sieci", akcja_cb, LV_EVENT_CLICKED, A_SIEC_NAZWA, 0, &lv_font_montserrat_12), 149, 30);
-  lv_obj_set_size(u_przycisk(r, "Polacz przez WPS", akcja_cb, LV_EVENT_CLICKED, A_WPS, 0, &lv_font_montserrat_12), 149, 30);
-  u_przycisk_szer(l, "Wykres zasiegu z 7 dni", LV_EVENT_CLICKED, A_SIECWYK, 0x1E88E5, &lv_font_montserrat_12);
-  u_przycisk_szer(l, monitor.trwa() ? "Monitor sieci dziala - pokaz" : "Monitoruj sieci", LV_EVENT_CLICKED, A_MONITOR, 0x1E88E5, &lv_font_montserrat_12);
 }
 inline void odswiez_wifi() {
   if (kui.otwarty != E_WIFI) return;
@@ -1764,54 +1766,115 @@ inline void odswiez_wifi() {
     u_txt(kui.a[1], esphome::str_sprintf(TL("Szukam... znaleziono: %d"), wifi_widac));
     u_bar(kui.bar, wifi_postep(), 0x1E88E5);
   }
-  u_txt(kui.a[0], TL("Teraz: ") + (kui.ssid.empty() ? std::string(TL("brak polaczenia")) : pogoda::bez_ogonkow(kui.ssid)) +
+  u_txt(kui.a[0], TL("Teraz: ") + (monitor.trwa() ? std::string(TL("monitor sieci, bez polaczenia")) : kui.ssid.empty() ? std::string(monitor.wraca() ? TL("wracam do sieci...") : TL("brak polaczenia")) : pogoda::bez_ogonkow(kui.ssid)) +
                       (szuka_wifi_od ? std::string() : esphome::str_sprintf(".  Widac sieci: %d", wifi_widac)));
 }
 
 // v0.61: monitor sieci (monitor_sieci.h); najnowsze na górze
 constexpr int MON_WIERSZY = 8;
 inline int mon_strona = 0;
-inline void buduj_monitor(lv_obj_t *l) {
+inline void mon_nawigacja(lv_obj_t *l, bool czas) {  // strony; czas = od najnowszych
   const lv_font_t *F12 = &lv_font_montserrat_12;
-  mon_strona = 0;
-  kui.a[0] = u_opis(l, "", 0xE0E6EC);
-  lv_obj_t *b = u_przycisk(l, LV_SYMBOL_SAVE " Przerwij i zapisz na karte SD", akcja_cb, LV_EVENT_SHORT_CLICKED, A_MONITOR_STOP, 0xB23A3A);
-  lv_obj_set_width(b, lv_pct(100));
-  lv_obj_add_event_cb(b, akcja_cb, LV_EVENT_LONG_PRESSED, (void *) (intptr_t) A_MONITOR_WYJDZ);
+  lv_obj_t *r = u_rzad(l, 28);
+  lv_obj_set_size(u_przycisk(r, czas ? LV_SYMBOL_LEFT " Nowsze" : LV_SYMBOL_LEFT, akcja_cb, LV_EVENT_CLICKED, A_MONITOR_NOWSZE, 0, F12), 98, 28);
+  kui.a[1] = u_napis(r, "", F12, 0xC8D0D8);
+  lv_obj_set_width(kui.a[1], 90);
+  lv_obj_set_style_text_align(kui.a[1], LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_size(u_przycisk(r, czas ? "Starsze " LV_SYMBOL_RIGHT : LV_SYMBOL_RIGHT, akcja_cb, LV_EVENT_CLICKED, A_MONITOR_STARSZE, 0, F12), 98, 28);
+}
+inline int mon_stron(int n, int na_stronie) {
+  const int stron = std::max(1, (n + na_stronie - 1) / na_stronie);
+  mon_strona = std::min(std::max(0, mon_strona), stron - 1);
+  u_txt(kui.a[1], std::to_string(mon_strona + 1) + " / " + std::to_string(stron));
+  return stron;
+}
+inline void mon_wiersze(lv_obj_t *l) {
   for (int i = 0; i < MON_WIERSZY; i++) {
     lv_obj_t *r = u_pole(l, &st_wiersz);
     lv_obj_set_size(r, lv_pct(100), 36);
     lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
     kui.wart[i] = u_napis_xy(r, 0, 2, "", &lv_font_montserrat_14, 0xFFFFFF);
-    kui.wart[MON_WIERSZY + i] = u_napis_xy(r, 0, 19, "", F12, 0xC8D0D8);
+    kui.wart[MON_WIERSZY + i] = u_napis_xy(r, 0, 19, "", &lv_font_montserrat_12, 0xC8D0D8);
     for (int k = 0; k < 2; k++) {
       lv_obj_set_width(kui.wart[k * MON_WIERSZY + i], lv_pct(100));
       lv_label_set_long_mode(kui.wart[k * MON_WIERSZY + i], LV_LABEL_LONG_CLIP);
     }
   }
+}
+inline uint32_t mon_kolor(int rssi) { return rssi >= -67 ? 0x60C060 : rssi >= -75 ? 0xFFD166 : 0xFF7A59; }
+inline void buduj_monitor(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  mon_strona = 0;
   lv_obj_t *r = u_rzad(l, 30);
-  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_LEFT " Nowsze", akcja_cb, LV_EVENT_CLICKED, A_MONITOR_NOWSZE, 0, F12), 98, 30);
-  kui.a[1] = u_napis(r, "", F12, 0xC8D0D8);
-  lv_obj_set_width(kui.a[1], 90);
-  lv_obj_set_style_text_align(kui.a[1], LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_size(u_przycisk(r, "Starsze " LV_SYMBOL_RIGHT, akcja_cb, LV_EVENT_CLICKED, A_MONITOR_STARSZE, 0, F12), 98, 30);
+  lv_obj_t *b = u_przycisk(r, LV_SYMBOL_SAVE " Przerwij i zapisz", akcja_cb, LV_EVENT_SHORT_CLICKED, A_MONITOR_STOP, 0xB23A3A, F12);
+  lv_obj_set_size(b, 200, 30);
+  lv_obj_add_event_cb(b, akcja_cb, LV_EVENT_LONG_PRESSED, (void *) (intptr_t) A_MONITOR_WYJDZ);
+  lv_obj_set_size(u_przycisk(r, "Zapisane", akcja_cb, LV_EVENT_CLICKED, A_MONPLIKI, 0x1E88E5, F12), 98, 30);
+  mon_nawigacja(l, true);
+  kui.a[0] = u_opis(l, "", 0xE0E6EC);
+  mon_wiersze(l);
   u_opis(l, "Modul jest teraz bez Wi-Fi i tylko slucha. Zapis na karte takze sam, co 5 minut. Przytrzymanie czerwonego przycisku: koniec bez zapisu tego, co przybylo.");
+}
+// v0.63: zapisane monitorowania - lista plików z karty, po stuknięciu sieci z wybranego pliku (najsilniejsze na górze)
+constexpr int MON_PLIKOW = 4, MON_PLIKOW_MAKS = 60;
+inline std::string mon_plik;  // pusty = lista plików
+inline std::vector<std::string> mon_lista;
+inline void mon_zbierz() {
+  mon_lista.clear();
+  DIR *d = pogoda::sd.zamontuj() ? opendir(MonitorSieci::katalog_sd().c_str()) : nullptr;
+  if (!d) return;
+  while (dirent *e = readdir(d)) {
+    const std::string n = e->d_name;
+    if (n.size() < 11 || n.compare(0, 6, "sieci-") || n.compare(n.size() - 4, 4, ".csv")) continue;
+    if (monitor.trwa() && monitor.plik.size() > n.size() && monitor.plik.compare(monitor.plik.size() - n.size(), n.size(), n) == 0) continue;  // właśnie pisany
+    mon_lista.push_back(n);
+    if (mon_lista.size() > MON_PLIKOW_MAKS) mon_lista.erase(std::min_element(mon_lista.begin(), mon_lista.end()));
+  }
+  closedir(d);
+  std::sort(mon_lista.begin(), mon_lista.end(), std::greater<std::string>());
+}
+inline void buduj_monpliki(lv_obj_t *l) {
+  static MonPlik plik;
+  mon_nawigacja(l, mon_plik.empty());
+  if (mon_plik.empty()) {
+    mon_zbierz();
+    mon_stron(mon_lista.size(), MON_PLIKOW);
+    if (mon_lista.empty()) u_opis(l, pogoda::sd.ok() ? "Nie ma jeszcze zapisanych monitorowan. Siec Wi-Fi -> Monitoruj sieci." : "Brak karty SD");
+    for (int i = 0; i < MON_PLIKOW && mon_strona * MON_PLIKOW + i < (int) mon_lista.size(); i++) {
+      const std::string &n = mon_lista[mon_strona * MON_PLIKOW + i];
+      const bool ok = plik.otworz(MonitorSieci::katalog_sd() + "/" + n, false);
+      u_przycisk_kolor(u_kafel_opis(l, 304, 36, MonPlik::data(n), ok ? esphome::str_sprintf("sieci: %d, bez hasla: %d", plik.razem, plik.bez_hasla) : std::string(TL("Nie udalo sie odczytac")), A_MONPLIK0 + i, false), 0x37474F);
+    }
+    return;
+  }
+  const bool ok = plik.otworz(MonitorSieci::katalog_sd() + "/" + mon_plik);
+  mon_stron(plik.ile(), MON_WIERSZY);
+  u_opis(l, ok ? (MonPlik::data(mon_plik) + "   " + esphome::str_sprintf("sieci: %d, bez hasla: %d", plik.razem, plik.bez_hasla)).c_str() : "Nie udalo sie odczytac", 0xE0E6EC);
+  mon_wiersze(l);
+  for (int i = 0; i < MON_WIERSZY; i++) {
+    MonPlik::Zapis z;
+    if (!plik.czytaj(mon_strona * MON_WIERSZY + i, &z, 1)) break;
+    lv_obj_remove_flag(lv_obj_get_parent(kui.wart[i]), LV_OBJ_FLAG_HIDDEN);
+    u_txt(kui.wart[i], z.nazwa == "(ukryta)" ? std::string(TL("(ukryta)")) : pogoda::bez_ogonkow(z.nazwa));
+    u_kolor(kui.wart[i], mon_kolor(z.naj));
+    // "2026-12-26 07:40:12" -> "26.12 07:40"; bez zegara jest "+0:03:12"
+    auto kiedy = [](const std::string &t, bool dzien) { return t.size() < 16 ? t : (dzien ? t.substr(8, 2) + "." + t.substr(5, 2) + " " : std::string()) + t.substr(11, 5); };
+    u_txt(kui.wart[MON_WIERSZY + i], esphome::str_sprintf("%d dBm  k. %d  ", z.naj, z.kanal) + TL(z.zabezp.c_str()) + "  " + kiedy(z.od, true) + " - " + kiedy(z.ost, false));
+  }
 }
 inline void odswiez_monitor() {
   if (kui.otwarty != E_MONITOR || !kui.a[0]) return;
   if (!monitor.trwa()) return u_txt(kui.a[0], TL("Monitor zatrzymany"));
   std::string t = esphome::str_sprintf(TL("Od %s   znaleziono: %d, bez hasla: %d"), mon_czas(monitor.start_t, "%d.%m %H:%M").c_str(), monitor.razem, monitor.bez_hasla());
   if (!pogoda::sd.ok()) t += TL("\nBrak karty SD, wloz ja przed zapisem");
-  else if (monitor.pominiete) t += TL("\nLista pelna");
+  else t += monitor.pominiete ? TL("\nLista pelna") : TL("\nWi-Fi wylaczone, wroci po zakonczeniu");
   u_txt(kui.a[0], t);
   uint8_t k[MonitorLogika::MAKS];
   const int n = monitor.ile;
   for (int i = 0; i < n; i++) k[i] = i;
   std::stable_sort(k, k + n, [](uint8_t a, uint8_t b) { return monitor.s[a].od > monitor.s[b].od; });
-  const int stron = std::max(1, (n + MON_WIERSZY - 1) / MON_WIERSZY);
-  mon_strona = std::min(std::max(0, mon_strona), stron - 1);
-  u_txt(kui.a[1], std::to_string(mon_strona + 1) + " / " + std::to_string(stron));
+  mon_stron(n, MON_WIERSZY);
   const uint32_t teraz = (uint32_t) ::time(nullptr);
   for (int i = 0; i < MON_WIERSZY; i++) {
     lv_obj_t *r = lv_obj_get_parent(kui.wart[i]);
@@ -1824,7 +1887,7 @@ inline void odswiez_monitor() {
     const MonSiec &x = monitor.s[k[nr]];
     const bool widac = teraz - x.ost < 30;
     u_txt(kui.wart[i], x.o.ssid[0] ? pogoda::bez_ogonkow(x.o.ssid) : std::string(TL("(ukryta)")));
-    u_kolor(kui.wart[i], !widac ? 0x8A949E : x.o.rssi >= -67 ? 0x60C060 : x.o.rssi >= -75 ? 0xFFD166 : 0xFF7A59);
+    u_kolor(kui.wart[i], !widac ? 0x8A949E : mon_kolor(x.o.rssi));
     u_txt(kui.wart[MON_WIERSZY + i], esphome::str_sprintf("%d dBm  k. %d  ", x.o.rssi, x.o.kanal) + TL(mon_zabezp(x.o.auth)) + "  " +
                                          mon_czas(x.od, "%d.%m %H:%M") + " - " + mon_czas(x.ost, "%H:%M"));
   }
@@ -2331,7 +2394,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     if (kui.dzial < 0) {
       for (int d = 0; d < DZIALOW; d++) {
         if (d % 2 == 0) r = u_rzad(l, 42);
-        u_kafel_opis(r, 149, 42, TL(DZIALY[d].nazwa), TL(DZIALY[d].opis), A_DZIAL0 + d, false);
+        u_przycisk_kolor(u_kafel_opis(r, 149, 42, TL(DZIALY[d].nazwa), TL(DZIALY[d].opis), A_DZIAL0 + d, false), 0x37474F);  // jak klawisze w menu
       }
       for (int i = 0; i < kui.ile_poz; i++)
         if (kui.poz[i].naglowek() && kui.poz[i].format && kui.poz[i].format[0] == '*') {
@@ -2348,7 +2411,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       lv_obj_set_size(u_przycisk(r, t, akcja_cb, LV_EVENT_CLICKED, akcja, kol, &lv_font_montserrat_16), 149, 42);
     };
     if (kui.dzial == 1) dodaj("Budziki", A_BUDZIKI);
-    if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA);
+    if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
     if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
     for (int i = 0; i < kui.ile_poz; i++) {
       const Pozycja &x = kui.poz[i];
@@ -2486,6 +2549,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
     case E_MONITOR: buduj_monitor(lista); return TL("Monitor sieci");
+    case E_MONPLIKI: buduj_monpliki(lista); return TL("Zapisane");
     default: break;
   }
   const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : kui.dzial >= 0 ? TL(DZIALY[kui.dzial].nazwa) : TL("Ustawienia");
@@ -2565,7 +2629,8 @@ inline int poprzedni_() {
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: case E_MONITOR: return E_WIFI;
-    case E_SIECWYK: return kui.skad == E_WIFI ? E_WIFI : 0;
+    case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
+    case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
     case E_URZ: return E_USTAWIENIA;

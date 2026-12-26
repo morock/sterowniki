@@ -1440,3 +1440,14 @@ Czujniki, bateria	Sensors, battery
 korekty, karta SD	corrections, SD card
 wersja, haslo, RAM	version, password, RAM
 Ustawienia funkcji modulu	Module function settings
+Polacz WPS	Join via WPS
+Zasieg 7 dni	Signal 7 days
+Monitor dziala - pokaz	Monitor running: show
+Monitor: zapisane	Monitor: saved
+monitor sieci, bez polaczenia	network monitor, not connected
+wracam do sieci...	reconnecting...
+Przerwij i zapisz	Stop and save
+Nie ma jeszcze zapisanych monitorowan. Siec Wi-Fi -> Monitoruj sieci.	No saved monitoring yet. Wi-Fi network -> Monitor networks.
+sieci: %d, bez hasla: %d	networks: %d, open: %d
+Nie udalo sie odczytac	Could not read
+\nWi-Fi wylaczone, wroci po zakonczeniu	\nWi-Fi off, back when finished

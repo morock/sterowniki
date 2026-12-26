@@ -16,6 +16,14 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.63 - 2026-12-26 (testowa)
+  - Ustawienia: kafle działów w tym samym kolorze co klawisze w menu.
+  - Sieć Wi-Fi: klawisze u góry, znalezione sieci pod nimi.
+  - Ustawienia -> Sieć i pogoda: od razu wykres zasięgu z 7 dni i "Monitoruj sieci".
+  - Monitor sieci: klawisze u góry, sieci na dole. Ekran zostaje na monitorze, dopóki działa; dawniej po 90 s wracał ekran główny,
+    a moduł dalej był bez Wi-Fi. Po zakończeniu Wi-Fi wraca pewniej (w razie potrzeby druga próba po minucie).
+  - "Monitor: zapisane": lista plików z karty SD i sieci z wybranego, od najsilniejszej.
+
 v0.62 - 2026-12-26 (testowa)
   - Menu mieści się na jednej stronie. Nowe klawisze: "Blokada" (dotyk) i "Wygas ekran".
   - Blokada: ekran główny zostaje, dotyk nie działa. Odblokowanie: przytrzymaj zębatkę 2 sekundy. Budzik da się wyłączyć mimo blokady,
