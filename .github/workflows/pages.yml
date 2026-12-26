@@ -6,6 +6,10 @@ name: Publikacja strony
 # Dopóki nie ma żadnego tagu v*, kanał stabilny budowany jest z main (jak dotąd).
 # Nowa wersja stabilna: git tag v2026.12.14 && git push origin v2026.12.14
 # Strona WWW zawsze idzie z main.
+#
+# Szybka publikacja: dopisek [tylko 28p] w opisie commita na main (28, 28p, 7, 43, 35, 35r; kilka po spacji)
+# kompiluje tylko te moduły w kanale testowym, resztę bierze z obecnej strony (strona/dociagnij.py).
+# [tylko strona] nie kompiluje niczego. Bez dopisku, przy tagu i przy ręcznym uruchomieniu: wszystko.
 
 on:
   push:
@@ -34,11 +38,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       stabilna: ${{ steps.tag.outputs.ref }}
+      tylko: ${{ steps.tag.outputs.tylko }}   # puste = kompiluj wszystko
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - id: tag
+        env:
+          OPIS: ${{ github.ref_type != 'tag' && github.event.head_commit.message || '' }}
         run: |
           # przy pushu tagu: ten tag; inaczej najwyższy numer wersji
           if [ "${GITHUB_REF_TYPE}" = tag ]; then t="${GITHUB_REF_NAME}"
@@ -46,10 +53,14 @@ jobs:
           if [ -z "$t" ]; then t=main; fi
           echo "Kanał stabilny: $t"
           echo "ref=$t" >> "$GITHUB_OUTPUT"
+          tylko=$(printf '%s\n' "$OPIS" | sed -n 's/.*\[tylko \([0-9a-z ]*\)\].*/\1/p' | head -n1)
+          echo "Tylko: ${tylko:-wszystko}"
+          echo "tylko=$tylko" >> "$GITHUB_OUTPUT"
 
   firmware:
     name: Kocioł i rekuperacja (${{ matrix.kanal }})
     needs: ustal
+    if: ${{ needs.ustal.outputs.tylko == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -106,6 +117,7 @@ jobs:
   czujniki:
     name: Czujniki (${{ matrix.plytka }}, ${{ matrix.kanal }})
     needs: ustal
+    if: ${{ needs.ustal.outputs.tylko == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -196,6 +208,7 @@ jobs:
   pogodynka:
     name: Pogodynka (CYD 2,8", ${{ matrix.kanal }})
     needs: ustal
+    if: ${{ needs.ustal.outputs.tylko == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -253,6 +266,7 @@ jobs:
   pogodynka35:
     name: Pogodynka 3,5" (ESP32-3248S035R, ${{ matrix.kanal }})
     needs: ustal
+    if: ${{ needs.ustal.outputs.tylko == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -310,6 +324,7 @@ jobs:
   radio:
     name: Radio (3,5" S3, ${{ matrix.kanal }})
     needs: ustal
+    if: ${{ needs.ustal.outputs.tylko == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -367,6 +382,7 @@ jobs:
   pogodynka7:
     name: Pogodynka 7" (S3, ${{ matrix.kanal }})
     needs: ustal
+    if: ${{ needs.ustal.outputs.tylko == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -475,7 +491,16 @@ jobs:
 
       - name: Sprawdź, czy ta wersja ma już generator
         id: jest
-        run: grep -qs '"${{ matrix.plytka }}":' firmware/publiczny/generuj_moduly.py && echo ok=1 >> "$GITHUB_OUTPUT" || echo "Brak tej płytki w tej wersji"
+        env:
+          TYLKO: ${{ needs.ustal.outputs.tylko }}
+        run: |
+          if [ -n "$TYLKO" ]; then
+            case "${{ matrix.kanal }} $TYLKO " in
+              testowy*" ${{ matrix.plytka }} "*) ;;
+              *) echo "Szybka publikacja: ta płytka zostaje w wersji ze strony"; exit 0;;
+            esac
+          fi
+          grep -qs '"${{ matrix.plytka }}":' firmware/publiczny/generuj_moduly.py && echo ok=1 >> "$GITHUB_OUTPUT" || echo "Brak tej płytki w tej wersji"
 
       - name: Pamięć gotowego firmware
         if: steps.jest.outputs.ok
@@ -537,6 +562,7 @@ jobs:
   miernik:
     name: Miernik Wi-Fi (T-Display, ${{ matrix.kanal }})
     needs: ustal
+    if: ${{ needs.ustal.outputs.tylko == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -608,23 +634,34 @@ jobs:
           ref: main
           fetch-depth: 0   # pełna historia: numer wersji i lista zmian
       - uses: actions/download-artifact@v4
+        if: ${{ needs.ustal.outputs.tylko == '' }}
         with:
           pattern: kociol-*
           path: kociol-out
       - uses: actions/download-artifact@v4
+        if: ${{ needs.ustal.outputs.tylko != 'strona' }}
         with:
           pattern: fw-*
           path: fw-out
       - name: Przygotuj pliki strony
+        env:
+          TYLKO: ${{ needs.ustal.outputs.tylko }}
         run: |
           python3 strona/build.py _site
           cp -r vendor _site/
-          test -f kociol-out/kociol-stabilny/manifest.json || { echo "Brak stabilnego firmware kotła"; exit 1; }
           mkdir -p _site/firmware _site/beta/firmware
-          cp kociol-out/kociol-stabilny/* _site/firmware/
+          if [ -n "$TYLKO" ]; then
+            python3 strona/dociagnij.py _site
+            for p in $TYLKO; do
+              [ "$p" = strona ] || ls -d fw-out/fw-testowy-*"${p}"-*/ || { echo "Nie skompilowało się: $p"; exit 1; }
+            done
+          else
+            test -f kociol-out/kociol-stabilny/manifest.json || { echo "Brak stabilnego firmware kotła"; exit 1; }
+            cp kociol-out/kociol-stabilny/* _site/firmware/
+          fi
           [ -d kociol-out/kociol-testowy ] && cp kociol-out/kociol-testowy/* _site/beta/firmware/ || true
-          for d in fw-out/fw-stabilny-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); cp -r "$d" "_site/firmware/${n#fw-stabilny-}"; done
-          for d in fw-out/fw-testowy-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); cp -r "$d" "_site/beta/firmware/${n#fw-testowy-}"; done
+          for d in fw-out/fw-stabilny-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); rm -rf "_site/firmware/${n#fw-stabilny-}"; cp -r "$d" "_site/firmware/${n#fw-stabilny-}"; done
+          for d in fw-out/fw-testowy-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); rm -rf "_site/beta/firmware/${n#fw-testowy-}"; cp -r "$d" "_site/beta/firmware/${n#fw-testowy-}"; done
           # spis wszystkich wersji programu dla panelu modułów
           python3 strona/indeks_firmware.py _site
           [ -d img ] && cp -r img _site/ || true
