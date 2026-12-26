@@ -209,3 +209,13 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [ ] Ekran główny: małe imię zalogowanego domownika; bez zalogowanego nic nie widać.
 - [ ] Domownicy: wszystkie osoby w jednym kolorze, tylko zalogowana w innym odcieniu motywu (`domownicy.h`, dziś brąz 0x5D4037 = uprawnienie "serwis").
       Uprawnienie serwisu zostaje widoczne inaczej, np. małym znaczkiem przy imieniu.
+- [ ] „Obroc ekran” w tym samym kolorze co inne klawisze; przy okazji przejrzeć pozostałe klawisze o innym kolorze bez powodu.
+      Zasada kolorów: zwykły klawisz = kolor motywu; inny odcień = wybrane/włączone; czerwony = kasuje, przerywa, wymaga przytrzymania; zielony = główna akcja ekranu. Klawisze gier zostają kolorowe.
+
+### Pokaz (demo) na module (26.12.2026, użytkownik chce: v0.66 albo osobno zaraz po niej)
+- [ ] Ustawienia -> Ekran: „Pokaz”. Moduł sam przechodzi po prawdziwych ekranach (ok. 8 s każdy), na dole pasek z jednym zdaniem opisu i postępem.
+- [ ] Wykresy bez danych pokazują przykładowe, z napisem „przykład”; niczego nie zapisywać do historii, statystyk ani rankingu.
+- [ ] Tryb awaryjny jako obrazki (bez restartu modułu), tylko na modułach, które go mają.
+- [ ] Dotknięcie = koniec i powrót na ekran główny. Pokaz niczym nie steruje (akcje HA, przekaźniki), nie pokazuje PIN-ów, haseł, nazw sieci ani adresów. Budzik i ostrzeżenia go przerywają.
+- [ ] Opcja „w kółko” na wystawę; na baterii jeden przebieg, żeby jej nie rozładować.
+- Uwaga: na zwykłej 2,8" i 3,5" rezyst. zostało ok. 24 kB flash, więc tam wersja krótsza, bez obrazków.
