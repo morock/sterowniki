@@ -103,6 +103,13 @@ Po wgraniu próby radia (stacjonarka, 25.12): wolny RAM 32 kB, minimum 7 kB (prz
       z Home Assistanta (np. wyłączanie urządzeń, zmiany w harmonogramie). Imiona i PIN-y tylko w ustawieniach
       modułu, nigdy w repo. PIN w module chroni przed domownikami i gośćmi, nie zastępuje zabezpieczeń Home Assistanta.
 
+## Plan na 0.69 (życzenie z 26.12.2026)
+- [ ] Moduły domowe aktualizują się także poza domem: ten sam program co wersja przenośna (28p), plik ze strony bez haseł.
+      Wi-Fi, klucz sieci modułów, klucz API i nazwa w pamięci modułu, miejsce na klucz w ustawieniach.
+      Aktualizację dalej włącza użytkownik. Wymaga podziału z programem awaryjnym (raz kablem).
+      Kolejność: PogPraca, po sprawdzeniu pozostałe 2,8". Bez kotła. Przed przejściem sprawdzić na próbie,
+      czy ustawienia, wyniki gier i encje w Home Assistancie zostają.
+
 ## Do przemyślenia (23.12.2026)
 - [ ] Alarm czadu i zalania na wszystkich ekranach: czujka ze stykiem alarmowym na wejściu dowolnej płytki.
       Atestowana czujka czadu zostaje, moduły tylko powtarzają jej alarm.
