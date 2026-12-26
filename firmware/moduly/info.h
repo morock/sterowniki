@@ -27,7 +27,7 @@
 namespace pogoda {
 
 enum InfoPole {
-  I_NAZWA, I_PROGRAM, I_KOMPILACJA, I_ESPHOME, I_PLYTKA, I_EKRAN, I_UKLAD, I_FLASH, I_MIEJSCE, I_EEPROM, I_RAM, I_TEMP,
+  I_NAZWA, I_PROGRAM, I_AWARYJNY, I_KOMPILACJA, I_ESPHOME, I_PLYTKA, I_EKRAN, I_UKLAD, I_FLASH, I_MIEJSCE, I_EEPROM, I_RAM, I_TEMP,
   I_START, I_UPTIME, I_PRZYCZYNA, I_RESTARTY, I_CZAS,
   I_SSID, I_POLACZONO, I_SYGNAL, I_IP, I_MAC, I_HA, I_ROZLACZENIA,
   I_SD_STAN, I_SD_KARTA, I_SD_POJ, I_SD_WOLNE, I_SD_ZAPIS,
@@ -139,7 +139,11 @@ inline void info_utworz(lv_obj_t *lista) {
   info_pola(info_karta(lista, TL("CZUJNIKI"), 0xFF9F80),
             {{I_DHT1, io1_txt}, {I_DHT2, "IO27"}, {I_SWIATLO, TL("Swiatlo")}, {I_DOTYK, TL("Dotyk")}, {I_DOTYK_TRYB, TL("Dotyk-tryb")}});
   info_pola(info_karta(lista, TL("URZADZENIE"), 0x8AB4F8),
-            {{I_NAZWA, TL("Nazwa")}, {I_PROGRAM, TL("Program")}, {I_KOMPILACJA, TL("Kompilacja")}, {I_ESPHOME, "ESPHome"}, {I_PLYTKA, TL("Plytka")},
+            {{I_NAZWA, TL("Nazwa")}, {I_PROGRAM, TL("Program")},
+#ifdef Z_AWARYJNYM
+             {I_AWARYJNY, TL("Awaryjny")},
+#endif
+             {I_KOMPILACJA, TL("Kompilacja")}, {I_ESPHOME, "ESPHome"}, {I_PLYTKA, TL("Plytka")},
              {I_EKRAN, TL("Ekran")}, {I_UKLAD, TL("Uklad")}, {I_FLASH, TL("Pamiec")}, {I_MIEJSCE, TL("Wolne na program")}, {I_EEPROM, TL("Wolny EEPROM")},
              {I_RAM, TL("Wolny RAM")}, {I_TEMP, "Temp."}});
   info_pola(info_karta(lista, TL("PRACA"), 0x9BE38F),

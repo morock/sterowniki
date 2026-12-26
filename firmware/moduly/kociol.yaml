@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.65"
+  wersja: "0.66"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -126,6 +126,7 @@ esphome:
     - ekrany.h
     - wykres_sd.h
     - blokada.h
+    - pokaz.h
     - aktualizacja.h
     - nowosci.h
     - domownicy.h
@@ -193,8 +194,17 @@ esphome:
       then:
         - lambda: |-
             kolaj::panel_www.wedlug_ustawien();
-            pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK, 0x1E88E5); kolaj::nowosci.buduj(l); };
-            kolaj::dzial_siec = [](lv_obj_t *l) { kolaj::nowosci.buduj(l); };
+            pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK); kolaj::nowosci.buduj(l); };
+            kolaj::dzial_siec = [](lv_obj_t *l) { kolaj::nowosci.buduj_siec(l); };
+            kolaj::nowosci.powiedz = [](const char *w) { kolaj::sync_modul.nowosc_wyslij(w); };
+            kolaj::sync_modul.nowosc = [](const char *w) { kolaj::nowosci.slysze(w, millis()); };
+            // pokaz.h
+            kolaj::pokaz.ekran = [](int nr) { pogoda::usun_szczegoly(id(sz_wykres), id(sz_tabela)); id(koc_otworz).execute(nr); };
+            kolaj::pokaz.glowny = [] { id(widok_domyslny).execute(); id(wroc).execute(); };
+            kolaj::pokaz.wykres = [] {
+              kolaj::przejdz([] { id(otworz_szczegoly).execute(pogoda::czujniki.lewy()); id(wybierz_okres).execute(4); });
+            };
+            kolaj::pokaz.motyw = [] { id(motyw_zastosuj).execute(); };
     # przebudzenie ze snu przy słabej baterii - przed rozpoznaniem ekranu (priorytet 1100)
     - priority: 1150
       then:
@@ -572,6 +582,7 @@ esphome:
             kui.dodaj_poz({"Historia pomiarow", nullptr, nullptr, nullptr, "!", nullptr, "Wyczysc", A_HISTORIA});
             kui.dodaj_poz({"Uruchom ponownie", nullptr, nullptr, nullptr, "!", nullptr, "Restart", A_RESTART});
             #ifdef Z_AWARYJNYM
+            kui.dodaj_poz({"Program awaryjny", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return aw_wersja(); }});
             kui.dodaj_poz({"Tryb awaryjny", nullptr, nullptr, nullptr, "!", nullptr, "Wejdz", A_AWARYJNY});
             kui.dodaj_poz({"Osobny maly program: diagnostyka, testy plytki i wgrywanie. Wraca sam po 15 minutach.", nullptr, nullptr, nullptr, "?"});
             #endif
@@ -928,6 +939,10 @@ interval:
       - lambda: |-
           kolaj::gry.tick();
           kolaj::blokada.tick(kolaj::uklad.dzwoni() || kolaj::bud_okno);
+          if (kolaj::pokaz.trwa())
+            kolaj::pokaz.tick(millis(), kolaj::uklad.dzwoni() || kolaj::bud_okno || kolaj::ost_okno || kolaj::wiad_okno || kolaj::monitor.trwa() ||
+                              kolaj::bateria.test.trwa() || kolaj::blokada.trwa() || !id(backlight).remote_values.is_on(),
+                              kolaj::bateria.adc ? kolaj::bateria.z_baterii() : kolaj::bateria.sr_i > 15);
           kolaj::panel_www.tick();
           pogoda::historia.zwolnij_nieuzywane();
           kolaj::ram_dolek.tick(id(ekran), kolaj::internet.zajety());
@@ -1392,7 +1407,7 @@ interval:
           sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
 
           if (id(ekran) == 0) domownicy.wyloguj();
-          if (osoby.nowe) {  // domownik zmieniony na innym module (v0.41): otwarta lista od nowa
+          if (osoby.nowe && !pogoda::pokaz) {  // domownik zmieniony na innym module (v0.41): otwarta lista od nowa
             osoby.nowe = false;
             const int e = id(ekran);
             if (kui.otwarty == e && (e == E_DOM || e == E_SERWIS || e == E_PANEL || e == E_PIN))
@@ -1599,7 +1614,7 @@ script:
       nr: int
     then:
       - lambda: |-
-          if (kolaj::domownicy.dzieci() && !kolaj::Domownicy::dla_dzieci(nr)) nr = kolaj::E_MENU;
+          if (kolaj::domownicy.dzieci() && !kolaj::Domownicy::dla_dzieci(nr) && !pogoda::pokaz) nr = kolaj::E_MENU;
           if (kolaj::domownicy.zamkniete(nr)) {  // ustawienia techniczne: najpierw PIN serwisu
             kolaj::domownicy.zacznij(kolaj::domownicy.serwisant(), nr);
             nr = kolaj::E_PIN;
@@ -2138,6 +2153,8 @@ script:
             #ifdef Z_AWARYJNYM
             case A_AWARYJNY: id(tryb_awaryjny_start).execute(AW_NA_PROSBE); return;
             #endif
+            case A_POKAZ: case A_POKAZ_KOLO: pokaz.start(a == A_POKAZ_KOLO, millis()); return;
+            case A_NOWOSCI_SIEC: nowosci.modulom(); id(koc_otworz).execute(E_USTAWIENIA); return;
             case A_NOWOSCI: nowosci.klik(millis()); return;  // Info albo Ustawienia -> Siec i pogoda
             case A_INFO:
               if (id(ekran) == E_USTAWIENIA) pogoda::po_wroc = [] { id(koc_otworz).execute(E_USTAWIENIA); };

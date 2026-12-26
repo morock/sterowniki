@@ -217,6 +217,12 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Program awaryjny aktualizuje się sam (v0.65, `moduly/awaryjny_nowy.h`, tylko 28p):** `zloz_przenosny.py` publikuje obok manifestu `awaryjny.json`
   (plik, MD5, początek `app_elf_sha256`). Numeru wersji nie da się odczytać z nagłówka programu: ESPHome wpisuje tam własny. Pierwszy sektor zapisywany na końcu.
   Sprawdzone w QEMU: wymiana, zerwane pobieranie, zła suma, odcięty prąd, brak pliku.
+- **Pokaz (v0.66, `moduly/pokaz.h`):** w czasie pokazu `pogoda::pokaz` = true i ekrany same podstawiają przykładowe osoby, ranking i wykresy; dziennik, historia i ustawienia bez zmian.
+  Nowy ekran z danymi domowników, siecią albo adresem: sprawdzić, czy nie wejdzie do pokazu. Obrazki trybu awaryjnego robi `narzedzia/pokaz_obrazy.py`
+  z ekranów testu (`publiczny/pokaz_obrazy.z`, ok. 96 kB w programie), dokłada je tylko generator 28p.
+- **Nowości między modułami (v0.66, `nowosci.h` / `synchro.h` `S_NOWOSC`):** wiadomość bez podpisu, bo znaczy tylko „sprawdź stronę”: najwyżej jedno sprawdzenie na 30 min, plik dalej tylko ze strony z sumą kontrolną.
+- **Kolory klawiszy:** 0 (motyw) = zwykły, 0x1E88E5 = wybrane, 0x2E7D32 = główna akcja, czerwony = kasuje albo przerywa. Gry zostają kolorowe.
+- **Numer programu awaryjnego:** `wersja_awaryjna` w `awaryjny/awaryjny.yaml`; w NVS `kolaj_awar`/`wersja` razem z początkiem sumy programu, więc nieaktualny wpis się nie pokaże.
 - **Tryb awaryjny, dokąd (ustalone 25.12):** moduły z ekranem i 4 MB, gdzie program ledwo się mieści: 2,8" (PogPraca, Turkus i kolejne) i 3,5" rezyst.
   (`plytki/35r/panel35r_awaryjny.yaml` + `awaryjny/panel35r.yaml`, od 0.60, z kotłem, angielskim i pilotem radia). Nie: kocioł (przy złej wersji sam wraca do poprzedniej; na nim testujemy zwykłą wersję, bez awaryjnej), płytki z 16 MB, małe płytki bez ekranu
   (program jest mały, dwie kopie się mieszczą). Zmiana podziału na istniejącym module wymaga osobnego kroku, zwykła aktualizacja jej nie zrobi.

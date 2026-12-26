@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 namespace kolaj {
 
@@ -116,6 +117,38 @@ inline bool aw_zapisz(AwNota &n) {
 }
 inline const esp_partition_t *aw_partycja(bool awaryjna) {
   return esp_partition_find_first(ESP_PARTITION_TYPE_APP, awaryjna ? ESP_PARTITION_SUBTYPE_APP_FACTORY : ESP_PARTITION_SUBTYPE_APP_OTA_0, nullptr);
+}
+// początek sumy SHA-256 z nagłówka programu awaryjnego; pusty = nie ma go albo jest niecały
+inline std::string aw_suma() {
+  esp_app_desc_t d;
+  const esp_partition_t *p = aw_partycja(true);
+  if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return "";
+  char t[17];
+  for (int i = 0; i < 8; i++) snprintf(t + 2 * i, 3, "%02x", d.app_elf_sha256[i]);
+  return t;
+}
+// v0.66: numer wersji programu awaryjnego (nagłówek programu zna tylko wersję ESPHome). Zapisuje go sam awaryjny przy starcie
+// i program główny, gdy strona potwierdzi sumę. Razem z sumą, więc po wgraniu innego programu stary numer nie zostaje.
+inline void aw_wersja_zapisz(const std::string &wersja) {
+  const std::string s = aw_suma() + " " + wersja;
+  nvs_handle_t h;
+  if (s[0] == ' ' || nvs_open("kolaj_awar", NVS_READWRITE, &h) != ESP_OK) return;
+  char b[40] = "";
+  size_t n = sizeof(b);
+  if ((nvs_get_str(h, "wersja", b, &n) != ESP_OK || s != b) && s.size() < sizeof(b) && nvs_set_str(h, "wersja", s.c_str()) == ESP_OK) nvs_commit(h);
+  nvs_close(h);
+}
+inline std::string aw_wersja() {
+  const std::string s = aw_suma();
+  if (s.empty()) return "--";
+  nvs_handle_t h;
+  char b[40] = "";
+  size_t n = sizeof(b);
+  if (nvs_open("kolaj_awar", NVS_READONLY, &h) == ESP_OK) {
+    if (nvs_get_str(h, "wersja", b, &n) != ESP_OK) b[0] = 0;
+    nvs_close(h);
+  }
+  return strncmp(b, s.c_str(), 16) == 0 && b[16] == ' ' ? std::string("v") + (b + 17) : std::string("?");
 }
 // ---- program główny ----
 inline AwNota aw_nota{};

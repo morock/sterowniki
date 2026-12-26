@@ -686,6 +686,7 @@ script:
           int stary = pogoda::motyw;
           int nowy = (int) id(motyw_wybor).active_index().value_or(0);
           if (nowy < 0 || nowy >= pogoda::MOTYWOW) nowy = 0;
+          if (pogoda::motyw_pokaz >= 0) nowy = pogoda::motyw_pokaz;
           lv_label_set_text(id(lbl_u_motyw), (std::string(TL("Motyw: ")) + TL(pogoda::MOTYW_TXT[nowy])).c_str());
           pogoda::motyw = nowy;
           pogoda::motyw_styl(id(tile), 0x1E2630);
@@ -989,6 +990,9 @@ script:
           info_ustaw(I_EKRAN, wyswietlacz.opis());
           info_ustaw(I_UKLAD, opis_ukladu());
           info_ustaw(I_FLASH, opis_pamieci());
+          #ifdef Z_AWARYJNYM
+          info_ustaw(I_AWARYJNY, kolaj::aw_wersja());
+          #endif
           info_ustaw(I_MIEJSCE, opis_miejsca());
           info_ustaw(I_EEPROM, opis_eeprom());
           info_ustaw(I_RAM, opis_ram());

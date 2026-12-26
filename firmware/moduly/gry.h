@@ -66,7 +66,7 @@ class Gry {
     for (auto &x : bomba_przycisk) x = nullptr;
     for (auto &x : ust) x = nullptr;
     if (gra == G_BRAK) {
-      const std::string kto = wyniki.kto();
+      const std::string kto = pogoda::pokaz ? "Ola" : wyniki.kto();
       u_napis(l, (kto.empty() ? "Gosc: wyniki bez zapisu" : TL("Gra: ") + kto).c_str(), &lv_font_montserrat_16, 0xFFFFFF);
       static const struct { const char *t; int a; uint32_t k; } G[4] = {{"Bomba", A_GRA_BOMBA, 0xB23A3A}, {"Potworki", A_GRA_POTWORKI, 0x1E88E5},
                                                                       {TL("Saper"), A_GRA_SAPER, 0x2E7D32}, {"Memory", A_GRA_MEMORY, 0xC9A000}};
@@ -608,6 +608,18 @@ class Gry {
     rank_ile = 0;
     rank_seria = 0;
     wyniki.nowe = false;
+    if (pogoda::pokaz) {  // pokaz.h: zmyślona tabela, prawdziwe wyniki zostają
+      static const struct { const char *n; uint16_t p, czas, wyg, gry; uint8_t poz; } P[5] = {
+          {"Ola", 4210, 118, 31, 44, 12}, {"Tomek", 3980, 126, 27, 41, 11}, {"Zosia", 2650, 150, 19, 35, 8}, {"Babcia", 1840, 212, 12, 20, 6}, {"Bociek", 900, 95, 3, 30, 3}};
+      rank_gra = rank_poziom = -1, rank_moje = false;
+      for (const auto &x : P) {
+        Wiersz &r = rank[rank_ile++];
+        r = {};
+        strncpy(r.nazwa, x.n, sizeof(r.nazwa) - 1);
+        r.w.punkty = x.p, r.w.czas = x.czas, r.w.wygrane = x.wyg, r.w.gry = x.gry, r.grane = (1u << x.poz) - 1;
+      }
+      return;
+    }
     if (rank_moje && !wyniki.kto()[0]) rank_moje = false;
     // punkty = suma najlepszych wyników z każdej gry i każdego poziomu; bez żadnej partii jest tam 0
     auto wpisz = [&](const char *n, const GraczDane &d, int g, int p) {

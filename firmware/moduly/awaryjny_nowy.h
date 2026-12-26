@@ -68,7 +68,7 @@ class AwNowy {
           przerwa_ = 1800000;
           return;
         }
-        if (p.sha == moja_suma_()) return;
+        if (p.sha == aw_suma()) return aw_wersja_zapisz(p.wersja);
         plik_ = p;
         std::string u = adres;
         if (polacz_(u.substr(0, u.rfind('/') + 1) + p.plik)) stan_ = LACZY;
@@ -115,26 +115,18 @@ class AwNowy {
         if (esp_partition_write(cel_, 0, bufor_.get(), SEKTOR) != ESP_OK) return koniec_(false);
         const esp_partition_pos_t m = {cel_->address, cel_->size};
         esp_image_metadata_t d = {};
-        const bool ok = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &m, &d) == ESP_OK && moja_suma_() == plik_.sha;
+        const bool ok = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &m, &d) == ESP_OK && aw_suma() == plik_.sha;
         if (!ok) esp_partition_erase_range(cel_, 0, SEKTOR);
         return koniec_(ok);
       }
     }
   }
   // program awaryjny niecały (przerwany zapis): nie czekać na wolną chwilę
-  static bool brak() { return moja_suma_().empty(); }
+  static bool brak() { return aw_suma().empty(); }
 
  private:
   static constexpr size_t SEKTOR = 4096;
   enum Stan : uint8_t { CZEKA, OPIS, LACZY, POBIERA };
-  static std::string moja_suma_() {
-    esp_app_desc_t d;
-    const esp_partition_t *p = aw_partycja(true);
-    if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return "";
-    char t[17];
-    for (int i = 0; i < 8; i++) snprintf(t + 2 * i, 3, "%02x", d.app_elf_sha256[i]);
-    return t;
-  }
   bool polacz_(const std::string &u) {
     http_ = http ? http->begin(u.c_str(), "GET", std::string(), {}, {}, 30000) : nullptr;
     if (!http_) przerwa_ = 1800000;
@@ -153,6 +145,7 @@ class AwNowy {
     bufor_.reset();
     stan_ = CZEKA;
     przerwa_ = ok ? 6 * 3600000u : 600000;
+    if (ok) aw_wersja_zapisz(plik_.wersja);
     ESP_LOGI("awaryjny", "Program awaryjny %s: %s (%u B)", plik_.wersja.c_str(), ok ? "wgrany" : "nieudane, ponowie", (unsigned) ile_);
     if (log) log(std::string(ok ? TL("Nowy program awaryjny ") : TL("Nieudana aktualizacja awaryjnego ")) + plik_.wersja);
   }

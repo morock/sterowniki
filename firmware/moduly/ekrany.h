@@ -702,6 +702,10 @@ inline void naglowek(lv_obj_t *s, bool zegar) {
     kui.czas = u_napis_xy(s, 134, 3, "--:--", &lv_font_montserrat_20, 0xFFFFFF);
     kui.data = u_napis_xy(s, 192, 9, "", F12, 0x8FD3FF);
   }
+  kui.osoba = u_napis_xy(s, zegar ? 192 : 140, 16, "", F12, 0xFFD166);
+  lv_obj_set_width(kui.osoba, zegar ? 50 : 96);
+  lv_label_set_long_mode(kui.osoba, LV_LABEL_LONG_CLIP);
+  if (!zegar) lv_obj_set_style_text_align(kui.osoba, LV_TEXT_ALIGN_RIGHT, 0);
   kui.ik_sd = u_napis_xy(s, 244, 7, LV_SYMBOL_SD_CARD, F14, 0x56606B);
   kui.ik_ha = u_napis_xy(s, 264, 7, LV_SYMBOL_HOME, F14, 0x56606B);
   kui.ik_wifi = u_napis_xy(s, 292, 7, LV_SYMBOL_WIFI, F14, 0xFF5050);
@@ -709,6 +713,14 @@ inline void naglowek(lv_obj_t *s, bool zegar) {
   lv_obj_set_pos(k, 281, 0);
   lv_obj_set_size(k, 39, 30);
   lv_obj_add_event_cb(k, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) A_SIECWYK);
+}
+// v0.66: małe imię zalogowanego domownika pod datą (bez daty: na końcu drugiej linii)
+inline void podpisz_osobe() {
+  if (!kui.osoba) return;
+  const std::string &t = pogoda::pokaz ? std::string() : wyniki.kto();
+  if (t == lv_label_get_text(kui.osoba)) return;
+  lv_label_set_text(kui.osoba, t.c_str());
+  if (kui.data) lv_obj_set_y(kui.data, t.empty() ? 9 : 2);
 }
 inline void podpisz_naglowek(const Strona &s) {
   u_txt(kui.nazwa, s.nazwa);
@@ -961,6 +973,7 @@ inline void utworz_glowna() {
 }
 inline void odswiez_glowna() {
   if (kui.jest == V_BRAK || kui.jest != kui.co) return;
+  podpisz_osobe();
   if (kui.co == V_REKUPERACJA) return odswiez_rekuperacje();
   #ifdef PILOT_RADIA
   if (kui.co == V_RADIO) {
@@ -976,6 +989,7 @@ inline void odswiez_glowna() {
     kui.jest = kui.co;
     utworz_uklad(kui.strona, s);
     if (kui.po_budowie) kui.po_budowie();
+    podpisz_osobe();
   }
   podpisz_naglowek(s);
   odswiez_duze(s);
@@ -1061,7 +1075,7 @@ inline void buduj_zdalny(lv_obj_t *l) {
 }
 inline void buduj_menu(lv_obj_t *l) {
   if (domownicy.dzieci()) {
-    static const Przycisk D[2] = {{"Gry", A_GRY, 0x2E7D32}, {"Pogoda", A_PROGNOZA, 0x1E88E5}};
+    static const Przycisk D[2] = {{"Gry", A_GRY, 0}, {"Pogoda", A_PROGNOZA, 0}};
     lv_obj_t *r = u_rzad(l, 90);
     for (auto &p : D) lv_obj_set_size(u_przycisk(r, p.t, akcja_cb, LV_EVENT_CLICKED, p.akcja, p.kol, &lv_font_montserrat_20), 149, 90);
     u_przycisk_szer(l, "Domownicy i serwis (PIN)", LV_EVENT_CLICKED, A_DOM, 0);
@@ -1231,7 +1245,7 @@ inline void buduj_funkcje(lv_obj_t *l) {
   u_kafel_opis(r, 149, 40, TL("Nazwa i opis"), uklad.u.nazwa, A_NAZWA, false);
   r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_SZUKAJ_CZ), 149, 28);
-  lv_obj_set_size(u_przycisk(r, "Podlaczenia", akcja_cb, LV_EVENT_CLICKED, A_PODLACZ, 0x1E88E5), 149, 28);
+  lv_obj_set_size(u_przycisk(r, "Podlaczenia", akcja_cb, LV_EVENT_CLICKED, A_PODLACZ), 149, 28);
   static const Przycisk S[3] = {{"Webasto", A_WEBASTO, 0}, {"Bieg rekup.", A_REK_HTTP, 0}, {"Rekuperator", A_UST_REK, 0}};
   u_menu(l, S, 3);
 }
@@ -1398,7 +1412,7 @@ inline void bud_pokaz() {
   lv_obj_align(u_napis(o, "BUDZIK", &lv_font_montserrat_20, 0xFFD166), LV_ALIGN_TOP_MID, 0, 18);
   lv_obj_align(u_napis(o, godz_txt(koc.teraz).c_str(), &pogoda::cyfry_48, 0xFFFFFF), LV_ALIGN_TOP_MID, 0, 56);
   for (int i = 0; i < 2; i++) {
-    lv_obj_t *b = u_przycisk(o, i ? esphome::str_sprintf("Drzemka %d min", uklad.drzemka_min()).c_str() : "Wylacz", bud_cb, LV_EVENT_CLICKED, i, i ? 0 : 0x1E88E5, &lv_font_montserrat_16);
+    lv_obj_t *b = u_przycisk(o, i ? esphome::str_sprintf("Drzemka %d min", uklad.drzemka_min()).c_str() : "Wylacz", bud_cb, LV_EVENT_CLICKED, i, i ? 0 : 0x2E7D32, &lv_font_montserrat_16);
     lv_obj_set_pos(b, i ? 160 : 5, 145);
     lv_obj_set_size(b, 145, 76);
   }
@@ -1457,7 +1471,7 @@ inline bool ostrzezenia(bool wlasne, const std::string &opis) {
   ost_tekst = u_napis_xy(o, 8, 48, t.c_str(), &lv_font_montserrat_16, 0xFFFFFF);
   lv_obj_set_size(ost_tekst, 286, 112);
   lv_label_set_long_mode(ost_tekst, LV_LABEL_LONG_WRAP);
-  lv_obj_t *b = u_przycisk(o, "Rozumiem", ost_cb, LV_EVENT_CLICKED, 0, 0x1E88E5, &lv_font_montserrat_16);
+  lv_obj_t *b = u_przycisk(o, "Rozumiem", ost_cb, LV_EVENT_CLICKED, 0, 0x2E7D32, &lv_font_montserrat_16);
   lv_obj_set_size(b, 180, 50);
   lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -8);
   return true;
@@ -1523,7 +1537,7 @@ inline bool wiadomosci_okno() {
   lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);
   struct P { const char *t; int odp; uint32_t k; };
   static const P PYT[3] = {{"Tak", ODP_TAK, 0x2E7D32}, {"Nie", ODP_NIE, 0xB23A3A}, {"Pozniej", ODP_POZNIEJ, 0}};
-  static const P INF[2] = {{"OK", ODP_OK, 0x1E88E5}, {"Pozniej", ODP_POZNIEJ, 0}};
+  static const P INF[2] = {{"OK", ODP_OK, 0x2E7D32}, {"Pozniej", ODP_POZNIEJ, 0}};
   const bool pyt = w.rodzaj == WIAD_PYTANIE;
   const int ile = pyt ? 3 : 2, szer = pyt ? 94 : 144;
   for (int i = 0; i < ile; i++) {
@@ -1602,7 +1616,7 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   const bool dwa = wpis.co != W_CZUJNIK && wpis.co != W_SIEC && wpis.co != W_MIASTO && wpis.co < W_IMIE;
   static const char *const D[6] = {"Opis", "Nazwa", "", "", "", "Ukryj"};
   if (dwa) lv_obj_set_size(u_przycisk(r, D[wpis.co], akcja_cb, LV_EVENT_CLICKED, A_WPIS_DRUGI, 0, &lv_font_montserrat_12), 54, 30);
-  lv_obj_set_size(u_przycisk(r, wpis.co == W_HASLO ? "Polacz" : wpis.co == W_SIEC ? "Dalej" : wpis.co == W_MIASTO ? "Szukaj" : "Zapisz", akcja_cb, LV_EVENT_CLICKED, A_WPIS_OK, 0x1E88E5,
+  lv_obj_set_size(u_przycisk(r, wpis.co == W_HASLO ? "Polacz" : wpis.co == W_SIEC ? "Dalej" : wpis.co == W_MIASTO ? "Szukaj" : "Zapisz", akcja_cb, LV_EVENT_CLICKED, A_WPIS_OK, 0x2E7D32,
                              &lv_font_montserrat_12), dwa ? 58 : 100, 30);
   lv_obj_t *k = kui.klaw = lv_buttonmatrix_create(l);
   lv_obj_set_size(k, lv_pct(100), 162);
@@ -1748,11 +1762,11 @@ inline void wifi_szukaj() {
 }
 inline void buduj_wifi(lv_obj_t *l) {
   // v0.63: klawisze u góry, sieci pod nimi
-  static const Przycisk P[] = {{"Wpisz nazwe", A_SIEC_NAZWA, 0}, {"Polacz WPS", A_WPS, 0}, {"Zasieg 7 dni", A_SIECWYK, 0x1E88E5}};
+  static const Przycisk P[] = {{"Wpisz nazwe", A_SIEC_NAZWA, 0}, {"Polacz WPS", A_WPS, 0}, {"Zasieg 7 dni", A_SIECWYK, 0}};
   u_menu(l, P, 3, 30, &lv_font_montserrat_12);
   lv_obj_t *r = u_rzad(l, 30);
-  lv_obj_set_size(u_przycisk(r, monitor.trwa() ? "Monitor dziala - pokaz" : "Monitoruj sieci", akcja_cb, LV_EVENT_CLICKED, A_MONITOR, 0x1E88E5, &lv_font_montserrat_12), 149, 30);
-  lv_obj_set_size(u_przycisk(r, "Monitor: zapisane", akcja_cb, LV_EVENT_CLICKED, A_MONPLIKI, 0x1E88E5, &lv_font_montserrat_12), 149, 30);
+  lv_obj_set_size(u_przycisk(r, monitor.trwa() ? "Monitor dziala - pokaz" : "Monitoruj sieci", akcja_cb, LV_EVENT_CLICKED, A_MONITOR, monitor.trwa() ? 0x1E88E5 : 0, &lv_font_montserrat_12), 149, 30);
+  lv_obj_set_size(u_przycisk(r, "Monitor: zapisane", akcja_cb, LV_EVENT_CLICKED, A_MONPLIKI, 0, &lv_font_montserrat_12), 149, 30);
   if (szuka_wifi_od) {  // duży napis i pasek tylko w trakcie szukania
     kui.a[1] = u_napis(l, "", &lv_font_montserrat_20, 0xFFD166);
     kui.bar = u_pasek(l, 14);
@@ -1825,7 +1839,7 @@ inline void buduj_monitor(lv_obj_t *l) {
   lv_obj_t *b = u_przycisk(r, LV_SYMBOL_SAVE " Przerwij i zapisz", akcja_cb, LV_EVENT_SHORT_CLICKED, A_MONITOR_STOP, 0xB23A3A, F12);
   lv_obj_set_size(b, 200, 30);
   lv_obj_add_event_cb(b, akcja_cb, LV_EVENT_LONG_PRESSED, (void *) (intptr_t) A_MONITOR_WYJDZ);
-  lv_obj_set_size(u_przycisk(r, "Zapisane", akcja_cb, LV_EVENT_CLICKED, A_MONPLIKI, 0x1E88E5, F12), 98, 30);
+  lv_obj_set_size(u_przycisk(r, "Zapisane", akcja_cb, LV_EVENT_CLICKED, A_MONPLIKI, 0, F12), 98, 30);
   mon_nawigacja(l, true);
   kui.a[0] = u_opis(l, "", 0xE0E6EC);
   mon_wiersze(l);
@@ -1947,7 +1961,7 @@ inline void buduj_pogode(lv_obj_t *l) {
       lv_obj_set_width(kui.wart[i * 3 + j], j == 0 ? 92 : j == 1 ? 84 : 108);
     }
   }
-  lv_obj_set_height(u_przycisk_szer(l, "Zmien miasto", LV_EVENT_CLICKED, A_MIASTO, 0x1E88E5), 28);
+  lv_obj_set_height(u_przycisk_szer(l, "Zmien miasto", LV_EVENT_CLICKED, A_MIASTO), 28);
   u_opis(l, "Dane: Open-Meteo.com, co 30 minut");
 }
 inline void odswiez_pogode() {
@@ -2002,7 +2016,7 @@ inline void buduj_podlaczenia(lv_obj_t *l) {
     lv_label_set_long_mode(kui.wart[i], LV_LABEL_LONG_CLIP);
     lv_obj_set_style_text_line_space(kui.wart[i], -2, 0);
   }
-  static const Przycisk B[3] = {{LV_SYMBOL_REFRESH " Szukaj", A_SZUKAJ_CZ, 0x1E88E5}, {"Czujniki", A_CZUJNIKI, 0}, {"Magistrala", A_MAG, 0}};
+  static const Przycisk B[3] = {{LV_SYMBOL_REFRESH " Szukaj", A_SZUKAJ_CZ, 0}, {"Czujniki", A_CZUJNIKI, 0}, {"Magistrala", A_MAG, 0}};
   u_menu(l, B, 3, 26, &lv_font_montserrat_12);
 }
 inline std::string stopnie_bat() { return bateria.jest() ? esphome::str_sprintf("%.2f V, ", bateria.v) + bateria_proc_txt() : std::string(TL("nie odpowiada")); }
@@ -2056,6 +2070,7 @@ inline void odswiez_podlaczenia() {
 inline void bat_widok() {
   if (kui.otwarty == E_SIECWYK) wyk_widok.wczytaj(zasieg.w, kui.bat_okres, ZAS_ROZL);
   else wyk_widok.wczytaj(bateria.wykres, kui.bat_okres, 0);
+  if (pogoda::pokaz && wyk_widok.przyklad(kui.otwarty == E_SIECWYK)) pogoda::pokaz_przyklad = true;
 }
 // punkt wykresu: % albo V baterii, na ekranie sieci dBm; NAN = brak
 inline float bat_punkt(int i) {
@@ -2071,7 +2086,7 @@ inline uint32_t bat_kolor_punktu(int i) {
 inline void bat_podpis() {
   if ((kui.otwarty != E_BATWYKRES && kui.otwarty != E_SIECWYK) || !kui.a[0]) return;
   const bool siec = kui.otwarty == E_SIECWYK;
-  if (!siec && !bateria.jest()) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
+  if (!siec && !bateria.jest() && !pogoda::pokaz) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
   float lo = 1e9f, hi = siec ? -1e9f : -1;
   bat_widok();
   for (int i = 0; i < wyk_widok.ile; i++) {
@@ -2084,7 +2099,7 @@ inline void bat_podpis() {
     u_txt(kui.a[0], hi > -200 && lo < 0 ? esphome::str_sprintf("najslabszy %.0f, najlepszy %.0f dBm", lo, hi) : std::string(TL("Zasieg Wi-Fi: pierwszy punkt za chwile")));
     return duzy.odswiez();
   }
-  std::string s = bateria_proc_txt() + esphome::str_sprintf("  %.2f V", bateria.v);
+  std::string s = bateria.jest() ? bateria_proc_txt() + esphome::str_sprintf("  %.2f V", bateria.v) : std::string();
   if (hi >= 0) s += esphome::str_sprintf(kui.bat_volty ? "     najmniej %.2f V, najwiecej %.2f V" : "     najmniej %.0f%%, najwiecej %.0f%%", lo, hi);
   u_txt(kui.a[0], s);
   duzy.odswiez();
@@ -2186,8 +2201,8 @@ inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej:
   kui.a[2] = u_napis_xy(r, 0, -3, "", F12, 0xE0E6EC);
   kui.a[3] = u_napis_xy(r, 150, -3, "", F12, 0xE0E6EC);
   r = u_rzad(l, 30);
-  if (!bateria.adc) lv_obj_set_size(u_przycisk(r, "Historia cykli", akcja_cb, LV_EVENT_CLICKED, A_BATCYKLE, 0x1E88E5, F12), 98, 30);
-  lv_obj_set_size(u_przycisk(r, "Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0x1E88E5, F12), 98, 30);
+  if (!bateria.adc) lv_obj_set_size(u_przycisk(r, "Historia cykli", akcja_cb, LV_EVENT_CLICKED, A_BATCYKLE, 0, F12), 98, 30);
+  lv_obj_set_size(u_przycisk(r, "Ustawienia", akcja_cb, LV_EVENT_CLICKED, A_BATUST, 0, F12), 98, 30);
   lv_obj_set_size(u_przycisk(r, "Zeruj (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_BAT_ZERUJ, 0xB23A3A, F12), 98, 30);
   lv_obj_t *k = u_karta(l, "Podsumowanie", 0x8AB4F8);
   kui.a[4] = u_opis(k, "", 0xE0E6EC);
@@ -2196,10 +2211,10 @@ inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej:
   kui.a[5] = u_opis(k, "", 0xE0E6EC);
   if (bateria.nauka.poznana() && fabsf(bateria.nauka.z.poj - bateria.u.pojemnosc) >= 1)
     u_przycisk_szer(l, (std::string(TL("Wpisz te pojemnosc: ")) + esphome::str_sprintf("%.0f mAh", bateria.nauka.z.poj)).c_str(), LV_EVENT_CLICKED, A_BAT_WPISZ, 0x2E7D32, F12);
-  u_przycisk_szer(l, "Test baterii (1 minuta)", LV_EVENT_CLICKED, A_BAT_TEST, 0x1E88E5, F12);
+  u_przycisk_szer(l, "Test baterii (1 minuta)", LV_EVENT_CLICKED, A_BAT_TEST, 0, F12);
   kui.a[6] = u_opis(l, "", 0xE0E6EC);
   #ifdef PELNY_POBOR
-  u_przycisk_szer(l, "Pelny test poboru (3 minuty)", LV_EVENT_CLICKED, A_POBOR, 0x1E88E5, F12);
+  u_przycisk_szer(l, "Pelny test poboru (3 minuty)", LV_EVENT_CLICKED, A_POBOR, 0, F12);
   #endif
 }
 // v0.48: co moduł zmierzył sam (ogniwo.h)
@@ -2368,7 +2383,7 @@ inline lv_obj_t *u_wiersz_pm(lv_obj_t *l, const char *nazwa, int mniej, int wiec
 inline void buduj_batust(lv_obj_t *l) {
   kui.a[0] = u_wiersz_pm(l, TL("Napiecie wg miernika"), A_BAT_VM, A_BAT_VP);
   kui.a[1] = u_wiersz_pm(l, TL("Pojemnosc baterii"), A_BAT_MNIEJ, A_BAT_WIECEJ);
-  static const Przycisk P[3] = {{"Odwroc prad", A_BAT_KIER, 0}, {"Bez poprawki", A_BAT_VZERO, 0}, {"Gotowe", A_BATDET, 0x1E88E5}};
+  static const Przycisk P[3] = {{"Odwroc prad", A_BAT_KIER, 0}, {"Bez poprawki", A_BAT_VZERO, 0}, {"Gotowe", A_BATDET, 0}};
   u_menu(l, P, 3, 30, &lv_font_montserrat_12);
   kui.a[2] = u_opis(l, "", 0xC8D0D8);
   if (!bateria.adc) u_przycisk_szer(l, "Nowa bateria: ucz sie od nowa (trzymaj)", LV_EVENT_LONG_PRESSED, A_BAT_NOWA, 0xB23A3A, &lv_font_montserrat_12);
@@ -2439,7 +2454,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       }
       for (int i = 0; i < kui.ile_poz; i++)
         if (kui.poz[i].naglowek() && kui.poz[i].format && kui.poz[i].format[0] == '*') {
-          u_przycisk_szer(l, "Ustawienia funkcji modulu", LV_EVENT_CLICKED, A_UST_FUNKCJI, 0x1E88E5);
+          u_przycisk_szer(l, "Ustawienia funkcji modulu", LV_EVENT_CLICKED, A_UST_FUNKCJI);
           break;
         }
       kui.a[1] = u_opis(l, "", 0xC8D0D8);
@@ -2461,7 +2476,11 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       const char *t = x.format ? x.format : x.nazwa;
       if (dzial_grupy(t) == kui.dzial) dodaj(t, A_GRUPA0 + i);
     }
-    if (kui.dzial == 0) dodaj("Obroc ekran", A_OBROC, 0x1E88E5);
+    if (kui.dzial == 0) dodaj("Obroc ekran", A_OBROC), dodaj("Pokaz (demo)", A_POKAZ);
+    if (kui.dzial == 0) {
+      lv_obj_add_event_cb(lv_obj_get_child(r, -1), akcja_cb, LV_EVENT_LONG_PRESSED, (void *) (intptr_t) A_POKAZ_KOLO);
+      u_opis(l, "Pokaz: modul sam przechodzi po najciekawszych ekranach. Przytrzymaj klawisz, zeby powtarzal go w kolko.");
+    }
     if (kui.dzial == 3 && dzial_siec) dzial_siec(l);
     return;
   }
@@ -2492,7 +2511,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       if (p.przycisk) {
         lv_obj_set_flex_grow(n, 1);
         lv_label_set_long_mode(n, LV_LABEL_LONG_CLIP);
-        lv_obj_set_size(u_przycisk(r, p.przycisk, akcja_cb, p.przytrzymaj() ? LV_EVENT_LONG_PRESSED : LV_EVENT_CLICKED, p.akcja, p.przytrzymaj() ? 0xB23A3A : 0x1E88E5, F12), 84, 25);
+        lv_obj_set_size(u_przycisk(r, p.przycisk, akcja_cb, p.przytrzymaj() ? LV_EVENT_LONG_PRESSED : LV_EVENT_CLICKED, p.akcja, p.przytrzymaj() ? 0xB23A3A : 0, F12), 84, 25);
       } else {
         lv_obj_t *w = kui.wart[i] = u_napis(r, "", F12, 0xFFFFFF);
         lv_obj_set_width(w, 10);

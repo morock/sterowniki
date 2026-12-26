@@ -86,6 +86,8 @@ class Domownicy {
       if (jest(i) && u.o[i].serwis && u.o[i].ma_pin) return i;
     return -1;
   }
+  // kto korzysta z modułu: otwarty panel albo (na ekranie głównym) ostatnio zalogowany, do "Wyloguj"
+  int zalogowany() const { return jest(osoba) ? osoba : jest(wyniki.gracz) ? wyniki.gracz : -1; }
   bool serwis() const { return jest(osoba) && u.o[osoba].serwis; }
   // imiona i PIN-y zmienia serwis; dopóki go nie ma, każdy (pierwsze ustawienie)
   bool moze_zmieniac() const { return serwis() || serwisant() < 0; }
@@ -264,10 +266,18 @@ class Domownicy {
   void buduj_osoby(lv_obj_t *l) {
     lv_obj_t *r = nullptr;
     int n = 0;
+    if (pogoda::pokaz) {  // pokaz.h: zmyślone osoby
+      static const char *const O[4] = {LV_SYMBOL_SETTINGS "  Ola", "Tomek", "Zosia", "Babcia"};
+      for (int i = 0; i < 4; i++) {
+        if (i % 2 == 0) r = u_rzad(l, 48);
+        lv_obj_set_size(u_przycisk(r, O[i], akcja_cb, LV_EVENT_CLICKED, A_NIC, i ? 0 : 0x1E88E5, &lv_font_montserrat_16), 150, 48);
+      }
+      return;
+    }
     for (int i = 0; i < OSOB; i++) {
       if (!jest(i)) continue;
       if (n++ % 2 == 0) r = u_rzad(l, 48);
-      lv_obj_set_size(u_przycisk(r, u.o[i].imie, akcja_cb, LV_EVENT_CLICKED, A_DOM_OSOBA0 + i, u.o[i].serwis ? 0x5D4037 : 0x1E88E5, &lv_font_montserrat_16), 150, 48);
+      lv_obj_set_size(u_przycisk(r, (std::string(u.o[i].serwis ? LV_SYMBOL_SETTINGS "  " : "") + u.o[i].imie).c_str(), akcja_cb, LV_EVENT_CLICKED, A_DOM_OSOBA0 + i, i == zalogowany() ? 0x1E88E5 : 0, &lv_font_montserrat_16), 150, 48);
     }
     if (!n) u_napis(l, "Nie ma jeszcze zadnej osoby.\nPierwsza dodana jest serwisem.", &lv_font_montserrat_14, 0xC8D0D8);
     if (n < OSOB && serwisant() < 0) u_przycisk_szer(l, "Osoby i serwis", LV_EVENT_CLICKED, A_DOM_SERWIS, 0);
@@ -294,9 +304,18 @@ class Domownicy {
   }
   bool wybrany_jest() const { return jest(wybrany_); }
   const char *tytul_pin() const { return jest(wybrany_) ? u.o[wybrany_].imie : "PIN"; }
-  const char *tytul_panel() const { return jest(osoba) ? u.o[osoba].imie : "Panel"; }
+  const char *tytul_panel() const { return pogoda::pokaz ? "Ola" : jest(osoba) ? u.o[osoba].imie : "Panel"; }
   void buduj_panel(lv_obj_t *l) {
     for (auto &k : kaf_) k = nullptr;
+    if (pogoda::pokaz) {
+      static const char *const K[PRZYCISKOW] = {"Lampa", "Rolety", "Muzyka", "Choinka", "Ogrod", "Kino", "Biurko", "Wiatrak", "Dobranoc"};
+      lv_obj_t *r = nullptr;
+      for (int i = 0; i < PRZYCISKOW; i++) {
+        if (i % 3 == 0) r = u_rzad(l, 48);
+        lv_obj_set_size(u_przycisk(r, TL(K[i]), akcja_cb, LV_EVENT_CLICKED, A_NIC, i == 0 || i == 3 ? 0x1E88E5 : 0), 98, 48);
+      }
+      return;
+    }
     if (!jest(osoba)) return;
     auto p = przyciski(osoba);
     lv_obj_t *r = nullptr;
@@ -315,14 +334,14 @@ class Domownicy {
       }
       kaf_[i] = pusty ? nullptr : b;
     }
-    static const Przycisk P[3] = {{"Zmien PIN", A_DOM_PIN, 0}, {"Wyloguj", A_DOM_WYLOGUJ, 0}, {"Serwis", A_DOM_SERWIS, 0x5D4037}};
+    static const Przycisk P[3] = {{"Zmien PIN", A_DOM_PIN, 0}, {"Wyloguj", A_DOM_WYLOGUJ, 0}, {"Serwis", A_DOM_SERWIS, 0}};
     u_menu(l, P, serwis() ? 3 : 2);
     odswiez_panel();
   }
   void odswiez_panel() {
     if (!jest(osoba)) return;
     for (int i = 0; i < PRZYCISKOW; i++)
-      if (kaf_[i]) u_przycisk_kolor(kaf_[i], wl_[osoba] >> i & 1 ? 0x2E7D32 : 0x37474F);
+      if (kaf_[i]) u_przycisk_kolor(kaf_[i], wl_[osoba] >> i & 1 ? 0x1E88E5 : 0x37474F);
   }
   void buduj_serwis(lv_obj_t *l) {
     if (!moze_zmieniac()) return;
@@ -331,10 +350,10 @@ class Domownicy {
                                   {"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Restart", A_RESTART, 0xB23A3A}};
     u_menu(l, P, 9);
     if (serwisant() >= 0)
-      u_przycisk_szer(l, u.blokada ? "Ustawienia tylko z PIN-em: TAK" : "Ustawienia tylko z PIN-em: NIE", LV_EVENT_CLICKED, A_DOM_BLOKADA, u.blokada ? 0x2E7D32 : 0);
+      u_przycisk_szer(l, u.blokada ? "Ustawienia tylko z PIN-em: TAK" : "Ustawienia tylko z PIN-em: NIE", LV_EVENT_CLICKED, A_DOM_BLOKADA, u.blokada ? 0x1E88E5 : 0);
     if (serwisant() >= 0)
-      u_przycisk_szer(l, u.dzieci ? "Tryb dla dzieci: TAK" : "Tryb dla dzieci: NIE", LV_EVENT_CLICKED, A_DOM_DZIECI, u.dzieci ? 0x2E7D32 : 0);
-    u_przycisk_szer(l, u.osobno ? "Osoby wspolne z innymi modulami: NIE" : "Osoby wspolne z innymi modulami: TAK", LV_EVENT_CLICKED, A_DOM_WSPOLNE, u.osobno ? 0 : 0x2E7D32);
+      u_przycisk_szer(l, u.dzieci ? "Tryb dla dzieci: TAK" : "Tryb dla dzieci: NIE", LV_EVENT_CLICKED, A_DOM_DZIECI, u.dzieci ? 0x1E88E5 : 0);
+    u_przycisk_szer(l, u.osobno ? "Osoby wspolne z innymi modulami: NIE" : "Osoby wspolne z innymi modulami: TAK", LV_EVENT_CLICKED, A_DOM_WSPOLNE, u.osobno ? 0 : 0x1E88E5);
     if (osoby.pelno) u_napis(l, "Lista pelna: ktos z innego modulu sie nie zmiescil", &lv_font_montserrat_12, 0xFFB74D);
     u_napis(l, "OSOBY (Skasuj PIN: przytrzymac)", &lv_font_montserrat_12, 0xFFD166);
     for (int i = 0; i < OSOB; i++) {

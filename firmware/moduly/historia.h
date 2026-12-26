@@ -887,6 +887,18 @@ inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h
   int pkt = std::min(z.punkty, 125);
   z.punkty = pkt;
   bool jest = historia.wykres(sz.czujnik, z, sz.wilg, mins, maxs, lo, hi);
+  if (pokaz && (!w.od || teraz - w.od < 86400)) {  // pokaz.h: za mało pomiarów na ciekawy wykres
+    pokaz_przyklad = jest = true;
+    lo = 1000, hi = 0;
+    for (int p = 0; p < pkt; p++) {
+      const int32_t s = 212 + (int32_t) lroundf(14 * sinf((p - 6) * 6.2832f * 7 / pkt) + 6 * sinf(p * 0.11f));
+      mins[p] = s - 4 - p * 7 % 3, maxs[p] = s + 4 + p * 5 % 4;
+      lo = std::min(lo, mins[p]), hi = std::max(hi, maxs[p]);
+    }
+    static const char *const T[6] = {"", "23.6°", "", "18.9°", "", "21.2°"}, *const W[6] = {"", "54%", "", "38%", "", "46%"};
+    for (int r = 1; r < 6; r++) lv_label_set_text(sz.tab[r][1], T[r]), lv_label_set_text(sz.tab[r][2], W[r]);
+    lv_label_set_text(teraz_lbl, "21.4°C");
+  }
   if (sz.chart) {
     lv_chart_set_point_count(sz.chart, pkt);
     if (!jest) { lo = 0; hi = 10; }

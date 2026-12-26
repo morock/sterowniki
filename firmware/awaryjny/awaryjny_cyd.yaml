@@ -52,6 +52,8 @@ esphome:
         - lambda: |-
             using namespace kolaj;
             awaryjny.siec_awaryjna = "${ap_nazwa}";
+            awaryjny.moja_wersja = "${wersja_awaryjna}";
+            aw_wersja_zapisz(awaryjny.moja_wersja);
             aw_wifi.haslo_ap = "${ap_haslo}";
             if (!awaryjny.nota.ekran) awaryjny.nota.dotyk = ${dotyk_tryb};
             sprzet.start(awaryjny.nota.ekran, awaryjny.nota.obrot);

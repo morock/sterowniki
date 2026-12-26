@@ -223,6 +223,7 @@ class Awaryjny {
   AwPowod powod = AW_USZKODZONY;
   AwStrona strona = AS_POWOD;
   std::string modul, ip, siec, siec_awaryjna;
+  std::string moja_wersja;  // numer programu awaryjnego
   int rssi = 0;
   uint32_t prog_kb = 0, miejsce_kb = 0, nvs_uzyte = 0, nvs_razem = 0;
   std::string wynik;       // wynik ostatniego testu
@@ -431,14 +432,15 @@ class Awaryjny {
   }
   template<typename D> void diag_(D &d) {
     char t[80];
-    int y = 34;
+    int y = 31;
     auto w = [&](const char *n, const std::string &v, uint32_t k) {
       d.napis(8, y, false, AK_SZARY, n, false);
       d.napis(112, y, false, k, v, false);
-      y += 18;
+      y += 16;
     };
     snprintf(t, sizeof(t), "%s, wersja %s", fakty.program_ok ? "cały" : "USZKODZONY", wersja().c_str());
     w("Program", t, fakty.program_ok ? 0x7FD69A : AK_CZERW);
+    w("Awaryjny", "wersja " + moja_wersja, AK_BIALY);
     snprintf(t, sizeof(t), "%u z %u kB", (unsigned) prog_kb, (unsigned) miejsce_kb);
     w("Miejsce", t, AK_BIALY);
     w("Starty", starty(), AK_BIALY);

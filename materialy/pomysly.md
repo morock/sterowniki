@@ -66,11 +66,12 @@ Po wgraniu próby radia (stacjonarka, 25.12): wolny RAM 32 kB, minimum 7 kB (prz
       a wzmacniacz prawdopodobnie używa IO17 / IO18, czyli pinów czujników (do potwierdzenia na płytce).
 
 ### Moduły mówią sobie o nowej wersji (26.12.2026, użytkownik chce: przełożone na v0.66)
+- Zrobione w v0.66, na płytce niesprawdzone.
 - [x] „Sprawdz aktualizacje” także w Ustawienia -> Sieć i pogoda; zrobione w kodzie, na płytce niesprawdzone.
-- [ ] Przełącznik do zaznaczenia w Ustawienia -> Sieć i pogoda. Bez zaznaczenia moduł działa jak dotąd (sprawdza po starcie i co 6 h).
-- [ ] Moduł, który znajdzie na stronie nowszą wersję, mówi o tym pozostałym w domowej sieci modułów (UDP 45028); one od razu same sprawdzają stronę.
+- [x] Przełącznik do zaznaczenia w Ustawienia -> Sieć i pogoda. Bez zaznaczenia moduł działa jak dotąd (sprawdza po starcie i co 6 h).
+- [x] Moduł, który znajdzie na stronie nowszą wersję, mówi o tym pozostałym w domowej sieci modułów (UDP 45028); one od razu same sprawdzają stronę.
       Wiadomość znaczy tylko „sprawdź stronę”: bez adresu i pliku, z limitem, jak często moduł na nią reaguje. Program dalej tylko ze strony, z sumą kontrolną.
-- [ ] Uwaga: wersja publiczna nie ma wspólnego klucza sieci modułów, więc trzeba rozstrzygnąć, jak przyjmie taką wiadomość.
+- [x] Uwaga: wersja publiczna nie ma wspólnego klucza sieci modułów, więc trzeba rozstrzygnąć, jak przyjmie taką wiadomość.
 - Pilnowanie GitHuba przez SERV albo Home Assistanta: na razie nie (użytkownik wybrał tylko pierwszą opcję).
 
 ### Do sprawdzenia: karta SD
@@ -201,21 +202,24 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - Do wyjaśnienia: publiczna 0.33 z włączoną automatyczną aktualizacją pokazywała 0.55, ale sama jej nie zainstalowała.
 
 ### Wersja programu awaryjnego na ekranie (26.12.2026, użytkownik chce: v0.66)
-- [ ] Info i Ustawienia -> Moduł: linia „Program awaryjny: 1.3”.
-- [ ] Program awaryjny, ekran Stan: własny numer wersji (dziś widać tylko wersję programu głównego).
+- Zrobione w v0.66, na płytce niesprawdzone.
+- [x] Info i Ustawienia -> Moduł: linia „Program awaryjny: 1.3”.
+- [x] Program awaryjny, ekran Stan: własny numer wersji (dziś widać tylko wersję programu głównego).
 - Uwaga: nagłówek programu zawiera wersję ESPHome, nie naszą, więc numer trzeba zapisać osobno (np. program awaryjny w NVS przy starcie, główny po udanej wymianie).
 
 ### Kto jest zalogowany (26.12.2026, użytkownik chce: v0.66)
-- [ ] Ekran główny: małe imię zalogowanego domownika; bez zalogowanego nic nie widać.
-- [ ] Domownicy: wszystkie osoby w jednym kolorze, tylko zalogowana w innym odcieniu motywu (`domownicy.h`, dziś brąz 0x5D4037 = uprawnienie "serwis").
+- Zrobione w v0.66, na płytce niesprawdzone.
+- [x] Ekran główny: małe imię zalogowanego domownika; bez zalogowanego nic nie widać.
+- [x] Domownicy: wszystkie osoby w jednym kolorze, tylko zalogowana w innym odcieniu motywu (`domownicy.h`, dziś brąz 0x5D4037 = uprawnienie "serwis").
       Uprawnienie serwisu zostaje widoczne inaczej, np. małym znaczkiem przy imieniu.
-- [ ] „Obroc ekran” w tym samym kolorze co inne klawisze; przy okazji przejrzeć pozostałe klawisze o innym kolorze bez powodu.
+- [x] „Obroc ekran” w tym samym kolorze co inne klawisze; przy okazji przejrzeć pozostałe klawisze o innym kolorze bez powodu.
       Zasada kolorów: zwykły klawisz = kolor motywu; inny odcień = wybrane/włączone; czerwony = kasuje, przerywa, wymaga przytrzymania; zielony = główna akcja ekranu. Klawisze gier zostają kolorowe.
 
 ### Pokaz (demo) na module (26.12.2026, użytkownik chce: v0.66 albo osobno zaraz po niej)
-- [ ] Ustawienia -> Ekran: „Pokaz”. Moduł sam przechodzi po prawdziwych ekranach (ok. 8 s każdy), na dole pasek z jednym zdaniem opisu i postępem.
-- [ ] Wykresy bez danych pokazują przykładowe, z napisem „przykład”; niczego nie zapisywać do historii, statystyk ani rankingu.
-- [ ] Tryb awaryjny jako obrazki (bez restartu modułu), tylko na modułach, które go mają.
-- [ ] Dotknięcie = koniec i powrót na ekran główny. Pokaz niczym nie steruje (akcje HA, przekaźniki), nie pokazuje PIN-ów, haseł, nazw sieci ani adresów. Budzik i ostrzeżenia go przerywają.
-- [ ] Opcja „w kółko” na wystawę; na baterii jeden przebieg, żeby jej nie rozładować.
+- Zrobione w v0.66, na płytce niesprawdzone.
+- [x] Ustawienia -> Ekran: „Pokaz”. Moduł sam przechodzi po prawdziwych ekranach (ok. 8 s każdy), na dole pasek z jednym zdaniem opisu i postępem.
+- [x] Wykresy bez danych pokazują przykładowe, z napisem „przykład”; niczego nie zapisywać do historii, statystyk ani rankingu.
+- [x] Tryb awaryjny jako obrazki (bez restartu modułu), tylko na modułach, które go mają.
+- [x] Dotknięcie = koniec i powrót na ekran główny. Pokaz niczym nie steruje (akcje HA, przekaźniki), nie pokazuje PIN-ów, haseł, nazw sieci ani adresów. Budzik i ostrzeżenia go przerywają.
+- [x] Opcja „w kółko” na wystawę; na baterii jeden przebieg, żeby jej nie rozładować.
 - Uwaga: na zwykłej 2,8" i 3,5" rezyst. zostało ok. 24 kB flash, więc tam wersja krótsza, bez obrazków.

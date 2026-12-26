@@ -47,7 +47,7 @@ enum Akcja {
   A_PROGNOZA, A_MIASTO, A_PODLACZ, A_DRZEMKA, A_WPS, A_WPS_STOP,
   A_BATERIA, A_BATDET, A_BATWYKRES, A_BAT_ZERUJ, A_BAT_KIER, A_BAT_MNIEJ, A_BAT_WIECEJ, A_BATUST, A_BAT_VM, A_BAT_VP, A_BAT_VZERO, A_BATCYKLE, A_BAT_TEST, A_BAT_NOWA, A_BAT_WPISZ, A_SIECWYK, A_WSTECZ,
   A_KOPIA, A_KOPIA_ZAPISZ, A_URZ, A_URZ_SZUKAJ, A_URZ_ZAPISZ, A_URZ_ZAPOMNIJ,
-  A_TEST, A_TEST_STOP, A_RAPORT, A_SD, A_HASLO, A_HISTORIA, A_RESTART, A_AWARYJNY, A_PAKIET, A_NOWOSCI,
+  A_TEST, A_TEST_STOP, A_RAPORT, A_SD, A_HASLO, A_HISTORIA, A_RESTART, A_AWARYJNY, A_PAKIET, A_NOWOSCI, A_NOWOSCI_SIEC, A_POKAZ, A_POKAZ_KOLO,
   A_GRY, A_GRA_BOMBA, A_GRA_POTWORKI, A_GRA_SAPER, A_GRA_MEMORY, A_GRA_WYBOR, A_GRA_RANKING, A_GRA_ZALOGUJ, A_GRA_WYLOGUJ,
   A_WEBASTO, A_WWW,
   A_WEBASTO_WL, A_WEBASTO_TIMER_M, A_WEBASTO_TIMER_P,
@@ -163,7 +163,7 @@ struct KocUI {
   std::string komunikat;   // wynik polecenia na pasku stanu
   uint32_t komunikat_do = 0;
   const char *wersja = "";
-  lv_obj_t *czas = nullptr, *data = nullptr, *ik_sd = nullptr, *ik_ha = nullptr, *ik_wifi = nullptr;
+  lv_obj_t *czas = nullptr, *data = nullptr, *osoba = nullptr, *ik_sd = nullptr, *ik_ha = nullptr, *ik_wifi = nullptr;
   // wspólny układ: nazwa na pasku, duża liczba, kafelki, dół
   lv_obj_t *nazwa = nullptr, *podnazwa = nullptr, *duze = nullptr, *jedn = nullptr, *stan = nullptr;
   KafUI kl[2] = {}, kp[5] = {};
@@ -341,7 +341,7 @@ inline void usun_glowna() {
   for (auto &o : kui.rb) o = nullptr;
   for (auto &k : kui.kl) k = {};
   for (auto &k : kui.kp) k = {};
-  for (lv_obj_t **o : {&kui.nazwa, &kui.podnazwa, &kui.czas, &kui.data, &kui.ik_sd, &kui.ik_ha, &kui.ik_wifi, &kui.duze, &kui.jedn, &kui.stan,
+  for (lv_obj_t **o : {&kui.nazwa, &kui.podnazwa, &kui.czas, &kui.data, &kui.osoba, &kui.ik_sd, &kui.ik_ha, &kui.ik_wifi, &kui.duze, &kui.jedn, &kui.stan,
                        &kui.tekst, &kui.doby, &kui.bat, &kui.bat_bar, &kui.mini, &kui.mini_l, &kui.mini_p})
     *o = nullptr;
   // element 0 to pole tytułu z YAML (klik = Informacje) - zostaje

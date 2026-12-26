@@ -31,5 +31,11 @@ int main() {
   sprawdz(q.za("0.57", 12000) > 23 * 3600, "po restarcie nie wgrywa w kolko");
   ms = 0xFFFFFFFFu - 1000, p.proba("0.59", ms);
   sprawdz(p.za("0.59", ms + 601000) == 0 && p.za("0.59", ms + 300000) == 300, "przepelnienie zegara");
+  Pogloski g;
+  sprawdz(!g.sprawdzic("0.67", "0.66", 1000), "wylaczone: wiadomosci od modulow bez znaczenia");
+  g.wl = true;
+  sprawdz(g.sprawdzic("0.67", "0.66", 1000) && !g.sprawdzic("0.67", "0.66", 1200), "ta sama wiadomosc drugi raz nic nie robi");
+  sprawdz(!g.sprawdzic("0.68", "0.66", 60000) && g.sprawdzic("0.68", "0.66", 1802000), "najwyzej jedno sprawdzenie na pol godziny");
+  sprawdz(!g.sprawdzic("0.66", "0.66", 9000000) && !g.sprawdzic("0.5", "0.66", 9000000) && !g.sprawdzic("abc", "0.66", 9000000), "starsza, taka sama i smieci");
   puts("Wszystko OK");
 }

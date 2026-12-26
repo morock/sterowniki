@@ -6,6 +6,9 @@ Wersja widoczna na ekranie (nagłówek) i w Home Assistant ("Wersja oprogramowan
 Moduł przenośny ze strony (testowa)
   - Ten sam program z trybem awaryjnym, baterią, domem z daleka i pilotem radia, bez haseł w środku. Instalacja przez USB ze strony.
 
+Program awaryjny 1.4 (2026-12-26, moduł przenośny ze strony)
+  - Ekran Stan pokazuje własny numer programu awaryjnego i podaje go programowi głównemu.
+
 Program awaryjny 1.3 (2026-12-26, moduł przenośny ze strony)
   - Łączenie z Wi-Fi na miejscu: lista sieci, hasło z klawiatury na ekranie, WPS albo strona we własnej sieci modułu.
   - Poprawka: "Sieci w okolicy" zostawało na napisie "Szukam", bo ekran nie odświeżał się po wyszukaniu.
@@ -20,6 +23,16 @@ Program awaryjny 1.1 (Mobilna1)
   - Bateria: czy widać miernik, napięcie, prąd, na ile wystarczy, wykres. Ostrzeżenie przy wgrywaniu na słabej baterii.
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
+
+v0.66 - 2026-12-26 (testowa)
+  - Ustawienia -> Ekran: "Pokaz (demo)". Moduł sam przechodzi po najciekawszych ekranach, opisuje je i pokazuje obrazki z trybu awaryjnego
+    (obrazki tylko na module przenośnym ze strony). Dotknięcie kończy, budzik i ostrzeżenia przerywają. Przytrzymanie klawisza powtarza pokaz w kółko,
+    a na baterii idzie jeden przebieg. Pokaz niczym nie steruje, a przykładowe dane mają napis "przykład" i nigdzie się nie zapisują.
+  - Ekran główny: pod datą małe imię zalogowanego domownika. Domownicy: wszyscy w jednym kolorze, zalogowany w innym, serwis ze znaczkiem zębatki.
+  - Zwykłe klawisze mają kolor motywu. Inny kolor znaczy: wybrane, główna akcja ekranu albo kasowanie.
+  - Ustawienia -> Sieć i pogoda: "Nowosci miedzy modulami". Moduł, który pierwszy znajdzie nową wersję, mówi o niej pozostałym, a one same sprawdzają stronę.
+    Domyślnie wyłączone.
+  - Info i Ustawienia -> Moduł: wersja programu awaryjnego.
 
 v0.65 - 2026-12-26 (testowa, na razie tylko moduł przenośny)
   - Program główny sam aktualizuje program awaryjny ze strony: po 5 minutach pracy i minucie bez dotykania ekranu.

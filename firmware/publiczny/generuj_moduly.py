@@ -181,6 +181,20 @@ src = zamien(src, "            kolaj::panel_www.wedlug_ustawien();\n", """      
 """)
 if PLYTKA == "28p":  # program awaryjny też aktualizuje się ze strony (awaryjny_nowy.h)
     src = zamien(src, "    - nowosci.h\n", "    - nowosci.h\n    - awaryjny_nowy.h\n")
+    # obrazki do pokazu (narzedzia/pokaz_obrazy.py); na innych płytkach pokaz jest bez nich, bo brakuje miejsca
+    import struct
+    import zlib
+    dane, od, tab, opisy = zlib.decompress((ROOT / "publiczny" / "pokaz_obrazy.z").read_bytes()), 0, "", []
+    while od < len(dane):
+        w, h = struct.unpack_from("<HH", dane, od)
+        ile = 64 + w * h // 2
+        tab += f"alignas(4) static const uint8_t POKAZ_{len(opisy)}[] = {{{','.join(map(str, dane[od + 4:od + 4 + ile]))}}};\n"
+        opisy.append(f"    {{.header = {{.magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_I4, .flags = 0, .w = {w}, .h = {h}, .stride = {w // 2}, .reserved_2 = 0}}, "
+                     f".data_size = {ile}, .data = POKAZ_{len(opisy)}, .reserved = nullptr, .reserved_2 = nullptr}},\n")
+        od += 4 + ile
+    (OUT_DIR / "pokaz_obrazy.h").write_text('// WYGENEROWANE przez firmware/publiczny/generuj_moduly.py\n#pragma once\n#include "lvgl.h"\nnamespace kolaj {\n' + tab +
+                                            "static const lv_image_dsc_t POKAZ_OBRAZ[] = {\n" + "".join(opisy) + "};\n}  // namespace kolaj\n", encoding="utf-8")
+    src = zamien(src, "    - pokaz.h\n", "    - pokaz_obrazy.h\n    - pokaz.h\n")
     src = zamien(src, '            kolaj::nowosci.start("${wersja}");\n', '            kolaj::nowosci.start("${wersja}");\n'
                  f'            kolaj::aw_nowy.adres = "{MANIFEST.replace("manifest.json", "awaryjny.json")}";\n'
                  '            kolaj::aw_nowy.http = id(polaczenia);\n'

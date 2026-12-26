@@ -508,7 +508,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: out
-          key: ${{ matrix.build }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/moduly/**', matrix.plytka == '28p' && 'firmware/awaryjny/**' || 'firmware/moduly/**', 'firmware/publiczny/generuj_moduly.py', 'firmware/publiczny/generuj_pogodynka.py', 'firmware/publiczny/manifest.py', 'firmware/publiczny/zloz_przenosny.py') }}
+          key: ${{ matrix.build }}-${{ matrix.kanal }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('firmware/moduly/**', matrix.plytka == '28p' && 'firmware/awaryjny/**' || 'firmware/moduly/**', 'firmware/publiczny/generuj_moduly.py', 'firmware/publiczny/generuj_pogodynka.py', 'firmware/publiczny/manifest.py', 'firmware/publiczny/zloz_przenosny.py', 'firmware/publiczny/pokaz_obrazy.z') }}
 
       - name: Pamięć narzędzi
         if: steps.jest.outputs.ok && steps.gotowy.outputs.cache-hit != 'true'

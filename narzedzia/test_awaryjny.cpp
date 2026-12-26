@@ -228,6 +228,16 @@ int main(int, char **v) {
     u.modul = "Bociek Przenosny", u.ze_strony = true, u.ip = "192.168.100.100", u.nota.powod = AW_AKTUALIZACJA, u.fakty = {true, false, false};
     u.ustal();
     rysuj(u, kat, "pob_aktualizacja");
+    {  // obrazki do pokazu w programie głównym (narzedzia/pokaz_obrazy.py)
+      Awaryjny p;
+      p.modul = "Bociek", p.siec = "Dom", p.ip = "192.168.1.20", p.moja_wersja = "1.4", p.fakty = {true, true, true}, p.nota.powod = 0;
+      snprintf(p.nota.wersja, sizeof(p.nota.wersja), "0.66");
+      p.ustal(), rysuj(p, kat, "pokaz1");
+      p.strona = AS_SIECI, p.sa_sieci({{"Dom", 6, -48}, {"Kawiarnia", 1, -66, false}, {"Sasiad", 6, -71}, {"Garaz", 11, -79}}), rysuj(p, kat, "pokaz2");
+      p.bat.jest = true, p.bat.uklad = "INA219", p.bat.v = 3.98f, p.bat.ma = 180, p.bat.poj = 2000;
+      p.prog_kb = 1880, p.miejsce_kb = 2560, p.ram_kb = 180, p.nvs_uzyte = 8, p.nvs_razem = 100;
+      p.strona = AS_DIAG, rysuj(p, kat, "pokaz3");
+    }
     u.bat.jest = true, u.bat.v = 3.3f, u.bat.ma = 200;
     for (int i = 0; i < 100; i++) if (u.pora_pobrac()) sprawdz(false, "pobiera przy slabej baterii");
     u.bat.v = 3.9f;

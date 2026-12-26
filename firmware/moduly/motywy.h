@@ -63,6 +63,8 @@ constexpr bool paleta_ok() {
 static_assert(paleta_ok(), "motywy.h: w jednym motywie powtarza sie kolor");
 
 inline int motyw = 0;
+inline int motyw_pokaz = -1;   // pokaz (pokaz.h): motyw na chwilę, bez zapisu
+inline bool pokaz = false, pokaz_przyklad = false;  // trwa pokaz: zmyślone osoby i wyniki; wykres dostał przykładowe dane
 inline bool motyw_gotowy = false;  // true = ekran już istnieje, można go przemalować
 
 // kolor z wersji ciemnej -> kolor bieżącego motywu (nieznany zostaje bez zmian)

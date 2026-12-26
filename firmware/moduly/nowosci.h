@@ -57,6 +57,20 @@ struct ProbyAktualizacji {
   }
 };
 
+// v0.66: moduły mówią sobie, że na stronie jest nowa wersja. Wiadomość znaczy tylko "sprawdź stronę": nie ma w niej adresu
+// ani pliku, a program i tak pochodzi ze strony i ma sprawdzaną sumę. Fałszywa nic nie da, najwyżej jedno sprawdzenie na pół godziny.
+struct Pogloski {
+  bool wl = false;
+  char wersja[12] = "";  // ostatnio usłyszana
+  uint32_t ost = 0;      // kiedy z tego powodu sprawdzaliśmy stronę
+  bool sprawdzic(const char *w, const char *moja, uint32_t ms) {
+    if (!wl || !wersja_nowsza(w, moja) || strcmp(w, wersja) == 0 || (ost && ms - ost < 1800000)) return false;
+    snprintf(wersja, sizeof(wersja), "%s", w);
+    ost = ms | 1;
+    return true;
+  }
+};
+
 #ifndef NOWOSCI_SAMA_LOGIKA
 class Nowosci {
  public:
@@ -66,6 +80,7 @@ class Nowosci {
   void (*instaluj)() = nullptr;
   bool (*blad)() = nullptr;
   bool (*autom)() = nullptr;
+  void (*powiedz)(const char *wersja) = nullptr;  // do innych modułów (synchro.h)
   bool (*zajete)() = nullptr;  // trwa zapis programu awaryjnego: główny aktualizuje się przez niego, więc czeka
 
   bool sa() const { return sprawdz != nullptr; }
@@ -75,6 +90,8 @@ class Nowosci {
     size_t n = sizeof(proby_.z);
     if (nvs_open("nowosci", NVS_READONLY, &h) != ESP_OK) return;
     if (nvs_get_blob(h, "proby", &proby_.z, &n) != ESP_OK) proby_.z = {};
+    int8_t x = 0;
+    pogl_.wl = nvs_get_i8(h, "modulom", &x) == ESP_OK && x;
     nvs_close(h);
   }
   // po każdym udanym sprawdzeniu i przy zmianie stanu
@@ -82,6 +99,7 @@ class Nowosci {
     stan_ = (Stan) s;
     zmiana_ = esphome::millis();
     if (s != INSTALUJE) wersja_ = wersja, sprawdza_ = 0, nieudane_ = false;
+    if (nowsza() && powiedziane_ != wersja_) powiem_ = 3;
   }
   void tick(uint32_t ms) {
     if (!sa() || ms - ost_ < 1000) return;
@@ -90,8 +108,33 @@ class Nowosci {
     if (stan_ == INSTALUJE && ms - zmiana_ > 30000) stan_ = JEST;  // pobieranie zatrzymuje pętlę, więc tu wgrywania już nie ma
     // po starcie nie było internetu albo strona nie odpowiedziała: co 15 minut, a nie dopiero za 6 godzin
     if (stan_ == NIEZNANY && !sprawdza_ && ms - pytane_ > 900000) pytaj_(ms);
-    if (nowsza() && stan_ != INSTALUJE && !zajete_() && autom() && !czeka_na_prad() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
+    if (nowsza() && stan_ != INSTALUJE && !(powiem_ && pogl_.wl) && !zajete_() && autom() && !czeka_na_prad() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
+    if (powiem_ && pogl_.wl && powiedz && ms - powiem_ms_ >= 5000) {  // trzy razy co 5 s, bo pakiet bez potwierdzenia może zginąć
+      powiem_ms_ = ms;
+      powiem_--;
+      powiedziane_ = wersja_;
+      powiedz(wersja_.c_str());
+    }
     odswiez_(ms);
+  }
+  // inny moduł w domu widział nowszą wersję
+  void slysze(const char *wersja, uint32_t ms) {
+    if (sa() && !sprawdza_ && !nowsza() && pogl_.sprawdzic(wersja, moja_, ms)) pytaj_(ms);
+  }
+  void modulom() {  // przełącznik
+    pogl_.wl = !pogl_.wl;
+    if (pogl_.wl && nowsza()) powiem_ = 3;
+    nvs_handle_t h;
+    if (nvs_open("nowosci", NVS_READWRITE, &h) != ESP_OK) return;
+    if (nvs_set_i8(h, "modulom", pogl_.wl) == ESP_OK) nvs_commit(h);
+    nvs_close(h);
+  }
+  // Ustawienia -> Siec i pogoda
+  void buduj_siec(lv_obj_t *l) {
+    if (!sa()) return;
+    buduj(l);
+    u_przycisk_szer(l, pogl_.wl ? "Nowosci miedzy modulami: TAK" : "Nowosci miedzy modulami: NIE", LV_EVENT_CLICKED, A_NOWOSCI_SIEC, pogl_.wl ? 0x1E88E5 : 0);
+    u_opis(l, "TAK: modul, ktory pierwszy znajdzie nowa wersje na stronie, powie o niej pozostalym. NIE: kazdy sprawdza sam, po starcie i co 6 godzin.");
   }
   void klik(uint32_t ms) {
     if (!sa() || sprawdza_ || stan_ == INSTALUJE || (nowsza() && zajete_())) return;
@@ -160,6 +203,10 @@ class Nowosci {
   std::string wersja_;
   Stan stan_ = NIEZNANY;
   ProbyAktualizacji proby_;
+  Pogloski pogl_;
+  std::string powiedziane_;
+  uint8_t powiem_ = 0;
+  uint32_t powiem_ms_ = 0;
   uint32_t ost_ = 0, sprawdza_ = 0, pytane_ = 0, zmiana_ = 0;
   bool nieudane_ = false;
   lv_obj_t *opis_ = nullptr, *przycisk_ = nullptr;

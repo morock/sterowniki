@@ -52,7 +52,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_KONIEC };  // S_KONIEC zawsze ostatni: dalsze typy odbiór pomija
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_NOWOSC, S_KONIEC };  // S_KONIEC zawsze ostatni: dalsze typy odbiór pomija
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
@@ -145,6 +145,13 @@ class Synchro {
   static const int MODULOW = 20;
   Modul moduly[MODULOW] = {};
   std::function<void(SyncNazwa &)> przedstaw;   // YAML: nazwa i opis tego modułu
+  // v0.66: "na stronie jest wersja X" od innego modułu. Bez podpisu, bo nic nie zmienia: słuchacz sam sprawdza stronę (nowosci.h)
+  void (*nowosc)(const char *wersja) = nullptr;
+  void nowosc_wyslij(const char *wersja) {
+    char t[12] = "";
+    strncpy(t, wersja, sizeof(t) - 1);
+    if (gniazdo_ >= 0) wyslij_(S_NOWOSC, t, sizeof(t), wszyscy_());
+  }
   std::function<void(SyncObecny &)> opisz;      // YAML: rola, alarm i opis tego modułu
   std::function<void(const Modul &, bool)> alarm;  // zmiana ostrzeżenia w innym module
   // v0.25: ktoś potwierdził ostrzeżenie modułu o tej nazwie; v0.30: w ostatnim bajcie jego rodzaj (0 = starsza wersja)
@@ -907,6 +914,14 @@ class Synchro {
         else if (h.typ == S_CHCE) pytanie_(ile, a);
         else if (h.typ == S_NAZWA) nazwa_(h, ile);
         else if (h.typ == S_EKRAN) ekran_(h, ile);
+        else if (h.typ == S_NOWOSC) {
+          if (ile == 12 && nowosc && nazwa != h.nazwa) {
+            char t[12];
+            memcpy(t, buf_ + sizeof(h), sizeof(t));
+            t[11] = 0;
+            nowosc(t);
+          }
+        }
         else if (h.typ == S_ROZUMIEM) {
           if (ile == 24 && rozumiem) {
             char k[24];
