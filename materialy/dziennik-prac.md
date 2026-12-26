@@ -198,6 +198,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   26.12: 0.62 wstawiona do kanału testowego.
   Moduł przenośny 2,8" ma już 0.62 z kanału testowego; blokada dotyku i wygaszanie ekranu działają na płytce (sprawdził użytkownik). Radio na ekranie głównym i działy ustawień: jeszcze bez potwierdzenia.
   0.63: klawisze Wi-Fi i monitora u góry, ekran zostaje na monitorze, przeglądanie zapisanych monitorowań z karty, pewniejszy powrót Wi-Fi, kafle ustawień w kolorze klawiszy. Na 0.62 użytkownik potwierdził: Wi-Fi po monitorowaniu wróciło. 0.63 na płytce jeszcze niesprawdzona.
+  0.63 na module przenośnym: podgląd zapisanych monitorowań działa (ponad 40 sieci), ale strony się nie przełączały (`przebuduj` nie znał tego ekranu). Poprawione w 0.64, razem z dwiema kolumnami, kolorami menu i nazwą zalogowanego domownika.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

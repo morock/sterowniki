@@ -1731,6 +1731,11 @@ script:
             otworz(E_POGODA);
             return;
           }
+          if (a >= A_MONSIEC0 && a <= A_MONSIEC_OST) {
+            const std::string t = mon_szczegoly(a - A_MONSIEC0);
+            if (!t.empty()) id(komunikat).execute(t);
+            return;
+          }
           if (a >= A_MONPLIK0 && a <= A_MONPLIK_OST) {
             const int i = mon_strona * MON_PLIKOW + a - A_MONPLIK0;
             if (i >= (int) mon_lista.size()) return;

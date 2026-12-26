@@ -302,7 +302,7 @@ def ekrany_h(t):
     t = z("INA219 albo INA3221: SDA do IO23, SCL do IO%d", f"INA219 albo INA3221: SDA do IO{BAT_SDA}, SCL do IO%d")
     # ekran Radio (radio43.h): Menu -> Radio
     t = z("#include \"rek_http.h\"\n", "#include \"rek_http.h\"\n#include \"radio43.h\"\n")
-    t = z("{\"Wygas ekran\", A_EKRAN_WYLACZ, 0x5D4037}};", "{\"Wygas ekran\", A_EKRAN_WYLACZ, 0x5D4037}, {\"Radio\", A_RADIO, 0x2E7D32}};")
+    t = z("{\"Wygas ekran\", A_EKRAN_WYLACZ, 0}};", "{\"Wygas ekran\", A_EKRAN_WYLACZ, 0}, {\"Radio\", A_RADIO, 0}};")
     t = z("    case E_GRY: gry.buduj(lista); return \"Gry\";\n",
           "    case E_RADIO: radio43.buduj(lista); return \"Radio\";\n    case E_GRY: gry.buduj(lista); return \"Gry\";\n")
     t = z("    case E_GRY: gry.odswiez(); break;\n",

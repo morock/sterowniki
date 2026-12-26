@@ -1068,11 +1068,18 @@ inline void buduj_menu(lv_obj_t *l) {
     return;
   }
   // v0.42: ekran, dźwięk, Wi-Fi i restart są w Ustawieniach, dziennik w Info, Webasto i rekuperator w Ustaw funkcje
-  static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Blokada", A_DOTYK_BLOK, 0x5D4037},
-                                 {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0x1E88E5}, {"Wygas ekran", A_EKRAN_WYLACZ, 0x5D4037}};
+  static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Blokada", A_DOTYK_BLOK, 0},
+                                 {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0}, {"Wygas ekran", A_EKRAN_WYLACZ, 0}};
   // v0.62: całość na jednej stronie; "Dom z daleka" jest w "Wybierz modul", tak jak radio
   static const int ILE = sizeof(P) / sizeof(P[0]);
-  u_menu(l, P, ILE, ILE > 6 ? 26 : 34, &lv_font_montserrat_12);
+  const bool ciasno = ILE > 6 || kui.co == V_KOCIOL || kui.co == V_AKWARIUM || kui.co == V_REKUPERACJA;  // dodatkowy rząd klawiszy
+  u_menu(l, P, ILE, ciasno ? 26 : 34, &lv_font_montserrat_12);
+  if (domownicy.jest(domownicy.osoba)) {  // kto jest zalogowany
+    lv_obj_t *n = lv_obj_get_child(lv_obj_get_child(lv_obj_get_child(l, 1), 1), 0);
+    const std::string imie = domownicy.u.o[domownicy.osoba].imie;
+    u_txt(n, ciasno ? LV_SYMBOL_OK " " + imie : TL("Domownicy") + ("\n" LV_SYMBOL_OK " " + imie));
+    lv_obj_set_style_text_align(n, LV_TEXT_ALIGN_CENTER, 0);
+  }
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
   const Modul *m = uklad.u.zrodlo[0] ? sync_modul.wybrany_modul() : sync_modul.znajdz(uklad.u.odczyt);
@@ -1082,7 +1089,7 @@ inline void buduj_menu(lv_obj_t *l) {
   u_kafel_opis(r, 98, 42, TL("Wlasny"), sync_modul.rola == M_ODBIOR ? TL("czujniki") : FUNKCJA_TXT[sync_modul.rola], A_GLOWNY0 + G_WLASNY,
                uklad.u.glowny == G_WLASNY);
   static const Przycisk U[3] = {{"Ustaw zegar", A_BUDZIKI, 0}, {"Wybierz modul", A_MODULY, 0}, {"Ustaw funkcje", A_FUNKCJA, 0}};
-  u_menu(l, U, 3, 28, &lv_font_montserrat_12);
+  u_menu(l, U, 3, ciasno ? 30 : 42, &lv_font_montserrat_12);
   // klawisze tego, co właśnie widać na ekranie głównym
   static const Przycisk K[3] = {{"Zasyp", A_ZASYP, 0}, {"Spalanie", A_SPALANIE, 0}, {"Liczniki", A_LICZNIKI, 0}};
   static const Przycisk W[2] = {{"Wykres", A_AKW_WYKRES, 0}, {"Harmonogram", A_HARM, 0}};
@@ -1771,7 +1778,7 @@ inline void odswiez_wifi() {
 }
 
 // v0.61: monitor sieci (monitor_sieci.h); najnowsze na górze
-constexpr int MON_WIERSZY = 8;
+constexpr int MON_WIERSZY = 16;  // na stronie, w dwóch kolumnach
 inline int mon_strona = 0;
 inline void mon_nawigacja(lv_obj_t *l, bool czas) {  // strony; czas = od najnowszych
   const lv_font_t *F12 = &lv_font_montserrat_12;
@@ -1789,10 +1796,16 @@ inline int mon_stron(int n, int na_stronie) {
   return stron;
 }
 inline void mon_wiersze(lv_obj_t *l) {
+  lv_obj_t *w = u_pole(l, &st_pusty);
+  lv_obj_set_size(w, lv_pct(100), LV_SIZE_CONTENT);
+  lv_obj_set_flex_flow(w, LV_FLEX_FLOW_ROW_WRAP);
+  lv_obj_set_style_pad_row(w, 4, 0);
+  lv_obj_set_style_pad_column(w, 4, 0);
+  lv_obj_remove_flag(w, LV_OBJ_FLAG_CLICKABLE);
   for (int i = 0; i < MON_WIERSZY; i++) {
-    lv_obj_t *r = u_pole(l, &st_wiersz);
-    lv_obj_set_size(r, lv_pct(100), 36);
-    lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_t *r = u_pole(w, &st_wiersz);
+    lv_obj_set_size(r, 148, 36);
+    lv_obj_add_event_cb(r, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) (A_MONSIEC0 + i));  // czas i reszta po stuknięciu
     lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
     kui.wart[i] = u_napis_xy(r, 0, 2, "", &lv_font_montserrat_14, 0xFFFFFF);
     kui.wart[MON_WIERSZY + i] = u_napis_xy(r, 0, 19, "", &lv_font_montserrat_12, 0xC8D0D8);
@@ -1834,8 +1847,17 @@ inline void mon_zbierz() {
   closedir(d);
   std::sort(mon_lista.begin(), mon_lista.end(), std::greater<std::string>());
 }
+inline MonPlik &mon_otwarty() {
+  static MonPlik p;
+  return p;
+}
+// "2026-12-26 07:40:12" -> "26.12 07:40"; bez zegara jest "+0:03:12"
+inline std::string mon_kiedy(const std::string &t, bool dzien) {
+  return t.size() < 16 ? t : (dzien ? t.substr(8, 2) + "." + t.substr(5, 2) + " " : std::string()) + t.substr(11, 5);
+}
+inline std::string mon_opis(int rssi, int kanal, const char *zabezp) { return esphome::str_sprintf("%d  k.%d  ", rssi, kanal) + TL(zabezp); }
 inline void buduj_monpliki(lv_obj_t *l) {
-  static MonPlik plik;
+  MonPlik &plik = mon_otwarty();
   mon_nawigacja(l, mon_plik.empty());
   if (mon_plik.empty()) {
     mon_zbierz();
@@ -1858,10 +1880,29 @@ inline void buduj_monpliki(lv_obj_t *l) {
     lv_obj_remove_flag(lv_obj_get_parent(kui.wart[i]), LV_OBJ_FLAG_HIDDEN);
     u_txt(kui.wart[i], z.nazwa == "(ukryta)" ? std::string(TL("(ukryta)")) : pogoda::bez_ogonkow(z.nazwa));
     u_kolor(kui.wart[i], mon_kolor(z.naj));
-    // "2026-12-26 07:40:12" -> "26.12 07:40"; bez zegara jest "+0:03:12"
-    auto kiedy = [](const std::string &t, bool dzien) { return t.size() < 16 ? t : (dzien ? t.substr(8, 2) + "." + t.substr(5, 2) + " " : std::string()) + t.substr(11, 5); };
-    u_txt(kui.wart[MON_WIERSZY + i], esphome::str_sprintf("%d dBm  k. %d  ", z.naj, z.kanal) + TL(z.zabezp.c_str()) + "  " + kiedy(z.od, true) + " - " + kiedy(z.ost, false));
+    u_txt(kui.wart[MON_WIERSZY + i], mon_opis(z.naj, z.kanal, z.zabezp.c_str()));
   }
+}
+inline int mon_kolejnosc(uint8_t *k) {  // najnowsze pierwsze
+  const int n = monitor.ile;
+  for (int i = 0; i < n; i++) k[i] = i;
+  std::stable_sort(k, k + n, [](uint8_t a, uint8_t b) { return monitor.s[a].od > monitor.s[b].od; });
+  return n;
+}
+inline std::string mon_szczegoly(int i) {  // stuknięta sieć, w monitorze albo w zapisanym pliku
+  const int nr = mon_strona * MON_WIERSZY + i;
+  std::string nazwa, reszta, czas;
+  if (kui.otwarty == E_MONPLIKI) {
+    MonPlik::Zapis z;
+    if (mon_plik.empty() || !mon_otwarty().czytaj(nr, &z, 1)) return "";
+    nazwa = z.nazwa, reszta = mon_opis(z.naj, z.kanal, z.zabezp.c_str()), czas = mon_kiedy(z.od, true) + " - " + mon_kiedy(z.ost, false);
+  } else {
+    uint8_t k[MonitorLogika::MAKS];
+    if (!monitor.trwa() || nr >= mon_kolejnosc(k)) return "";
+    const MonSiec &x = monitor.s[k[nr]];
+    nazwa = x.o.ssid, reszta = mon_opis(x.o.rssi, x.o.kanal, mon_zabezp(x.o.auth)), czas = mon_czas(x.od, "%d.%m %H:%M") + " - " + mon_czas(x.ost, "%H:%M");
+  }
+  return (nazwa.empty() || nazwa == "(ukryta)" ? std::string(TL("(ukryta)")) : pogoda::bez_ogonkow(nazwa)) + "\n" + reszta + "\n" + TL("Widac: ") + czas;
 }
 inline void odswiez_monitor() {
   if (kui.otwarty != E_MONITOR || !kui.a[0]) return;
@@ -1871,9 +1912,7 @@ inline void odswiez_monitor() {
   else t += monitor.pominiete ? TL("\nLista pelna") : TL("\nWi-Fi wylaczone, wroci po zakonczeniu");
   u_txt(kui.a[0], t);
   uint8_t k[MonitorLogika::MAKS];
-  const int n = monitor.ile;
-  for (int i = 0; i < n; i++) k[i] = i;
-  std::stable_sort(k, k + n, [](uint8_t a, uint8_t b) { return monitor.s[a].od > monitor.s[b].od; });
+  const int n = mon_kolejnosc(k);
   mon_stron(n, MON_WIERSZY);
   const uint32_t teraz = (uint32_t) ::time(nullptr);
   for (int i = 0; i < MON_WIERSZY; i++) {
@@ -1888,8 +1927,7 @@ inline void odswiez_monitor() {
     const bool widac = teraz - x.ost < 30;
     u_txt(kui.wart[i], x.o.ssid[0] ? pogoda::bez_ogonkow(x.o.ssid) : std::string(TL("(ukryta)")));
     u_kolor(kui.wart[i], !widac ? 0x8A949E : mon_kolor(x.o.rssi));
-    u_txt(kui.wart[MON_WIERSZY + i], esphome::str_sprintf("%d dBm  k. %d  ", x.o.rssi, x.o.kanal) + TL(mon_zabezp(x.o.auth)) + "  " +
-                                         mon_czas(x.od, "%d.%m %H:%M") + " - " + mon_czas(x.ost, "%H:%M"));
+    u_txt(kui.wart[MON_WIERSZY + i], mon_opis(x.o.rssi, x.o.kanal, mon_zabezp(x.o.auth)));
   }
 }
 
@@ -2610,7 +2648,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
-      kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY) return;
+      kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI) return;
   const int32_t y = lv_obj_get_scroll_y(kui.lista);
   utworz_podrzedna(kui.lista, kui.otwarty);
   odswiez_podrzedna();

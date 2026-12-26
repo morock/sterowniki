@@ -18,6 +18,9 @@ Program awaryjny 1.1 (Mobilna1)
 
 v0.64 (w przygotowaniu)
   - "Sprawdz aktualizacje" także w Ustawienia -> Sieć i pogoda (dotąd tylko na ekranie Info).
+  - Poprawka: strony w zapisanych monitorowaniach dają się przełączać.
+  - Monitor sieci i zapisane: dwie kolumny, dwa razy więcej sieci na stronie. Stuknięcie w sieć pokazuje, kiedy była widoczna.
+  - Menu: wszystkie klawisze w jednym kolorze, dolny rząd większy, pod "Domownicy" widać, kto jest zalogowany.
 
 v0.63 - 2026-12-26 (testowa)
   - Ustawienia: kafle działów w tym samym kolorze co klawisze w menu.
