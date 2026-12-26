@@ -64,7 +64,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 nazwa = f"modul28p-awaryjny-{wersja}-{awar[176:184].hex()[:8]}.ota.bin"
 (OUT / nazwa).write_bytes(awar)
 # app_elf_sha256 z esp_app_desc_t: 24 + 8 bajtów nagłówków, w opisie od 144
-(OUT / "awaryjny.json").write_text(json.dumps({"wersja": wersja, "plik": nazwa, "md5": hashlib.md5(awar).hexdigest(), "sha": awar[176:184].hex()}), encoding="utf-8")
+(OUT / "program-awaryjny.json").write_text(json.dumps({"wersja": wersja, "plik": nazwa, "md5": hashlib.md5(awar).hexdigest(), "sha": awar[176:184].hex()}), encoding="utf-8")
 
 # manifest.py bierze plik *.factory.bin z .esphome
 cel = plik(BUILD, "firmware.factory.bin")

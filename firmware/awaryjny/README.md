@@ -90,8 +90,8 @@ z ESPHome jest wyłączona, wraca po wyjściu z listy. Nowa sieć trafia na pocz
 `kolaj_wifi`) i moduł uruchamia się ponownie. „Własna sieć” wyłącza szukanie, więc telefon nie traci połączenia;
 na stronie http://192.168.4.1 można wpisać sieć albo wysłać plik.
 
-Aktualizacja (od programu głównego 0.65, moduł przenośny ze strony): `../moduly/awaryjny_nowy.h` porównuje sumę z
-`awaryjny.json` na stronie i sam zapisuje nowszy program awaryjny. Starsze: plik na ekranie Naprawa albo USB ze strony.
+Aktualizacja (od programu głównego 0.65, moduł przenośny ze strony): `../moduly/awaryjny_nowy.h` porównuje numer wersji z
+`program-awaryjny.json` na stronie i sam zapisuje nowszy program awaryjny. Starsze: plik na ekranie Naprawa albo USB ze strony.
 
 ## Sprawdzanie
 

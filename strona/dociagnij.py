@@ -49,14 +49,14 @@ def program(site, katalog):
             if dane is None or "/" in nazwa or ("md5" in p and hashlib.md5(dane).hexdigest() != p["md5"]):
                 sys.exit(f"{katalog}/{nazwa}: brak pliku albo zła suma kontrolna")
             (cel / nazwa).write_bytes(dane)
-    a = pobierz(f"{katalog}/awaryjny.json") if katalog.endswith("/modul28p-cyd28") else None
-    if a:  # program awaryjny modułu przenośnego (od 0.65)
+    a = pobierz(f"{katalog}/program-awaryjny.json") if katalog.endswith("/modul28p-cyd28") else None
+    if a:  # program awaryjny modułu przenośnego (od 0.68; starego awaryjny.json celowo nie ma, patrz awaryjny_nowy.h)
         o = json.loads(a)
         dane = pobierz(f"{katalog}/{o['plik']}")
         if dane is None or "/" in o["plik"] or hashlib.md5(dane).hexdigest() != o["md5"]:
             sys.exit(f"{katalog}/{o['plik']}: brak pliku albo zła suma kontrolna")
         (cel / o["plik"]).write_bytes(dane)
-        (cel / "awaryjny.json").write_bytes(a)
+        (cel / "program-awaryjny.json").write_bytes(a)
     (cel / "manifest.json").write_bytes(m)
     return f"{katalog}: {d['version']}"
 

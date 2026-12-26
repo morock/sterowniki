@@ -28,6 +28,8 @@ v0.68 - 2026-12-26 (testowa)
   - Poprawka: "Brak programu awaryjnego" przy aktualizacji. Moduł po każdej publikacji wymieniał program awaryjny na taki
     sam i w tym czasie nie mógł zaktualizować głównego. Teraz wymienia go tylko wtedy, gdy ma on nowy numer wersji.
   - Gdy programu awaryjnego brakuje, moduł najpierw sam go pobiera, a potem aktualizuje główny.
+  - Gdy pamięć jest pocięta i pobieranie by się nie udało, moduł nie rusza działającego programu awaryjnego. W wolnej
+    chwili uruchamia się od nowa i pobiera go zaraz po starcie. Powód nieudanej próby jest w Dzienniku zdarzeń.
 
 v0.67 - 2026-12-26 (testowa)
   - Ustawienia -> Moduł: "Co nowego", historia zmian z opisem każdej wersji (tylko po polsku). Po aktualizacji opis nowej wersji

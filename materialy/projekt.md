@@ -214,7 +214,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Więcej o problemach z 24.12:** `materialy/problemy-i-rozwiazania.md`.
 
 ## 8. Stan i co dalej
-- **Program awaryjny aktualizuje się sam (v0.65, `moduly/awaryjny_nowy.h`, tylko 28p):** `zloz_przenosny.py` publikuje obok manifestu `awaryjny.json`
+- **Program awaryjny aktualizuje się sam (v0.65, `moduly/awaryjny_nowy.h`, tylko 28p):** `zloz_przenosny.py` publikuje obok manifestu `program-awaryjny.json`
   (plik, MD5, początek `app_elf_sha256`). Numeru wersji nie da się odczytać z nagłówka programu: ESPHome wpisuje tam własny. Pierwszy sektor zapisywany na końcu.
   Sprawdzone w QEMU: wymiana, zerwane pobieranie, zła suma, odcięty prąd, brak pliku.
 - **Program awaryjny ze strony (v0.68):** każde budowanie daje inną sumę tego samego programu, dlatego moduł porównuje numer `wersja_awaryjna`. Każda zmiana programu awaryjnego = nowy numer, inaczej

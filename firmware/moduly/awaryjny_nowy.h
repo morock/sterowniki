@@ -1,14 +1,17 @@
 // =====================================================================
 //  Program główny sam aktualizuje program awaryjny (v0.65)
 //
-//  Tylko moduł przenośny ze strony (generuj_moduly.py 28p). Obok manifest.json leży awaryjny.json: plik, MD5 i początek
+//  Tylko moduł przenośny ze strony (generuj_moduly.py 28p). Obok manifest.json leży program-awaryjny.json: plik, MD5 i początek
 //  sumy SHA-256 z nagłówka programu. Inny numer wersji niż w module = jest nowszy. Sama suma nie wystarcza: zmienia się przy
 //  każdym budowaniu, więc do v0.67 każda publikacja wymieniała ten sam program, a główny nie mógł się wtedy zaktualizować.
 //  Program awaryjny jest jeden, więc w czasie zapisu (ok. minuty) modułu nie ma co ratować. Dlatego:
 //  - pierwszy sektor jest kasowany na początku, a zapisywany na końcu, po sprawdzeniu MD5: przerwany zapis nie udaje
 //    dobrego programu, a moduł po restarcie zaczyna od nowa;
 //  - zaczyna dopiero po 5 minutach dobrej pracy i minucie bez dotykania ekranu, nie na słabej baterii.
+//  - szyfrowane pobieranie potrzebuje 16 kB pamięci w jednym kawałku. Gdy po dłuższej pracy go nie ma, moduł w wolnej chwili
+//    uruchamia się od nowa i pobiera zaraz po starcie (najwyżej raz dla nowej wersji, trzy razy, gdy awaryjnego brakuje).
 //  Pobiera po kawałku w pętli programu, więc ekran działa dalej.
+//  Do v0.67 opis nazywał się awaryjny.json; tej nazwy już nie używać, bo tamte wersje kasowały program przed sprawdzeniem pamięci.
 // =====================================================================
 #pragma once
 #include <memory>
@@ -37,9 +40,10 @@ inline bool aw_nowy_opis(const std::string &j, AwNowyPlik &p) {
 
 class AwNowy {
  public:
-  const char *adres = "";           // .../awaryjny.json
+  const char *adres = "";           // .../program-awaryjny.json
   esphome::http_request::HttpRequestComponent *http = nullptr;
   bool (*wolno)() = nullptr;        // automat włączony, jest sieć, bateria nie jest słaba, nikt nie dotyka ekranu
+  bool (*spokoj)() = nullptr;       // nikt nie korzysta z modułu, nic nie dzwoni: można uruchomić od nowa
   void (*log)(const std::string &) = nullptr;
   uint32_t po_starcie = 300000;
 
@@ -49,10 +53,12 @@ class AwNowy {
     using namespace esphome::http_request;
     switch (stan_) {
       case CZEKA:
-        if (ms < (brak() ? 30000 : po_starcie) || (pytane_ && ms - pytane_ < przerwa_) || !wolno || !wolno()) return;
+        if (restarty_ < 0) restarty_ = czytaj_();
+        if (ms < (restarty_ || brak() ? 30000 : po_starcie) || (pytane_ && ms - pytane_ < przerwa_) || !wolno || !wolno()) return;
         pytane_ = ms | 1;
         przerwa_ = 6 * 3600000u;
         if (!aw_partycja(true)) return;
+        if (brak() && restart_(ms, 3)) return;
         if (polacz_(adres)) stan_ = OPIS;
         return;
       case OPIS: {
@@ -70,13 +76,15 @@ class AwNowy {
           przerwa_ = 1800000;
           return;
         }
-        if (p.sha == aw_suma()) return aw_wersja_zapisz(p.wersja);
-        if (aw_wersja() == "v" + p.wersja) return;  // ta sama wersja, tylko zbudowana jeszcze raz
+        const bool to_samo = p.sha == aw_suma();
+        if (to_samo) aw_wersja_zapisz(p.wersja);
+        if (to_samo || aw_wersja() == "v" + p.wersja) return zapisz_ile_(0);  // ta sama wersja, tylko zbudowana jeszcze raz
         plik_ = p;
         ile_ = 0;
         // szyfrowane dane przychodzą w kawałkach po 16 kB: gdy pamięć jest pocięta, nie ruszać działającego programu (Mobilna1, 0.66)
-        if (!brak() && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 28 * 1024) {
+        if (!brak() && malo_ram_()) {
           przerwa_ = 1800000;
+          restart_(ms, 1);
           return;
         }
         // miejsce na dane przed połączeniem: brak pamięci ma wyjść, zanim cokolwiek zostanie skasowane
@@ -144,6 +152,33 @@ class AwNowy {
  private:
   static constexpr size_t SEKTOR = 4096;
   enum Stan : uint8_t { CZEKA, OPIS, LACZY, POBIERA };
+  static bool malo_ram_() { return heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 28 * 1024; }
+  static int czytaj_() {
+    nvs_handle_t h;
+    uint8_t n = 0;
+    if (nvs_open("kolaj_awar", NVS_READONLY, &h) == ESP_OK) {
+      if (nvs_get_u8(h, "restarty", &n) != ESP_OK) n = 0;
+      nvs_close(h);
+    }
+    return n;
+  }
+  void zapisz_ile_(int n) {
+    if (n == restarty_) return;
+    nvs_handle_t h;
+    if (nvs_open("kolaj_awar", NVS_READWRITE, &h) != ESP_OK) return;
+    if (nvs_set_u8(h, "restarty", n) == ESP_OK && nvs_commit(h) == ESP_OK) restarty_ = n;
+    nvs_close(h);
+  }
+  // pamięć jest pocięta: zacząć od nowa z całą. Tylko gdy licznik dał się zapisać, żeby nie robić tego bez końca
+  bool restart_(uint32_t ms, int najwyzej) {
+    if (!malo_ram_() || ms < 600000 || restarty_ >= najwyzej || !spokoj || !spokoj()) return false;
+    const int bylo = restarty_;
+    zapisz_ile_(bylo + 1);
+    if (restarty_ == bylo) return false;
+    if (log) log(TL("Restart: pamiec dla programu awaryjnego"));
+    esphome::App.safe_reboot();
+    return true;
+  }
   bool polacz_(const std::string &u) {
     http_ = http ? http->begin(u.c_str(), "GET", std::string(), {}, {}, 30000) : nullptr;
     if (!http_) przerwa_ = 1800000;
@@ -165,7 +200,7 @@ class AwNowy {
     bufor_.reset();
     stan_ = CZEKA;
     przerwa_ = ok ? 6 * 3600000u : brak() ? 120000 : 600000;
-    if (ok) aw_wersja_zapisz(plik_.wersja);
+    if (ok) aw_wersja_zapisz(plik_.wersja), zapisz_ile_(0);
     ESP_LOGI("awaryjny", "Program awaryjny %s: %s (%u B)", plik_.wersja.c_str(), ok ? "wgrany" : blad, (unsigned) ile_);
     if (log) log(std::string(ok ? TL("Nowy program awaryjny ") : TL("Nieudana aktualizacja awaryjnego ")) + plik_.wersja +
                  (ok ? "" : esphome::str_sprintf(": %s, %u kB, RAM %u/%u", blad, (unsigned) (ile_ / 1024), (unsigned) (ram / 1024), (unsigned) (blok / 1024))));
@@ -177,6 +212,7 @@ class AwNowy {
   const esp_partition_t *cel_ = nullptr;
   size_t ile_ = 0, rozmiar_ = 0, w_buforze_ = 0;
   uint32_t pytane_ = 0, przerwa_ = 0, dane_ms_ = 0;
+  int restarty_ = -1;
   Stan stan_ = CZEKA;
 };
 inline AwNowy aw_nowy;

@@ -186,11 +186,15 @@ if PLYTKA == "28p":  # program awaryjny też aktualizuje się ze strony (awaryjn
     # obrazki do pokazu (narzedzia/pokaz_obrazy.py); na innych płytkach pokaz jest bez nich, bo brakuje miejsca
     src = zamien(src, "    - pokaz.h\n", "    - pokaz_obrazy.h\n    - pokaz.h\n")
     src = zamien(src, '            kolaj::nowosci.start("${wersja}");\n', '            kolaj::nowosci.start("${wersja}");\n'
-                 f'            kolaj::aw_nowy.adres = "{MANIFEST.replace("manifest.json", "awaryjny.json")}";\n'
+                 f'            kolaj::aw_nowy.adres = "{MANIFEST.replace("manifest.json", "program-awaryjny.json")}";\n'
                  '            kolaj::aw_nowy.http = id(polaczenia);\n'
                  '            kolaj::aw_nowy.wolno = []() -> bool {\n'
                  '              if (!network::is_connected() || kolaj::Nowosci::czeka_na_prad()) return false;\n'
                  '              return kolaj::AwNowy::brak() || (id(auto_aktualizacja).state && lv_display_get_inactive_time(nullptr) > 60000);\n'
+                 '            };\n'
+                 '            kolaj::aw_nowy.spokoj = []() -> bool {\n'
+                 '              return lv_display_get_inactive_time(nullptr) > 300000 && !kolaj::uklad.dzwoni() && !kolaj::bud_okno && !kolaj::ost_okno &&\n'
+                 '                     !kolaj::wiad_okno && !kolaj::pokaz.trwa();\n'
                  '            };\n'
                  '            kolaj::aw_nowy.log = [](const std::string &t) { pogoda::loguj(pogoda::K_INFO, t, kolaj::koc.czas_ok ? kolaj::koc.teraz : 0); };\n'
                  '            kolaj::nowosci.zajete = []() -> bool { return kolaj::aw_nowy.zajety() || kolaj::AwNowy::brak(); };\n'

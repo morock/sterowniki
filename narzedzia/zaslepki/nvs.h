@@ -52,3 +52,5 @@ inline esp_err_t nvs_get_stats(const char *, nvs_stats_t *s) {
   *s = nvs_stats_t{};
   return ESP_OK;
 }
+inline esp_err_t nvs_get_str(nvs_handle_t h, const char *k, char *v, size_t *n) { return nvs_get_blob(h, k, v, n); }
+inline esp_err_t nvs_set_str(nvs_handle_t h, const char *k, const char *v) { return nvs_set_blob(h, k, v, strlen(v) + 1); }
