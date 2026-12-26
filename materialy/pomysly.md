@@ -199,3 +199,8 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 
 - Info: "Sprawdz aktualizacje" / "Zainstaluj". Ponawianie po 10 min, 1 h, 6 h, potem raz na dobę; liczba prób zostaje po restarcie.
 - Do wyjaśnienia: publiczna 0.33 z włączoną automatyczną aktualizacją pokazywała 0.55, ale sama jej nie zainstalowała.
+
+### Wersja programu awaryjnego na ekranie (26.12.2026, użytkownik chce: v0.66)
+- [ ] Info i Ustawienia -> Moduł: linia „Program awaryjny: 1.3”.
+- [ ] Program awaryjny, ekran Stan: własny numer wersji (dziś widać tylko wersję programu głównego).
+- Uwaga: nagłówek programu zawiera wersję ESPHome, nie naszą, więc numer trzeba zapisać osobno (np. program awaryjny w NVS przy starcie, główny po udanej wymianie).
