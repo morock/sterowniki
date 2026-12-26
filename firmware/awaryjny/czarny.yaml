@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu Czarny. Nazwa taka sama jak w ../moduly/czarny.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: czarny
+  friendly_name: Czarny
+packages:
+  awaryjny: !include awaryjny.yaml

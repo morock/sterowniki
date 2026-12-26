@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu Samochód. Nazwa taka sama jak w ../moduly/samochod.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: samochod
+  friendly_name: Samochód
+packages:
+  awaryjny: !include awaryjny.yaml

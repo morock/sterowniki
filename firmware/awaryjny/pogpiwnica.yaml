@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu PogPiwnica. Nazwa taka sama jak w ../moduly/pogpiwnica.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: pogpiwnica
+  friendly_name: PogPiwnica
+packages:
+  awaryjny: !include awaryjny.yaml

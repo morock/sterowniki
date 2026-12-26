@@ -4,6 +4,8 @@
 #     .\przygotuj.ps1 -Cel ..\..\..\EspTool\esphome-pogpraca
 #     esphome run pogpraca.yaml --device 192.168.1.106
 substitutions:
+  podzial_plik: podzial_awaryjny.yaml   # v0.66: najpierw jednorazowo program awaryjny kablem (../awaryjny/README.md)
+  jezyki_plik: jezyk_en.yaml
   kociol_plik: piec_brak.yaml   # v0.49: bez sterownika kotła, tylko jego dane
   zdalny_plik: zdalny.yaml       # v0.49: noszony ze sobą, dom przez internet z telefonu
   device_name: pogpraca
@@ -21,5 +23,7 @@ substitutions:
 
 packages:
   kociol: !include kociol.yaml
+  duzy: !include duzy_program.yaml
+  pokaz_obrazy: !include pokaz_obrazy.yaml
 
 # czujniki baterii w Home Assistancie są we wspólnym kociol.yaml (v0.25)

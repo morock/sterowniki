@@ -1,0 +1,4 @@
+# Obrazki trybu awaryjnego do pokazu (pokaz.h): 96 kB, więc tylko na modułach z podziałem awaryjnym (v0.66)
+esphome:
+  includes:
+    - pokaz_obrazy.h

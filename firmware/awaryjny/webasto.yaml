@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu Webasto. Nazwa taka sama jak w ../moduly/webasto.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: webasto
+  friendly_name: Webasto
+packages:
+  awaryjny: !include awaryjny.yaml

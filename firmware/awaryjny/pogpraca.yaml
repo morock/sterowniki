@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu PogPraca. Nazwa taka sama jak w ../moduly/pogpraca.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: pogpraca
+  friendly_name: PogPraca
+packages:
+  awaryjny: !include awaryjny.yaml

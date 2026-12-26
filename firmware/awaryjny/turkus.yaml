@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu Turkus. Nazwa taka sama jak w ../moduly/turkus.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: turkus
+  friendly_name: Turkus
+packages:
+  awaryjny: !include awaryjny.yaml

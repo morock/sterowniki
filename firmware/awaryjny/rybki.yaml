@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu Rybki. Nazwa taka sama jak w ../moduly/rybki.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: rybki
+  friendly_name: Rybki
+packages:
+  awaryjny: !include awaryjny.yaml

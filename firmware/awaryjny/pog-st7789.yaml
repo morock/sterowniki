@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu Pog-ST7789. Nazwa taka sama jak w ../moduly/pog-st7789.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: pog-st7789
+  friendly_name: Pog-ST7789
+packages:
+  awaryjny: !include awaryjny.yaml

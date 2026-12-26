@@ -1,0 +1,6 @@
+# Program awaryjny dla modułu MiniW. Nazwa taka sama jak w ../moduly/miniw.yaml, żeby adres się nie zmieniał.
+substitutions:
+  device_name: miniw
+  friendly_name: MiniW
+packages:
+  awaryjny: !include awaryjny.yaml
