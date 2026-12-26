@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.60"
+  wersja: "0.61"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -113,6 +113,7 @@ esphome:
     - zdalny.h
     - radio_stacje.h
     - wps.h
+    - monitor_sieci.h
     - oszczedzanie.h
     - ogniwo.h
     - pobor.h
@@ -123,6 +124,7 @@ esphome:
     - kociol_ui.h
     - pilot.h
     - ekrany.h
+    - wykres_sd.h
     - aktualizacja.h
     - nowosci.h
     - domownicy.h
@@ -436,6 +438,11 @@ esphome:
             kui.wpis = id(koc_wpis);
             kui.pop_wpis = id(koc_pop_wpis);
             kui.akcja = [](int a) { id(koc_akcja).execute(a); };
+            duzy.zapisz = [] {
+              bool ok;
+              id(komunikat).execute(wykres_na_karte(ok));
+              return ok;
+            };
             // lista na ekranie "Ustawienia kotła"
             kui.dodaj_poz({"EKRAN", nullptr, nullptr, nullptr, "Ekran"});
             kui.dodaj_poz({"Motyw", nullptr, id(motyw_wybor)});
@@ -703,6 +710,7 @@ esphome:
   on_shutdown:
     then:
       - lambda: |-
+          if (kolaj::monitor.trwa()) kolaj::monitor.zapisz((uint32_t) ::time(nullptr));
           kolaj::koc.zapisz(true);
           kolaj::pompa.zapisz(true);
           if (kolaj::sync_modul.rola == kolaj::M_REKUPERACJA) kolaj::rek.zapisz();
@@ -950,7 +958,7 @@ interval:
           if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
           uklad.tick();
           bateria.tick(ts, ok);
-          zasieg.tick(ts, ok, millis(), wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN, !bateria.test.trwa() && !pobor.trwa());
+          zasieg.tick(ts, ok, millis(), wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN, !bateria.test.trwa() && !pobor.trwa() && !monitor.trwa());
           {  // ochrona baterii (v0.29) i oszczędzanie (v0.46, oszczedzanie.h): zapis na kartę, przygaszanie, uśpienie
             static bool sen_opisany = false;
             if (!sen_opisany) {
@@ -985,7 +993,7 @@ interval:
             const time_t budzik = ok ? uklad.nastepny(0, ts) : 0;
             bool jest_budzik = false;
             for (const auto &b : uklad.u.bud) jest_budzik |= b.wl;
-            const bool wolno = !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
+            const bool wolno = !monitor.trwa() && !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
             oszczedzanie.umie_spac = SEN_UMIE && sync_modul.rola == M_ODBIOR;
             if (bud_okno || pobor.trwa() || (byl >= 2 && swieci)) oszczedzanie.pokaz(ms);  // zapalił go dotyk, ostrzeżenie, budzik albo Home Assistant
             const int st = oszczedzanie.tick(ms, bezczynny, na_bat, id(wygaszanie).state, bateria.oszczedza(), wolno);
@@ -1555,6 +1563,7 @@ script:
     then:
       - lambda: |-
           if (id(ekran) == kolaj::E_WPS) kolaj::wps.przerwij();
+          if (id(ekran) == kolaj::E_MONITOR && kolaj::monitor.trwa() && pogoda::sd.ok()) { id(koc_akcja).execute(kolaj::A_MONITOR_STOP); return; }
           const int nr = kolaj::poprzedni();
           if (nr == kolaj::E_USTAWIENIA) kolaj::kui.grupa = -1;
           if (nr) id(koc_otworz).execute(nr);
@@ -1914,7 +1923,7 @@ script:
             #ifdef PELNY_POBOR
             case A_POBOR: otworz(E_POBOR); return;
             case A_POBOR_START:
-              if (pobor.trwa() || bateria.test.trwa()) return;
+              if (pobor.trwa() || bateria.test.trwa() || monitor.trwa()) return;
               if (!bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
               if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
               if (uklad.dzwoni() || uklad.drzemie() || webasto.wl) return tytul(TL("Teraz nie mozna"));
@@ -1923,14 +1932,50 @@ script:
               return;
             #endif
             case A_BAT_TEST:
-              if (bateria.test.trwa() || pobor.trwa()) return;
+              if (bateria.test.trwa() || pobor.trwa() || monitor.trwa()) return;
               if (bateria.adc || !bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
               if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
               bateria.test.start(millis());
               odswiez_podrzedna();
               return;
             case A_PODLACZ: kui.skad = id(ekran); otworz(E_PODLACZ); return;
-            case A_WPS: wps.start(); otworz(E_WPS); return;
+            case A_WPS:
+              if (monitor.trwa()) return tytul(TL("Teraz nie mozna"));
+              wps.start();
+              otworz(E_WPS);
+              return;
+            case A_MONITOR:
+              if (!monitor.trwa()) {
+                if (wps.trwa() || pobor.trwa() || bateria.test.trwa()) return tytul(TL("Teraz nie mozna"));
+                if (szuka_wifi_od) wifi_koniec();
+                monitor.po_przebiegu = odswiez_monitor;
+                if (!monitor.start()) return tytul(TL("Za malo pamieci"));
+                koc.log(K_INFO, TL("Monitor sieci: start, modul bez Wi-Fi"));
+              }
+              otworz(E_MONITOR);
+              return;
+            case A_MONITOR_NOWSZE: case A_MONITOR_STARSZE:
+              mon_strona += a == A_MONITOR_STARSZE ? 1 : -1;
+              odswiez_podrzedna();
+              return;
+            case A_MONITOR_STOP: {
+              std::string t;
+              if (monitor.trwa()) {
+                if (!monitor.zakoncz(t)) {
+                  id(komunikat).execute(pogoda::sd.ok() ? TL("Nie udalo sie zapisac na karcie") : TL("Brak karty SD. Wloz karte i nacisnij jeszcze raz albo przytrzymaj: koniec bez zapisu."));
+                  return;
+                }
+                koc.log(K_OK, TL("Monitor sieci: koniec. ") + t);
+                id(komunikat).execute(t);
+              }
+              otworz(E_WIFI);
+              return;
+            }
+            case A_MONITOR_WYJDZ:
+              monitor.przerwij();
+              koc.log(K_INFO, TL("Monitor sieci: koniec bez zapisu"));
+              otworz(E_WIFI);
+              return;
             case A_WPS_STOP: wps.przerwij(); otworz(E_WIFI); return;
             case A_PRAWA: uklad.u.prawa = (uklad.u.prawa + 1) % Z_ILE; uklad.zmien(); odswiez_podrzedna(); return;
             case A_WPIS_DRUGI:

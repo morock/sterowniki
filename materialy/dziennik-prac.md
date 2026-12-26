@@ -191,6 +191,9 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Ranking gier: na dużych ekranach wiersze nachodziły na siebie (stały odstęp 17 px przy dwa razy większej czcionce). Odstęp liczy się teraz z wysokości pola;
   sprawdzone testem i na obrazkach 320x240 i 800x480, na płytce jeszcze nie. Wejdzie do następnej wersji.
   Sterownik kota 0.1.0 (`firmware/kot`): trzy serwa i laser, granice serw, cztery rogi pola, obrys, losowa zabawa z limitem czasu. Testy logiki i kompilacja dobre, na płytce niesprawdzony. Sterowanie z modułów z ekranem: następny krok.
+  Sterownik kota 0.2.0 (suwaki, granice serw ustawiane ze strony) wgrany wieczorem na płytkę; źródła jeszcze nie w repo. Kalibracja niedokończona, płytka na razie odłączona.
+  Przenośny moduł 2,8" (PogPraca) dostał 0.60: ustawienia bez zmian, RAM 60 kB (minimum 30).
+- **26.12:** 0.61: monitor sieci Wi-Fi z zapisem na kartę SD i zapis danych każdego wykresu do CSV. Testy logiki (22) i obrazki ekranów dobre, na płytce jeszcze niesprawdzone.
 
 **Otwarte:** serwa na KC868, test wiadomości, przymiarka obudów, błąd zapisu na SD po starcie (errno 5, na razie ponawiany),
 próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".

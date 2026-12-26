@@ -1395,3 +1395,31 @@ Sama wgra sie po podlaczeniu ladowarki.	It will install once the charger is conn
 Nieudane proby: %d, nastepna za %d min.	Failed attempts: %d, next in %d min.
 Nieudane proby: %d, nastepna za %d h.	Failed attempts: %d, next in %d h.
 Zainstaluj 	Install 
+Monitoruj sieci	Monitor networks
+Monitor sieci dziala - pokaz	Network monitor running - show
+Monitor sieci	Network monitor
+Przerwij i zapisz na karte SD	Stop and save to SD card
+Nowsze	Newer
+Starsze	Older
+Modul jest teraz bez Wi-Fi i tylko slucha. Zapis na karte takze sam, co 5 minut. Przytrzymanie czerwonego przycisku: koniec bez zapisu tego, co przybylo.	The module is off Wi-Fi now and only listens. It also saves to the card every 5 minutes. Hold the red button to stop without saving the newest entries.
+Monitor zatrzymany	Monitor stopped
+Od %s   znaleziono: %d, bez hasla: %d	Since %s   found: %d, open: %d
+\nBrak karty SD, wloz ja przed zapisem	\nNo SD card, insert one before saving
+\nLista pelna	\nList full
+(ukryta)	(hidden)
+Za malo pamieci	Not enough memory
+Monitor sieci: start, modul bez Wi-Fi	Network monitor: start, module off Wi-Fi
+Nie udalo sie zapisac na karcie	Could not save to the card
+Brak karty SD. Wloz karte i nacisnij jeszcze raz albo przytrzymaj: koniec bez zapisu.	No SD card. Insert one and press again, or hold to stop without saving.
+Monitor sieci: koniec. 	Network monitor: end. 
+Monitor sieci: koniec bez zapisu	Network monitor: end, not saved
+Nie znaleziono zadnej sieci	No networks found
+Zapisano: %d	Saved: %d
+Czekam na godzine, sprobuj za chwile	Waiting for the time, try again soon
+Zapisano na karcie SD:\n	Saved to the SD card:\n
+bez hasla	open
+WPA2 firmowa	WPA2 enterprise
+WPA3 firmowa	WPA3 enterprise
+WPA2/WPA3 firmowa	WPA2/WPA3 enterprise
+WPA firmowa	WPA enterprise
+inne	other

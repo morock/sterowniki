@@ -16,6 +16,13 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.61 - 2026-12-26 (testowa)
+  - Sieć Wi-Fi -> "Monitoruj sieci": moduł odłącza się od Wi-Fi i spisuje sieci w okolicy: nazwa, zasięg, kanał, zabezpieczenia,
+    kiedy widziana pierwszy i ostatni raz. "Przerwij i zapisz" zapisuje plik CSV na karcie SD (katalog monitor) i wraca do Wi-Fi.
+    W trakcie zapis na kartę także sam, co 5 minut. Ekran może zgasnąć, moduł nie zasypia.
+  - Każdy wykres na całym ekranie ma przycisk z dyskietką: zapisuje dane do pliku CSV na karcie SD (katalog wykresy).
+  - Ranking gier: większe odstępy między wierszami na dużych ekranach.
+
 v0.60 - 2026-12-25 (testowa)
   - Kocioł: stan zasobnika schodzi poniżej zera i pokazuje, ile spalono po obliczeniowym końcu węgla. Załadunek liczy się od zera,
     minus nie zmniejsza nowego węgla. Prognoza i pasek przy minusie pokazują zero.

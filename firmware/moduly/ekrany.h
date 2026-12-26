@@ -19,6 +19,7 @@
 #include "uklad.h"
 #include "internet.h"
 #include "wps.h"
+#include "monitor_sieci.h"
 #include "bateria.h"
 #include "gry.h"
 #include "webasto.h"
@@ -1692,7 +1693,7 @@ inline void wifi_tik(lv_timer_t *) {
   odswiez_wifi();
 }
 inline void wifi_szukaj() {
-  if (szuka_wifi_od) return;  // już szuka - kolejne stuknięcia nie zaczynają od nowa
+  if (szuka_wifi_od || monitor.trwa()) return;  // już szuka - kolejne stuknięcia nie zaczynają od nowa
   static bool zdarzenie = false;
   if (!zdarzenie)
     zdarzenie = esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_SCAN_DONE, [](void *, esp_event_base_t, int32_t, void *) { wifi_gotowe = true; },
@@ -1722,6 +1723,7 @@ inline void buduj_wifi(lv_obj_t *l) {
   lv_obj_set_size(u_przycisk(r, "Wpisz nazwe sieci", akcja_cb, LV_EVENT_CLICKED, A_SIEC_NAZWA, 0, &lv_font_montserrat_12), 149, 30);
   lv_obj_set_size(u_przycisk(r, "Polacz przez WPS", akcja_cb, LV_EVENT_CLICKED, A_WPS, 0, &lv_font_montserrat_12), 149, 30);
   u_przycisk_szer(l, "Wykres zasiegu z 7 dni", LV_EVENT_CLICKED, A_SIECWYK, 0x1E88E5, &lv_font_montserrat_12);
+  u_przycisk_szer(l, monitor.trwa() ? "Monitor sieci dziala - pokaz" : "Monitoruj sieci", LV_EVENT_CLICKED, A_MONITOR, 0x1E88E5, &lv_font_montserrat_12);
 }
 inline void odswiez_wifi() {
   if (kui.otwarty != E_WIFI) return;
@@ -1731,6 +1733,68 @@ inline void odswiez_wifi() {
   }
   u_txt(kui.a[0], TL("Teraz: ") + (kui.ssid.empty() ? std::string(TL("brak polaczenia")) : pogoda::bez_ogonkow(kui.ssid)) +
                       (szuka_wifi_od ? std::string() : esphome::str_sprintf(".  Widac sieci: %d", wifi_widac)));
+}
+
+// v0.61: monitor sieci (monitor_sieci.h); najnowsze na górze
+constexpr int MON_WIERSZY = 8;
+inline int mon_strona = 0;
+inline void buduj_monitor(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  mon_strona = 0;
+  kui.a[0] = u_opis(l, "", 0xE0E6EC);
+  lv_obj_t *b = u_przycisk(l, LV_SYMBOL_SAVE " Przerwij i zapisz na karte SD", akcja_cb, LV_EVENT_SHORT_CLICKED, A_MONITOR_STOP, 0xB23A3A);
+  lv_obj_set_width(b, lv_pct(100));
+  lv_obj_add_event_cb(b, akcja_cb, LV_EVENT_LONG_PRESSED, (void *) (intptr_t) A_MONITOR_WYJDZ);
+  for (int i = 0; i < MON_WIERSZY; i++) {
+    lv_obj_t *r = u_pole(l, &st_wiersz);
+    lv_obj_set_size(r, lv_pct(100), 36);
+    lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+    kui.wart[i] = u_napis_xy(r, 0, 2, "", &lv_font_montserrat_14, 0xFFFFFF);
+    kui.wart[MON_WIERSZY + i] = u_napis_xy(r, 0, 19, "", F12, 0xC8D0D8);
+    for (int k = 0; k < 2; k++) {
+      lv_obj_set_width(kui.wart[k * MON_WIERSZY + i], lv_pct(100));
+      lv_label_set_long_mode(kui.wart[k * MON_WIERSZY + i], LV_LABEL_LONG_CLIP);
+    }
+  }
+  lv_obj_t *r = u_rzad(l, 30);
+  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_LEFT " Nowsze", akcja_cb, LV_EVENT_CLICKED, A_MONITOR_NOWSZE, 0, F12), 98, 30);
+  kui.a[1] = u_napis(r, "", F12, 0xC8D0D8);
+  lv_obj_set_width(kui.a[1], 90);
+  lv_obj_set_style_text_align(kui.a[1], LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_size(u_przycisk(r, "Starsze " LV_SYMBOL_RIGHT, akcja_cb, LV_EVENT_CLICKED, A_MONITOR_STARSZE, 0, F12), 98, 30);
+  u_opis(l, "Modul jest teraz bez Wi-Fi i tylko slucha. Zapis na karte takze sam, co 5 minut. Przytrzymanie czerwonego przycisku: koniec bez zapisu tego, co przybylo.");
+}
+inline void odswiez_monitor() {
+  if (kui.otwarty != E_MONITOR || !kui.a[0]) return;
+  if (!monitor.trwa()) return u_txt(kui.a[0], TL("Monitor zatrzymany"));
+  std::string t = esphome::str_sprintf(TL("Od %s   znaleziono: %d, bez hasla: %d"), mon_czas(monitor.start_t, "%d.%m %H:%M").c_str(), monitor.razem, monitor.bez_hasla());
+  if (!pogoda::sd.ok()) t += TL("\nBrak karty SD, wloz ja przed zapisem");
+  else if (monitor.pominiete) t += TL("\nLista pelna");
+  u_txt(kui.a[0], t);
+  uint8_t k[MonitorLogika::MAKS];
+  const int n = monitor.ile;
+  for (int i = 0; i < n; i++) k[i] = i;
+  std::stable_sort(k, k + n, [](uint8_t a, uint8_t b) { return monitor.s[a].od > monitor.s[b].od; });
+  const int stron = std::max(1, (n + MON_WIERSZY - 1) / MON_WIERSZY);
+  mon_strona = std::min(std::max(0, mon_strona), stron - 1);
+  u_txt(kui.a[1], std::to_string(mon_strona + 1) + " / " + std::to_string(stron));
+  const uint32_t teraz = (uint32_t) ::time(nullptr);
+  for (int i = 0; i < MON_WIERSZY; i++) {
+    lv_obj_t *r = lv_obj_get_parent(kui.wart[i]);
+    const int nr = mon_strona * MON_WIERSZY + i;
+    if (nr >= n) {
+      lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+      continue;
+    }
+    lv_obj_remove_flag(r, LV_OBJ_FLAG_HIDDEN);
+    const MonSiec &x = monitor.s[k[nr]];
+    const bool widac = teraz - x.ost < 30;
+    u_txt(kui.wart[i], x.o.ssid[0] ? pogoda::bez_ogonkow(x.o.ssid) : std::string(TL("(ukryta)")));
+    u_kolor(kui.wart[i], !widac ? 0x8A949E : x.o.rssi >= -67 ? 0x60C060 : x.o.rssi >= -75 ? 0xFFD166 : 0xFF7A59);
+    u_txt(kui.wart[MON_WIERSZY + i], esphome::str_sprintf("%d dBm  k. %d  ", x.o.rssi, x.o.kanal) + TL(mon_zabezp(x.o.auth)) + "  " +
+                                         mon_czas(x.od, "%d.%m %H:%M") + " - " + mon_czas(x.ost, "%H:%M"));
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -2347,6 +2411,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
+    case E_MONITOR: buduj_monitor(lista); return TL("Monitor sieci");
     default: break;
   }
   const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : TL("Ustawienia");
@@ -2397,6 +2462,7 @@ inline void odswiez_podrzedna() {
     case E_BATWYKRES: odswiez_batwykres(); break;
     case E_SIECWYK: odswiez_siecwyk(); break;
     case E_WPS: odswiez_wps(); break;
+    case E_MONITOR: odswiez_monitor(); break;
     default: break;
   }
   duzy.odswiez();
@@ -2425,7 +2491,7 @@ inline int poprzedni_() {
     case E_SERWIS: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
-    case E_WPS: return E_WIFI;
+    case E_WPS: case E_MONITOR: return E_WIFI;
     case E_SIECWYK: return kui.skad == E_WIFI ? E_WIFI : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
