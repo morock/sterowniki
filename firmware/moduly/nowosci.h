@@ -66,6 +66,7 @@ class Nowosci {
   void (*instaluj)() = nullptr;
   bool (*blad)() = nullptr;
   bool (*autom)() = nullptr;
+  bool (*zajete)() = nullptr;  // trwa zapis programu awaryjnego: główny aktualizuje się przez niego, więc czeka
 
   bool sa() const { return sprawdz != nullptr; }
   void start(const char *moja) {
@@ -89,11 +90,11 @@ class Nowosci {
     if (stan_ == INSTALUJE && ms - zmiana_ > 30000) stan_ = JEST;  // pobieranie zatrzymuje pętlę, więc tu wgrywania już nie ma
     // po starcie nie było internetu albo strona nie odpowiedziała: co 15 minut, a nie dopiero za 6 godzin
     if (stan_ == NIEZNANY && !sprawdza_ && ms - pytane_ > 900000) pytaj_(ms);
-    if (nowsza() && stan_ != INSTALUJE && autom() && !czeka_na_prad_() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
+    if (nowsza() && stan_ != INSTALUJE && !zajete_() && autom() && !czeka_na_prad() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
     odswiez_(ms);
   }
   void klik(uint32_t ms) {
-    if (!sa() || sprawdza_ || stan_ == INSTALUJE) return;
+    if (!sa() || sprawdza_ || stan_ == INSTALUJE || (nowsza() && zajete_())) return;
     if (nowsza()) return wgraj_(ms, true);
     pytaj_(ms);
     odswiez_(ms);
@@ -110,9 +111,11 @@ class Nowosci {
     odswiez_(esphome::millis());
   }
 
+  static bool czeka_na_prad() { return bateria.z_baterii() && bateria.proc < 30; }
+
  private:
+  bool zajete_() const { return zajete && zajete(); }
   bool nowsza() const { return (stan_ == JEST || stan_ == INSTALUJE) && wersja_nowsza(wersja_.c_str(), moja_); }
-  static bool czeka_na_prad_() { return bateria.z_baterii() && bateria.proc < 30; }
   void pytaj_(uint32_t ms) {
     pytane_ = ms;
     sprawdza_ = ms | 1;
@@ -133,12 +136,13 @@ class Nowosci {
   }
   std::string tekst_(uint32_t ms) const {
     if (sprawdza_) return TL("Sprawdzam...");
+    if (zajete_()) return TL("Aktualizuje program awaryjny, ok. minuty...");
     if (nieudane_) return TL("Nie udalo sie sprawdzic. Czy modul ma internet?");
     if (stan_ == NIEZNANY) return std::string(TL("Masz wersje ")) + moja_ + TL(". Nowej jeszcze nie szukalem.");
     if (!nowsza()) return std::string(TL("Masz najnowsza wersje: ")) + moja_;
     std::string t = std::string(TL("Jest nowa wersja ")) + wersja_ + TL(", masz ") + moja_ + ". ";
     if (!autom()) return t + TL("Automatyczne aktualizacje sa wylaczone.");
-    if (czeka_na_prad_()) return t + TL("Sama wgra sie po podlaczeniu ladowarki.");
+    if (czeka_na_prad()) return t + TL("Sama wgra sie po podlaczeniu ladowarki.");
     const int n = proby_.ile(wersja_.c_str());
     if (!n) return t;
     const int m = proby_.za(wersja_.c_str(), ms) / 60 + 1;

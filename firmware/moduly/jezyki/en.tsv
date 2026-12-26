@@ -1452,3 +1452,6 @@ sieci: %d, bez hasla: %d	networks: %d, open: %d
 Nie udalo sie odczytac	Could not read
 \nWi-Fi wylaczone, wroci po zakonczeniu	\nWi-Fi off, back when finished
 Widac: 	Seen: 
+Nowy program awaryjny 	New recovery program 
+Nieudana aktualizacja awaryjnego 	Recovery update failed 
+Aktualizuje program awaryjny, ok. minuty...	Updating recovery program, about a minute...

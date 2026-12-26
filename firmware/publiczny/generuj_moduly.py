@@ -156,6 +156,7 @@ if PLYTKA == "28p":
     src = zamien(src, "  - platform: http_request\n    id: ota_http\n    on_begin:\n",
                  "  - platform: http_request\n    id: ota_http\n    on_begin:\n"
                  "      - script.execute: { id: tryb_awaryjny_start, powod: 2 }\n")
+    src = zamien(src, "http_request:\n  timeout: 30s\n", "http_request:\n  id: polaczenia\n  timeout: 30s\n")
 p.write_text(src, encoding="utf-8")
 
 # 3. kociol.yaml bez danych autora
@@ -178,6 +179,18 @@ src = zamien(src, "            kolaj::panel_www.wedlug_ustawien();\n", """      
             kolaj::nowosci.start("${wersja}");
             id(aktualizacja).add_on_state_callback([] { kolaj::nowosci.stan((int) id(aktualizacja).state, id(aktualizacja).update_info.latest_version); });
 """)
+if PLYTKA == "28p":  # program awaryjny też aktualizuje się ze strony (awaryjny_nowy.h)
+    src = zamien(src, "    - nowosci.h\n", "    - nowosci.h\n    - awaryjny_nowy.h\n")
+    src = zamien(src, '            kolaj::nowosci.start("${wersja}");\n', '            kolaj::nowosci.start("${wersja}");\n'
+                 f'            kolaj::aw_nowy.adres = "{MANIFEST.replace("manifest.json", "awaryjny.json")}";\n'
+                 '            kolaj::aw_nowy.http = id(polaczenia);\n'
+                 '            kolaj::aw_nowy.wolno = []() -> bool {\n'
+                 '              return id(auto_aktualizacja).state && network::is_connected() && !kolaj::Nowosci::czeka_na_prad() &&\n'
+                 '                     (kolaj::AwNowy::brak() || lv_display_get_inactive_time(nullptr) > 60000);\n'
+                 '            };\n'
+                 '            kolaj::aw_nowy.log = [](const std::string &t) { pogoda::loguj(pogoda::K_INFO, t, kolaj::koc.czas_ok ? kolaj::koc.teraz : 0); };\n'
+                 '            kolaj::nowosci.zajete = []() -> bool { return kolaj::aw_nowy.zajety(); };\n')
+    src = zamien(src, "          kolaj::nowosci.tick(millis());\n", "          kolaj::nowosci.tick(millis());\n          kolaj::aw_nowy.tick(millis());\n")
 # strona WWW zawsze włączona: tam ustawia się klucz, hasło i zdalny dostęp (Ustawienia -> RAM)
 src = zamien(src, '  ram_wyl: "0"', '  ram_wyl: "16"')
 src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')

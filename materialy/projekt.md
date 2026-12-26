@@ -214,6 +214,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Więcej o problemach z 24.12:** `materialy/problemy-i-rozwiazania.md`.
 
 ## 8. Stan i co dalej
+- **Program awaryjny aktualizuje się sam (v0.65, `moduly/awaryjny_nowy.h`, tylko 28p):** `zloz_przenosny.py` publikuje obok manifestu `awaryjny.json`
+  (plik, MD5, początek `app_elf_sha256`). Numeru wersji nie da się odczytać z nagłówka programu: ESPHome wpisuje tam własny. Pierwszy sektor zapisywany na końcu.
+  Sprawdzone w QEMU: wymiana, zerwane pobieranie, zła suma, odcięty prąd, brak pliku.
 - **Tryb awaryjny, dokąd (ustalone 25.12):** moduły z ekranem i 4 MB, gdzie program ledwo się mieści: 2,8" (PogPraca, Turkus i kolejne) i 3,5" rezyst.
   (`plytki/35r/panel35r_awaryjny.yaml` + `awaryjny/panel35r.yaml`, od 0.60, z kotłem, angielskim i pilotem radia). Nie: kocioł (przy złej wersji sam wraca do poprzedniej; na nim testujemy zwykłą wersję, bez awaryjnej), płytki z 16 MB, małe płytki bez ekranu
   (program jest mały, dwie kopie się mieszczą). Zmiana podziału na istniejącym module wymaga osobnego kroku, zwykła aktualizacja jej nie zrobi.
