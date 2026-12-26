@@ -98,11 +98,15 @@ class Nowosci {
     pytaj_(ms);
     odswiez_(ms);
   }
-  // u góry ekranu Info
+  // u góry ekranu Info i w Ustawienia -> Siec i pogoda
   void buduj(lv_obj_t *l) {
     if (!sa()) return;
     przycisk_ = lv_obj_get_child(u_przycisk_szer(l, "Sprawdz aktualizacje", LV_EVENT_CLICKED, A_NOWOSCI, 0x2E7D32), 0);
     opis_ = u_opis(l, "", 0xE0E6EC);
+    lv_obj_add_event_cb(opis_, [](lv_event_t *e) {  // ekran skasowany
+      auto *n = (Nowosci *) lv_event_get_user_data(e);
+      if (n->opis_ == lv_event_get_target_obj(e)) n->opis_ = n->przycisk_ = nullptr;
+    }, LV_EVENT_DELETE, this);
     odswiez_(esphome::millis());
   }
 
@@ -142,7 +146,6 @@ class Nowosci {
                         : esphome::str_sprintf(TL("Nieudane proby: %d, nastepna za %d h."), n, m / 60));
   }
   void odswiez_(uint32_t ms) {
-    if (!pogoda::info_d) opis_ = przycisk_ = nullptr;  // ekran Info już skasowany
     if (!opis_) return;
     const std::string t = tekst_(ms), p = nowsza() ? std::string(TL("Zainstaluj ")) + wersja_ : std::string(TL("Sprawdz aktualizacje"));
     if (t != lv_label_get_text(opis_)) lv_label_set_text(opis_, t.c_str());

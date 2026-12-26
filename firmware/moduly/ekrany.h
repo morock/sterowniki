@@ -2387,6 +2387,7 @@ inline int dzial_grupy(const char *g) {
       if (x && strcmp(x, g) == 0) return d;
   return DZIALOW - 1;
 }
+inline void (*dzial_siec)(lv_obj_t *) = nullptr;  // v0.64: aktualizacja ze strony pod klawiszami działu (nowosci.h)
 inline void buduj_ustawienia(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
   if (kui.grupa < 0 && !kui.tylko_funkcja) {
@@ -2420,6 +2421,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       if (dzial_grupy(t) == kui.dzial) dodaj(t, A_GRUPA0 + i);
     }
     if (kui.dzial == 0) dodaj("Obroc ekran", A_OBROC, 0x1E88E5);
+    if (kui.dzial == 3 && dzial_siec) dzial_siec(l);
     return;
   }
   if (kui.grupa < 0) {  // ustawienia funkcji

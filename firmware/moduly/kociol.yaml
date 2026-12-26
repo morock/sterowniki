@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.63"
+  wersja: "0.64"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -194,6 +194,7 @@ esphome:
         - lambda: |-
             kolaj::panel_www.wedlug_ustawien();
             pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK, 0x1E88E5); kolaj::nowosci.buduj(l); };
+            kolaj::dzial_siec = [](lv_obj_t *l) { kolaj::nowosci.buduj(l); };
     # przebudzenie ze snu przy słabej baterii - przed rozpoznaniem ekranu (priorytet 1100)
     - priority: 1150
       then:
@@ -2132,7 +2133,7 @@ script:
             #ifdef Z_AWARYJNYM
             case A_AWARYJNY: id(tryb_awaryjny_start).execute(AW_NA_PROSBE); return;
             #endif
-            case A_NOWOSCI: nowosci.klik(millis()); return;  // przycisk na ekranie Info
+            case A_NOWOSCI: nowosci.klik(millis()); return;  // Info albo Ustawienia -> Siec i pogoda
             case A_INFO: przejdz([] { id(otworz_info).execute(); }); return;
             case A_DZIENNIK:  // przycisk na ekranie Info
               przejdz([] { pogoda::info_usun(id(info_lista)); id(otworz_dziennik).execute(); });
