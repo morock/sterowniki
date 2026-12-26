@@ -248,4 +248,6 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [ ] Stany po ok. 1 minucie: ekran 100 / 50 / 10 %, zgaszony, oszczędne Wi-Fi, bez Wi-Fi, karta SD, głośnik, lekki sen, głęboki sen; do tego chwila pobudki i 90 s sprawdzania ostrzeżeń.
 - [ ] W programie: ręczny tryb pomiaru, który trzyma wybrany stan przez minutę i pokazuje jego nazwę oraz wskazanie INA (dziś etapy testu mają 9 s, głęboki sen 20 s).
 - [ ] Głęboki sen drugi raz bez karty SD i osobno sama płytka bez INA i czujników: co bierze prąd we śnie.
+- [ ] Sam układ zasilania z baterii (UPS): najpierw bez CYD na wyjściu, potem z uśpionym modułem. Świecą na nim diody, więc może brać sporą część prądu we śnie.
+- [ ] "We snie sprawdza co" na module: ostrzeżenie (np. mało węgla) po wybudzeniu ma pokazać okno i zagrać. Po ostrzeżeniu moduł może nie zasnąć przez resztę godziny (liczy od startu); sprawdzić i ewentualnie skrócić.
 - Tabela: stan, amperomierz, INA, różnica. Wynik do `strona/wiedza.json`.
