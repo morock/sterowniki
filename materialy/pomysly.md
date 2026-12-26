@@ -224,7 +224,7 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [x] Opcja „w kółko” na wystawę; na baterii jeden przebieg, żeby jej nie rozładować.
 - Uwaga: na zwykłej 2,8" i 3,5" rezyst. zostało ok. 24 kB flash, więc tam wersja krótsza, bez obrazków.
 
-### Co nowego na module (26.12.2026, pytanie użytkownika: v0.67)
+### Co nowego na module (26.12.2026, użytkownik chce: v0.67)
 - [ ] Ustawienia -> Moduł, obok Info: „Co nowego”. Wersje jako klawisze, po stuknięciu opis; po aktualizacji pierwsza wyświetla się raz sama.
-- [ ] Moduły z podziałem awaryjnym: cała historia w programie. Zwykłe 2,8" i 3,5" rezyst. (ok. 15 kB wolnego): tylko kilka ostatnich wersji.
-- [ ] Ta sama historia na stronie projektu.
+- [ ] Moduły z podziałem awaryjnym i 16 MB: cała historia w programie, spakowana (ok. 19 kB). Zwykłe 2,8", 3,5" rezyst. i kocioł (ok. 15 kB wolnego): tylko kilka ostatnich wersji.
+- Pełna historia jest już na stronie (`zmiany.html`); skrócona wersja na module kończy się jej adresem.
