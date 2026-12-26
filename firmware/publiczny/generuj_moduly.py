@@ -189,11 +189,12 @@ if PLYTKA == "28p":  # program awaryjny też aktualizuje się ze strony (awaryjn
                  f'            kolaj::aw_nowy.adres = "{MANIFEST.replace("manifest.json", "awaryjny.json")}";\n'
                  '            kolaj::aw_nowy.http = id(polaczenia);\n'
                  '            kolaj::aw_nowy.wolno = []() -> bool {\n'
-                 '              return id(auto_aktualizacja).state && network::is_connected() && !kolaj::Nowosci::czeka_na_prad() &&\n'
-                 '                     (kolaj::AwNowy::brak() || lv_display_get_inactive_time(nullptr) > 60000);\n'
+                 '              if (!network::is_connected() || kolaj::Nowosci::czeka_na_prad()) return false;\n'
+                 '              return kolaj::AwNowy::brak() || (id(auto_aktualizacja).state && lv_display_get_inactive_time(nullptr) > 60000);\n'
                  '            };\n'
                  '            kolaj::aw_nowy.log = [](const std::string &t) { pogoda::loguj(pogoda::K_INFO, t, kolaj::koc.czas_ok ? kolaj::koc.teraz : 0); };\n'
-                 '            kolaj::nowosci.zajete = []() -> bool { return kolaj::aw_nowy.zajety(); };\n')
+                 '            kolaj::nowosci.zajete = []() -> bool { return kolaj::aw_nowy.zajety() || kolaj::AwNowy::brak(); };\n'
+                 '            kolaj::nowosci.klik_zajete = [] { kolaj::aw_nowy.teraz(); };\n')
     src = zamien(src, "          kolaj::nowosci.tick(millis());\n", "          kolaj::nowosci.tick(millis());\n          kolaj::aw_nowy.tick(millis());\n")
 # strona WWW zawsze włączona: tam ustawia się klucz, hasło i zdalny dostęp (Ustawienia -> RAM)
 src = zamien(src, '  ram_wyl: "0"', '  ram_wyl: "16"')

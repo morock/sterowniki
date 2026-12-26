@@ -60,7 +60,8 @@ import re
 awar = plik(aw, "firmware.ota.bin").read_bytes()
 wersja = re.search(r'^  wersja_awaryjna: "([^"]+)"', (aw / "awaryjny.yaml").read_text(encoding="utf-8"), re.M).group(1)
 OUT.mkdir(parents=True, exist_ok=True)
-nazwa = f"modul28p-awaryjny-{wersja}.ota.bin"
+# suma w nazwie: opis i plik zawsze pasują do siebie, także gdy strona właśnie się podmienia (zły plik = 404 przed kasowaniem)
+nazwa = f"modul28p-awaryjny-{wersja}-{awar[176:184].hex()[:8]}.ota.bin"
 (OUT / nazwa).write_bytes(awar)
 # app_elf_sha256 z esp_app_desc_t: 24 + 8 bajtów nagłówków, w opisie od 144
 (OUT / "awaryjny.json").write_text(json.dumps({"wersja": wersja, "plik": nazwa, "md5": hashlib.md5(awar).hexdigest(), "sha": awar[176:184].hex()}), encoding="utf-8")

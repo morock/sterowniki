@@ -210,3 +210,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
   Sterownik kota 0.2.0 (suwaki, instrukcja na stronie płytki) scalony z gałęzi kot-020, test suwaków dopisany. Kalibracja serw dalej przed nami.
   Podział z programem awaryjnym przygotowany dla pozostałych modułów domowych 2,8" (bez kotła), na życzenie użytkownika. Na płytki jeszcze nie wgrany; pierwsza PogPraca, kablem.
   0.67 na życzenie użytkownika: "Co nowego" (historia 81 wersji na module, opis nowej pokazuje się raz po aktualizacji) i "Sprawdz aktualizacje" od razu w Ustawienia -> Moduł. Testy i obrazki ekranów dobre, na płytce niesprawdzone. Wstawiona do kanału testowego (tylko 28p).
+  0.68 (gałąź, niewydane): na Mobilna1 0.66 wymiana awaryjnego na 1.4 nie udała się i bez niego nie dało się wgrać 0.67. Wymiana tylko przy nowym numerze, bezpieczniejsze pobieranie, powód błędu w Dzienniku. Przyczyna na płytce jeszcze nieustalona.

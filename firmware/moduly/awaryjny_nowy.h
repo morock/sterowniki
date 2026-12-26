@@ -2,7 +2,8 @@
 //  Program główny sam aktualizuje program awaryjny (v0.65)
 //
 //  Tylko moduł przenośny ze strony (generuj_moduly.py 28p). Obok manifest.json leży awaryjny.json: plik, MD5 i początek
-//  sumy SHA-256 z nagłówka programu. Inna suma niż w module = jest nowszy.
+//  sumy SHA-256 z nagłówka programu. Inny numer wersji niż w module = jest nowszy. Sama suma nie wystarcza: zmienia się przy
+//  każdym budowaniu, więc do v0.67 każda publikacja wymieniała ten sam program, a główny nie mógł się wtedy zaktualizować.
 //  Program awaryjny jest jeden, więc w czasie zapisu (ok. minuty) modułu nie ma co ratować. Dlatego:
 //  - pierwszy sektor jest kasowany na początku, a zapisywany na końcu, po sprawdzeniu MD5: przerwany zapis nie udaje
 //    dobrego programu, a moduł po restarcie zaczyna od nowa;
@@ -13,6 +14,7 @@
 #include <memory>
 #include <string>
 #include "awaryjny_wspolny.h"
+#include "esp_heap_caps.h"
 #include "esp_image_format.h"
 #include "esphome/components/http_request/http_request.h"
 #include "esphome/components/md5/md5.h"
@@ -47,7 +49,7 @@ class AwNowy {
     using namespace esphome::http_request;
     switch (stan_) {
       case CZEKA:
-        if (ms < po_starcie || (pytane_ && ms - pytane_ < przerwa_) || !wolno || !wolno()) return;
+        if (ms < (brak() ? 30000 : po_starcie) || (pytane_ && ms - pytane_ < przerwa_) || !wolno || !wolno()) return;
         pytane_ = ms | 1;
         przerwa_ = 6 * 3600000u;
         if (!aw_partycja(true)) return;
@@ -69,9 +71,15 @@ class AwNowy {
           return;
         }
         if (p.sha == aw_suma()) return aw_wersja_zapisz(p.wersja);
+        if (aw_wersja() == "v" + p.wersja) return;  // ta sama wersja, tylko zbudowana jeszcze raz
         plik_ = p;
+        ile_ = 0;
+        // miejsce na dane przed połączeniem: brak pamięci ma wyjść, zanim cokolwiek zostanie skasowane
+        bufor_.reset(new (std::nothrow) uint8_t[2 * SEKTOR]);
+        if (!bufor_) return koniec_("RAM");
         std::string u = adres;
         if (polacz_(u.substr(0, u.rfind('/') + 1) + p.plik)) stan_ = LACZY;
+        else bufor_.reset();
         return;
       }
       case LACZY: {
@@ -79,9 +87,7 @@ class AwNowy {
         if (w == HttpRequestProgress::HTTP_REQUEST_PROGRESS_PENDING) return;
         cel_ = aw_partycja(true);
         rozmiar_ = http_->content_length;
-        if (w != HttpRequestProgress::HTTP_REQUEST_PROGRESS_DONE || http_->status_code != 200 || rozmiar_ < 65536 || rozmiar_ > cel_->size) return koniec_(false);
-        bufor_.reset(new (std::nothrow) uint8_t[2 * SEKTOR]);  // pierwszy sektor czeka do końca
-        if (!bufor_ || esp_partition_erase_range(cel_, 0, SEKTOR) != ESP_OK) return koniec_(false);
+        if (w != HttpRequestProgress::HTTP_REQUEST_PROGRESS_DONE || http_->status_code != 200 || rozmiar_ < 65536 || rozmiar_ > cel_->size) return koniec_("polaczenie");
         ile_ = w_buforze_ = 0;
         dane_ms_ = ms;
         md5_.init();
@@ -93,36 +99,42 @@ class AwNowy {
         while (ile_ < rozmiar_ && esphome::millis() - od < 60) {
           uint8_t *b = bufor_.get() + (ile_ - w_buforze_ ? SEKTOR : 0);
           const int n = http_->read_available(b + w_buforze_, std::min<size_t>(1024, SEKTOR - w_buforze_));
-          if (n < 0) return koniec_(false);
+          if (n < 0) return koniec_("siec");
           if (!n) break;
           md5_.add(b + w_buforze_, n);
           ile_ += n, w_buforze_ += n;
           dane_ms_ = esphome::millis();
           if (w_buforze_ < SEKTOR && ile_ < rozmiar_) continue;
           const size_t poczatek = ile_ - w_buforze_;
-          if (poczatek && !zapisz_(poczatek, b, w_buforze_)) return koniec_(false);
+          // pierwszy sektor czeka w pamięci do końca; stary program przestaje być ważny dopiero, gdy są już dane nowego
+          if (poczatek == SEKTOR && esp_partition_erase_range(cel_, 0, SEKTOR) != ESP_OK) return koniec_("zapis");
+          if (poczatek && !zapisz_(poczatek, b, w_buforze_)) return koniec_("zapis");
           w_buforze_ = 0;
         }
         if (ile_ < rozmiar_) {
-          if (esphome::millis() - dane_ms_ > 30000) koniec_(false);
+          if (esphome::millis() - dane_ms_ > 30000) koniec_("cisza");
           return;
         }
         char suma[33] = "";
         md5_.calculate();
         md5_.get_hex(suma);
-        if (plik_.md5 != std::string(suma, 32)) return koniec_(false);
+        if (plik_.md5 != std::string(suma, 32)) return koniec_("suma");
         rozlacz_();  // oddaje RAM przed sprawdzaniem
-        if (esp_partition_write(cel_, 0, bufor_.get(), SEKTOR) != ESP_OK) return koniec_(false);
+        if (esp_partition_write(cel_, 0, bufor_.get(), SEKTOR) != ESP_OK) return koniec_("zapis");
         const esp_partition_pos_t m = {cel_->address, cel_->size};
         esp_image_metadata_t d = {};
         const bool ok = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &m, &d) == ESP_OK && aw_suma() == plik_.sha;
         if (!ok) esp_partition_erase_range(cel_, 0, SEKTOR);
-        return koniec_(ok);
+        return koniec_(ok ? "" : "obraz");
       }
     }
   }
   // program awaryjny niecały (przerwany zapis): nie czekać na wolną chwilę
   static bool brak() { return aw_suma().empty(); }
+  // ktoś klika aktualizację, a awaryjnego nie ma: pobrać go od razu, bez niego główny się nie zaktualizuje
+  void teraz() {
+    if (stan_ == CZEKA && brak()) pytane_ = 0;
+  }
 
  private:
   static constexpr size_t SEKTOR = 4096;
@@ -140,14 +152,18 @@ class AwNowy {
     while (n % 16) b[n++] = 0xFF;
     return esp_partition_erase_range(cel_, od, SEKTOR) == ESP_OK && esp_partition_write(cel_, od, b, n) == ESP_OK;
   }
-  void koniec_(bool ok) {
+  // blad: krótki powód do dziennika, "" = udało się
+  void koniec_(const char *blad) {
+    const bool ok = !*blad;
+    const size_t ram = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), blok = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     rozlacz_();
     bufor_.reset();
     stan_ = CZEKA;
-    przerwa_ = ok ? 6 * 3600000u : 600000;
+    przerwa_ = ok ? 6 * 3600000u : brak() ? 120000 : 600000;
     if (ok) aw_wersja_zapisz(plik_.wersja);
-    ESP_LOGI("awaryjny", "Program awaryjny %s: %s (%u B)", plik_.wersja.c_str(), ok ? "wgrany" : "nieudane, ponowie", (unsigned) ile_);
-    if (log) log(std::string(ok ? TL("Nowy program awaryjny ") : TL("Nieudana aktualizacja awaryjnego ")) + plik_.wersja);
+    ESP_LOGI("awaryjny", "Program awaryjny %s: %s (%u B)", plik_.wersja.c_str(), ok ? "wgrany" : blad, (unsigned) ile_);
+    if (log) log(std::string(ok ? TL("Nowy program awaryjny ") : TL("Nieudana aktualizacja awaryjnego ")) + plik_.wersja +
+                 (ok ? "" : esphome::str_sprintf(": %s, %u kB, RAM %u/%u", blad, (unsigned) (ile_ / 1024), (unsigned) (ram / 1024), (unsigned) (blok / 1024))));
   }
   std::shared_ptr<esphome::http_request::HttpContainer> http_;
   std::unique_ptr<uint8_t[]> bufor_;

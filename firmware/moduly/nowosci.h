@@ -81,6 +81,7 @@ class Nowosci {
   bool (*blad)() = nullptr;
   bool (*autom)() = nullptr;
   void (*powiedz)(const char *wersja) = nullptr;  // do innych modułów (synchro.h)
+  void (*klik_zajete)() = nullptr;
   bool (*zajete)() = nullptr;  // trwa zapis programu awaryjnego: główny aktualizuje się przez niego, więc czeka
 
   bool sa() const { return sprawdz != nullptr; }
@@ -137,7 +138,11 @@ class Nowosci {
     u_opis(l, "TAK: modul, ktory pierwszy znajdzie nowa wersje na stronie, powie o niej pozostalym. NIE: kazdy sprawdza sam, po starcie i co 6 godzin.");
   }
   void klik(uint32_t ms) {
-    if (!sa() || sprawdza_ || stan_ == INSTALUJE || (nowsza() && zajete_())) return;
+    if (!sa() || sprawdza_ || stan_ == INSTALUJE) return;
+    if (nowsza() && zajete_()) {
+      if (klik_zajete) klik_zajete();
+      return;
+    }
     if (nowsza()) return wgraj_(ms, true);
     pytaj_(ms);
     odswiez_(ms);
