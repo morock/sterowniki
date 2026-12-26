@@ -1,8 +1,8 @@
 // =====================================================================
-//  Pilot do radia: Menu -> Radio (v0.54, włącza go pilot.yaml)
+//  Pilot do radia (v0.54, włącza go pilot.yaml). Od v0.62: Menu -> Wybierz modul -> Radio, na ekranie głównym
 //
 //  Ten moduł sam nie gra. Przez Home Assistanta steruje odtwarzaczem "Radio" na większym module
-//  (4,3" albo 3,5"), więc tam niczego nie trzeba zmieniać. Stan i głośność też przychodzą z HA.
+//  (4,3", 3,5" albo 7"), więc tam niczego nie trzeba zmieniać. Stan i głośność też przychodzą z HA.
 //  Zatrzymanie to pauza: po "stop" radio43.h uznałoby, że strumień się zerwał, i po 20 s zagrałoby znowu.
 // =====================================================================
 #pragma once
@@ -21,7 +21,7 @@ namespace kolaj {
 class Pilot {
  public:
   static const int NA_STRONIE = 6;
-  enum Klawisz { K_POPRZ, K_GRAJ, K_NAST, K_CISZEJ, K_GLOSNIEJ, K_STRONA_M, K_KATEGORIA, K_STRONA_P, K_RADIO, K_STACJA0, KLAWISZY = K_STACJA0 + NA_STRONIE };
+  enum Klawisz { K_POPRZ, K_GRAJ, K_NAST, K_CISZEJ, K_GLOSNIEJ, K_STRONA_M, K_KATEGORIA, K_STRONA_P, K_STACJA0, KLAWISZY = K_STACJA0 + NA_STRONIE };
   struct Gracz {
     std::string encja, nazwa;
     bool jest = false, gra = false;
@@ -49,12 +49,27 @@ class Pilot {
     x.jest = s != "unavailable" && s != "unknown" && !s.empty();
     x.gra = s == "playing" || s == "buffering";
     if (!x.gra && i == ktory_() && esphome::millis() - klik_ > 5000) moja = false;
-    if (ktory_() < 0 || !g[ktory_()].jest) wybrany_ = x.jest ? i : wybrany_;
+    // to samo radio może mieć w Home Assistancie dwie nazwy - bierze tę, która odpowiada
+    if (x.jest && (ktory_() < 0 || !g[ktory_()].jest || g[ktory_()].nazwa != nazwa_) && (x.nazwa == nazwa_ || nazwa_.empty())) wybrany_ = i;
     odswiez();
   }
   void glosnosc(int i, const std::string &s) {
     g[i].glos = s.empty() || s == "None" ? -1 : strtof(s.c_str(), nullptr);
     odswiez();
+  }
+  // radio wybrane jako odczyt ekranu głównego (uklad.u.zrodlo = "@" + nazwa)
+  void wybierz(const std::string &nazwa) {
+    if (nazwa != nazwa_) moja = false;
+    nazwa_ = nazwa;
+    wybrany_ = -1;
+    for (int i = 0; i < (int) g.size(); i++)
+      if (g[i].nazwa == nazwa && (wybrany_ < 0 || g[i].jest)) wybrany_ = i;
+    odswiez();
+  }
+  uint32_t podpis() const {  // zmienia się, gdy radio pojawi się, zniknie, zacznie albo przestanie grać
+    uint32_t x = 1;
+    for (const auto &r : g) x = x * 4 + r.jest * 2 + r.gra;
+    return x;
   }
   void klik(int k) {
     const int i = ktory_();
@@ -66,13 +81,6 @@ class Pilot {
       while (n < radio::LICZBA && radio::STACJE[radio::KOLEJNOSC[n]].kat == kat) n++;
       strona_ = n < radio::LICZBA ? n / NA_STRONIE + (n % NA_STRONIE ? 1 : 0) : 0;
       if (strona_ >= stron_()) strona_ = 0;
-    } else if (k == K_RADIO) {
-      for (int n = 1; n <= (int) g.size(); n++)
-        if (g[(i + n) % g.size()].jest) {
-          wybrany_ = (i + n) % g.size();
-          moja = false;
-          break;
-        }
     } else if (i >= 0 && g[i].jest && wyslij) {
       Gracz &x = g[i];
       if (k == K_CISZEJ || k == K_GLOSNIEJ) {
@@ -96,50 +104,52 @@ class Pilot {
     odswiez();
   }
 
-  void buduj(lv_obj_t *l) {
-    lv_obj_t *k = u_karta(l, "", 0xFFFFFF);
-    kui.a[0] = lv_obj_get_child(k, 0);
-    kui.a[1] = u_opis(k, "");
+  // ekran główny V_RADIO; nagłówek rysuje ekrany.h, w rogu zostaje miejsce na zębatkę
+  void buduj(lv_obj_t *s) {
+    lv_obj_t *k = u_pole(s, &st_karta);
+    lv_obj_set_pos(k, 4, 31);
+    lv_obj_set_size(k, 312, 43);
+    lv_obj_remove_flag(k, LV_OBJ_FLAG_CLICKABLE);
+    tyt_ = u_napis_xy(k, 0, -3, "", &lv_font_montserrat_16, 0xFFFFFF);
+    opis_ = u_napis_xy(k, 0, 18, "", &lv_font_montserrat_12, 0xC8D0D8);
+    for (lv_obj_t *o : {tyt_, opis_}) {
+      lv_obj_set_width(o, 300);
+      lv_label_set_long_mode(o, LV_LABEL_LONG_CLIP);
+    }
+    auto klawisz = [s](const char *t, int nr, int x, int y, int w, int h, uint32_t kol, const lv_font_t *f) {
+      lv_obj_t *b = u_przycisk(s, t, akcja_cb, LV_EVENT_CLICKED, A_PILOT0 + nr, kol, f);
+      lv_obj_set_pos(b, x, y);
+      lv_obj_set_size(b, w, h);
+      return b;
+    };
     static const char *const S[5] = {LV_SYMBOL_PREV, LV_SYMBOL_PLAY, LV_SYMBOL_NEXT, LV_SYMBOL_MINUS, LV_SYMBOL_PLUS};
-    lv_obj_t *r = u_rzad(l, 34);
     for (int i = 0; i < 5; i++) {
-      lv_obj_t *b = u_przycisk(r, S[i], akcja_cb, LV_EVENT_CLICKED, A_PILOT0 + i, i == K_GRAJ ? 0x2E7D32 : 0, &lv_font_montserrat_16);
-      lv_obj_set_height(b, 34);
-      lv_obj_set_flex_grow(b, 1);
+      lv_obj_t *b = klawisz(S[i], i, 4 + i * 63, 78, 60, 34, i == K_GRAJ ? 0x2E7D32 : 0, &lv_font_montserrat_16);
       if (i == K_GRAJ) graj_l_ = lv_obj_get_child(b, 0);
     }
-    r = u_rzad(l, 28);
-    static const char *const T[3] = {LV_SYMBOL_LEFT, "", LV_SYMBOL_RIGHT};
-    for (int i = 0; i < 3; i++) {
-      lv_obj_t *b = u_przycisk(r, T[i], akcja_cb, LV_EVENT_CLICKED, A_PILOT0 + K_STRONA_M + i, i == 1 ? 0x1E88E5 : 0);
-      lv_obj_set_size(b, 50, 28);
-      if (i == 1) lv_obj_set_flex_grow(b, 1);
-      if (i == 1) kat_l_ = lv_obj_get_child(b, 0);
-    }
+    klawisz(LV_SYMBOL_LEFT, K_STRONA_M, 4, 116, 50, 28, 0, &lv_font_montserrat_14);
+    kat_l_ = lv_obj_get_child(klawisz("", K_KATEGORIA, 58, 116, 204, 28, 0x1E88E5, &lv_font_montserrat_14), 0);
+    klawisz(LV_SYMBOL_RIGHT, K_STRONA_P, 266, 116, 50, 28, 0, &lv_font_montserrat_14);
     for (int i = 0; i < NA_STRONIE; i++) {
-      if (i % 2 == 0) r = u_rzad(l, 28);
-      st_[i] = u_przycisk(r, "", akcja_cb, LV_EVENT_CLICKED, A_PILOT0 + K_STACJA0 + i, 0, &lv_font_montserrat_12);
-      lv_obj_set_height(st_[i], 28);
-      lv_obj_set_flex_grow(st_[i], 1);
+      const int w = i < 2 ? 154 : 125;  // dwa dolne rzędy omijają zębatkę
+      st_[i] = klawisz("", K_STACJA0 + i, 4 + i % 2 * (w + 4), 148 + i / 2 * 31, w, 27, 0, &lv_font_montserrat_12);
       lv_obj_t *n = lv_obj_get_child(st_[i], 0);
-      lv_obj_set_width(n, lv_pct(100));
+      lv_obj_set_size(n, lv_pct(100), 15);  // jeden wiersz, reszta nazwy jako kropki
       lv_label_set_long_mode(n, LV_LABEL_LONG_DOT);
       lv_obj_set_style_text_align(n, LV_TEXT_ALIGN_CENTER, 0);
     }
-    if (g.size() > 1) u_przycisk_szer(l, "Inne radio", LV_EVENT_CLICKED, A_PILOT0 + K_RADIO, 0);
-    odswiez();
   }
   void odswiez() {
-    if (kui.otwarty != E_PILOT || !kui.a[0]) return;
+    if (kui.jest != V_RADIO) return;
     const int i = ktory_();
     const bool jest = i >= 0 && g[i].jest;
-    u_txt(kui.a[0], pogoda::bez_ogonkow(radio::STACJE[stacja].nazwa));
-    std::string t = TL("Nie widze radia w Home Assistancie. Sprawdz, czy modul z radiem jest wlaczony.");
+    u_txt(tyt_, pogoda::bez_ogonkow(radio::STACJE[stacja].nazwa));
+    std::string t = TL("Brak radia w Home Assistancie - wlacz je");
     if (jest) {
-      t = g[i].nazwa + ": " + (g[i].gra ? moja ? TL("gra") : TL("gra (stacja wybrana gdzie indziej)") : TL("zatrzymane"));
+      t = g[i].gra ? moja ? TL("gra") : TL("gra (stacja wybrana gdzie indziej)") : TL("zatrzymane");
       if (g[i].glos >= 0) t += esphome::str_sprintf(", %.0f %%", g[i].glos * 100);
     }
-    u_txt(kui.a[1], t);
+    u_txt(opis_, t);
     lv_label_set_text(graj_l_, jest && g[i].gra ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
     const int od = strona_ * NA_STRONIE;
     u_txt(kat_l_, pogoda::bez_ogonkow(radio::KATEGORIE[radio::STACJE[radio::KOLEJNOSC[od]].kat]) + esphome::str_sprintf("  %d/%d", strona_ + 1, stron_()));
@@ -172,9 +182,10 @@ class Pilot {
     if (nvs_set_i16(h, "stacja", s) == ESP_OK) nvs_commit(h);
     nvs_close(h);
   }
+  std::string nazwa_;
   int wybrany_ = 0, strona_ = 0;
   uint32_t klik_ = 0;
-  lv_obj_t *graj_l_ = nullptr, *kat_l_ = nullptr, *st_[NA_STRONIE] = {};
+  lv_obj_t *tyt_ = nullptr, *opis_ = nullptr, *graj_l_ = nullptr, *kat_l_ = nullptr, *st_[NA_STRONIE] = {};
 };
 inline Pilot pilot;
 

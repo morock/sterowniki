@@ -97,6 +97,9 @@ inline int widok_roli(uint8_t r) {
 inline int widok_glowny() {
   if (uklad.u.glowny == G_ZEGAR) return V_ZEGAR;
   if (uklad.u.glowny == G_ODCZYT) {
+    #ifdef PILOT_RADIA
+    if (uklad.u.zrodlo[0] == '@') return V_RADIO;
+    #endif
     // moduł bez funkcji albo z taką samą funkcją jak ten: pokazujemy jego czujniki
     const Modul *m = sync_modul.wybrany_modul();
     const uint8_t r = m ? m->rola : uklad.u.odczyt;
@@ -110,6 +113,7 @@ inline int widok_glowny() {
 inline std::string co_pokazuje() {
   if (uklad.u.glowny == G_ZEGAR) return TL("zegar");
   if (uklad.u.glowny == G_WLASNY) return sync_modul.rola == M_ODBIOR ? TL("czujniki") : TL("wlasny");
+  if (uklad.u.zrodlo[0] == '@') return "Radio";
   const Modul *m = sync_modul.wybrany_modul();
   if (!m) m = sync_modul.znajdz(uklad.u.odczyt);
   return m ? nazwa_modulu(*m) : std::string(TL(FUNKCJA_TXT[uklad.u.odczyt % M_ROL]));
@@ -942,6 +946,14 @@ inline void utworz_glowna() {
   style_przygotuj();
   kui.jest = kui.co;
   if (kui.co == V_REKUPERACJA) return utworz_rekuperacje(kui.strona);
+  #ifdef PILOT_RADIA
+  if (kui.co == V_RADIO) {
+    naglowek(kui.strona, true);
+    pilot.buduj(kui.strona);
+    u_zebatka(kui.strona);
+    return;
+  }
+  #endif
   Strona s;
   dane_widoku(s);
   utworz_uklad(kui.strona, s);
@@ -949,6 +961,13 @@ inline void utworz_glowna() {
 inline void odswiez_glowna() {
   if (kui.jest == V_BRAK || kui.jest != kui.co) return;
   if (kui.co == V_REKUPERACJA) return odswiez_rekuperacje();
+  #ifdef PILOT_RADIA
+  if (kui.co == V_RADIO) {
+    u_txt(kui.nazwa, std::string("Radio ") + (uklad.u.zrodlo[0] == '@' ? uklad.u.zrodlo + 1 : ""));
+    u_txt(kui.podnazwa, kui.wersja);
+    return pilot.odswiez();
+  }
+  #endif
   Strona s;
   dane_widoku(s);
   if (s.nl != kui.nl || s.np != kui.np || s.dol != kui.dol) {  // przybył albo ubył kafelek
@@ -1048,22 +1067,16 @@ inline void buduj_menu(lv_obj_t *l) {
     return;
   }
   // v0.42: ekran, dźwięk, Wi-Fi i restart są w Ustawieniach, dziennik w Info, Webasto i rekuperator w Ustaw funkcje
-  static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0x1E88E5}};
+  static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Info", A_INFO, 0}, {"Blokada", A_DOTYK_BLOK, 0x5D4037},
+                                 {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0x1E88E5}, {"Wygas ekran", A_EKRAN_WYLACZ, 0x5D4037}};
+  // v0.62: całość na jednej stronie; "Dom z daleka" jest w "Wybierz modul", tak jak radio
   static const int ILE = sizeof(P) / sizeof(P[0]);
-  lv_obj_t *g = nullptr;
-  for (int i = 0; i < ILE; i++) {
-    if (i % 2 == 0) g = u_rzad(l, 34);
-    lv_obj_set_size(u_przycisk(g, P[i].t, akcja_cb, LV_EVENT_CLICKED, P[i].akcja, P[i].kol, &lv_font_montserrat_16), i == ILE - 1 && i % 2 == 0 ? 302 : 149, 34);
-  }
-  #ifdef PILOT_RADIA
-  u_przycisk_szer(l, "Pilot do radia", LV_EVENT_CLICKED, A_PILOT, 0x2E7D32);
-  #endif
-  if (zdalny.jest()) u_przycisk_szer(l, "Dom z daleka", LV_EVENT_CLICKED, A_ZDALNY, 0x1E88E5);
+  u_menu(l, P, ILE, ILE > 6 ? 26 : 34, &lv_font_montserrat_12);
   u_napis(l, "EKRAN GLOWNY", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 42);
   const Modul *m = uklad.u.zrodlo[0] ? sync_modul.wybrany_modul() : sync_modul.znajdz(uklad.u.odczyt);
   u_kafel_opis(r, 98, 42, TL("Zegar"), TL("i pogodynka"), A_GLOWNY0 + G_ZEGAR, uklad.u.glowny == G_ZEGAR);
-  u_kafel_opis(r, 98, 42, TL("Odczyt"), m ? nazwa_modulu(*m) : uklad.u.zrodlo[0] ? std::string(uklad.u.zrodlo) : std::string(TL(FUNKCJA_TXT[uklad.u.odczyt % M_ROL])), A_GLOWNY0 + G_ODCZYT,
+  u_kafel_opis(r, 98, 42, TL("Odczyt"), m ? nazwa_modulu(*m) : uklad.u.zrodlo[0] == '@' ? std::string("Radio ") + (uklad.u.zrodlo + 1) : uklad.u.zrodlo[0] ? std::string(uklad.u.zrodlo) : std::string(TL(FUNKCJA_TXT[uklad.u.odczyt % M_ROL])), A_GLOWNY0 + G_ODCZYT,
                uklad.u.glowny == G_ODCZYT);
   u_kafel_opis(r, 98, 42, TL("Wlasny"), sync_modul.rola == M_ODBIOR ? TL("czujniki") : FUNKCJA_TXT[sync_modul.rola], A_GLOWNY0 + G_WLASNY,
                uklad.u.glowny == G_WLASNY);
@@ -1088,6 +1101,9 @@ inline uint32_t moduly_podpis() {  // zmienia się, gdy przybędzie moduł albo 
     x = x * 31 + (sync_modul.na_liscie(m) ? m.rola + 1 + (m.wysw[0] ? 8 : 0) + (m.czujnikow ? 16 : 0) + (sync_modul.obecny(m) ? 32 : 0) : 0);
     for (const char *c = m.ekran; *c && sync_modul.obecny(m); c++) x = x * 33 + *c;
   }
+  #ifdef PILOT_RADIA
+  x = x * 31 + pilot.podpis();
+  #endif
   return x;
 }
 inline void buduj_moduly(lv_obj_t *l) {
@@ -1118,6 +1134,23 @@ inline void buduj_moduly(lv_obj_t *l) {
     }
     n++;
   }
+  auto dodatkowy = [&](const std::string &nazwa, const std::string &opis, int akcja, bool ten) {  // to, co nie jest modułem z sieci
+    if (n % 2 == 0) r = u_rzad(l, 40);
+    u_kafel_opis(r, 149, 40, nazwa, opis, akcja, ten);
+    n++;
+  };
+  if (zdalny.jest()) dodatkowy(TL("Dom z daleka"), TL("przez internet"), A_ZDALNY, false);
+  #ifdef PILOT_RADIA
+  bool radio = false;
+  for (int i = 0; i < (int) pilot.g.size() && i <= A_PILOT_WEZ_OST - A_PILOT_WEZ0; i++) {
+    const auto &x = pilot.g[i];
+    if (!x.jest) continue;
+    radio = true;
+    dodatkowy("Radio " + x.nazwa, x.gra ? TL("gra") : TL("zatrzymane"), A_PILOT_WEZ0 + i,
+              uklad.u.glowny == G_ODCZYT && uklad.u.zrodlo[0] == '@' && x.nazwa == uklad.u.zrodlo + 1);
+  }
+  if (!radio) u_opis(l, "Radio pojawi sie tutaj, gdy zobaczy je Home Assistant.");
+  #endif
   if (!n) u_opis(l, "Nie widac modulow do odczytu. Szukam - ogloszenia przychodza co 5 sekund.");
   if (!reszta) return;
   u_napis(l, "POZOSTALE", F12, 0xFFD166);
@@ -2271,27 +2304,71 @@ inline void odswiez_baterie() {
 // ---------------------------------------------------------------------
 //  Ustawienia: grupy jako siatka przycisków, w grupie wiersze
 // ---------------------------------------------------------------------
+// v0.62: grupy w sześciu działach; grupa spoza list trafia do ostatniego działu
+constexpr int DZIALOW = 6;
+struct Dzial {
+  const char *nazwa, *opis;
+  const char *grupy[4];
+};
+static const Dzial DZIALY[DZIALOW] = {
+    {"Ekran", "jasnosc, motyw, dotyk", {"Ekran", "Oszczedzanie", "Dotyk, dioda"}},
+    {"Dzwiek i alarmy", "glosnosc, ostrzezenia", {"Dzwiek", "Alarmy"}},
+    {"Dom", "raport, przypomnienia", {"Raport dnia", "Przypomnienia", "Rekuperator"}},
+    {"Siec i pogoda", "Wi-Fi, dom z daleka", {"Dom z daleka"}},
+    {"Czujniki, bateria", "korekty, karta SD", {"Czujniki", "Karta SD"}},
+    {"Modul", "wersja, haslo, RAM", {}},
+};
+inline int dzial_grupy(const char *g) {
+  for (int d = 0; d < DZIALOW; d++)
+    for (const char *x : DZIALY[d].grupy)
+      if (x && strcmp(x, g) == 0) return d;
+  return DZIALOW - 1;
+}
 inline void buduj_ustawienia(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
-  if (kui.grupa < 0) {
+  if (kui.grupa < 0 && !kui.tylko_funkcja) {
+    lv_obj_t *r = nullptr;
+    if (kui.dzial < 0) {
+      for (int d = 0; d < DZIALOW; d++) {
+        if (d % 2 == 0) r = u_rzad(l, 42);
+        u_kafel_opis(r, 149, 42, TL(DZIALY[d].nazwa), TL(DZIALY[d].opis), A_DZIAL0 + d, false);
+      }
+      for (int i = 0; i < kui.ile_poz; i++)
+        if (kui.poz[i].naglowek() && kui.poz[i].format && kui.poz[i].format[0] == '*') {
+          u_przycisk_szer(l, "Ustawienia funkcji modulu", LV_EVENT_CLICKED, A_UST_FUNKCJI, 0x1E88E5);
+          break;
+        }
+      kui.a[1] = u_opis(l, "", 0xC8D0D8);
+      if (sync_modul.podglad && sync_modul.chce_kociol) u_przycisk_szer(l, LV_SYMBOL_REFRESH " Szukaj pieca ponownie", LV_EVENT_CLICKED, A_SZUKAJ);
+      return;
+    }
+    int n = 0;
+    auto dodaj = [&](const char *t, int akcja, uint32_t kol = 0) {
+      if (n++ % 2 == 0) r = u_rzad(l, 42);
+      lv_obj_set_size(u_przycisk(r, t, akcja_cb, LV_EVENT_CLICKED, akcja, kol, &lv_font_montserrat_16), 149, 42);
+    };
+    if (kui.dzial == 1) dodaj("Budziki", A_BUDZIKI);
+    if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA);
+    if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
+    for (int i = 0; i < kui.ile_poz; i++) {
+      const Pozycja &x = kui.poz[i];
+      if (!x.naglowek() || (x.format && x.format[0] == '*')) continue;
+      const char *t = x.format ? x.format : x.nazwa;
+      if (dzial_grupy(t) == kui.dzial) dodaj(t, A_GRUPA0 + i);
+    }
+    if (kui.dzial == 0) dodaj("Obroc ekran", A_OBROC, 0x1E88E5);
+    return;
+  }
+  if (kui.grupa < 0) {  // ustawienia funkcji
     Przycisk p[26];
     int n = 0;
     for (int i = 0; i < kui.ile_poz && n < 22; i++) {
       const Pozycja &x = kui.poz[i];
       if (!x.naglowek()) continue;
-      const bool funkcji = x.format && x.format[0] == '*';
-      if (kui.tylko_funkcja && !funkcji) continue;
-      p[n++] = {x.format ? x.format + (funkcji ? 1 : 0) : x.nazwa, A_GRUPA0 + i, 0};
+      if (x.format && x.format[0] == '*') p[n++] = {x.format + 1, A_GRUPA0 + i, 0};
     }
-    if (!kui.tylko_funkcja) p[n++] = {TL("Siec Wi-Fi"), A_WIFI, 0};
-    if (!kui.tylko_funkcja) p[n++] = {TL("Pogoda"), A_PROGNOZA, 0};
-    if (!kui.tylko_funkcja && bateria.wl) p[n++] = {TL("Bateria"), A_BATERIA, 0};
-    if (!kui.tylko_funkcja) p[n++] = {TL("Obroc ekran"), A_OBROC, 0x1E88E5};
     if (n) u_menu(l, p, n, n > 12 ? 30 : 32, F12);
     else u_opis(l, "Ten modul nie ma funkcji - tylko mierzy i pokazuje. Funkcje wybiera sie w Menu -> Ustaw funkcje.");
-    if (kui.tylko_funkcja) return;
-    kui.a[1] = u_opis(l, "", 0xC8D0D8);
-    if (sync_modul.podglad && sync_modul.chce_kociol) u_przycisk_szer(l, LV_SYMBOL_REFRESH " Szukaj pieca ponownie", LV_EVENT_CLICKED, A_SZUKAJ);
     return;
   }
   for (int i = kui.grupa + 1; i < kui.ile_poz && !kui.poz[i].naglowek(); i++) {
@@ -2382,9 +2459,6 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_GRY: gry.buduj(lista); return TL("Gry");
     case E_WEBASTO: webasto.buduj(lista); return "Webasto";
     case E_ZDALNY: buduj_zdalny(lista); return TL("Dom z daleka");
-    #ifdef PILOT_RADIA
-    case E_PILOT: pilot.buduj(lista); return TL("Pilot do radia");
-    #endif
     case E_REK_HTTP: rek_http.buduj(lista); return TL("Rekuperacja");
     case E_FUNKCJA: buduj_funkcje(lista); return TL("Funkcja modulu");
     case E_CZUJNIKI: buduj_czujniki(lista); return TL("Czujniki");
@@ -2414,7 +2488,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_MONITOR: buduj_monitor(lista); return TL("Monitor sieci");
     default: break;
   }
-  const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : TL("Ustawienia");
+  const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : kui.dzial >= 0 ? TL(DZIALY[kui.dzial].nazwa) : TL("Ustawienia");
   buduj_ustawienia(lista);
   return t;
 }
@@ -2482,9 +2556,8 @@ inline int poprzedni_() {
     case E_USTAWIENIA:
       if (kui.grupa >= 0 && kui.skad == E_USTAWIENIA) return E_USTAWIENIA;
       if (kui.grupa >= 0 && kui.skad == E_MAG) return E_MAG;
-      return kui.tylko_funkcja ? E_FUNKCJA : E_MENU;
+      return kui.tylko_funkcja ? kui.funkcja_z_ust ? E_USTAWIENIA : E_FUNKCJA : kui.dzial >= 0 ? E_USTAWIENIA : E_MENU;
     case E_FUNKCJA: case E_MODULY: case E_BUDZIKI: case E_GRY: case E_DOM: case E_ZDALNY: return E_MENU;
-    case E_PILOT: return E_MENU;
     case E_WIFI: return domownicy.serwis() ? E_MENU : E_USTAWIENIA;  // E_MENU: serwis wraca do siebie (poprzedni)
     case E_WEBASTO: case E_REK_HTTP: return domownicy.jest(domownicy.osoba) ? E_MENU : E_FUNKCJA;
     case E_PIN: return domownicy.jest(domownicy.osoba) ? E_PANEL : E_DOM;

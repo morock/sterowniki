@@ -16,6 +16,15 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.62 - 2026-12-26 (testowa)
+  - Menu mieści się na jednej stronie. Nowe klawisze: "Blokada" (dotyk) i "Wygas ekran".
+  - Blokada: ekran główny zostaje, dotyk nie działa. Odblokowanie: przytrzymaj zębatkę 2 sekundy. Budzik da się wyłączyć mimo blokady,
+    po restarcie dotyk działa normalnie.
+  - Wygaszony ekran zapala dowolne dotknięcie.
+  - Radio jest w "Wybierz modul", obok innych modułów: po wybraniu ekran główny staje się pilotem (stacje, głośność, start i pauza).
+    Tylko moduły z pilotem radia; radio musi być widoczne w Home Assistancie. Doszło radio 7".
+  - Ustawienia w sześciu działach: Ekran, Dźwięk i alarmy, Dom, Sieć i pogoda, Czujniki i bateria, Moduł. "Dom z daleka" także w "Wybierz modul".
+
 v0.61 - 2026-12-26 (testowa)
   - Sieć Wi-Fi -> "Monitoruj sieci": moduł odłącza się od Wi-Fi i spisuje sieci w okolicy: nazwa, zasięg, kanał, zabezpieczenia,
     kiedy widziana pierwszy i ostatni raz. "Przerwij i zapisz" zapisuje plik CSV na karcie SD (katalog monitor) i wraca do Wi-Fi.

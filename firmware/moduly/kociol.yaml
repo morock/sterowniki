@@ -27,7 +27,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.61"
+  wersja: "0.62"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -125,6 +125,7 @@ esphome:
     - pilot.h
     - ekrany.h
     - wykres_sd.h
+    - blokada.h
     - aktualizacja.h
     - nowosci.h
     - domownicy.h
@@ -438,6 +439,7 @@ esphome:
             kui.wpis = id(koc_wpis);
             kui.pop_wpis = id(koc_pop_wpis);
             kui.akcja = [](int a) { id(koc_akcja).execute(a); };
+            blokada.napis = [](const char *t) { id(komunikat).execute(t); };
             duzy.zapisz = [] {
               bool ok;
               id(komunikat).execute(wykres_na_karte(ok));
@@ -905,7 +907,7 @@ touchscreen:
   - id: !extend dotyk
     on_touch:
       - lambda: |-
-          if (kolaj::uklad.u.klik && !kolaj::uklad.dzwoni()) kolaj::dzwieki.graj(id(glosnosc).state, "k:d=32,o=7,b=250:c");
+          if (kolaj::uklad.u.klik && !kolaj::uklad.dzwoni() && !kolaj::blokada.trwa()) kolaj::dzwieki.graj(id(glosnosc).state, "k:d=32,o=7,b=250:c");
 
 globals:
   # zawsze 0 (dawniej 1 = strona Pogody); co widać na ekranie głównym, mówi kui.co
@@ -924,6 +926,7 @@ interval:
     then:
       - lambda: |-
           kolaj::gry.tick();
+          kolaj::blokada.tick(kolaj::uklad.dzwoni() || kolaj::bud_okno);
           kolaj::panel_www.tick();
           pogoda::historia.zwolnij_nieuzywane();
           kolaj::ram_dolek.tick(id(ekran), kolaj::internet.zajety());
@@ -1565,7 +1568,11 @@ script:
           if (id(ekran) == kolaj::E_WPS) kolaj::wps.przerwij();
           if (id(ekran) == kolaj::E_MONITOR && kolaj::monitor.trwa() && pogoda::sd.ok()) { id(koc_akcja).execute(kolaj::A_MONITOR_STOP); return; }
           const int nr = kolaj::poprzedni();
-          if (nr == kolaj::E_USTAWIENIA) kolaj::kui.grupa = -1;
+          if (nr == kolaj::E_USTAWIENIA) {  // grupa -> dział albo funkcja -> lista działów
+            auto &k = kolaj::kui;
+            if (id(ekran) == nr && k.grupa < 0) k.dzial = -1, k.tylko_funkcja = false;
+            k.grupa = -1;
+          }
           if (nr) id(koc_otworz).execute(nr);
           else id(wroc).execute();
   # v0.47: nowy język; 3 s na przeklikanie do właściwego, potem restart
@@ -1618,6 +1625,17 @@ script:
           #ifdef PILOT_RADIA
           if (a >= A_PILOT0 && a <= A_PILOT_OST) {
             pilot.klik(a - A_PILOT0);
+            return;
+          }
+          if (a >= A_PILOT_WEZ0 && a <= A_PILOT_WEZ_OST) {  // radio jako odczyt ekranu głównego: zostaje na stałe
+            if (a - A_PILOT_WEZ0 >= (int) pilot.g.size()) return;
+            const std::string n = pilot.g[a - A_PILOT_WEZ0].nazwa;
+            uklad.u.glowny = G_ODCZYT;
+            Uklad::ustaw(uklad.u.zrodlo, sizeof(uklad.u.zrodlo), "@" + n);
+            sync_modul.wybrany[0] = 0;
+            pilot.wybierz(n);
+            uklad.zmien();
+            lv_async_call([](void *) { id(pokaz_modul).execute(widok_glowny()); }, nullptr);
             return;
           }
           #endif
@@ -1706,6 +1724,13 @@ script:
             otworz(E_POGODA);
             return;
           }
+          if (a >= A_DZIAL0 && a <= A_DZIAL_OST) {
+            kui.dzial = a - A_DZIAL0;
+            kui.grupa = -1;
+            kui.tylko_funkcja = false;
+            otworz(E_USTAWIENIA);
+            return;
+          }
           if (a < A_MIASTO0 && a >= A_GRUPA0) {  // grupa ustawień
             kui.skad = id(ekran) == E_MAG ? E_MAG : E_USTAWIENIA;
             kui.grupa = a - A_GRUPA0;
@@ -1769,7 +1794,8 @@ script:
             case A_UST_REK:  // zębatka ekranu rekuperacji: od razu jej ustawienia
               kui.skad = E_MENU;
               kui.tylko_funkcja = sync_modul.rola == M_REKUPERACJA;
-              kui.grupa = -1;
+              kui.funkcja_z_ust = false;
+              kui.dzial = kui.grupa = -1;
               if (!kui.tylko_funkcja)
                 for (int i = 0; i < kui.ile_poz; i++)
                   if (kui.poz[i].naglowek() && strcmp(kui.poz[i].nazwa, "REKUPERATOR W SIECI") == 0) kui.grupa = i;
@@ -1790,7 +1816,6 @@ script:
             case A_GRA_WYLOGUJ: domownicy.gracz_zmien(-1); otworz(E_GRY); return;
             case A_WEBASTO: otworz(E_WEBASTO); return;
             case A_ZDALNY: otworz(E_ZDALNY); return;
-            case A_PILOT: otworz(E_PILOT); return;
             case A_ZDALNY_ZAPOMNIJ:
               if (zdalny.ustaw("")) koc.log(K_UWAGA, TL("Dom z daleka: adres skasowany"));
               odswiez_podrzedna();
@@ -1814,7 +1839,20 @@ script:
               id(webasto_alarm).make_call().set_value(webasto.alarm_temp).perform();
               odswiez_podrzedna();
               return;
+            case A_EKRAN_WYLACZ:  // zapala go dotknięcie (dotyk_budzi)
+            case A_DOTYK_BLOK:
+              if (a == A_DOTYK_BLOK) {
+                blokada.zablokuj();
+              } else {
+                auto c = id(backlight).turn_off();
+                c.set_transition_length(300);
+                c.perform();
+              }
+              lv_async_call([](void *) { id(pokaz_modul).execute(widok_glowny()); }, nullptr);
+              return;
             case A_USTAWIENIA: case A_UST_FUNKCJI:
+              kui.funkcja_z_ust = id(ekran) == E_USTAWIENIA;
+              kui.dzial = -1;
               kui.grupa = -1;
               kui.tylko_funkcja = a == A_UST_FUNKCJI;
               otworz(E_USTAWIENIA);

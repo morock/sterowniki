@@ -1,8 +1,8 @@
-# Pilot do radia (pilot.h): Menu -> Radio. Steruje odtwarzaczem "Radio" większego modułu przez Home Assistanta.
+# Pilot do radia (pilot.h): Menu -> Wybierz modul -> Radio. Steruje odtwarzaczem "Radio" większego modułu przez Home Assistanta.
 # HA musi pozwalać temu modułowi na akcje (Urządzenia -> ESPHome -> trybik modułu).
 substitutions:
   # encja|nazwa; Home Assistant nadaje nazwę z device_name albo friendly_name, więc są obie. Nieistniejące nie odpowiadają.
-  pilot_radia: "media_player.panel43_radio|4,3 cala;media_player.panel_4_3_radio|4,3 cala;media_player.panel35_radio|3,5 cala;media_player.panel_3_5_radio|3,5 cala"
+  pilot_radia: "media_player.panel43_radio|4,3 cala;media_player.panel_4_3_radio|4,3 cala;media_player.panel35_radio|3,5 cala;media_player.panel_3_5_radio|3,5 cala;media_player.pogodynka7_radio|7 cali;media_player.pogodynka_7_radio|7 cali"
 
 esphome:
   build_flags:
@@ -27,6 +27,7 @@ esphome:
               if (co == 2) id(pilot_glos).execute(encja, str_sprintf("%.2f", glos));
             };
             pilot.start();
+            if (uklad.u.zrodlo[0] == '@') pilot.wybierz(uklad.u.zrodlo + 1);
             for (int i = 0; i < (int) pilot.g.size(); i++) {
               api::global_api_server->subscribe_home_assistant_state(pilot.g[i].encja, optional<std::string>{}, [i](StringRef v) { pilot.stan(i, std::string(v.c_str(), v.size())); });
               api::global_api_server->subscribe_home_assistant_state(pilot.g[i].encja, std::string("volume_level"), [i](StringRef v) { pilot.glosnosc(i, std::string(v.c_str(), v.size())); });

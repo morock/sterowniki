@@ -1423,3 +1423,20 @@ WPA3 firmowa	WPA3 enterprise
 WPA2/WPA3 firmowa	WPA2/WPA3 enterprise
 WPA firmowa	WPA enterprise
 inne	other
+Blokada	Lock touch
+Wygas ekran	Screen off
+Dotyk zablokowany. Przytrzymaj zebatke 2 sekundy.	Touch locked. Hold the gear for 2 seconds.
+Dotyk odblokowany	Touch unlocked
+Brak radia w Home Assistancie - wlacz je	No radio in Home Assistant - switch it on
+Radio pojawi sie tutaj, gdy zobaczy je Home Assistant.	The radio appears here once Home Assistant sees it.
+przez internet	over the internet
+jasnosc, motyw, dotyk	brightness, theme, touch
+Dzwiek i alarmy	Sound and alerts
+glosnosc, ostrzezenia	volume, warnings
+raport, przypomnienia	report, reminders
+Siec i pogoda	Network, weather
+Wi-Fi, dom z daleka	Wi-Fi, remote home
+Czujniki, bateria	Sensors, battery
+korekty, karta SD	corrections, SD card
+wersja, haslo, RAM	version, password, RAM
+Ustawienia funkcji modulu	Module function settings
