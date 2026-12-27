@@ -178,7 +178,7 @@ wiadomości w wątku zarządcy (przybliżony, razem z czekaniem na kompilacje). 
   Moduł przenośny: pierwsza aktualizacja ze strony na prawdziwej płytce (0.56 -> 0.57, zlecona na ekranie Info, przez tryb awaryjny) udana; motyw i Wi-Fi zostały (sprawdził użytkownik).
   Ten sam moduł po włączeniu zasilania sam przeszedł z 0.57 na 0.58, bez dotykania ekranu (potwierdził użytkownik).
   Bociek w pracy: 0.56 -> 0.58 po "Sprawdź aktualizację". Instrukcje nowości są na stronie ("Więcej możliwości").
-  0.59: osobny zapis Wi-Fi z ESPHome znika tylko wtedy, gdy to ta sama sieć i lista jest już we flashu (test_sieci.cpp). Na płytce niesprawdzone.
+  0.59: osobny zapis Wi-Fi z ESPHome znika tylko wtedy, gdy to ta sama sieć i lista jest już we flashu (test_sieci.cpp). Wgrane na kocioł 27.12 o 3:04 (wcześniej 0.60): ustawienia, liczniki i 142 encje bez zmian, RAM 43 kB (min 29). Czujnik jeszcze niepodłączony.
   0.57 w kanale testowym: sieć Wi-Fi podana telefonem zostaje na liście modułu. Do zrobienia: czytelny komunikat o pełnej karcie SD (dziś: "No such file or directory").
   Kocioł: 0.55 działała 10,5 h bez restartu, liczniki się zgadzają (od rana 9,09 kg). 25.12 o 17:41 wgrana 0.60 (zasobnik schodzi na minus):
   po 5 min bez błędów, RAM 48 kB (minimum 23), 49 ustawień bez zmian. Samego minusa jeszcze nie widziano, podajnik wtedy nie ruszył.
@@ -222,4 +222,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - **0.70 (26.12 wieczorem):** 28p bez sterownika kotła (stały RAM 85,1 -> 80,6 kB, plik mniejszy o 30 kB, do tego ok. 60 encji mniej), aktualizacja na baterii: próg 3,4 V z możliwością wymuszenia,
   numer awaryjnego "nieznany"/"brak", poprawka wejścia w tryb awaryjny z Home Assistanta, program awaryjny 1.5. Testy logiki i obrazki ekranu OK, kompilacje 28p i PogPraca OK; na płytce jeszcze nie sprawdzone.
 - **27.12 w nocy:** strona: opis pamięci (RAM, PSRAM, Flash, FRAM, SD), aktualne statusy płytek i plany. **0.71 (gałąź, niewydane):** termopara spalin MAX6675 dla kotła na wolnych liniach ekspandera
-  (P15 = SCK, P16 = CS, P17 = SO), włączana w ustawieniach. Test z udawanym ekspanderem 20/20, impulsy podajnika nie giną. Program przy kotle kompiluje się teraz z `kociol28.yaml`. Na płytce niesprawdzone.
+  (P15 = SCK, P16 = CS, P17 = SO), włączana w ustawieniach. Test z udawanym ekspanderem 20/20, impulsy podajnika nie giną. Program przy kotle kompiluje się teraz z `kociol28.yaml`. Wgrane na kocioł 27.12 o 3:04 (wcześniej 0.60): ustawienia, liczniki i 142 encje bez zmian, RAM 43 kB (min 29). Czujnik jeszcze niepodłączony.
