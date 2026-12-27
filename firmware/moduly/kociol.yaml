@@ -13,13 +13,14 @@
 #    IO16 / IO17 - I2C: SDA / SCL ekspandera PCF8575 (adres 0x20-0x27 znajdowany sam)
 #      P01       - licznik podajnika (ślimaka)
 #      pozostałe - zasilanie pieca i pompa CO (wejścia wybiera się w ustawieniach)
+#      P15, P16, P17 - opcjonalnie termopara spalin MAX6675: SCK, CS, SO (VCC z 3,3 V)
 #    Bez ekspandera: sygnał podajnika można podłączyć wprost do IO16 albo IO17
 #    i wybrać to wejście w "Ustawienia kotła".
 #    Dioda RGB świeci tylko na czerwono - zielony i niebieski to piny I2C.
 #
 #  Kompilacja: w EspTool\esphome-kociol28 (tam jest secrets.yaml). Pliki Pogodynki
 #  kopiuje tam skrypt przygotuj.ps1 z tego katalogu.
-#      esphome run kociol.yaml --device 192.168.1.193
+#      esphome run kociol28.yaml --device ADRES_MODULU   (moduł przy kotle; samo kociol.yaml się nie złoży)
 #
 #  Pliki: wejscia.h (ekspander i piny), kociol.h (obliczenia), kociol_ui.h (ekrany).
 # =====================================================================
@@ -27,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.70"
+  wersja: "0.71"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name

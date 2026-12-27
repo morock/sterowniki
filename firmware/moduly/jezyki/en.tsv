@@ -1496,3 +1496,10 @@ Restart: pamiec dla programu awaryjnego	Restart: memory for the rescue program
 Tryb awaryjny (przytrzymaj)	Recovery mode (hold)
 Wgraj mimo to	Install anyway
 Bateria %.2f V: modul moze zgasnac w trakcie. Najlepiej podlacz ladowarke albo dotknij jeszcze raz, zeby wgrac mimo to.	Battery %.2f V: the module may shut down during the update. Connect a charger, or tap again to install anyway.
+spaliny 	flue 
+Spaliny teraz 	Flue gas now 
+Woda, powrot, pompa	Water, return, pump
+Termopara spalin: dziala	Flue thermocouple: working
+Termopara spalin: MAX6675 nie odpowiada	Flue thermocouple: MAX6675 not responding
+Termopara spalin: przerwa w przewodzie	Flue thermocouple: broken wire
+Termopara spalin: P15-P17 zajete przez inne wejscie	Flue thermocouple: P15-P17 used by another input

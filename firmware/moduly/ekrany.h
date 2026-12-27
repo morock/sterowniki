@@ -302,6 +302,10 @@ inline void dane_kociol(Strona &s) {
   t.akcja = A_SPALANIE;
   Karta &w = s.lewa();
   w = {TL("Woda"), TL("powrot ") + stopnie(o.powrot), stopnie(o.woda)};
+  if (!std::isnan(o.spaliny)) {
+    const std::string sp = TL("spaliny ") + esphome::str_sprintf("%.0f°", o.spaliny);
+    w.o = std::isnan(o.powrot) ? sp : esphome::str_sprintf("%.0f° ", o.powrot) + sp;
+  }
   w.akcja = A_WODA;
   if (!sync_modul.podglad && std::isnan(o.woda)) karta_pusta(w, TL("Woda"), TL("podlacz czujnik"));
   if (!sync_modul.podglad && !wej) t.akcja = A_PODLACZ, t.w = TL("stuknij:\npodlaczenia");

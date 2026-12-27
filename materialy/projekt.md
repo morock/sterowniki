@@ -14,7 +14,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
 | Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |
 
-- `pogodynka.yaml` to baza, `kociol.yaml` nakładka z rolami: Kocioł, Odbiór, Akwarium, Rekuperacja. Plik modułu (np. `pogpraca.yaml`)
+- `pogodynka.yaml` to baza, `kociol.yaml` nakładka z rolami: Kocioł, Odbiór, Akwarium, Rekuperacja. Plik modułu (np. `pogpraca.yaml`; przy kotle `kociol28.yaml`)
   zawiera tylko nazwę, rolę i ustawienia pierwszego startu.
 - Większe ekrany składa skrypt `plytki/<35|35r|43|7>/przygotuj*.py` z tych samych plików. Po zmianie w `moduly` sprawdzić, czy skrypty nadal pasują.
 - `firmware/czujniki/role.h` używa plików z `../moduly` z flagą `BEZ_EKRANU`. Zmiana w `moduly/*.h` może więc zepsuć A16: kompilować oba.
@@ -54,6 +54,9 @@ Test logiki: `narzedzia/test_kot.cpp`.
 | 3,5" ESP32-3248S035R (rezystancyjny) | 22 / 21 | – | głośnik 26, podświetlenie 27, ST7796 |
 | 4,3" JC4880P443C (P4 + C6) | 32 / 33 | 7 / 8 | najmocniejsza; ES8311, bateria SDA 33, SCL 32, podświetlenie 23 |
 | 7" ESP32-8048S070C (S3) | 17 / 18 (z radiem: brak) | 19 / 20 | zasilacz min. 2 A, mało wolnej pamięci RAM; głośnik na P6 "Speak" (I2S: BCLK 0, LRCLK 18, DOUT 17, sprawdzone 25.12); od 7.04 na stałe |
+
+**Kocioł, ekspander PCF8575:** termopara spalin MAX6675 na P15 = SCK, P16 = CS, P17 = SO, VCC z 3,3 V (od 0.71, test
+`narzedzia/test_max6675.cpp`, na płytce jeszcze niesprawdzone). Tych linii nie przypisywać do podajnika, pompy ani zasilania.
 
 **Małe płytki**
 

@@ -1268,6 +1268,7 @@ inline void odswiez_spalanie() {
     t = TL("Czekam na zegar...");
   } else if (w < 0 && wyk().temp) {
     t = TL("Temperatura wody i powrotu, praca pompy");
+    if (!std::isnan(kui.o.spaliny)) t = TL("Spaliny teraz ") + esphome::str_sprintf("%.0f°. ", kui.o.spaliny) + TL("Woda, powrot, pompa");
   } else if (w < 0) {
     static const char *const CO[4] = {"kg na godzine", "kg na godzine", "kg na 3 godziny", "kg w dzien i w nocy"};
     t = std::string(TL(CO[wyk_okres])) + TL(", razem ") + koc_kg(dz + nc);

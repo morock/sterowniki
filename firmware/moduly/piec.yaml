@@ -99,6 +99,20 @@ script:
           pompa.tick(ts, ok);
           if (pompa.aktywny) koc.pompa_sekunda();
 
+          // termopara spalin MAX6675 na ekspanderze (P15-P17)
+          wejscia.max_wl = ma_piec() && id(ds_rola_spaliny).current_option() == "MAX6675";
+          {
+            static int max_byl = MAX_CZEKA;
+            const int s = !wejscia.max_wl ? (int) MAX_CZEKA : wejscia.max_zajete() ? 100 : (int) wejscia.max_stan;
+            if (s != max_byl && (s != MAX_CZEKA || !wejscia.max_wl)) {
+              if (s == MAX_OK) koc.log(K_OK, TL("Termopara spalin: dziala"));
+              if (s == MAX_BRAK) koc.log(K_ALARM, TL("Termopara spalin: MAX6675 nie odpowiada"));
+              if (s == MAX_PRZERWA) koc.log(K_ALARM, TL("Termopara spalin: przerwa w przewodzie"));
+              if (s == 100) koc.log(K_ALARM, TL("Termopara spalin: P15-P17 zajete przez inne wejscie"));
+              max_byl = s;
+            }
+          }
+
           // dziennik: ekspander odpowiada / przestał odpowiadać
           static int byl = -1;
           if (wejscia.potrzebny() && !wejscia.wprost() && millis() > 10000) {
@@ -276,6 +290,7 @@ sensor:
     lambda: |-
       if (!kolaj::ma_piec()) return NAN;
       sensor::Sensor *DS[4] = {id(ds1), id(ds2), id(ds3), id(ds4)};
+      if (kolaj::wejscia.max_wl) return kolaj::wejscia.max_temp;
       int n = kolaj::ds_nr(id(ds_rola_spaliny));
       return n < 0 ? NAN : DS[n]->state;
     web_server: { sorting_group_id: grp_kociol }
@@ -873,7 +888,7 @@ select:
     name: "Czujnik spalin (DS18B20)"
     icon: mdi:thermometer-lines
     entity_category: config
-    options: ["DS1", "DS2", "DS3", "DS4", "brak"]
+    options: ["DS1", "DS2", "DS3", "DS4", "brak", "MAX6675"]  # nowe tylko na końcu: zapisany jest numer
     initial_option: "brak"
     optimistic: true
     restore_value: true

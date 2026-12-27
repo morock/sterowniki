@@ -27,6 +27,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.71 - 2026-12-27 (w przygotowaniu)
+  - Kocioł: temperatura spalin z termopary typu K i modułu MAX6675 (od 0 do ok. 1000 st.). Moduł podłącza się do ekspandera
+    PCF8575: SCK do P15, CS do P16, SO do P17, VCC do 3,3 V. Włączenie: Ustawienia kotła, Czujniki DS, Spaliny: MAX6675.
+  - Spaliny widać na kafelku wody, nad wykresem temperatur i w Home Assistant. Dziennik zapisuje przerwę w przewodzie.
+
 v0.70 - 2026-12-26 (testowa)
   - Moduł przenośny ze strony: bez sterownika kotła, więc ma więcej wolnego RAM-u. Wykresy, wyliczenia i zasypy pokazuje jak
     dotąd z modułu kotła. Moduł podłączony do pieca potrzebuje zwykłej wersji 2,8".

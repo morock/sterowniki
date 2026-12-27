@@ -1,0 +1,8 @@
+# Moduł przy kotle (CYD 2,8"): cały program jest w kociol.yaml, tu tylko ustawienie konsolidatora dla dużego programu.
+#   esphome run kociol28.yaml --device ADRES_MODULU
+substitutions:
+  device_name: kociol28
+
+packages:
+  duzy: !include duzy_program.yaml
+  program: !include kociol.yaml
