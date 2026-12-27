@@ -310,3 +310,17 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - **CAN napędu z wtyczki licznika (CAN H / CAN L):** sam nasłuch, układ SN65HVD230 (3,3 V) równolegle, bez dodatkowych 120 Ω, najpewniej 500 kb/s. Najpierw sprawdzić, czy przewody w tej wersji są obsadzone.
 - **Napisy w zegarach zamiast RDS:** trójprzewodowa szyna FIS (ENA, CLK, DATA, 5 V), dwie linijki po 8 znaków; konwerter poziomów, moduł między radiem a licznikiem.
   Do podejrzenia: VAGFISReader, VAGFISWriter (sprawdzić licencję). Piny potwierdzić na schemacie auta.
+
+## Podobne projekty: panele z ekranem i samochód (przegląd 28.12.2026, pomysły do wyboru przez właściciela)
+
+- **Tessera** (dawniej ESP Screens): https://github.com/MaxGramser/homeassistant_espscreen – CYD 2,8" do 10,1", edytor kafelków w HA, alert na wszystkich ekranach z automatyzacji. AGPL.
+- **EspControl:** https://github.com/jtenniswood/espcontrol – panel HA ustawiany na stronie w urządzeniu, kopia ustawień. Licencja niekomercyjna.
+- **HomeTiles:** https://github.com/GalusPeres/HomeTiles – panele 4–10,1", 24 rodzaje kafelków, wersja na Windows i pokaz w przeglądarce, dziewięć języków. MIT.
+- **openHASP:** https://github.com/HASwitchPlate/openHASP – ekran sterowany przez MQTT, bez Home Assistanta. MIT.
+- **NSPanel Easy:** https://github.com/edwardtfn/NSPanel-Easy – każda zmiana sprawdzana budowaniem, limitem pamięci i startem w emulatorze.
+- **Tactility:** https://github.com/ByteWelder/Tactility – system z aplikacjami ładowanymi z karty SD. GPL-3.
+- **Alarm z breloczkami RFID:** https://github.com/fbertet/alarm-panel – MIT.
+- **Samochód:** https://github.com/VaAndCob/ESP32-OBD2-Gauge (2,8", zegary OBD2, archiwalne, licencja niekomercyjna), https://github.com/jctoledo/blackbox (GPS i czujnik ruchu, MIT),
+  https://github.com/Lateef20/car-telemetry (NEO-6M, wykrywanie przejazdu z GPS i akcelerometru, wysyłka tras po powrocie do domu).
+- **Pomysły:** Bociek w przeglądarce do wypróbowania; przycisk obecności „kto w domu”; ekran budzony radarem LD2410 (pin); lista zakupów; tanie godziny prądu; „gdzie zaparkowałem”;
+  wymiana ustawień i układów między użytkownikami; start w emulatorze przed publikacją; breloczek RFID zamiast PIN-u.
