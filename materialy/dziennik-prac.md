@@ -227,3 +227,5 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
   Kocioł przed 0.72: użytkownik poprawił zasyp (25 kg) i porcję (31,0 g) z ekranu. Ekspander gubił się na chwilę podczas klikania i odzywał się pod innymi adresami (0x21, 0x27), linie SDA i SCL w spoczynku: podejrzany styk przewodów. Tak samo było o 2:53, przed 0.71.
   0.72 wgrana na kocioł 27.12 ok. 6:29 przez Wi-Fi: po 5 min 142 encje, zasobnik i liczniki bez strat, porcja 31,0 g, MAX6675 i ekspander działają, RAM 40 kB (min 28). Minimum RAM do sprawdzenia po kilku godzinach (0.71 spadła do 13 kB). Ekrany i pytanie przy zasypie obejrzy użytkownik.
   KC868-A6 27.12 rano: BMP180 podłączony i rozpoznany bez zmian w programie (995 hPa, 23,9 °C). 0.2.4: dziewięć stron OLED, test przekaźników (domyślnie tylko 4 i 5) i serw z przycisku; test logiki i podgląd stron OK, na płytce jeszcze niesprawdzone.
+  KC868-A6 0.2.4 wgrana ok. 7:08 przez Wi-Fi: 4 min bez kolejnego restartu, BMP180 i PCA9685 widoczne, RAM 151 kB; strony OLED i testy z przycisku czekają na sprawdzenie palcem.
+  Zlecone: domowe 2,8" (bez kotła) na 0.70 z programem awaryjnym przez Wi-Fi, najpierw jeden moduł na próbę.
