@@ -62,11 +62,11 @@
   <h2 class="h3">Procesory ESP</h2>
   <div class="table-wrap">
     <table class="compare">
-      <thead><tr><th></th><th>ESP8266</th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-C3</th><th>ESP32-S3</th><th>ESP32-P4 <span class="status test">w testach</span></th></tr></thead>
+      <thead><tr><th></th><th>ESP8266</th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-C3</th><th>ESP32-S3</th><th>ESP32-P4</th></tr></thead>
       <tbody>
         <tr><td>Rdzenie</td><td>1 × 80/160 MHz</td><td>2 × 240 MHz</td><td>1 × 240 MHz</td><td>1 × 160 MHz (RISC-V)</td><td>2 × 240 MHz</td><td>2 × 360–400 MHz (RISC-V)</td></tr>
         <tr><td>RAM w układzie</td><td>160 KB</td><td>520 KB</td><td>320 KB</td><td>400 KB</td><td>512 KB</td><td>768 KB</td></tr>
-        <tr><td>PSRAM / Flash na naszych płytkach</td><td>brak / 4 MB</td><td>brak / 4 MB (T-Display: 16 MB)</td><td>2 MB / 4 MB</td><td>brak / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+        <tr><td>PSRAM / Flash</td><td>brak / 4 MB</td><td>brak / 4 MB (T-Display: 16 MB)</td><td>2 MB / 4 MB</td><td>brak / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
         <tr><td>Wi-Fi</td><td>Wi-Fi 4 (2,4 GHz)</td><td>Wi-Fi 4 (2,4 GHz)</td><td>Wi-Fi 4 (2,4 GHz)</td><td>Wi-Fi 4 (2,4 GHz)</td><td>Wi-Fi 4 (2,4 GHz)</td><td>Wi-Fi 6 przez dodatkowy ESP32-C6</td></tr>
         <tr><td>Bluetooth</td><td>brak</td><td>4.2 i BLE</td><td>brak</td><td>BLE 5</td><td>BLE 5</td><td>BLE 5 przez ESP32-C6</td></tr>
         <tr><td>Natywne USB</td><td>nie (konwerter)</td><td>nie (konwerter)</td><td>tak</td><td>tak</td><td>tak</td><td>tak, USB 2.0 HS</td></tr>
@@ -76,7 +76,31 @@
       </tbody>
     </table>
   </div>
-  <p class="small">ESP32-S2 i ESP8266 mają tylko jeden rdzeń, więc Wi-Fi i program dzielą ten sam procesor. Do prostych czujników to w zupełności wystarcza.</p>
+  <p class="small">ESP8266, ESP32-S2 i ESP32-C3 mają tylko jeden rdzeń, więc Wi-Fi i program dzielą ten sam procesor. Do prostych czujników to w zupełności wystarcza.</p>
+</section>
+
+<section class="wrap section-sm" id="pamieci">
+  <h2 class="h3">Pamięci: RAM, PSRAM, Flash i FRAM</h2>
+  <p class="lead small-lead">RAM i PSRAM to blat roboczy: szybki, ale po wyłączeniu pusty. Flash, FRAM i karta SD to szuflady: zawartość zostaje bez prądu.</p>
+  <div class="table-wrap">
+    <table class="compare">
+      <thead><tr><th></th><th>RAM w układzie</th><th>PSRAM</th><th>Flash</th><th>FRAM</th><th>Karta SD</th></tr></thead>
+      <tbody>
+        <tr><td>Po zaniku prądu</td><td>znika</td><td>znika</td><td>zostaje</td><td>zostaje</td><td>zostaje</td></tr>
+        <tr><td>Typowa ilość</td><td>kilkaset KB</td><td>2–32 MB</td><td>4–16 MB</td><td>8–512 KB</td><td>gigabajty</td></tr>
+        <tr><td>Zalety</td><td>najszybsza, zawsze jest</td><td>dużo miejsca za małe pieniądze</td><td>mieści program i ustawienia</td><td>zapis od razu i praktycznie bez zużycia</td><td>ogromna, łatwo ją przełożyć do komputera</td></tr>
+        <tr><td>Wady</td><td>mało, szybko się kończy</td><td>wolniejsza od RAM, zajmuje kilka pinów</td><td>zapis powolny, kasowanie całymi blokami, ok. 100 tys. razy każdy blok</td><td>mała i droga, osobny moduł</td><td>zawodna przy nagłym zaniku prądu, bierze więcej prądu</td></tr>
+        <tr><td>Do czego</td><td>działanie programu, Wi-Fi</td><td>obraz dużego ekranu, bufor radia, zdjęcia z kamery, długie wykresy</td><td>program, ustawienia, historia zapisywana co jakiś czas</td><td>liczniki i stany zapisywane co sekundę</td><td>dzienniki CSV, muzyka MP3</td></tr>
+        <tr><td>W Boćku</td><td>każda płytka</td><td>ekrany 3,5" (S3), 4,3" i 7"</td><td>każda płytka</td><td>nie używamy</td><td>moduły z gniazdem karty</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="ticks">
+    <li><b>PSRAM i FRAM to nie to samo</b>, mimo podobnych nazw. PSRAM jest duża i ulotna, a FRAM mała i nieulotna.</li>
+    <li>PSRAM kupuje się razem z płytką. W oznaczeniu ESP32-S3 <b>N16R8</b> liczba po N to 16 MB flash, a po R to 8 MB PSRAM. ESP8266 i ESP32-C3 jej nie obsługują.</li>
+    <li>FRAM można dołożyć jako mały moduł I²C albo SPI. Ma sens, gdy coś trzeba zapisywać bardzo często, np. licznik energii.</li>
+    <li>Do czujników i przekaźników PSRAM nie jest potrzebna. Przydaje się od ekranu ok. 3,5" w górę i do radia.</li>
+  </ul>
 </section>
 
 <section class="wrap section-sm">
@@ -93,9 +117,9 @@
       <img class="board-img" src="{{root}}img/cyd28-plytka.webp" alt="Płytka ESP32-2432S028 od spodu: moduł ESP32, karta SD, złącza CN1 i P3" width="1200" height="715" loading="lazy">
       <div class="board-top"><h2 class="h3">ESP32 z ekranem 2,8" (CYD)</h2><span class="status ok">działa</span></div>
       <p class="board-model">ESP32-2432S028 „Cheap Yellow Display”, sprawdzona wersja z dwoma gniazdami USB</p>
-      <p>Tani moduł z ekranem i kartą SD. Mało wolnych pinów, więc najlepiej sprawdza się jako pogodynka.</p>
+      <p>Tani moduł z ekranem i kartą SD. Najlepiej sprawdzona płytka w projekcie: zegar z pogodą, podgląd kotła i rekuperacji, akwarium. Wolnych pinów jest mało, zwykle wystarczają na dwa czujniki.</p>
       <p class="small">Te płytki wyglądają tak samo, a miewają różne sterowniki ekranu: ST7789, ILI9341 albo ILI9342. Program jest jeden i przy starcie sam rozpoznaje ekran. Na prawdziwych płytkach sprawdziliśmy ST7789 i ILI9341, ILI9342 czeka na test. Gdy obraz jest nieczytelny, przytrzymaj BOOT 8–20 s i puść (następny sterownik i restart) albo wybierz go w panelu WWW: „Ekran - sterownik”.</p>
-      <p class="board-apps">Aplikacje: <b>Pogodynka</b>, <b>Moduł domowy</b> <span class="status test">w testach</span></p>
+      <p class="board-apps">Aplikacje: <b>Moduł domowy</b>, <b>Pogodynka</b></p>
       <p class="small board-links"><a href="#pin-cyd28">Piny ↓</a> · <a href="{{link:instalacja}}?plytka=cyd28">Instaluj →</a></p>
     </article>
     <article class="board" id="plytka-cyd35">
@@ -148,7 +172,7 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">Nowe płytki</h2>
-  <p class="lead small-lead">Kolejne płytki z naszego biurka. Część już działa na prawdziwym sprzęcie, pozostałe mają program w kreatorze i czekają na test. Płytka z przekaźnikami czeka na opis pinów. Płytka z ekranem 7" ma już pierwszą aplikację: pogodynkę.</p>
+  <p class="lead small-lead">Kolejne płytki z naszego biurka. Część już działa na prawdziwym sprzęcie, pozostałe mają program w kreatorze i czekają na test. Płytka z przekaźnikami czeka na opis pinów.</p>
   <div class="grid2 boards soon">
     <article class="board" id="plytka-c3oled">
       <img class="board-img" src="{{root}}img/c3oled.webp" alt="Płytka ESP32-C3 z ekranikiem OLED 0,42 cala, gniazdem USB-C i przyciskami RST i BOO" width="1200" height="900" loading="lazy">
@@ -212,7 +236,7 @@
       <img class="board-img" src="{{root}}img/pogoda-7cali.webp" alt="Płytka 7 cali w obudowie z drukarki 3D: pogoda dla Warszawy, prognoza godzinowa i na 7 dni" width="1200" height="720" loading="lazy">
       <div class="board-top"><h3 class="h3">ESP32-S3 z ekranem 7"</h3><span class="status ok">działa</span></div>
       <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
-      <p>Największy ekran w projekcie: 7 cali z dotykiem pojemnościowym, karta TF i złącze głośnika. Działa na niej <a href="{{link:pogodynka7}}">Pogodynka 7"</a>. Zasilacz USB min. 2 A.</p>
+      <p>Największy ekran w projekcie: 7 cali z dotykiem pojemnościowym, karta TF i złącze głośnika. Działa na niej <a href="{{link:moduly28}}">Moduł domowy</a> i <a href="{{link:pogodynka7}}">Pogodynka 7"</a>. Zasilacz USB min. 2 A.</p>
       <p class="small board-links"><a href="#pin-7cali">Piny ↓</a> · <a href="{{link:instalacja}}?plytka=8048s070">Instaluj →</a></p>
     </article>
   </div>
@@ -614,7 +638,7 @@
       <li>czujniki DS18B20, kilka na jednym przewodzie</li>
       <li>wejścia zliczające pracę, np. podajnika kotła lub pompy, przez moduł optoizolacji</li>
       <li>przekaźniki, MOSFET/PWM i serwa</li>
-      <li>moduły I²C: ekspander 16 pinów, sterownik 8 serw</li>
+      <li>moduły I²C: ekspander 16 pinów, sterownik 16 serw</li>
     </ul>
   </details>
   <p class="small">Masz inną płytkę? Napisz na GitHubie, jaką. Dodajemy kolejne, gdy ktoś może je przetestować.</p>

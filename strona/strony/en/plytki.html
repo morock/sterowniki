@@ -62,11 +62,11 @@
   <h2 class="h3">ESP processors</h2>
   <div class="table-wrap">
     <table class="compare">
-      <thead><tr><th></th><th>ESP8266</th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-C3</th><th>ESP32-S3</th><th>ESP32-P4 <span class="status test">testing</span></th></tr></thead>
+      <thead><tr><th></th><th>ESP8266</th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-C3</th><th>ESP32-S3</th><th>ESP32-P4</th></tr></thead>
       <tbody>
         <tr><td>Cores</td><td>1 × 80/160 MHz</td><td>2 × 240 MHz</td><td>1 × 240 MHz</td><td>1 × 160 MHz (RISC-V)</td><td>2 × 240 MHz</td><td>2 × 360–400 MHz (RISC-V)</td></tr>
         <tr><td>On-chip RAM</td><td>160 KB</td><td>520 KB</td><td>320 KB</td><td>400 KB</td><td>512 KB</td><td>768 KB</td></tr>
-        <tr><td>PSRAM / Flash on our boards</td><td>none / 4 MB</td><td>none / 4 MB (T-Display: 16 MB)</td><td>2 MB / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
+        <tr><td>PSRAM / Flash</td><td>none / 4 MB</td><td>none / 4 MB (T-Display: 16 MB)</td><td>2 MB / 4 MB</td><td>none / 4 MB</td><td>8 MB / 16 MB</td><td>32 MB / 16 MB</td></tr>
         <tr><td>Wi-Fi</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 4 (2.4 GHz)</td><td>Wi-Fi 6 via an extra ESP32-C6</td></tr>
         <tr><td>Bluetooth</td><td>none</td><td>4.2 and BLE</td><td>none</td><td>BLE 5</td><td>BLE 5</td><td>BLE 5 via ESP32-C6</td></tr>
         <tr><td>Native USB</td><td>no (converter)</td><td>no (converter)</td><td>yes</td><td>yes</td><td>yes</td><td>yes, USB 2.0 HS</td></tr>
@@ -76,7 +76,31 @@
       </tbody>
     </table>
   </div>
-  <p class="small">ESP32-S2 and ESP8266 have a single core, so Wi-Fi and the program share one processor. For simple sensors that is plenty.</p>
+  <p class="small">ESP8266, ESP32-S2 and ESP32-C3 have a single core, so Wi-Fi and the program share one processor. For simple sensors that is plenty.</p>
+</section>
+
+<section class="wrap section-sm" id="pamieci">
+  <h2 class="h3">Memory types: RAM, PSRAM, flash and FRAM</h2>
+  <p class="lead small-lead">RAM and PSRAM are the workbench: fast, but empty after power-off. Flash, FRAM and the SD card are the drawers: their contents stay without power.</p>
+  <div class="table-wrap">
+    <table class="compare">
+      <thead><tr><th></th><th>On-chip RAM</th><th>PSRAM</th><th>Flash</th><th>FRAM</th><th>SD card</th></tr></thead>
+      <tbody>
+        <tr><td>After power loss</td><td>lost</td><td>lost</td><td>kept</td><td>kept</td><td>kept</td></tr>
+        <tr><td>Typical size</td><td>a few hundred KB</td><td>2–32 MB</td><td>4–16 MB</td><td>8–512 KB</td><td>gigabytes</td></tr>
+        <tr><td>Strengths</td><td>fastest, always there</td><td>plenty of room for little money</td><td>holds the program and settings</td><td>instant writes with practically no wear</td><td>huge, easy to move to a computer</td></tr>
+        <tr><td>Weaknesses</td><td>small, runs out quickly</td><td>slower than RAM, uses several pins</td><td>slow writes, erased in whole blocks, about 100,000 times per block</td><td>small and expensive, a separate module</td><td>can fail on sudden power loss, draws more current</td></tr>
+        <tr><td>Good for</td><td>running the program, Wi-Fi</td><td>large screen image, radio buffer, camera pictures, long charts</td><td>program, settings, history saved from time to time</td><td>counters and states saved every second</td><td>CSV logs, MP3 music</td></tr>
+        <tr><td>In Bociek</td><td>every board</td><td>3.5" (S3), 4.3" and 7" screens</td><td>every board</td><td>not used</td><td>modules with a card slot</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="ticks">
+    <li><b>PSRAM and FRAM are not the same</b>, despite the similar names. PSRAM is large and volatile, FRAM is small and non-volatile.</li>
+    <li>PSRAM comes with the board. In the ESP32-S3 marking <b>N16R8</b>, the number after N means 16 MB of flash and the one after R means 8 MB of PSRAM. ESP8266 and ESP32-C3 do not support it.</li>
+    <li>FRAM can be added as a small I²C or SPI module. It makes sense when something must be saved very often, such as an energy counter.</li>
+    <li>Sensors and relays do not need PSRAM. It helps from a screen of about 3.5" upwards, and for radio.</li>
+  </ul>
 </section>
 
 <section class="wrap section-sm">
@@ -93,9 +117,9 @@
       <img class="board-img" src="{{root}}img/cyd28-plytka.webp" alt="ESP32-2432S028 board from below: ESP32 module, SD card, CN1 and P3 connectors" width="1200" height="715" loading="lazy">
       <div class="board-top"><h2 class="h3">ESP32 with 2.8" screen (CYD)</h2><span class="status ok">works</span></div>
       <p class="board-model">ESP32-2432S028 “Cheap Yellow Display”, checked on the version with two USB ports</p>
-      <p>A cheap module with a screen and SD card. Few free pins, so it works best as a weather station.</p>
+      <p>A cheap module with a screen and SD card. The best tested board in the project: clock with weather, boiler and ventilation view, aquarium. There are few free pins, usually enough for two sensors.</p>
       <p class="small">These boards look the same but may have different screen drivers: ST7789, ILI9341 or ILI9342. There is one program, and it recognises the screen at start-up. We have checked ST7789 and ILI9341 on real boards; ILI9342 still needs testing. If the picture is unreadable, hold BOOT for 8–20 s and release it (next driver and restart), or choose the driver in the web panel: “Ekran - sterownik”.</p>
-      <p class="board-apps">Apps: <b>Weather station</b>, <b>Home module</b> <span class="status test">testing</span></p>
+      <p class="board-apps">Apps: <b>Home module</b>, <b>Weather station</b></p>
       <p class="small board-links"><a href="#pin-cyd28">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=cyd28">Install →</a></p>
     </article>
     <article class="board" id="plytka-cyd35">
@@ -148,7 +172,7 @@
 
 <section class="wrap section-sm">
   <h2 class="h3">New boards</h2>
-  <p class="lead small-lead">More boards from our desk. Some already run on real hardware, the others have firmware in the installer and wait for a test. The relay board waits for its pin description. The 7" display board already has its first app: the weather station.</p>
+  <p class="lead small-lead">More boards from our desk. Some already run on real hardware, the others have firmware in the installer and wait for a test. The relay board waits for its pin description.</p>
   <div class="grid2 boards soon">
     <article class="board" id="plytka-c3oled">
       <img class="board-img" src="{{root}}img/c3oled.webp" alt="ESP32-C3 board with a 0.42 inch OLED screen, USB-C socket and RST and BOO buttons" width="1200" height="900" loading="lazy">
@@ -212,7 +236,7 @@
       <img class="board-img" src="{{root}}img/pogoda-7cali.webp" alt="7-inch board in a 3D-printed case: weather for Warsaw, hourly and 7-day forecast" width="1200" height="720" loading="lazy">
       <div class="board-top"><h3 class="h3">ESP32-S3 with 7" display</h3><span class="status ok">works</span></div>
       <p class="board-model">ESP32-8048S070, ESP32-S3-WROOM-1 N16R8, 800×480</p>
-      <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. It runs the <a href="{{link:pogodynka7}}">7" weather station</a>. Use a USB power supply of at least 2 A.</p>
+      <p>The largest screen in the project: 7 inches with capacitive touch, a TF card and a speaker connector. It runs the <a href="{{link:moduly28}}">Home module</a> and the <a href="{{link:pogodynka7}}">7" weather station</a>. Use a USB power supply of at least 2 A.</p>
       <p class="small board-links"><a href="#pin-7cali">Pins ↓</a> · <a href="{{link:instalacja}}?plytka=8048s070">Install →</a></p>
     </article>
   </div>
@@ -614,7 +638,7 @@
       <li>DS18B20 sensors, several on one wire</li>
       <li>counting inputs, e.g. boiler feeder or pump run time, through an optocoupler module</li>
       <li>relays, MOSFET/PWM outputs and servos</li>
-      <li>I²C modules: 16-pin expander, 8-servo driver</li>
+      <li>I²C modules: 16-pin expander, 16-servo driver</li>
     </ul>
   </details>
   <p class="small">Have a different board? Tell us which one on GitHub. We add boards once someone can test them.</p>
