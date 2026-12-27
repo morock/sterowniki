@@ -123,6 +123,12 @@ Po wgraniu próby radia (stacjonarka, 25.12): wolny RAM 32 kB, minimum 7 kB (prz
 
 ## Małe płytki (bez ekranu lub z małym ekranem)
 
+### KC868-A6: więcej ekranów na OLED i testy z klawisza (27.12.2026, użytkownik chce: później)
+- Krótkie naciśnięcie klawisza na płytce: następny ekran (rekuperator, czujniki, wejścia, przekaźniki, serwa, sieć, testy).
+- Długie przyciśnięcie na ekranie testu uruchamia test: przekaźniki po kolei albo serwo tam i z powrotem; naciśnięcie przerywa.
+- Test przekaźników ma blokadę: po podłączeniu rekuperatora nie rusza biegów (1-3) ani zasilania (6), tylko wolne 4 i 5.
+- Test serwa tylko w zapisanych granicach ruchu.
+
 ### T-Display 1,14": bateria wraca do wspólnego programu (23.12.2026)
 Napisane w 0.4.0 (`akumulator.*`, `pilot.*`) i skompilowane, na płytce jeszcze niesprawdzone. Bez trybu Miernik.
 Kod jest w `firmware/esphome-miernik` (`bateria.h`, ekrany Bateria i Nauka). W `bociek-czujniki-tdisplay.yaml`
