@@ -22,4 +22,5 @@ interval:
     then:
       - lambda: |-
           kolaj::jazda.wifi = network::is_connected();
+          if (kolaj::jazda.wys.modul.empty()) kolaj::jazda.wys.modul = kolaj::uklad.u.nazwa;
           kolaj::jazda.tick();

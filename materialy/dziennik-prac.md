@@ -240,3 +240,5 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - **28.12 w nocy, 0.74 (gałąź, niewydane):** próbny program GPS działa na Mobilna1 (potwierdził użytkownik), więc GPS wszedł do wspólnego programu: jazda, liczniki, satelity, trasa GPX na SD, zegar z satelitów,
   samodzielne rozpoznawanie GPS albo DHT na pinie. Test logiki 49/49, klikanie ekranów i przełączanie pinu w symulacji OK, kompilacje dobre. Na płytce 0.74 jeszcze niesprawdzona.
   Pomysły do uzgodnienia: zwalnianie RAM-u, linia K w samochodzie i napisy w zegarach.
+- **28.12 w nocy, 0.75 (gałąź, niewydane):** „Gdzie zaparkowałem” (strzałka i odległość), trasy na własny komputer po wpisaniu kodu (test z prawdziwym odbiornikiem 21/21), próbny start i Pokaz w emulatorze przed publikacją.
+  W emulatorze wyszło, że poza radiem brakuje też ADC (odczyt światła czekał bez końca), stąd znacznik `proba`. Na płytce niesprawdzone.

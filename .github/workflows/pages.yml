@@ -547,6 +547,15 @@ jobs:
           esphome compile build/${{ matrix.yaml }}
           if [ "${{ matrix.plytka }}" = 28p ]; then
             python3 firmware/publiczny/zloz_przenosny.py build out
+            # wersja, która nie wstaje albo pada na którymś ekranie, nie trafia na stronę
+            if [ -f narzedzia/emulator.py ]; then
+              Q=qemu-xtensa-softmmu-esp_develop_9.2.2_20260417-x86_64-linux-gnu.tar.xz
+              curl -fsSL --retry 5 --retry-all-errors -o "$Q" "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20260417/$Q"
+              echo "0eecb2a34a5586c0e59110f77b9343b7b336e82fdb0e1a30e1dc1bab8a547e35  $Q" | sha256sum -c
+              tar xf "$Q" -C "$RUNNER_TEMP"
+              sudo apt-get update -qq && sudo apt-get install -y -qq libsdl2-2.0-0 libslirp0 libpixman-1-0 libgcrypt20 libglib2.0-0
+              python3 narzedzia/emulator.py "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" out/*.factory.bin
+            fi
             exit 0
           fi
           python3 firmware/publiczny/manifest.py build out \

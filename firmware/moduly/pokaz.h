@@ -23,6 +23,7 @@ class Pokaz {
   void (*wykres)() = nullptr;        // wykres czujnika z 7 dni
   void (*motyw)() = nullptr;         // przemalowanie na pogoda::motyw_pokaz
   bool trwa() const { return tlo_ != nullptr; }
+  bool proba = false;                // emulator: Pokaz rusza sam
 
   void start(bool w_kolko, uint32_t ms) {
     if (tlo_ || !ekran || !glowny || !wykres || !motyw) return;
@@ -192,6 +193,7 @@ class Pokaz {
     motyw();
   }
   void koniec_() {
+    ESP_LOGI("pokaz", "Koniec: ekran %d z %d", nr_ + 1, ILE);
     pogoda::pokaz = pogoda::pokaz_przyklad = false;
     if (pogoda::motyw_pokaz >= 0) maluj_(-1);
     wyk_widok.zwolnij();

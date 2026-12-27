@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.74"
+  wersja: "0.75"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -125,6 +125,8 @@ esphome:
     - kociol_ui.h
     - pilot.h
     - gps.h
+    - gps_siec.h
+    - gps_wysylka.h
     - gps_ekran.h
     - zmiany_dane.h
     - co_nowego.h
@@ -231,8 +233,16 @@ esphome:
             static const char *const STALE[2] = {"${wifi1_s}", "${wifi2_s}"};
             kolaj::wifi_stale = STALE;
             const int n = kolaj::uklad.wczytaj_sieci();
-            if (!n) return;
             auto *w = wifi::global_wifi_component;
+            // próba w emulatorze przed publikacją (narzedzia/emulator.py): tam nie ma radia, a zaraz po starcie idzie Pokaz
+            #ifdef Z_AWARYJNYM
+            if (!kolaj::uklad.z_instalacji("proba").empty()) {
+              w->set_enable_on_boot(false);
+              id(swiatlo).stop_poller();  // przetwornika ADC emulator też nie ma
+              kolaj::pokaz.proba = true;
+            }
+            #endif
+            if (!n) return;
             w->init_sta(2 + n);  // lista ma stałą wielkość, dlatego układana jest od nowa
             auto dodaj = [w](const char *s, const char *h, int wazna) {
               wifi::WiFiAP a;
@@ -974,6 +984,13 @@ interval:
             kolaj::pokaz.tick(millis(), kolaj::uklad.dzwoni() || kolaj::bud_okno || kolaj::ost_okno || kolaj::wiad_okno || kolaj::monitor.trwa() ||
                               kolaj::bateria.test.trwa() || kolaj::blokada.trwa() || !id(backlight).remote_values.is_on(),
                               kolaj::bateria.adc ? kolaj::bateria.z_baterii() : kolaj::bateria.sr_i > 15);
+          #ifdef Z_AWARYJNYM
+          if (kolaj::pokaz.proba && millis() > 15000) {
+            kolaj::pokaz.proba = false;
+            ESP_LOGI("proba", "Pokaz: start");
+            kolaj::pokaz.start(false, millis());
+          }
+          #endif
           kolaj::panel_www.tick();
           pogoda::historia.zwolnij_nieuzywane();
           kolaj::ram_dolek.tick(id(ekran), kolaj::internet.zajety());
@@ -1718,8 +1735,12 @@ script:
               jazda.karta = 0;
               return id(koc_otworz).execute(E_GPS);
             }
-            if (a >= A_GPS_K0 && a < A_GPS_K0 + 4) {
+            if (a >= A_GPS_K0 && a < A_GPS_K0 + 5) {
               jazda.karta = a - A_GPS_K0;
+            } else if (a == A_GPS_TU) {
+              return lv_label_set_text(id(koc_tytul), jazda.auto_tu() ? TL("Miejsce zapisane") : TL("Jeszcze bez pozycji"));
+            } else if (a == A_GPS_USUN) {
+              jazda.auto_usun();
             } else if (domownicy.zamkniete(E_USTAWIENIA)) {
               domownicy.zacznij(domownicy.serwisant(), E_GPS);
               return id(koc_otworz).execute(E_PIN);
@@ -1729,6 +1750,11 @@ script:
             if (a == A_GPS_AUTO) jazda.ustaw_pin(Jazda::AUTO);
             if (a == A_GPS_TRASA) jazda.trasa_zmien();
             if (a == A_GPS_ZERUJ) jazda.zeruj();
+            if (a == A_GPS_KOD || (a == A_GPS_WYSYLKA && jazda.wys.kod.empty())) {
+              wpis_otworz(W_KOD);
+              return id(koc_otworz).execute(E_WPIS);
+            }
+            if (a == A_GPS_WYSYLKA) jazda.wysylka_zmien();
             lv_async_call(przebuduj, nullptr);
             return;
           }
@@ -2151,6 +2177,13 @@ script:
                 if (!domownicy.nazwij(wpis.nr, wpis.t)) return tytul(TL("Nie zapisano"));
                 return otworz(E_PANEL);
               }
+              #ifdef Z_GPS
+              if (wpis.co == W_KOD) {
+                if (!jazda.ustaw_kod(wpis.t)) return tytul(TL("Kod ma min. 6 znakow"));
+                wpis.t.clear();
+                return otworz(E_GPS);
+              }
+              #endif
               if (wpis.co == W_MIASTO) {
                 if (wpis.t.size() < 2) return tytul(TL("Wpisz nazwe"));
                 internet.szukaj(wpis.t);

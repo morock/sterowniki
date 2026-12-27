@@ -1568,7 +1568,7 @@ inline bool wiadomosci_okno() {
 // ---------------------------------------------------------------------
 //  Wpisywanie: nazwa modułu, opis, nazwa czujnika, sieć i hasło Wi-Fi
 // ---------------------------------------------------------------------
-enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ };
+enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD };
 struct Wpis {
   int co = W_NAZWA, nr = 0, strona = 0;
   size_t maks = 19;
@@ -1619,7 +1619,7 @@ inline void wpis_otworz(int co, int nr = 0, const std::string &siec = "") {
   wpis.co = co;
   wpis.nr = nr;
   wpis.siec = siec;
-  wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : 19;
+  wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : co == W_KOD ? 32 : 19;
   wpis.t = co == W_NAZWA ? uklad.u.nazwa : co == W_OPIS ? uklad.u.opis : co == W_CZUJNIK ? pogoda::NAZWY[nr]
            : co == W_IMIE ? domownicy.u.o[nr].imie : co == W_KLAWISZ ? domownicy.przyciski(domownicy.osoba)[nr].napis : "";
 }
@@ -1650,7 +1650,7 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   wpis_pokaz();
   static std::string tytul;
   tytul = wpis.co == W_NAZWA ? TL("Nazwa modulu") : wpis.co == W_OPIS ? TL("Opis modulu") : wpis.co == W_CZUJNIK ? TL("Nazwa czujnika")
-          : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
+          : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_KOD ? TL("Kod z komputera") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
   return tytul.c_str();
 }
 
@@ -2744,7 +2744,7 @@ inline int poprzedni_() {
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;
     case E_MIASTA: return E_POGODA;
-    case E_WPIS: return wpis.co == W_IMIE ? E_SERWIS : wpis.co == W_KLAWISZ ? E_PANEL : wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
+    case E_WPIS: return wpis.co == W_IMIE ? E_SERWIS : wpis.co == W_KLAWISZ ? E_PANEL : wpis.co == W_KOD ? 53 /* E_GPS */ : wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
     default: return 0;
   }
 }

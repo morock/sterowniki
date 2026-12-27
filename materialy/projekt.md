@@ -218,7 +218,10 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
 - **GPS NEO-6M (od 0.74, `moduly/gps.yaml`, `gps.h`, `gps_ekran.h`):** tylko moduły 2,8" z podziałem awaryjnym. CN1: 3.3V, GND, TX modułu -> IO27 albo IO22 (Samochód: IO27 albo IO26), tylko odbiór.
   Domyślnie Auto: po starcie i potem co minutę słucha przez 1,3 s pinu bez czujnika; są bajty = GPS, cisza = dalej szuka DHT22 / DS18B20. Na jednym pinie działa jedno z nich.
-  Ok. 28 kB flash; bufor odbioru 2 kB tylko przy podłączonym GPS. Trasa: `trasy/RRRR-MM-DD_GG-MM.gpx` na SD, po każdym zapisie kompletna. Pozycji nie logować ani nie wysyłać.
+  Ok. 28 kB flash; bufor odbioru 2 kB tylko przy podłączonym GPS. Trasa: `trasy/RRRR-MM-DD_GG-MM.gpx` na SD, po każdym zapisie kompletna. Pozycji nie logować.
+  Od 0.75 (`gps_wysylka.h`, `gps_siec.h`): miejsce auta w NVS `kolaj_gps`/`auto` (pierwszy postój 5 s po jeździe) oraz wysyłka tras na własny komputer, domyślnie wyłączona.
+  Odbiornik: `python narzedzia/trasy_odbior.py [katalog]` (port 45029 UDP+TCP, tylko sieć lokalna); pokazuje kod, który wpisuje się w GPS -> Ustaw. Obie strony potwierdzają kod podpisem HMAC, trasa idzie nieszyfrowana. Wysłane pliki: `trasy/wyslane` na karcie.
+- **Próbny start w emulatorze (od 0.75):** `narzedzia/emulator.py` uruchamia w QEMU gotowy plik 28p ze znacznikiem NVS `kolaj_start`/`proba` (bez Wi-Fi i ADC, których emulator nie ma) i czeka, aż Pokaz przejdzie wszystkie ekrany. Robi to też GitHub przed publikacją 28p.
   Program próbny `firmware/gps` korzysta z tego samego `gps.h`. Test: `narzedzia/test_gps.cpp`.
 - **RAM na 2,8" (pomiar z pliku programu 0.74, bez zmian w kodzie):** na stałe 81-82 kB z ok. 180 kB (biblioteki ESP-IDF i Wi-Fi ok. 31, stos pętli 8, encje ESPHome ok. 11, dane stałe w RAM ok. 19); reszta to sterta:
   Wi-Fi i jego bufory, ekran LVGL, połączenia z HA, https (jednorazowo ponad 16 kB w jednym kawałku). Osobno leży ok. 46 kB niewykorzystanej pamięci kodu (IRAM), dostępnej tylko całymi słowami; pomysły w `pomysly.md`, do uzgodnienia.

@@ -1550,6 +1550,32 @@ GPS: trasa nie zapisuje sie na karcie	GPS: track cannot be saved to the card
 Przejazd: start	Trip: start
 Przejazd: 	Trip: 
 Zegar ustawiony z GPS	Clock set from GPS
-Auto: modul sam rozpoznaje, czy na pinie jest GPS, czy czujnik temperatury. Na jednym pinie dziala tylko jedno z nich.	Auto: the module detects whether a pin has GPS or a temperature sensor. Only one of them works on a single pin.
 GPS (np. NEO-6M): VCC do 3.3V, GND do GND, TX do IO27 albo IO22.	GPS (e.g. NEO-6M): VCC to 3.3V, GND to GND, TX to IO27 or IO22.
 Nie slychac modulu GPS. Po podlaczeniu znajdzie sie w ciagu 2 minut.	No GPS module heard. Once connected it is found within 2 minutes.
+Zapisane %d.%02d o %d:%02d\n	Saved %d.%02d at %d:%02d\n
+Miejsce zapisze sie samo, gdy staniesz po jezdzie.	The place is saved by itself when you stop after a drive.
+Jestes na miejscu	You are there
+Idz tam, gdzie strzalka	Follow the arrow
+Kierunek %s. Rusz, a strzalka obroci sie jak Ty.	Head %s. Start walking and the arrow turns with you.
+Czekam na pozycje z GPS	Waiting for GPS position
+Podlacz modul GPS	Connect the GPS module
+Zapisz to miejsce	Save this place
+Usun (przytrzymaj)	Delete (hold)
+Miejsce zapisane	Place saved
+Jeszcze bez pozycji	No position yet
+Trasy na moj komputer: TAK	Tracks to my computer: YES
+Trasy na moj komputer: NIE	Tracks to my computer: NO
+Zmien kod komputera	Change computer code
+Kod z komputera	Code from computer
+Kod ma min. 6 znakow	Code needs 6+ characters
+Trasy pojda, gdy modul wroci do domowego Wi-Fi.	Tracks go out when the module is back on home Wi-Fi.
+Szukam komputera...	Looking for the computer...
+Wyslano	Sent
+Nie widze komputera w tej sieci	No computer found on this network
+Komputer ma inny kod	The computer has a different code
+Przerwane, sprobuje jeszcze raz	Interrupted, will try again
+Wszystkie trasy sa na komputerze	All tracks are on the computer
+, czeka: %d	, waiting: %d
+Trasa wyslana na komputer	Track sent to the computer
+Sam	Self
+Sam: modul rozpoznaje, czy na pinie jest GPS, czy czujnik temperatury. Na jednym pinie dziala tylko jedno z nich.	Self: the module detects whether a pin has GPS or a temperature sensor. Only one of them works on a single pin.

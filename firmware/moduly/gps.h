@@ -317,6 +317,66 @@ class Przejazd {
   double szer_ = 0, dlug_ = 0, p_szer_ = 0, p_dlug_ = 0;
 };
 
+// Kierunek od pierwszego punktu do drugiego, 0 = północ, 90 = wschód
+inline float namiar(double sz1, double dl1, double sz2, double dl2) {
+  const double R = M_PI / 180, d = (dl2 - dl1) * R;
+  const double k = atan2(sin(d) * cos(sz2 * R), cos(sz1 * R) * sin(sz2 * R) - sin(sz1 * R) * cos(sz2 * R) * cos(d)) / R;
+  return (float) (k < 0 ? k + 360 : k);
+}
+
+// "Gdzie zaparkowałem" (v0.75): miejsce pierwszego postoju (5 s) po jeździe. Dalej może już być spacer z modułem w ręku,
+// dlatego nie koniec przejazdu, który przychodzi dopiero po 3 minutach. Na światłach też zapisuje, następny postój to poprawi.
+struct Auto {
+  static const uint32_t MAGIC = 0x47505341;
+  uint32_t magic = MAGIC;
+  int32_t szer = 0, dlug = 0;  // stopnie * 1e6
+  uint32_t czas = 0;           // UTC; 0 = nic nie zapisano
+};
+class Parking {
+ public:
+  Auto a;
+  // true = nowe miejsce, trzeba zapisać w pamięci
+  bool krok(const Dane &d, uint32_t ms, time_t t) {
+    if (!Przejazd::dobry(d) || !t) return tick(ms);
+    if (d.predk >= Przejazd::START) {
+      szybko_ = szybko_ && ms - ms_ < 3000 ? szybko_ + 1 : 1;
+      if (szybko_ >= 3) jechal_ = true, ostatnio_ = ms;
+      stoi_ = 0;
+    } else {
+      szybko_ = 0;
+    }
+    ms_ = ms;
+    if (!jechal_) return false;
+    // ktoś wysiadł w biegu albo wjechał na plac bez zatrzymania: zostaje miejsce, gdzie skończyła się jazda
+    if (ms - ostatnio_ > 90000) return zapisz_();
+    if (d.predk >= Przejazd::RUCH) stoi_ = 0;
+    else if (!stoi_) stoi_ = ms | 1;
+    const bool koniec_jazdy = ms == ostatnio_ || ms - ostatnio_ < 60000;
+    if (koniec_jazdy) szer_ = d.szer, dlug_ = d.dlug, czas_ = (uint32_t) t;
+    return stoi_ && ms > stoi_ && ms - stoi_ >= 4900 ? zapisz_() : false;
+  }
+  // garaż podziemny: sygnał znika, zanim auto stanie
+  bool tick(uint32_t ms) { return jechal_ && ms - ms_ > 60000 ? zapisz_() : false; }
+  bool tu(const Dane &d, time_t t) {
+    if (!Przejazd::dobry(d) || !t) return false;
+    a.szer = (int32_t) lround(d.szer * 1e6), a.dlug = (int32_t) lround(d.dlug * 1e6), a.czas = (uint32_t) t;
+    return true;
+  }
+  void usun() { a = Auto(); }
+
+ private:
+  bool jechal_ = false;
+  int szybko_ = 0;
+  uint32_t ms_ = 0, ostatnio_ = 0, stoi_ = 0, czas_ = 0;
+  double szer_ = 0, dlug_ = 0;
+  bool zapisz_() {
+    jechal_ = false, stoi_ = 0;
+    if (a.czas && odleglosc(a.szer / 1e6, a.dlug / 1e6, szer_, dlug_) < 15 && czas_ - a.czas < 600) return false;  // to samo miejsce: bez zapisu
+    a.szer = (int32_t) lround(szer_ * 1e6), a.dlug = (int32_t) lround(dlug_ * 1e6), a.czas = czas_;
+    return true;
+  }
+};
+
 // GPX: po każdym dopisaniu plik jest cały, bo w aucie prąd znika bez uprzedzenia (nowe punkty nadpisują zakończenie)
 static const char GPX_KONIEC[] = "</trkseg></trk></gpx>\n";
 inline std::string gpx_nazwa(uint32_t od) {  // 2026-12-27_21-42.gpx

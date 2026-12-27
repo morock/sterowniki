@@ -27,6 +27,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.75 - 2026-12-28 (gdzie zaparkowałem)
+  - GPS -> Auto: moduł sam zapamiętuje, gdzie stanęło auto, a potem pokazuje strzałkę i odległość. Miejsce można też zapisać ręcznie.
+  - Trasy z karty SD mogą same trafić na Twój komputer, gdy moduł wróci do domowego Wi-Fi. Domyślnie wyłączone: trzeba wpisać kod z komputera.
+  - Postój od razu zapisuje trasę na karcie, więc nic nie ginie, gdy auto odetnie prąd.
+  - Każda nowa wersja przechodzi teraz próbny start i przegląd ekranów w emulatorze, zanim trafi na stronę.
+
 v0.74 - 2026-12-28 (testowa)
   - GPS (moduły 2,8" z trybem awaryjnym): Ustawienia -> Czujniki, bateria -> GPS. Moduł NEO-6M na złączu czujników
     rozpoznaje się sam: gdzie nie słychać GPS, tam program szuka DHT22 i DS18B20, jak dotąd.
