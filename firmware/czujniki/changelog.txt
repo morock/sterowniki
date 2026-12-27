@@ -3,6 +3,11 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+KinCony KC868-A6: 0.2.3 - 2026-12-27
+  - Zmiana pinów: wszystkie DHT22 w gnieździe nRF24L01: 1 = CS (GPIO5), 2 = CLK (GPIO18), 3 = MOSI (GPIO23),
+    4 = MISO (GPIO19). Wcześniej DHT 1 był na IO-2, a DHT 2 na IO13 - po aktualizacji trzeba przepiąć przewody.
+  - Serwa tylko na module PCA9685; serwa 1 i 2 na pinach ESP32 usunięte.
+
 Rekuperator: ESP32 0.2.3, z serwami 0.3.1, KC868-A6 0.2.2, KC868-A16 0.6.4 - 2026-12-25
   - Poprawka: 7-dniowe wykresy temperatur znikały po każdym restarcie i zaniku prądu. Teraz są zapisywane co godzinę
     i przed restartem; po braku prądu na wykresie zostaje przerwa.

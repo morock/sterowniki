@@ -9,7 +9,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Wspólny program modułów z ekranem | `firmware/moduly` | 0.33 stabilna na CYD 2,8", na innych ekranach testowa | CYD 2,8", 3,5" (dwie płytki), 4,3", 7" |
 | Czujniki i małe płytki | `firmware/czujniki` | 0.3.0 (S2 Mini 0.3.1, T-Display 0.4.1) | ESP8266, ESP32, S2 Mini, C3 OLED, T-Display |
 | Sterownik kota: laser na trzech serwach | `firmware/kot` | 0.1.0, na płytce niesprawdzony | ESP32 DevKit |
-| Rekuperator bez ekranu | `firmware/czujniki` | 0.2.3, z serwami 0.3.1 | ESP32 DevKit, KC868-A6 |
+| Rekuperator bez ekranu | `firmware/czujniki` | 0.2.3, z serwami 0.3.1 | ESP32 DevKit, KC868-A6 (serwa tylko PCA9685) |
 | KinCony A16: rekuperator, kocioł, akwarium albo czujniki | `firmware/czujniki` | 0.6.1 na nr 2: radio 433 MHz odbiera piloty; zapamiętywanie na LCD do sprawdzenia | KC868-A16 |
 | Miernik Wi-Fi z baterią | `firmware/esphome-miernik` | | T-Display |
 | Starsze, osobne | `firmware/esphome-*` | | zastępuje je wspólny program |
@@ -76,7 +76,7 @@ Test logiki: `narzedzia/test_kot.cpp`.
 |---|---|---|---|
 | Biegi 1 / 2 / 3 | 25 / 26 / 14 | przekaźniki 1 / 2 / 3 | wyjścia 1 / 2 / 3 |
 | Zasilanie (styk NC) | 13 | przekaźnik 6 | wyjście 6 |
-| DHT22 | 4, 27, 33, 23 | 33, 13, 23, 18 | 33, 14 |
+| DHT22 | 4, 27, 33, 23 | 5, 18, 23, 19 (gniazdo nRF) | 33, 14 |
 | DS18B20 | 18 | 32 | 32 |
 | I2C (SDA / SCL) | 16 / 17 | 4 / 15 | 4 / 5 (złącze P19) |
 | Ekran | – | OLED 128x64 | LCD 20x4 (0x27), klawisze na 39 |
