@@ -1,0 +1,25 @@
+partdown 2
+part "Plytka PCA9685 HW-170" {
+  mass 12 g
+  color "#1f5a7a"
+  bought
+  sketch board_plan on xy(-1.6) { board_s = rect(62.2, 25.3, center: [0, 0], corner: 2) }
+  board = extrude(board_plan, 1.6)
+  sketch holes_plan on xy(0) { holes_s = circle(d: 2.7, center: [28, 9.6]) + circle(d: 2.7, center: [28, -9.6]) + circle(d: 2.7, center: [-28, 9.6]) + circle(d: 2.7, center: [-28, -9.6]) }
+  holes = cut(holes_plan, depth: 1.6)
+  sketch hdr_plan on xy(-0.1) { hdr_s = rect(10.2, 7.7, center: [20.45, -9]) + rect(10.2, 7.7, center: [7.7, -9]) + rect(10.2, 7.7, center: [-7.67, -9]) + rect(10.2, 7.7, center: [-20.47, -9]) }
+  hdr = extrude(hdr_plan, 2.6)
+  sketch pins_plan on xy(2.4) { pins_s = rect(8.3, 5.8, center: [20.45, -9]) + rect(8.3, 5.8, center: [7.7, -9]) + rect(8.3, 5.8, center: [-7.67, -9]) + rect(8.3, 5.8, center: [-20.47, -9]) }
+  pins = extrude(pins_plan, 6.2)
+  sketch tails_plan on xy(-3.6) { tails_s = rect(9.6, 7, center: [20.45, -9]) + rect(9.6, 7, center: [7.7, -9]) + rect(9.6, 7, center: [-7.67, -9]) + rect(9.6, 7, center: [-20.47, -9]) + rect(2, 15, center: [-29.45, 0]) + rect(5.6, 2.2, center: [0, 8.75]) + rect(5.6, 2.2, center: [-19, 8.45]) }
+  tails = extrude(tails_plan, 2.1)
+  sketch cap_plan on xy(-0.1) { cap_s = circle(d: 8.4, center: [-19, 8.45]) }
+  cap = extrude(cap_plan, 14.1)
+  sketch term_plan on xy(-0.1) { term_s = rect(7.8, 7, center: [0, 8.95]) }
+  term = extrude(term_plan, 8.8)
+  sketch i2chdr_plan on xy(-0.1) { i2chdr_s = rect(2.5, 15.3, center: [-29.9, 0]) }
+  i2chdr = extrude(i2chdr_plan, 2.6)
+  sketch plugs_plan on xy(0.1) { plugs_s = rect(14, 15.3, center: [-38, 0]) }
+  plugs = extrude(plugs_plan, 2.6)
+  frame mid = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

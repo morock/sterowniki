@@ -1,0 +1,9 @@
+partdown 2
+assembly "Obudowa sterownika 16 serw" {
+  use spod = part("serwa_spod.part")
+  use plytka = part("serwa_plytka.part")
+  use pokrywka = part("serwa_pokrywka.part")
+  joint j_plytka = fixed(spod.mid, plytka.mid, same_way: true)
+  joint j_pokrywka = fixed(spod.mid, pokrywka.mid, same_way: true)
+  check no_collisions(sweep: [])
+}

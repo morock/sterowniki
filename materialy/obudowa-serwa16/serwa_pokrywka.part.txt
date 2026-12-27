@@ -1,0 +1,38 @@
+partdown 2
+part "Pokrywka sterownika 16 serw" {
+  material "PETG"
+  color "#efece4"
+  made by print(walls: 3, infill: 20)
+  or made by print(walls: 3, infill: 20), material "PLA"
+  sketch plate_plan on xy(10.000) { plate_s = rect(65.4, 28.5, center: [0, 0], corner: 2) }
+  plate = extrude(plate_plan, 1.200)
+  soft = chamfer(edges(plate.top, plate.sides), 0.4)
+  sketch lips_plan on xy(7.100) { lips_s = rect(10, 1.1, center: [16, 12.40]) + rect(7, 1.1, center: [-9.4, 12.40]) + rect(3.8, 1.1, center: [0, -12.40]) + rect(4.4, 1.1, center: [28.6, -12.40]) + rect(4.4, 1.1, center: [-28.6, -12.40]) }
+  lips = extrude(lips_plan, 3.300)
+  sketch b0_plan on yz(20.600) { b0_s = circle(d: 1.2, center: [12.800, 8.3]) }
+  b0 = extrude(b0_plan, 9.200, down: true)
+  sketch b1_plan on yz(-6.300) { b1_s = circle(d: 1.2, center: [12.800, 8.3]) }
+  b1 = extrude(b1_plan, 6.200, down: true)
+  sketch b2_plan on yz(1.500) { b2_s = circle(d: 1.2, center: [-12.800, 8.3]) }
+  b2 = extrude(b2_plan, 3.000, down: true)
+  sketch b3_plan on yz(30.400) { b3_s = circle(d: 1.2, center: [-12.800, 8.3]) }
+  b3 = extrude(b3_plan, 3.600, down: true)
+  sketch b4_plan on yz(-26.800) { b4_s = circle(d: 1.2, center: [-12.800, 8.3]) }
+  b4 = extrude(b4_plan, 3.600, down: true)
+  // Nozki trzymaja plytke na slupkach
+  sketch feet_plan on xy(0.150) { feet_s = rect(3, 3.3, center: [28, 9.85], corner: 0.5) + rect(3, 3.3, center: [28, -9.85], corner: 0.5) + rect(3, 3.3, center: [-28, 9.85], corner: 0.5) + rect(3, 3.3, center: [-28, -9.85], corner: 0.5) }
+  feet = extrude(feet_plan, 10.250)
+  // Jezyczek zamyka wyciecie nad wtykami I2C
+  sketch tongue_plan on xy(4.600) { tongue_s = rect(1.2, 16.2, center: [-32.1, 0]) }
+  tongue = extrude(tongue_plan, 5.800)
+  // Wtyki serw: cztery okna po cztery
+  sketch servo_plan on xy(11.200) { servo_s = rect(11, 8.1, center: [20.45, -8.95], corner: 0.6) + rect(11, 8.1, center: [7.7, -8.95], corner: 0.6) + rect(11, 8.1, center: [-7.67, -8.95], corner: 0.6) + rect(11, 8.1, center: [-20.47, -8.95], corner: 0.6) }
+  servo = cut(servo_plan, depth: 1.300)
+  // Kondensator, zacisk zasilania, dioda
+  sketch top_plan on xy(11.200) { top_s = rect(10.4, 9.6, center: [-19, 8.2], corner: 3) + rect(8.8, 7.6, center: [0, 8.95], corner: 0.6) + circle(d: 3, center: [-8.2, 7.6]) }
+  top = cut(top_plan, depth: 1.300)
+  sketch label_plan on xy(11.200) { label_s = text("16 SERW", height: 3.8, font: bold, at: [18, 4.5], align: center) + text("PWM", height: 3, font: bold, at: [0, -3.4], align: center) }
+  label = cut(label_plan, depth: 0.4)
+  frame print_bed = place(plate.top, at: [0, 0])
+  frame mid = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
