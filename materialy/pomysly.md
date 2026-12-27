@@ -287,8 +287,12 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
   filtr, wydajność 0–100 % i bypass; ścienny przełącznik działa równolegle. Wemos D1 Mini + nakładka DIYLess Master OpenTherm. Instrukcja
   Renovent HR Small (3. wydanie, 2007, rozdz. 5.5.2 i rys. 9.2) pokazuje OpenTherm: 2 śruby na górze urządzenia obok RJ12, biegunowość obojętna,
   przewód min. 0,8 mm²; eBUS w niej nie ma. Do potwierdzenia na naszym egzemplarzu. Nigdy wprost do ESP (7–15 V), tylko przez nakładkę.
-  Pomysł: osobny Wemos D1 Mini, najpierw sam odczyt, biegi zostają na A6. Uwaga: raf1000/brink_openhab opisuje, że przy podłączonym OpenTherm
-  bypass w jego modelu się nie otwiera; parametry TSP były sprawdzane na większych modelach, nie na Small.
+  Pomysł: osobny mały ESP, najpierw sam odczyt, biegi zostają na A6. Parametry TSP były sprawdzane na innych modelach, nie na Small.
+  HR Small nie ma bypassu (U4, U5, I8, I9 „n.a.”), więc znany kłopot z bypassem go nie dotyczy. Menu pokazuje: przepływ, ciśnienia, temp. z dworu
+  i z domu, ochronę przed mrozem; temperatur za wymiennikiem nie (czujniki niepodłączone fabrycznie) → nasze DS18B20 w kanałach.
+  Ustawienia: U1–U3 = m³/h biegów (50–180), I2 = bieg, gdy żaden styk nie jest zwarty (0–3, fabrycznie 1), I4–I6 = który styk to który bieg.
+  Gotowce: TinyTronics „OpenTherm Master Board ESP32-S3” (14,50 €), DIYLess shield (14 €), adapter Ihora Melnyka; albo płytka uniwersalna
+  z 2 × PC817 (https://github.com/agasy18/esp32-opentherm-perfboard). Transoptorów wejść A6 nie użyjemy: idą przez PCF8574, za wolno.
 - **Płytka ESP32 z przekaźnikami, Renovent Excellent:** https://github.com/dkwolf1/Brink-PCB – styki NO bez napięcia, najwyżej jeden zwarty,
   jak u nas. Ostrzeżenia autora: linia filtra może mieć ok. 24 V (zmierzyć, nie łączyć wprost z ESP32), masa Brinka to nie musi być masa ESP,
   sama blokada w programie nie wystarcza przy starcie i resecie, kolory żył RJ12 nic nie znaczą.
