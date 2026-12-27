@@ -414,9 +414,9 @@
       "wymiary": "37,3 × 28,8 × 12,3 mm"
     },
     {
-      "id": "light-cyd",
-      "pl": "Light: cienka ramka i plecy na wkręty",
-      "en": "Light: thin frame and back, held by screws",
+      "id": "cyd28",
+      "pl": "Cienka obudowa na 4 śruby, z klawiszami BOOT i RST",
+      "en": "Slim case held by 4 screws, with BOOT and RST keys",
       "plytki": [
         "cyd28"
       ],
@@ -425,17 +425,17 @@
         "mobilna",
         "biurko"
       ],
-      "img": "img/obudowa-light-cyd.webp",
+      "img": "img/obudowa-cyd28.webp",
       "pliki": [
-        "stl/light-cyd_plecy.stl",
-        "stl/light-cyd_ramka.stl"
+        "stl/cyd28-tyl.stl",
+        "stl/cyd28-przod.stl"
       ],
       "licencja": "GPL-3.0",
       "autor": "Bociek",
       "sprawdzona": false,
-      "uwaga_pl": "Potrzebne 3 wkręty M3 × 12 mm z łbem stożkowym, wkręcane w plastik.",
-      "uwaga_en": "Needs 3 M3 × 12 mm countersunk screws that cut into the plastic.",
-      "wymiary": "91,2 × 54 × 14 mm"
+      "uwaga_pl": "Potrzebne 4 śruby M3 × 10 mm z łbem walcowym, wkręcane w plastik. Pasuje do wersji z micro USB i USB-C. Otwory na kartę SD, wtyczkę głośnika i diodę RGB, osłona czujnika światła.",
+      "uwaga_en": "Needs 4 M3 × 10 mm cylinder-head screws that cut into the plastic. Fits the version with micro USB and USB-C. Openings for the SD card, speaker plug and RGB LED, plus a shield for the light sensor.",
+      "wymiary": "91,8 × 55,8 × 14,4 mm"
     },
     {
       "id": "light-r35",
