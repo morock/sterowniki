@@ -87,6 +87,9 @@ Test logiki: `narzedzia/test_kot.cpp`.
   COM = minus zasilania, + = plus 12 V, SI = sygnał zabrudzonego filtra (wejście sterownika). Zworka J3: GND = bieg przez zwarcie linii do COM,
   Vcc = bieg przez podanie + na linię. Od tego zależy, czy przewodem wspólnym przekaźników jest COM, czy +. Położenie J3 do sprawdzenia.
   Właściciel wybrał 25.12 zamianę na KC868-A6 (przekaźniki 1/2/3 = LO/MED/HI). Zasilania 230 V na razie nie przełączać.
+- **Złącza KC868-A6 (ze schematu producenta, 2022; na V1.4SP porównać z napisami):** IIC (P4) = 3V, GND, SCL, SDA. IO-1 = GPIO32, IO-2 = GPIO33
+  (obie linie mają już 4,7 kΩ do 3 V i 100 Ω w szeregu). Serial (P17) = GND, 3V, IO12, IO13; do IO12 nic nie podłączać (pin startowy).
+  nRF24L01 (P2): 1 GND, 2 3V, 3 CE, 4 CS (5), 5 CLK (18), 6 MOSI (23), 7 MISO (19), 8 wolny.
 - **A16 daje na wyjściach +12 V, to nie są styki.** Biegi tylko przez osobne przekaźniki z cewką 12 V.
 - Serwa: PCA9685 na I2C, osobne zasilanie 5 V, wspólna masa.
 - A16 potrzebuje 12 V także do pracy przez USB.
