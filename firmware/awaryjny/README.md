@@ -29,7 +29,11 @@ i **Testy** (kolory, dotyk, dźwięk, dioda, RAM, pamięć flash, jasność). Pr
 
 ## Pierwsze wgranie przez Wi-Fi
 
-Moduł musi mieć podział „dwa jednakowe miejsca" z `nvs` pod 0x390000. Plik `<moduł>.yaml` w tym katalogu
+Moduł musi mieć podział „dwa jednakowe miejsca" z `nvs` pod 0x390000. **Sprawdzić to przed krokiem 1:** wgrywanie przez Wi-Fi
+nie zmienia podziału, więc moduł zainstalowany kiedyś innym programem może mieć go nadal po staremu. W programie głównym
+Info → EEPROM musi pokazywać ok. 450 kB; wyraźnie mniej = pamięć ustawień leży gdzie indziej i po kroku 3 będzie pusta.
+Wtedy najpierw kopia ustawień na kartę SD albo spisanie ich (dwa moduły straciły tak ustawienia i historię 27.12.2026).
+ Plik `<moduł>.yaml` w tym katalogu
 ma tę samą nazwę urządzenia co w `../moduly`. Potrzebny jest pewny zasilacz albo bateria: brak prądu
 w chwili zapisu nowego podziału (krok 3, ułamek sekundy) oznacza naprawę kablem USB.
 
