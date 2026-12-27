@@ -725,9 +725,9 @@
       "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
     },
     {
-      "id": "uchwyt-cyd",
-      "pl": "Uchwyt ścienny do obudowy light, otwory w krzyżyk",
-      "en": "Wall holder for the light case, cross-shaped holes",
+      "id": "uchwyt-cyd28",
+      "pl": "Wieszak na ścianę do cienkiej obudowy na 4 śruby",
+      "en": "Wall holder for the slim 4-screw case",
       "plytki": [
         "cyd28"
       ],
@@ -735,15 +735,16 @@
       "montaz": [
         "sciana"
       ],
-      "img": "img/uchwyt-cyd.webp",
+      "img": "img/uchwyt-cyd28.webp",
       "pliki": [
-        "stl/light-sciana_cyd.stl"
+        "stl/cyd28-wieszak.stl"
       ],
       "licencja": "GPL-3.0",
       "autor": "Bociek",
       "sprawdzona": false,
-      "uwaga_pl": "Obudowę light wciska się w zatrzaski. Najpierw przykręć uchwyt do ściany, wkręty z płaskim łbem stożkowym do 4 mm. Odsuwa obudowę od ściany o 4 mm.",
-      "uwaga_en": "The light case snaps in. Screw the holder to the wall first, with countersunk screws up to 4 mm. It holds the case 4 mm off the wall."
+      "uwaga_pl": "Obudowę wkłada się od góry, lekko odchyloną do tyłu. Dwa wkręty do 4 mm z łbem stożkowym, rozstaw 50 mm. Za obudową jest co najmniej 10 mm miejsca, w płycie jest otwór na kabel ze ściany.",
+      "uwaga_en": "The case drops in from above and leans slightly back. Two countersunk screws up to 4 mm, 50 mm apart. There is at least 10 mm of space behind the case and an opening for a cable coming out of the wall.",
+      "wymiary": "98,2 × 37,7 × 52 mm"
     },
     {
       "id": "uchwyt-r35",
@@ -962,27 +963,31 @@
       "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut. With a stiff USB cable, tape the foot to the desk."
     },
     {
-      "id": "stojak-cyd",
-      "pl": "Podstawka do obudowy light, regulacja kąta",
-      "en": "Desk stand for the light case, adjustable tilt",
+      "id": "stojak-cyd28",
+      "pl": "Podstawka z regulacją kąta do cienkiej obudowy na 4 śruby, na biurko i ścianę",
+      "en": "Adjustable stand for the slim 4-screw case, for desk and wall",
       "plytki": [
         "cyd28"
       ],
       "miesci": [],
       "montaz": [
         "mobilna",
-        "biurko"
+        "biurko",
+        "sciana"
       ],
-      "img": "img/stojak-cyd.webp",
+      "img": "img/stojak-cyd28.webp",
       "pliki": [
-        "stl/light-podpora_cyd.stl",
-        "stl/light-stopa_M.stl"
+        "stl/cyd28-podstawka-stopka.stl",
+        "stl/cyd28-podstawka-koszyk.stl",
+        "stl/cyd28-podstawka-klips-x2.stl",
+        "stl/cyd28-podstawka-pokretlo-x2.stl"
       ],
       "licencja": "GPL-3.0",
       "autor": "Bociek",
       "sprawdzona": false,
-      "uwaga_pl": "Pochylenie od 5° do 65°. Potrzebna śruba M3 × 25 mm i nakrętka M3.",
-      "uwaga_en": "Tilts from 5° to 65°. Needs one M3 × 25 mm screw and an M3 nut."
+      "uwaga_pl": "Na biurku 40–90°, na ścianie do 40° w górę lub w dół, co 10°. Potrzebne 2 śruby M5 × 20 mm z łbem sześciokątnym i 2 nakrętki M5. Klips i pokrętło wydrukuj po 2 sztuki. Z tyłu jest uchwyt na kabel USB.",
+      "uwaga_en": "40–90° on a desk, up to 40° up or down on a wall, in 10° steps. Needs two M5 × 20 mm hex-head screws and two M5 nuts. Print the clip and the knob twice. There is a USB cable holder at the back.",
+      "wymiary": "106,6 × 97 × 44,5 mm"
     },
     {
       "id": "stojak-r35",
