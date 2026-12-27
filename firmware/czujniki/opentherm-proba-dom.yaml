@@ -1,0 +1,189 @@
+# Próba: odczyt rekuperatora Brink Renovent HR przez OpenTherm na Wemos D1 mini (ESP8266). Tylko odczyt.
+# Adapter: D1 (GPIO5) -> R4 -> U1 nóżka 1, D2 (GPIO4) <- U2 nóżka 3, 3V3 -> U2 nóżka 4, G -> U1 nóżka 2 i R5.
+# Po próbie odczyt trafi do wspólnego programu (opentherm_brink.h), ten plik zniknie.
+substitutions:
+  wersja: "0.1.0"
+
+esphome:
+  name: bociek-opentherm
+  friendly_name: Bociek OpenTherm
+  project:
+    name: bociek.opentherm-proba
+    version: ${wersja}
+  includes:
+    - opentherm_brink.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: ot::start(4, 5);
+
+esp8266:
+  board: d1_mini
+
+logger:
+
+wifi:
+  reboot_timeout: 0s
+  networks:
+    - ssid: !secret wifi_ssid_1
+      password: !secret wifi_password_1
+    - ssid: !secret wifi_ssid_2
+      password: !secret wifi_password_2
+
+api:
+  reboot_timeout: 0s
+  encryption: {}
+
+ota:
+  - platform: esphome
+
+web_server:
+  port: 80
+  version: 3
+
+interval:
+  - interval: 10ms
+    then:
+      - lambda: |-
+          if (!ot::obsluz()) return;
+          auto &l = ot::lacze;
+          if (!l.wiersz.empty()) ESP_LOGI("ot", "%s", l.wiersz.c_str());
+          else if (l.wynik != ot::W_OK) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
+
+switch:
+  # Pytanie o stan (ID 70) niesie też flagi strony nadrzędnej, dlatego włącza je człowiek, patrząc na rekuperator
+  - platform: template
+    name: "Pytaj też o stan i filtr"
+    icon: mdi:air-filter
+    restore_mode: ALWAYS_OFF
+    lambda: return ot::lacze.pytaj_o_stan;
+    turn_on_action:
+      - lambda: ot::lacze.pytaj_o_stan = true;
+    turn_off_action:
+      - lambda: |-
+          ot::lacze.pytaj_o_stan = false;
+          ot::lacze.d.stan = -1;
+
+button:
+  - platform: template
+    name: "Spis parametrów do dziennika (ok. 2 min)"
+    icon: mdi:format-list-numbered
+    on_press:
+      - lambda: ot::lacze.spisz();
+  - platform: restart
+    name: "Restart"
+
+text_sensor:
+  - platform: template
+    name: "Połączenie z rekuperatorem"
+    icon: mdi:lan-connect
+    update_interval: 2s
+    lambda: return ot::lacze.stan(millis());
+  - platform: wifi_info
+    ip_address:
+      name: "Adres IP"
+
+binary_sensor:
+  - platform: template
+    name: "Brudny filtr"
+    device_class: problem
+    lambda: |-
+      if (ot::lacze.d.stan < 0) return {};
+      return (ot::lacze.d.stan & 0x20) != 0;
+  - platform: template
+    name: "Usterka"
+    device_class: problem
+    lambda: |-
+      if (ot::lacze.d.stan < 0) return {};
+      return (ot::lacze.d.stan & 0x01) != 0;
+
+sensor:
+  - platform: template
+    name: "Temperatura z dworu"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 15s
+    lambda: return ot::lacze.d.dwor;
+  - platform: template
+    name: "Temperatura z domu"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 15s
+    lambda: return ot::lacze.d.dom;
+  - platform: template
+    name: "Wydajność"
+    unit_of_measurement: "%"
+    icon: mdi:fan
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.wydajnosc;
+  # jednostka i skala do potwierdzenia z menu rekuperatora: surowa liczba z TSP 60-63
+  - platform: template
+    name: "Nawiew (TSP 60-61)"
+    icon: mdi:fan-chevron-down
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.nawiew;
+  - platform: template
+    name: "Wywiew (TSP 62-63)"
+    icon: mdi:fan-chevron-up
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.wywiew;
+  - platform: template
+    name: "Ciśnienie w kanale nawiewu"
+    unit_of_measurement: "Pa"
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.cisn_naw;
+  - platform: template
+    name: "Ciśnienie w kanale wywiewu"
+    unit_of_measurement: "Pa"
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.cisn_wyw;
+  - platform: template
+    name: "Kod usterki"
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: 'return ot::lacze.d.kod < 0 ? NAN : ot::lacze.d.kod;'
+  - platform: template
+    name: "Ochrona przed mrozem"
+    icon: mdi:snowflake-alert
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: 'return ot::lacze.d.mroz < 0 ? NAN : ot::lacze.d.mroz;'
+  - platform: template
+    name: "Dobre odpowiedzi"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.d.ok;
+  - platform: template
+    name: "Zakłócone odpowiedzi"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.d.bledow;
+  - platform: template
+    name: "Pytania bez odpowiedzi"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.d.cisz;
+  - platform: template
+    name: "Zmiany na linii D2"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.odb.zbocza;
+  - platform: wifi_signal
+    name: "Zasięg Wi-Fi"
+    update_interval: 60s
+  - platform: uptime
+    name: "Czas pracy"
+    update_interval: 60s

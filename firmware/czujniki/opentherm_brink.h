@@ -1,0 +1,210 @@
+// OpenTherm (strona nadrzędna) dla rekuperatorów Brink Renovent HR. TYLKO ODCZYT: jedyny typ ramki to READ-DATA.
+// Adapter: materialy/opentherm-adapter (U1 nadaje, U2 odbiera). Numery ID 70-91 wg OpenTherm 2.x (wentylacja),
+// znaczenie TSP Brinka wg otwartych projektów (README w pomysly.md); w HR Small jeszcze niepotwierdzone.
+#pragma once
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <string>
+
+#ifndef IRAM_ATTR
+#define IRAM_ATTR
+#endif
+
+namespace ot {
+
+inline bool nieparzyste(uint32_t r) { return __builtin_popcount(r) & 1; }
+// ramka READ-DATA: bit parzystości, typ 000, 4 bity zapasu, ID, dane
+inline uint32_t pytanie(uint8_t id, uint8_t hb = 0, uint8_t lb = 0) {
+  uint32_t r = (uint32_t) id << 16 | (uint32_t) hb << 8 | lb;
+  return nieparzyste(r) ? r | 0x80000000u : r;
+}
+enum Wynik : uint8_t { W_OK, W_NIEZNANE, W_ZLE_DANE, W_PARZYSTOSC, W_INNE, W_ZAKLOCENIE, W_CISZA };
+inline const char *opis(Wynik w) {
+  static const char *const O[] = {"OK", "rekuperator nie zna tego parametru", "zle dane", "blad parzystosci",
+                                  "odpowiedz na co innego", "zaklocenie", "brak odpowiedzi"};
+  return O[w];
+}
+inline Wynik ocen(uint32_t pyt, uint32_t odp) {
+  if (nieparzyste(odp)) return W_PARZYSTOSC;
+  if (((odp ^ pyt) >> 16 & 0xFF) != 0) return W_INNE;
+  switch (odp >> 28 & 7) {
+    case 4: return W_OK;         // READ-ACK
+    case 6: return W_ZLE_DANE;   // DATA-INVALID
+    case 7: return W_NIEZNANE;   // UNKNOWN-DATAID
+    default: return W_INNE;
+  }
+}
+inline float f88(uint32_t r) { return (int16_t) (r & 0xFFFF) / 256.0f; }
+
+// Odbiór Manchester z czasów zboczy (przerwanie). Stan wysoki na nóżce = rekuperator daje duży prąd.
+struct Odbiornik {
+  enum Stan : uint8_t { SPI, CZEKA, START, BITY, GOTOWE, BLAD };
+  volatile Stan stan{SPI};
+  volatile uint32_t ramka{0}, kiedy{0}, zbocza{0};
+  volatile uint8_t bit{0};
+  void czekaj() { bit = 0, ramka = 0, stan = CZEKA; }
+  void IRAM_ATTR __attribute__((always_inline)) zbocze(bool wysoki, uint32_t us) {
+    zbocza = zbocza + 1;
+    const uint32_t d = us - kiedy;
+    switch (stan) {
+      case CZEKA:
+        if (wysoki) stan = START, kiedy = us;
+        break;
+      case START:
+        if (!wysoki && d > 200 && d < 750) stan = BITY, kiedy = us;
+        else stan = BLAD;
+        break;
+      case BITY:
+        if (d <= 750) break;            // zmiana na granicy bitów
+        if (d > 1400) { stan = BLAD; break; }
+        kiedy = us;
+        if (bit < 32) ramka = ramka << 1 | !wysoki, bit = bit + 1;
+        else stan = wysoki ? BLAD : GOTOWE;  // bit stopu = 1
+        break;
+      default: break;
+    }
+  }
+};
+
+struct Odczyt {
+  uint8_t id, tsp;
+};
+// kolejka: jedno pytanie na sekundę; stan (ID 70) pytany tylko po zgodzie, bo niesie flagi strony nadrzędnej
+static const Odczyt KOLEJKA[] = {{80, 0}, {82, 0}, {77, 0}, {89, 60}, {89, 61}, {89, 62}, {89, 63}, {89, 64},
+                                 {89, 65}, {89, 66}, {89, 67}, {72, 0}, {89, 54}, {89, 68}, {70, 0}};
+static const int ILE = sizeof(KOLEJKA) / sizeof(KOLEJKA[0]);
+
+struct Dane {
+  float dwor = NAN, dom = NAN, wydajnosc = NAN, nawiew = NAN, wywiew = NAN, cisn_naw = NAN, cisn_wyw = NAN;
+  int kod = -1, komunikat = -1, mroz = -1, stan = -1;
+  uint32_t ok = 0, bledow = 0, cisz = 0;
+  int dolny_ = -1, dolny_tsp_ = -1;
+
+  void przyjmij(const Odczyt &o, uint32_t r) {
+    const uint8_t lb = r & 0xFF, hb = r >> 8 & 0xFF;
+    switch (o.id) {
+      case 80: dwor = f88(r); return;
+      case 82: dom = f88(r); return;
+      case 77: wydajnosc = lb; return;
+      case 72: kod = lb; return;
+      case 70: stan = lb; return;
+      case 89: break;
+      default: return;
+    }
+    if (hb != o.tsp) return;  // odpowiedź na inny parametr
+    if (o.tsp == 54) komunikat = lb;
+    if (o.tsp == 68) mroz = lb;
+    if (o.tsp < 60 || o.tsp > 67) return;
+    if (!(o.tsp & 1)) { dolny_ = lb, dolny_tsp_ = o.tsp; return; }
+    if (dolny_tsp_ != o.tsp - 1) return;  // brak pary: nie sklejać starego bajtu z nowym
+    const float w = dolny_ | lb << 8;
+    dolny_tsp_ = -1;
+    (o.tsp == 61 ? nawiew : o.tsp == 63 ? wywiew : o.tsp == 65 ? cisn_naw : cisn_wyw) = w;
+  }
+  void brak() {  // po dłuższej ciszy nie pokazujemy starych liczb
+    dwor = dom = wydajnosc = nawiew = wywiew = cisn_naw = cisn_wyw = NAN;
+    kod = komunikat = mroz = stan = dolny_tsp_ = -1;
+  }
+};
+
+struct Lacze {
+  Odbiornik odb;
+  Dane d;
+  bool pytaj_o_stan = false;
+  int nr = 0, spis = -1;         // spis: -1 = nie trwa, 0-21 = ID 70-91, dalej TSP 0-79
+  uint32_t pyt = 0, wyslane = 0, nastepne = 0, ostatnie_ok = 0;
+  Odczyt teraz{0, 0};
+  bool czeka = false;
+  Wynik wynik = W_CISZA;
+  std::string wiersz;            // do dziennika, puste = nic nowego
+  static const int SPIS = 22 + 80;
+
+  void spisz() { if (spis < 0) spis = 0; }
+  bool pora(uint32_t ms) const { return !czeka && (int32_t) (ms - nastepne) >= 0; }
+  uint32_t nastepne_pytanie(uint32_t ms) {
+    if (spis >= 0) {
+      if (spis == 0 && !pytaj_o_stan) spis = 1;
+      teraz = spis < 22 ? Odczyt{(uint8_t) (70 + spis), 0} : Odczyt{89, (uint8_t) (spis - 22)};
+    } else {
+      teraz = KOLEJKA[nr];
+      if (teraz.id == 70 && !pytaj_o_stan) teraz = KOLEJKA[nr = 0];
+      nr = (nr + 1) % ILE;
+    }
+    return pyt = pytanie(teraz.id, teraz.tsp);
+  }
+  void wyslano(uint32_t ms) { czeka = true, wyslane = ms, nastepne = ms + 1000; }
+  // true = jest wynik (dobry albo zły)
+  bool sprawdz(uint32_t ms) {
+    if (!czeka) return false;
+    const auto s = odb.stan;
+    if (s != Odbiornik::GOTOWE && s != Odbiornik::BLAD && ms - wyslane < 900) return false;
+    czeka = false;
+    const uint32_t r = odb.ramka;
+    wynik = s == Odbiornik::GOTOWE ? ocen(pyt, r) : s == Odbiornik::CZEKA ? W_CISZA : W_ZAKLOCENIE;
+    odb.stan = Odbiornik::SPI;
+    if ((int32_t) (nastepne - ms) < 150) nastepne = ms + 150;  // co najmniej 100 ms przerwy po odpowiedzi
+    if (wynik <= W_ZLE_DANE) ostatnie_ok = ms;                 // rekuperator się odezwał
+    if (wynik == W_OK) d.ok++, d.przyjmij(teraz, r);
+    else if (wynik == W_CISZA) d.cisz++;
+    else if (wynik > W_ZLE_DANE) d.bledow++;
+    if (!polaczony(ms)) d.brak();
+    wiersz.clear();
+    if (spis >= 0) {
+      char b[96];
+      const int k = snprintf(b, sizeof b, teraz.id == 89 ? "SPIS ID 89 TSP %u: " : "SPIS ID %u: ", teraz.id == 89 ? teraz.tsp : teraz.id);
+      if (wynik == W_OK) snprintf(b + k, sizeof b - k, "HB %u LB %u (%.2f)", (unsigned) (r >> 8 & 255), (unsigned) (r & 255), f88(r));
+      else snprintf(b + k, sizeof b - k, "%s", opis(wynik));
+      wiersz = b;
+      if (++spis >= SPIS) spis = -1;
+    }
+    return true;
+  }
+  bool polaczony(uint32_t ms) const { return ostatnie_ok && ms - ostatnie_ok < 20000; }
+  std::string stan(uint32_t ms) const {
+    if (polaczony(ms)) return spis >= 0 ? "Polaczony, spis parametrow " + std::to_string(spis) + "/" + std::to_string(SPIS) : "Polaczony";
+    if (d.bledow + d.cisz < 3) return "Laczenie";
+    return wynik == W_CISZA ? (odb.zbocza ? "Brak odpowiedzi" : "Cisza na linii: sprawdz przewody i adapter") : std::string("Blad: ") + opis(wynik);
+  }
+};
+}  // namespace ot
+
+#ifdef USE_ESP8266
+#include <Arduino.h>
+namespace ot {
+inline Lacze lacze;
+inline uint8_t pin_we, pin_wy;
+inline void IRAM_ATTR przerwanie() { lacze.odb.zbocze(digitalRead(pin_we), micros()); }
+inline void start(uint8_t we, uint8_t wy) {
+  pin_we = we, pin_wy = wy;
+  pinMode(we, INPUT);
+  digitalWrite(wy, HIGH);  // spoczynek: linia nisko (U1 świeci)
+  pinMode(wy, OUTPUT);
+  attachInterrupt(digitalPinToInterrupt(we), przerwanie, CHANGE);
+  lacze.nastepne = millis() + 3000;
+}
+inline void bit(bool b) {  // 1 = najpierw stan aktywny (linia wysoko)
+  digitalWrite(pin_wy, b ? LOW : HIGH);
+  delayMicroseconds(500);
+  digitalWrite(pin_wy, b ? HIGH : LOW);
+  delayMicroseconds(500);
+}
+inline void nadaj(uint32_t r) {  // 34 ms
+  bit(true);
+  for (int i = 31; i >= 0; i--) bit(r >> i & 1);
+  bit(true);
+  digitalWrite(pin_wy, HIGH);
+}
+// w interval 10 ms; true = nowy wynik
+inline bool obsluz() {
+  const uint32_t ms = millis();
+  if (lacze.sprawdz(ms)) return true;
+  if (lacze.pora(ms)) {
+    nadaj(lacze.nastepne_pytanie(ms));
+    lacze.odb.czekaj();
+    lacze.wyslano(millis());
+  }
+  return false;
+}
+}  // namespace ot
+#endif
