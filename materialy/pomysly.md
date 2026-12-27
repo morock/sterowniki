@@ -261,3 +261,12 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
   - „był pusty” robi po kolei to, co dziś dwa przyciski: kończy pomiar porcji, zeruje stan, dodaje zasyp i zaczyna nowy pomiar.
     Nową porcję pokazać przed zapisem („31,0 g, było 30,1”). Dwie pozostałe opcje nie kończą pomiaru.
   - to samo pytanie na module podglądu; przyciski w panelu WWW i Home Assistancie zostają bez pytania.
+- **Kocioł: uporządkowanie ekranów** (prośba użytkownika 27.12: „ciężko się połapać”). Propozycja, układ do potwierdzenia przez użytkownika:
+  - dziś: Zasyp (zasobnik, załadunek, kalibracja z zasypu, popielnik), Spalanie (wykres i podsumowania), Liczniki (lista załadunków,
+    liczniki, kalibracja tacką), a gramy na załączenie dopiero w Ustawienia funkcji -> Podajnik;
+  - **Węgiel** (codzienne): stan zasobnika, dodanie załadunku z pytaniem, korekta stanu, lista ostatnich załadunków z „Usuń”;
+  - **Spalanie** (tylko oglądanie): wykres, średnie, podsumowania, liczniki A/B i pompy z „Zeruj”;
+  - **Porcja** (gramy na podanie): liczba z -/+ 0,1 g, wynik z zasypu, pomiar tacką jako druga metoda;
+  - **Popiół**: popielnik, ważenie, % popiołu i pojemność;
+  - Ustawienia funkcji: tylko to, co ustawia się raz (wejścia, czujniki, pojemność zasobnika, ostrzeżenia, cena, dzień i noc).
+  - „Zapisz wynik” w pomiarze tacką bez pomiaru ma napisać na ekranie, dlaczego nie zapisał (dziś trafia to tylko do dziennika).
