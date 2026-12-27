@@ -123,6 +123,10 @@ Po wgraniu próby radia (stacjonarka, 25.12): wolny RAM 32 kB, minimum 7 kB (prz
 
 ## Małe płytki (bez ekranu lub z małym ekranem)
 
+### KC868-A6 jedynym sterownikiem rekuperatora (27.12.2026, użytkownik zdecydował)
+- Stary sterownik ścienny znika, zostaje tylko A6. Przed demontażem zdjęcie jego wnętrza (zworka J3, podpisy gniazda).
+- Kolejność: próba biegów na sucho, podłączenie, sprawdzenie biegów, odłączenie dotychczasowego sterowania, dopiero potem A6 widoczne na ekranach.
+
 ### KC868-A6: więcej ekranów na OLED i testy z klawisza (27.12.2026, użytkownik chce: później)
 - Krótkie naciśnięcie klawisza na płytce: następny ekran (rekuperator, czujniki, wejścia, przekaźniki, serwa, sieć, testy).
 - Długie przyciśnięcie na ekranie testu uruchamia test: przekaźniki po kolei albo serwo tam i z powrotem; naciśnięcie przerywa.
