@@ -1,0 +1,100 @@
+# Próba odbiornika GPS na CYD 2,8" z programem awaryjnym (Mobilna1). Program tymczasowy: zajmuje miejsce głównego,
+# bez Wi-Fi i bez haseł. Wgrywa się przez stronę trybu awaryjnego (plik firmware.ota.bin), ustawienia modułu zostają.
+#
+#   CN1: 3.3V -> VCC modułu, GND -> GND, IO27 <- TX modułu. IO22 wolny (sprawdzany, gdyby TX trafił tam).
+#
+# Wyjście: zakładka Wyjdź albo BOOT przez 2 s. Tryb awaryjny sam pobiera wtedy zwykły program ze strony.
+substitutions:
+  wersja: "0.1.0"
+
+esphome:
+  name: bociek-gps-proba
+  friendly_name: Próba GPS
+  project: { name: bociek.gps-proba, version: "${wersja}" }
+  includes:
+    - ../moduly/jezyk.h
+    - ../moduly/ekran.h
+    - ../moduly/awaryjny_wspolny.h
+    - ../awaryjny/czcionki.h
+    - ../awaryjny/plotno.h
+    - ../awaryjny/sprzet_cyd.h
+    - gps_proba.h
+  on_boot:
+    - priority: 1050
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            aw_czytaj(aw_nota);
+            aw_nowy_start(aw_nota, esp_reset_reason(), "gps-${wersja}");
+            aw_zapisz(aw_nota);
+    - priority: 600
+      then:
+        - lambda: |-
+            gps::ekran.wersja = "${wersja}";
+            kolaj::sprzet.start(kolaj::aw_nota.ekran, kolaj::aw_nota.obrot);
+            gps::start();
+  on_shutdown:
+    - lambda: 'if (!kolaj::aw_nota.zdrowy) kolaj::aw_nota.zdrowy = 1, kolaj::aw_zapisz(kolaj::aw_nota);'
+
+esp32:
+  board: esp32dev
+  flash_size: 4MB
+  partitions: ../moduly/podzial_awaryjny.csv
+  framework: { type: esp-idf }
+
+logger:
+  level: INFO
+
+# po 5 nieudanych startach moduł sam wraca do programu awaryjnego
+safe_mode:
+  num_attempts: 5
+
+output:
+  - { platform: ledc, pin: GPIO21, id: podswietlenie_pwm }
+
+light:
+  - platform: monochromatic
+    output: podswietlenie_pwm
+    id: podswietlenie
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+
+binary_sensor:
+  - platform: gpio
+    id: przycisk_boot
+    internal: true
+    pin: { number: GPIO0, inverted: true, mode: { input: true, pullup: true }, ignore_strapping_warning: true }
+    filters: [delayed_on: 2s]
+    on_press: { then: [lambda: 'if (!kolaj::aw_przejdz(kolaj::AW_AKTUALIZACJA)) gps::ekran.blad = "Brak programu awaryjnego.";'] }
+
+interval:
+  - interval: 40ms
+    then:
+      - lambda: |-
+          using namespace gps;
+          static bool byl = false;
+          static uint32_t rysowane = 0;
+          tick();
+          int x, y;
+          const bool jest = kolaj::sprzet.dotyk(kolaj::aw_nota.dotyk, x, y);
+          bool teraz = millis() - rysowane >= 1000;
+          if (jest && !byl) {
+            const Klik k = ekran.dotyk(x, y);
+            if (k == K_WYJDZ && !kolaj::aw_przejdz(kolaj::AW_AKTUALIZACJA)) ekran.blad = "Brak programu awaryjnego.";
+            teraz |= k != K_NIC;
+          }
+          byl = jest;
+          if (teraz) ekran.ms = rysowane = millis(), kolaj::sprzet.rysuj(ekran);
+  - interval: 5s
+    then:
+      - lambda: |-
+          static bool juz = false;
+          if (juz || millis() < 75000) return;
+          juz = true;
+          if (kolaj::aw_minuta(kolaj::aw_nota)) kolaj::aw_zapisz(kolaj::aw_nota);
+  - interval: 10s
+    then:
+      - lambda: |-
+          auto &e = gps::ekran;
+          ESP_LOGI("gps", "%s %s, zdania %u, zle %u, ubx %u, bajty %u, satelity %d/%d, pozycja %d, RAM %u kB", e.sz.jest ? "Jest" : "Szukam", e.lacze().c_str(),
+                   (unsigned) e.d.zdan, (unsigned) e.d.zlych, (unsigned) e.d.ubx, (unsigned) e.sz.bajtow, e.d.uzyte, e.slychac(), e.d.pozycja, (unsigned) (esp_get_free_heap_size() / 1024));

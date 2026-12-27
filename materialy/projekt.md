@@ -216,6 +216,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   DevKit, KC868-A6, ESP8266 i Wemos D1 mini 4 MB / brak. Bez odczytu (na stronie z gwiazdką): KC868-A16, esptool pokazał „Unknown”.
 - **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
+- **GPS NEO-6M (próba, `firmware/gps`):** Mobilna1, złącze CN1: 3.3V, GND, TX modułu -> IO27 (tam, gdzie DHT 2). Program tymczasowy; po sprawdzeniu odczyt do wspólnego programu.
 - **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. Od 43.07 INA219 / INA3221 na złączu nr 9: IO26 = SDA, IO27 = SCL, GND; VCC z 3,3 V, nie z 5 V na tym złączu (podciągnięcia SDA/SCL). IO26/IO27 to na ESP32-P4 domyślnie drugie USB: przed użyciem `gpio_func_sel(..., PIN_FUNC_GPIO)`.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).
