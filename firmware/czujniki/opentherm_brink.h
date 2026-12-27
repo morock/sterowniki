@@ -183,16 +183,16 @@ inline void start(uint8_t we, uint8_t wy) {
   attachInterrupt(digitalPinToInterrupt(we), przerwanie, CHANGE);
   lacze.nastepne = millis() + 3000;
 }
-inline void bit(bool b) {  // 1 = najpierw stan aktywny (linia wysoko)
+inline void nadaj_bit(bool b) {  // 1 = najpierw stan aktywny (linia wysoko)
   digitalWrite(pin_wy, b ? LOW : HIGH);
   delayMicroseconds(500);
   digitalWrite(pin_wy, b ? HIGH : LOW);
   delayMicroseconds(500);
 }
 inline void nadaj(uint32_t r) {  // 34 ms
-  bit(true);
-  for (int i = 31; i >= 0; i--) bit(r >> i & 1);
-  bit(true);
+  nadaj_bit(true);
+  for (int i = 31; i >= 0; i--) nadaj_bit(r >> i & 1);
+  nadaj_bit(true);
   digitalWrite(pin_wy, HIGH);
 }
 // w interval 10 ms; true = nowy wynik
