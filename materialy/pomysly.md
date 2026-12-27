@@ -280,3 +280,16 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
   - **Popiół**: popielnik, ważenie, % popiołu i pojemność;
   - Ustawienia funkcji: tylko to, co ustawia się raz (wejścia, czujniki, pojemność zasobnika, ostrzeżenia, cena, dzień i noc).
   - „Zapisz wynik” w pomiarze tacką bez pomiaru ma napisać na ekranie, dlaczego nie zapisał (dziś trafia to tylko do dziennika).
+
+## Podobne projekty: sterowanie rekuperatorem Brink (przegląd 27.12.2026)
+
+- **OpenTherm, ESPHome, Renovent HR:** https://github.com/sincze/esphome-brink-renovent-hr – temperatury, przepływ, ciśnienia, kod błędu, brudny
+  filtr, wydajność 0–100 % i bypass; ścienny przełącznik działa równolegle. Wemos D1 Mini + nakładka DIYLess Master OpenTherm. Do sprawdzenia:
+  czy nasz model ma złącze OpenTherm (zdjęcie płyty rekuperatora). Najciekawsza droga na później, obok przekaźników.
+- **Płytka ESP32 z przekaźnikami, Renovent Excellent:** https://github.com/dkwolf1/Brink-PCB – styki NO bez napięcia, najwyżej jeden zwarty,
+  jak u nas. Ostrzeżenia autora: linia filtra może mieć ok. 24 V (zmierzyć, nie łączyć wprost z ESP32), masa Brinka to nie musi być masa ESP,
+  sama blokada w programie nie wystarcza przy starcie i resecie, kolory żył RJ12 nic nie znaczą.
+- **RJ12 albo eBUS, Renovent Excellent 400:** https://github.com/christiaanderidder/brink-renovent-hru – przełącznik RJ12 ma pierwszeństwo przed eBUS.
+- **Nawiewniki z serwem:** https://github.com/TonyBrobston/yet-another-smart-vent – uwaga o wzroście ciśnienia przy zamykaniu kratek; w planach autora
+  otwieranie kratki po utracie łączności ze sterownikiem.
+- **Ekrany do HA na CYD:** https://github.com/MaxGramser/homeassistant_espscreen (Tessera) – układ kafelków edytowany w HA i wysyłany bez wgrywania programu.
