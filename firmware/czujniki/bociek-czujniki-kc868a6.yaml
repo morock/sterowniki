@@ -14,7 +14,10 @@
 #     pin 7 MISO = GPIO19 - DHT22 4
 #   serwa tylko na PCA9685 (serw 1 i 2 z pinów ESP32 tu nie ma)
 #   GPIO26 / GPIO25 - wyjścia 0-10 V DA1 (nawiew) / DA2 (wyciąg), tylko z kc868a6_0-10v.yaml
-#   GPIO0  - przycisk DOWNLOAD: następna strona OLED (zostaje 2 minuty, potem strony znowu zmieniają się co 15 s)
+#   GPIO0  - przycisk DOWNLOAD: krótko = następna strona OLED (zostaje 2 minuty, potem strony znowu zmieniają się co 15 s),
+#            1,5 s na stronie Przekaźniki albo Serwa = test, naciśnięcie w trakcie = przerwij.
+#            Test klika przekaźnikami 4 i 5; biegami 1-3 tylko po włączeniu "Test przekaźników - także biegi 1-3",
+#            przekaźnikiem 6 nigdy
 #   GPIO36, 39, 34, 35 - wejścia analogowe A1-A4
 #   GPIO4 / GPIO15 - I2C: SDA / SCL (złącze 3V3 GND SCL SDA: PCA9685, BMP280)
 #   wolne: GPIO33 (IO-2), GPIO13 (gniazdo Serial), GPIO22 (nRF, pin 3 CE), RS485 GPIO27 / GPIO14, RS232 GPIO17 / GPIO16
@@ -22,7 +25,7 @@
 substitutions:
   device_name: rekuperator-kc868
   friendly_name: Rekuperator KC868
-  wersja: "0.2.3"
+  wersja: "0.2.4"
   build_id: czujniki-kc868a6
   plytka: kc868a6
   kanal: publiczny
@@ -142,6 +145,7 @@ binary_sensor:
         input: true
       inverted: true
   - platform: gpio
+    id: we2
     name: "Wejście 2"
     pin:
       pcf8574: wejscia
@@ -152,6 +156,7 @@ binary_sensor:
     filters:
       - delayed_on_off: 200ms
   - platform: gpio
+    id: we3
     name: "Wejście 3"
     pin:
       pcf8574: wejscia
@@ -162,6 +167,7 @@ binary_sensor:
     filters:
       - delayed_on_off: 200ms
   - platform: gpio
+    id: we4
     name: "Wejście 4"
     pin:
       pcf8574: wejscia
@@ -172,6 +178,7 @@ binary_sensor:
     filters:
       - delayed_on_off: 200ms
   - platform: gpio
+    id: we5
     name: "Wejście 5"
     pin:
       pcf8574: wejscia
@@ -182,6 +189,7 @@ binary_sensor:
     filters:
       - delayed_on_off: 200ms
   - platform: gpio
+    id: we6
     name: "Wejście 6"
     pin:
       pcf8574: wejscia
@@ -203,25 +211,16 @@ binary_sensor:
     filters:
       - delayed_on_off: 30ms
     on_press:
-      - lambda: |-
-          id(oled_strona) = (id(oled_strona) + 1) % 3;
-          id(oled_od) = millis();
-          id(oled_reczna) = true;
-          if (id(ekran).is_ready()) id(ekran).update();
-
-globals:
-  - id: oled_strona
-    type: int
-  - id: oled_od
-    type: uint32_t
-  - id: oled_reczna
-    type: bool
+      - lambda: if (a6::ekrany.przycisk(true, millis())) id(ekran).update();
+    on_release:
+      - lambda: if (a6::ekrany.przycisk(false, millis())) id(ekran).update();
 
 switch:
   - id: !extend przekaznik1
     internal: true
     restore_mode: DISABLED
   - platform: gpio
+    id: wolny4
     name: "Przekaźnik 4"
     restore_mode: ALWAYS_OFF
     pin:
@@ -231,6 +230,7 @@ switch:
         output: true
       inverted: true
   - platform: gpio
+    id: wolny5
     name: "Przekaźnik 5"
     restore_mode: ALWAYS_OFF
     pin:
@@ -239,6 +239,16 @@ switch:
       mode:
         output: true
       inverted: true
+  # sprawdzenie na sucho, przed podłączeniem rekuperatora; samo się wyłącza po 10 minutach i po restarcie
+  - platform: template
+    id: test_biegow
+    name: "Test przekaźników - także biegi 1-3"
+    icon: mdi:electric-switch
+    entity_category: config
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - script.execute: test_biegow_wylacz
   # włączyć dopiero, gdy ten moduł zastąpi dotychczasowy rekuperator: ekrany obsługują jeden
   - platform: template
     id: rek_widoczny
@@ -307,40 +317,92 @@ display:
     address: 0x3C
     update_interval: 2s
     lambda: |-
-      auto &r = rek_siec::rek;
-      auto t = id(czas).now();
-      if (t.is_valid()) it.strftime(0, 0, id(f_maly), "%H:%M", t);
-      it.print(127, 0, id(f_maly), TextAlign::TOP_RIGHT, id(ip_tekst).state.c_str());
-      // sama zmienia się co 15 s; wybrana przyciskiem zostaje 2 minuty
-      if (millis() - id(oled_od) > (id(oled_reczna) ? 120000 : 15000)) {
-        id(oled_strona) = (id(oled_strona) + 1) % 3;
-        id(oled_od) = millis();
-        id(oled_reczna) = false;
-      }
-      if (id(oled_strona) == 0) {
-        it.print(0, 16, id(f_duzy), id(rek_tryb).current_option().c_str());
-        it.printf(0, 44, id(f_maly), "%d m3/h", (int) r.przeplyw());
-        it.printf(127, 44, id(f_maly), TextAlign::TOP_RIGHT, "serwa: %s", serwa::serwa.jest() ? "OK" : "brak");
-        return;
-      }
-      if (id(oled_strona) == 2) {
-        const uint32_t m = millis() / 60000;
-        it.print(0, 14, id(f_maly), "Bociek v${wersja}");
-        it.printf(0, 26, id(f_maly), "praca %ud %02u:%02u", (unsigned) (m / 1440), (unsigned) (m / 60 % 24), (unsigned) (m % 60));
-        const std::string o = r.ostrzezenie();
-        it.print(0, 38, id(f_maly), o.empty() ? "bez ostrzeżeń" : o.c_str());
-        return;
-      }
-      static const char *const N[4] = {"czerpnia", "nawiew", "wyciąg", "wyrzut"};
-      for (int i = 0; i < 4; i++) {
-        const float v = r.d.p[i].t;
-        it.print(0, 14 + i * 12, id(f_maly), N[i]);
-        if (std::isnan(v)) it.print(127, 14 + i * 12, id(f_maly), TextAlign::TOP_RIGHT, "-");
-        else it.printf(127, 14 + i * 12, id(f_maly), TextAlign::TOP_RIGHT, "%.1f °C", v);
-      }
+      struct {
+        display::Display &it;
+        void lewo(int x, int y, const std::string &s) { it.print(x, y, id(f_maly), s.c_str()); }
+        void prawo(int x, int y, const std::string &s) { it.print(x, y, id(f_maly), TextAlign::TOP_RIGHT, s.c_str()); }
+        void duzy(int x, int y, const std::string &s) { it.print(x, y, id(f_duzy), s.c_str()); }
+        void pole(int x, int y, int sz, int w, const std::string &s, bool pelne) {
+          if (pelne) it.filled_rectangle(x, y, sz, w);
+          else it.rectangle(x, y, sz, w);
+          it.print(x + sz / 2, y + w / 2, id(f_maly), pelne ? COLOR_OFF : COLOR_ON, TextAlign::CENTER, s.c_str());
+        }
+      } e{it};
+      a6::ekrany.rysuj(e, a6::dane());
+
+script:
+  - id: test_biegow_wylacz
+    mode: restart
+    then:
+      - delay: 10min
+      - switch.turn_off: test_biegow
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          if (a6::ekrany.tick(millis(), a6::dane()) && id(ekran).is_ready()) id(ekran).update();
 
 esphome:
+  includes:
+    - oled_a6.h
   on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            using namespace a6;
+            dane = []() {
+              auto &r = rek_siec::rek;
+              Dane d;
+              auto t = id(czas).now();
+              if (t.is_valid()) d.godzina = t.strftime("%H:%M");
+              d.ip = id(ip_tekst).state, d.tryb = std::string(id(rek_tryb).current_option());
+              d.ostrzezenie = r.d.ekspander ? r.ostrzezenie() : "przekaźniki: brak odpowiedzi", d.wersja = "${wersja}", d.przeplyw = (int) r.przeplyw();
+              for (int i = 0; i < 4; i++) d.punkt[i] = r.d.p[i].t;
+              d.bmp_t = id(bmp_temperature).state, d.bmp_p = id(bmp_pressure).state;
+              d.bmp_typ = id(bmp_typ) == 180 ? "BMP180" : "BMP280";
+              d.dht_t[0] = id(t1).state, d.dht_t[1] = id(t2).state, d.dht_t[2] = id(t3).state, d.dht_t[3] = id(t4).state;
+              d.dht_h[0] = id(h1).state, d.dht_h[1] = id(h2).state, d.dht_h[2] = id(h3).state, d.dht_h[3] = id(h4).state;
+              d.ds[0] = id(ds1).state, d.ds[1] = id(ds2).state, d.ds[2] = id(ds3).state, d.ds[3] = id(ds4).state;
+              d.we[0] = id(we1).state, d.we[1] = id(we2).state, d.we[2] = id(we3).state;
+              d.we[3] = id(we4).state, d.we[4] = id(we5).state, d.we[5] = id(we6).state;
+              d.przek[0] = id(przekaznik1).state, d.przek[1] = id(przekaznik2).state, d.przek[2] = id(przekaznik3).state;
+              d.przek[3] = id(wolny4).state, d.przek[4] = id(wolny5).state;
+              d.przek[5] = id(przekaznik4).state != ${zasilanie_nc};
+              const auto &p = ekrany.przekazniki;
+              if (p.trwa() && p.wlaczony() && p.nr() <= 3) d.przek[p.nr() - 1] = true;
+              d.serwa = serwa::serwa.jest(), d.serwo_nr = serwa::serwa.test_nr, d.serwo_krok = serwa::serwa.test_krok;
+              d.praca_min = millis() / 60000;
+              return d;
+            };
+            auto &p = ekrany.przekazniki;
+            p.biegi_wolno = []() {
+              return id(test_biegow).state && rek_siec::rek.aktywny && id(rek_tryb).active_index().value_or(4) == 0 &&
+                     !id(rek_ustaw).is_running();
+            };
+            p.stan = [](int nr) { return nr == 4 ? id(wolny4).state : id(wolny5).state; };
+            p.ustaw = [](int nr, bool wl) {
+              if (nr == 4) return id(wolny4).control(wl);
+              if (nr == 5) return id(wolny5).control(wl);
+              // biegi: nigdy dwa naraz
+              const bool odwroc = id(rek_odwroc).state;
+              rek_siec::rek.wstrzymaj_do = wl ? millis() + 3000 : 0;
+              id(przekaznik1_output).set_state(odwroc);
+              id(relay2_output).set_state(odwroc);
+              id(relay3_output).set_state(odwroc);
+              if (!wl) return;
+              if (nr == 1) id(przekaznik1_output).set_state(!odwroc);
+              if (nr == 2) id(relay2_output).set_state(!odwroc);
+              if (nr == 3) id(relay3_output).set_state(!odwroc);
+            };
+            // na koniec przekaźniki biegów zgodnie z aktualnym trybem
+            p.koniec = []() { id(rek_zastosuj).execute((int) id(rek_tryb).active_index().value_or(0)); };
+            ekrany.serwa_test = []() { return id(pca_test).is_running(); };
+            ekrany.serwa_start = []() { id(pca_test).execute(); };
+            ekrany.serwa_stop = []() {
+              id(pca_test).stop();
+              serwa::serwa.koniec_testu();
+            };
     - priority: 810
       then:
         - lambda: rek_siec::rek.w_sieci = false;

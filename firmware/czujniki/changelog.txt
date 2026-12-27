@@ -3,6 +3,12 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+KinCony KC868-A6: 0.2.4 - 2026-12-27
+  - Nowe strony na OLED: ciśnienie, DHT22, DS18B20, wejścia, przekaźniki, serwa, sterownik. Przycisk DOWNLOAD: następna strona.
+  - Test z przycisku: przytrzymanie 1,5 s na stronie Przekaźniki albo Serwa, naciśnięcie przerywa. Test przekaźników klika
+    tylko wolnymi 4 i 5; biegi 1-3 dołączają się po włączeniu osobnego przełącznika (sam się wyłącza po 10 minutach).
+  - Przerwany test serw odsyła serwo na ustawioną pozycję.
+
 KinCony KC868-A6: 0.2.3 - 2026-12-27
   - Zmiana pinów: wszystkie DHT22 w gnieździe nRF24L01: 1 = CS (GPIO5), 2 = CLK (GPIO18), 3 = MOSI (GPIO23),
     4 = MISO (GPIO19). Wcześniej DHT 1 był na IO-2, a DHT 2 na IO13 - po aktualizacji trzeba przepiąć przewody.

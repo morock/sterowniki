@@ -211,6 +211,7 @@ class Rekuperator {
   std::function<void(int)> zastosuj;  // YAML: ustaw wybór trybu (przekaźniki)
   std::string ostatnie;       // ostatnie zdarzenie (do panelu / HA)
   AwarUst aw{};
+  uint32_t wstrzymaj_do = 0;  // test przekaźników biegów: do tej chwili (millis) bez przypominania co 10 s
   std::function<bool()> przekazniki_ok;  // YAML: przekaźniki na ekspanderze odpowiadają (puste = na GPIO)
 
   // ---------- start ----------

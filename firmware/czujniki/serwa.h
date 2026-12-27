@@ -19,7 +19,19 @@ class Serwa {
     cel_[i] = (mn + (mx - mn) * poz / 100.0f) / 100.0f;
     czeka_[i] = true;
   }
+  // test po kolei: krok 0 = minimum, 1 = maksimum, 2 = powrót na ustawioną pozycję
+  int test_nr = 0, test_krok = 0;  // nr 1-16, 0 = bez testu (pokazuje to OLED na KC868-A6)
+  void test(int i, int krok, float poz, float mn, float mx) {
+    test_nr = i + 1, test_krok = krok;
+    t_poz_ = poz, t_mn_ = mn, t_mx_ = mx;
+    ustaw(i, krok == 0 ? 0 : krok == 1 ? 100 : poz, mn, mx);
+  }
+  void koniec_testu() {  // także przerwanie: serwo wraca na ustawioną pozycję
+    if (test_nr && test_krok < 2) ustaw(test_nr - 1, t_poz_, t_mn_, t_mx_);
+    test_nr = 0;
+  }
   void zwolnij() {  // wszystkie bez sygnału
+    test_nr = 0;
     for (int i = 0; i < ILE; i++) czeka_[i] = false, wylacz_(i);
   }
   void tick() {  // co 150 ms
@@ -46,6 +58,7 @@ class Serwa {
   uint32_t od_[ILE] = {};
   bool czeka_[ILE] = {}, trzyma_[ILE] = {};
   int nast_ = 0;
+  float t_poz_ = NAN, t_mn_ = NAN, t_mx_ = NAN;
 };
 inline Serwa serwa;
 }  // namespace serwa

@@ -69,8 +69,9 @@ script:
                 static template_::TemplateNumber *const mn[] = {id(pca1_min), id(pca2_min), id(pca3_min), id(pca4_min), id(pca5_min), id(pca6_min), id(pca7_min), id(pca8_min), id(pca9_min), id(pca10_min), id(pca11_min), id(pca12_min), id(pca13_min), id(pca14_min), id(pca15_min), id(pca16_min)};
                 static template_::TemplateNumber *const mx[] = {id(pca1_max), id(pca2_max), id(pca3_max), id(pca4_max), id(pca5_max), id(pca6_max), id(pca7_max), id(pca8_max), id(pca9_max), id(pca10_max), id(pca11_max), id(pca12_max), id(pca13_max), id(pca14_max), id(pca15_max), id(pca16_max)};
                 const int nr = iteration / 3, krok = iteration % 3;
-                serwa::serwa.ustaw(nr, krok == 0 ? 0 : krok == 1 ? 100 : s[nr]->state, mn[nr]->state, mx[nr]->state);
+                serwa::serwa.test(nr, krok, s[nr]->state, mn[nr]->state, mx[nr]->state);
             - delay: 800ms
+      - lambda: serwa::serwa.koniec_testu();
 
 text_sensor:
   - platform: template

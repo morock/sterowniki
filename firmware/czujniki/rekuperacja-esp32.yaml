@@ -742,6 +742,7 @@ interval:
     then:
       - lambda: |-
           if (id(rek_ustaw).is_running()) return;  // trwa zmiana biegu
+          if ((int32_t) (rek_siec::rek.wstrzymaj_do - millis()) > 0) return;  // test przekaźników (najwyżej 3 s)
           const bool akt = rek_siec::rek.aktywny;
           const int tryb = akt ? (int) id(rek_tryb).active_index().value_or(0) : 0;
           const bool odwroc = akt && id(rek_odwroc).state, nc = ${zasilanie_nc};
