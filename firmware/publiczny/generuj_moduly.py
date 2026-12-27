@@ -66,6 +66,7 @@ packages:
   kociol: !include kociol.yaml
   duzy: !include duzy_program.yaml
   pilot: !include pilot.yaml
+  gps: !include gps.yaml
 """
 
 
@@ -86,7 +87,7 @@ if SKRYPT:
 else:
     # 2,8": pliki wspólnego programu wprost z firmware/moduly
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "duzy_program.yaml", "pilot.yaml", "*.h", "changelog.txt"):
+    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "duzy_program.yaml", "pilot.yaml", "gps.yaml", "*.h", "changelog.txt"):
         for f in (ROOT / "moduly").glob(wzor):
             shutil.copy2(f, OUT_DIR / f.name)
     # wersja także tutaj: manifest.py czyta ją z pliku płytki

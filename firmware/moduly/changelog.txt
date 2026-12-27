@@ -27,6 +27,13 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.74 - 2026-12-28 (testowa)
+  - GPS (moduły 2,8" z trybem awaryjnym): Ustawienia -> Czujniki, bateria -> GPS. Moduł NEO-6M na złączu czujników
+    rozpoznaje się sam: gdzie nie słychać GPS, tam program szuka DHT22 i DS18B20, jak dotąd.
+  - Ekran GPS: prędkość, kierunek i wysokość, liczniki przejazdu, dnia i razem oraz siła sygnału satelitów.
+  - Trasa zapisuje się sama na karcie SD (katalog trasy, plik GPX). Pozycja nie jest nigdzie wysyłana.
+  - Bez internetu zegar ustawia się z satelitów.
+
 v0.73 - 2026-12-27 (testowa)
   - Nazwę modułu widać i zmienia się w panelu WWW (grupa Moduł) oraz w Home Assistant, nie tylko na ekranie.
   - Instalacja ze strony: nazwę i sieć Wi-Fi można wpisać przed wgraniem, moduł sam się z nią połączy.

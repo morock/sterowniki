@@ -26,6 +26,7 @@
 #include "webasto.h"
 #include "zdalny.h"
 #include "pilot.h"
+#include "gps_ekran.h"
 #include "rek_http.h"
 #include "raport.h"
 
@@ -1091,8 +1092,16 @@ inline void buduj_menu(lv_obj_t *l) {
   // v0.62: całość na jednej stronie; "Dom z daleka" jest w "Wybierz modul", tak jak radio
   static const int ILE = sizeof(P) / sizeof(P[0]);
   const bool ciasno = ILE > 6 || kui.co == V_KOCIOL || kui.co == V_AKWARIUM || kui.co == V_REKUPERACJA;  // dodatkowy rząd klawiszy
+  #ifdef Z_GPS
+  if (jazda.wl()) {
+    Przycisk G[ILE + 1];
+    std::copy(P, P + ILE, G);
+    G[ILE] = {"GPS", A_GPS, 0};
+    u_menu(l, G, ILE + 1, ciasno ? 26 : 34, &lv_font_montserrat_12);
+  } else
+  #endif
   u_menu(l, P, ILE, ciasno ? 26 : 34, &lv_font_montserrat_12);
-  if (ILE == 5)  // dwa w drugim rzędzie: na całą szerokość
+  if (ILE == 5 && lv_obj_get_child_count(lv_obj_get_child(l, 1)) == 2)  // dwa w drugim rzędzie: na całą szerokość
     for (int i = 0; i < 2; i++) lv_obj_set_width(lv_obj_get_child(lv_obj_get_child(l, 1), i), 149);
   if (domownicy.jest(domownicy.osoba)) {  // kto jest zalogowany
     lv_obj_t *n = lv_obj_get_child(lv_obj_get_child(lv_obj_get_child(l, 0), 2), 0);
@@ -2031,6 +2040,11 @@ inline void odswiez_podlaczenia() {
   for (int p = 0; p < 2; p++) {
     std::string t;
     const auto tr = pogoda::czujniki.tryb(p);
+    if (pogoda::czujniki.gps(p)) {
+      u_txt(kui.wart[p], "GPS");
+      u_kolor(kui.wart[p], 0x9BE38F);
+      continue;
+    }
     if (pogoda::czujniki.zajety(p)) {
       u_txt(kui.wart[p], std::string(TL("bateria: ")) + bateria.uklad() + TL(" (razem z IO23)\n") + stopnie_bat());
       u_kolor(kui.wart[p], 0x9BE38F);
@@ -2481,6 +2495,9 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     }
     if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
     if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
+    #ifdef Z_GPS
+    if (kui.dzial == 4) dodaj("GPS", A_GPS);
+    #endif
     for (int i = 0; i < kui.ile_poz; i++) {
       const Pozycja &x = kui.poz[i];
       if (!x.naglowek() || (x.format && x.format[0] == '*')) continue;
@@ -2625,6 +2642,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
     case E_MONITOR: buduj_monitor(lista); return TL("Monitor sieci");
     case E_MONPLIKI: buduj_monpliki(lista); return TL("Zapisane");
+    #ifdef Z_GPS
+    case E_GPS: jazda.buduj(lista); return "GPS";
+    #endif
     case E_CONOWEGO: {
       static std::string t;  // tytuł czyta wywołujący
       co_nowego.buduj(lista);
@@ -2683,6 +2703,9 @@ inline void odswiez_podrzedna() {
     case E_SIECWYK: odswiez_siecwyk(); break;
     case E_WPS: odswiez_wps(); break;
     case E_MONITOR: odswiez_monitor(); break;
+    #ifdef Z_GPS
+    case E_GPS: jazda.odswiez(); break;
+    #endif
     default: break;
   }
   duzy.odswiez();
@@ -2690,7 +2713,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
-      kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI) return;
+      kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
   const int32_t y = lv_obj_get_scroll_y(kui.lista);
   utworz_podrzedna(kui.lista, kui.otwarty);
   odswiez_podrzedna();
@@ -2712,6 +2735,7 @@ inline int poprzedni_() {
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: case E_MONITOR: return E_WIFI;
     case E_DODAJ: return E_ZASYP;
+    case E_GPS: return kui.skad == E_USTAWIENIA ? E_USTAWIENIA : E_MENU;
     case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
     case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;

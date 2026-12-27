@@ -1,4 +1,4 @@
-// g++ -std=c++20 -Wall -I firmware/gps -I firmware/awaryjny narzedzia/test_gps.cpp -o /tmp/tg && /tmp/tg [katalog na podgląd .ppm]
+// g++ -std=c++20 -Wall -I firmware/moduly -I firmware/gps -I firmware/awaryjny narzedzia/test_gps.cpp -o /tmp/tg && /tmp/tg [katalog na podgląd .ppm]
 #include <cassert>
 #include "gps_proba.h"
 #include "plotno.h"
@@ -22,7 +22,7 @@ int main(int n, char **a) {
   { Dane d; SPR(zdanie(d, "$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47", 1000)); SPR(std::abs(d.szer - 48.1173) < 1e-6 && std::abs(d.dlug - 11.516667) < 1e-5 && d.uzyte == 8 && d.wys > 545.3f);
     SPR(!zdanie(d, "$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*48", 1000) && d.zlych == 1);
     SPR(stopnie("4807.038", "S") < 0 && std::isnan(stopnie("", "N"))); }
-  Ekran e; Skladacz s; e.wersja = "0.1.0";
+  Ekran e; Skladacz s; e.wersja = "0.1.1"; e.d.pokaz_surowe = true;
   // szukanie: 9600 na IO27, IO22, 38400 na IO27...
   uint32_t ms = 0; int zmian = 0;
   for (; ms < 13100; ms += 40) zmian += e.sz.tick(e.d, ms, 0);
@@ -45,7 +45,7 @@ int main(int n, char **a) {
   SPR(!e.sz.tick(e.d, 110000, 0)); SPR(e.sz.tick(e.d, 111100, 0) && !e.sz.jest && e.sz.nr == 0);
   // czas: znane chwile i zmiany czasu
   Dane d; auto t = [&](int r, int m, int dz, int g) { d.rok = r, d.mies = m, d.dzien = dz, d.sek_dnia = g * 3600; return utc(d); };
-  SPR(t(2026, 12, 27, 0) == 1798329600); SPR(t(2024, 2, 29, 12) == 1709208000);
+  SPR(t(2026, 12, 27, 0) == 1798329600); SPR(t(2028, 2, 29, 12) == 1835438400); SPR(t(2007, 5, 13, 5) == t(2026, 12, 27, 5));  // stary licznik tygodni: 1024 tygodnie wstecz
   auto prz = [&](int r, int m, int dz, int g) { const time_t x = t(r, m, dz, g); return w_polsce(x) - x; };
   SPR(prz(2026, 3, 29, 0) == 3600 && prz(2026, 3, 29, 1) == 7200 && prz(2026, 3, 28, 12) == 3600 && prz(2026, 3, 31, 0) == 7200);
   SPR(prz(2026, 10, 25, 0) == 7200 && prz(2026, 10, 25, 1) == 3600 && prz(2026, 10, 24, 12) == 7200 && prz(2026, 10, 31, 0) == 3600 && prz(2026, 7, 1, 0) == 7200 && prz(2026, 12, 27, 0) == 3600);
@@ -55,5 +55,32 @@ int main(int n, char **a) {
     wyslij(0); SPR(u.ubx == 1); wyslij(1); SPR(u.ubx == 1); wyslij(0); SPR(u.ubx == 2);
     srand(7); for (int i = 0; i < 3000000; i++) k.bajt(u, i % 7 ? rand() : "$,*GPGSV\r\n"[rand() % 10], 1); k.od_nowa();
     const uint32_t p = u.zdan; for (char c : z("GPGGA,,,,,,0,00,,,,,,,")) k.bajt(u, c, 1); SPR(u.zdan == p + 1); SPR(u.sat.size() < 200); }
+  // przejazd: 60 s postoju, 10 min 72 km/h na wschód, tunel 40 s, 5 min 36 km/h na północ, postój
+  { Przejazd j; Dane g; g.uzyte = 8, g.hdop = 1, g.wys = 100; double sz = 52.2, dl = 21.0; uint32_t m = 5000; const time_t t0 = 1798329600; int start = 0, stop = 0; uint32_t kiedy_stop = 0;
+    const char *plik = "/tmp/trasa_test.gpx"; remove(plik); int zapisane = 0;
+    auto sek = [&](float v, float kurs, bool ok) {
+      m += 1000; const double me = v / 3.6; dl += me * sin(kurs * M_PI / 180) / (111195 * cos(sz * M_PI / 180)), sz += me * cos(kurs * M_PI / 180) / 111195;
+      g.szer = sz + (v < 1 ? (rand() % 9 - 4) * 2e-5 : 0), g.dlug = dl, g.kurs = kurs, g.predk = ok ? (v < 1 ? (rand() % 20) / 10.f : v) : NAN, g.ruch_ok = ok;
+      const int w = j.krok(g, m, t0 + m / 1000); if (w > 0) start++; if (w < 0) stop++, kiedy_stop = m;
+      if (j.ile >= 24 || (w < 0 && j.ile)) { SPR(gpx_dopisz(plik, j.p, j.ile)); zapisane += j.ile, j.ile = 0; } };
+    for (int i = 0; i < 60; i++) sek(0, 0, true); SPR(!start && !j.jedzie);
+    for (int i = 0; i < 600; i++) sek(72, 90, true); SPR(start == 1 && std::abs(j.l.ostatni.m - 11940) < 60);
+    for (int i = 0; i < 40; i++) sek(72, 90, false);
+    for (int i = 0; i < 300; i++) sek(36, 0, true); const uint32_t koniec_jazdy = m;
+    SPR(std::abs(j.l.ostatni.m - 15740) < 90); SPR(j.l.ostatni.s > 930 && j.l.ostatni.s < 945); SPR(std::abs(j.l.ostatni.max - 72) < 0.1);
+    const double przed = j.l.ostatni.m; for (int i = 0; i < 400; i++) sek(0, 0, true);
+    SPR(stop == 1 && !j.jedzie && j.l.ostatni.m == przed && kiedy_stop - koniec_jazdy == 180000); SPR(j.l.razem.m == przed && j.l.dzis.m == przed);
+    g.predk = 300; j.jedzie = true; j.krok(g, (m += 1000, m), t0 + m / 1000); SPR(j.l.ostatni.max < 80); j.koniec();
+    // plik: poprawny po każdym dopisaniu, jedno zakończenie
+    FILE *f = fopen(plik, "rb"); std::string x(200000, 0); x.resize(fread(&x[0], 1, x.size(), f)); fclose(f); int pt = 0; for (size_t q = 0; (q = x.find("<trkpt", q)) != std::string::npos; q++) pt++;
+    SPR(pt == zapisane && pt > 150 && pt < 260); SPR(x.find("</gpx>") == x.rfind("</gpx>") && x.substr(x.size() - 7) == "</gpx>\n"); SPR(x.find("lat=\"52.200000\" lon=\"21.0") != std::string::npos);
+    printf("GPX: %d punktow, %u B, %.2f km\n", pt, (unsigned) x.size(), przed / 1000);
+    // następny dzień zeruje tylko "dzis"
+    j.nowy_dzien(t0 + 86400); SPR(j.l.dzis.m == 0 && j.l.razem.m >= przed);
+    // słaby sygnał nie zaczyna przejazdu, a pełny bufor gubi najstarsze
+    Przejazd b; g.hdop = 9; for (int i = 0; i < 20; i++) g.predk = 50, g.ruch_ok = true, b.krok(g, (m += 1000, m), t0 + m / 1000); SPR(!b.jedzie);
+    g.hdop = 1; for (int i = 0; i < 900; i++) g.dlug += 0.0002, g.predk = 50, b.krok(g, (m += 1000, m), t0 + m / 1000); SPR(b.ile == 48 && b.zgubione > 50);
+    SPR(gpx_nazwa(1798407720) == "2026-12-27_22-42.gpx");
+    SPR(std::abs(odleglosc(52.2297, 21.0122, 50.0647, 19.9450) - 252000) < 2000); }
   printf("%d/%d\n", ile - zle, ile); return zle;
 }

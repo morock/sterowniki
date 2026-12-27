@@ -621,7 +621,7 @@ class Bateria {
     const int inny = pin_scl == 22 ? 19 : 22;
     bool wolny = true;
     for (int p = 0; p < 2; p++)
-      if (pogoda::czujniki.io(p) == inny && pogoda::czujniki.tryb(p) != pogoda::PIN_SZUKAM) wolny = false;
+      if (pogoda::czujniki.io(p) == inny && (pogoda::czujniki.nasluch(p) || pogoda::czujniki.tryb(p) != pogoda::PIN_SZUKAM)) wolny = false;
     for (int proba = 0; proba < (wolny ? 4 : 2); proba++) {
       const int scl_ = proba < 2 ? pin_scl : inny, zamiana = proba & 1;
       const int d = zamiana ? scl_ : 23, c = zamiana ? 23 : scl_;

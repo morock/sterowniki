@@ -5,7 +5,7 @@
 #
 # Wyjście: zakładka Wyjdź albo BOOT przez 2 s. Tryb awaryjny sam pobiera wtedy zwykły program ze strony.
 substitutions:
-  wersja: "0.1.0"
+  wersja: "0.1.1"
 
 esphome:
   name: bociek-gps-proba
@@ -18,6 +18,7 @@ esphome:
     - ../awaryjny/czcionki.h
     - ../awaryjny/plotno.h
     - ../awaryjny/sprzet_cyd.h
+    - ../moduly/gps.h
     - gps_proba.h
   on_boot:
     - priority: 1050

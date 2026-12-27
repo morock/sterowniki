@@ -82,6 +82,10 @@ class Urzadzenia {
     bool wolny[2] = {false, false};
     for (int p = 0; p < 2; p++) {
       const int io = pogoda::czujniki.io(p);
+      if (pogoda::czujniki.gps(p)) {
+        t += esphome::str_sprintf("IO%d: GPS\n", io);
+        continue;
+      }
       if (pogoda::czujniki.zajety(p) && bateria.jest() && (bateria.sda == io || bateria.scl == io)) {
         wolny[p] = false;
         continue;  // tu siedzi miernik baterii - znajdzie go szukanie I2C
@@ -98,7 +102,7 @@ class Urzadzenia {
     piny[ile++] = 23;
     piny[ile++] = 19;
     for (int p = 0; p < 2; p++)
-      if (wolny[p] || (pogoda::czujniki.zajety(p) && bateria.jest())) piny[ile++] = pogoda::czujniki.io(p);
+      if (!pogoda::czujniki.nasluch(p) && (wolny[p] || (pogoda::czujniki.zajety(p) && bateria.jest()))) piny[ile++] = pogoda::czujniki.io(p);
     bool uzyty[40] = {};
     for (int i = 0; i < ile; i++)
       for (int j = 0; j < ile; j++) {

@@ -1517,3 +1517,39 @@ POMIAR NA TACKE	TRAY MEASUREMENT
 Zapisane.	Saved.
 Nie zapisano: brak pomiaru. Najpierw Start, uruchom podajnik, potem Stop.	Not saved: no measurement. Press Start, run the feeder, then Stop.
 Porcja wegla bez zmian	Coal portion unchanged
+Jazda	Drive
+Przejazd	Trip
+Satelity	Satellites
+Ustaw	Set up
+Czas jazdy	Driving time
+Wysokosc	Altitude
+Ostatni	Last
+Razem	Total
+\n   srednio %.0f, najwiecej %.0f km/h	\n   average %.0f, top %.0f km/h
+Zapis trasy na karte: TAK	Save track to card: YES
+Zapis trasy na karte: NIE	Save track to card: NO
+Zeruj licznik razem (przytrzymaj)	Reset total (hold)
+Trasa nie jest zapisywana.	Track is not saved.
+Brak karty SD, trasa sie nie zapisze.	No SD card, the track will not be saved.
+Trasa zapisze sie sama, gdy ruszysz.	The track saves itself once you drive off.
+Plik: trasy/	File: trasy/
+Pozycja i trasa zostaja w module i na karcie SD, nigdzie nie sa wysylane.	Position and track stay in the module and on the SD card and are not sent anywhere.
+GPS wylaczony	GPS off
+Modul GPS nie odpowiada na IO%d	GPS module not responding on IO%d
+Modul GPS mowi binarnie (UBX), potrzebne jest NMEA	GPS module sends binary data (UBX), NMEA is needed
+Szuka satelitow, potrzebuje widoku nieba	Searching for satellites, needs a view of the sky
+Slaby sygnal, pozycja niepewna	Weak signal, position uncertain
+Pozycja ustalona	Position found
+, satelitow %d	, %d satellites
+Widac %u, slychac %d, uzyte %d	In view %u, heard %d, used %d
+, dokladnosc %.1f	, accuracy %.1f
+\nZielony = mocny sygnal. IO%d, %d, bledow %u	\nGreen = strong signal. IO%d, %d, errors %u
+GPS: modul zamilkl	GPS: module went silent
+GPS: brak pamieci na odbior	GPS: no memory for receiving
+GPS: trasa nie zapisuje sie na karcie	GPS: track cannot be saved to the card
+Przejazd: start	Trip: start
+Przejazd: 	Trip: 
+Zegar ustawiony z GPS	Clock set from GPS
+Auto: modul sam rozpoznaje, czy na pinie jest GPS, czy czujnik temperatury. Na jednym pinie dziala tylko jedno z nich.	Auto: the module detects whether a pin has GPS or a temperature sensor. Only one of them works on a single pin.
+GPS (np. NEO-6M): VCC do 3.3V, GND do GND, TX do IO27 albo IO22.	GPS (e.g. NEO-6M): VCC to 3.3V, GND to GND, TX to IO27 or IO22.
+Nie slychac modulu GPS. Po podlaczeniu znajdzie sie w ciagu 2 minut.	No GPS module heard. Once connected it is found within 2 minutes.

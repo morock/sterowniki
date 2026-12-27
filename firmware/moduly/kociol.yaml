@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.73"
+  wersja: "0.74"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -124,6 +124,8 @@ esphome:
     - pobor_praca.h
     - kociol_ui.h
     - pilot.h
+    - gps.h
+    - gps_ekran.h
     - zmiany_dane.h
     - co_nowego.h
     - ekrany.h
@@ -1267,7 +1269,11 @@ interval:
             }
             static int usypia = 0;
             const bool slaba = bateria.pora_spac(bezczynny) && !uklad.dzwoni();
+            #ifdef Z_GPS
+            const bool pora = slaba || (st == 3 && !jazda.jedzie());
+            #else
             const bool pora = slaba || st == 3;
+            #endif
             if (!pora) usypia = 0;
             else if (++usypia == 1) {
               koc.log(slaba ? K_ALARM : K_INFO, slaba ? str_sprintf("Bateria %.2f V - modul usypia, budzi dotkniecie", bateria.v) : std::string(TL("Nieuzywany - modul zasypia, budzi dotkniecie")));
@@ -1465,6 +1471,10 @@ interval:
           if (id(ekran) != ekran_byl || widok_jest != widok_byl) { ekran_byl = id(ekran); widok_byl = widok_jest; ekran_od = millis(); }
           // v0.63: dopóki trwa monitor sieci, po 90 s bez dotyku wraca jego ekran, a nie główny
           pogoda::zostan = monitor.trwa() && !domownicy.dzieci() && !domownicy.zamkniete(E_MONITOR);
+          #ifdef Z_GPS
+          const bool gps_zostaje = !pogoda::zostan && id(ekran) == E_GPS && jazda.wl();
+          if (gps_zostaje) pogoda::zostan = true, ekran_od = millis();
+          #endif
           if (millis() - ekran_od > 90000 && lv_display_get_inactive_time(nullptr) > 90000) {
             if (!pogoda::zostan) { if (id(ekran) != 0) id(wroc).execute(); }
             else if (id(ekran) != E_MONITOR) id(koc_otworz).execute(E_MONITOR);
@@ -1698,6 +1708,28 @@ script:
             pilot.wybierz(n);
             uklad.zmien();
             lv_async_call([](void *) { id(pokaz_modul).execute(widok_glowny()); }, nullptr);
+            return;
+          }
+          #endif
+          #ifdef Z_GPS
+          if (a >= A_GPS && a <= A_GPS_ZERUJ) {
+            if (a == A_GPS) {
+              kui.skad = id(ekran);
+              jazda.karta = 0;
+              return id(koc_otworz).execute(E_GPS);
+            }
+            if (a >= A_GPS_K0 && a < A_GPS_K0 + 4) {
+              jazda.karta = a - A_GPS_K0;
+            } else if (domownicy.zamkniete(E_USTAWIENIA)) {
+              domownicy.zacznij(domownicy.serwisant(), E_GPS);
+              return id(koc_otworz).execute(E_PIN);
+            }
+            if (a == A_GPS_PIN0 || a == A_GPS_PIN0 + 1) jazda.ustaw_pin(pogoda::czujniki.io(a - A_GPS_PIN0));
+            if (a == A_GPS_WYL) jazda.ustaw_pin(0);
+            if (a == A_GPS_AUTO) jazda.ustaw_pin(Jazda::AUTO);
+            if (a == A_GPS_TRASA) jazda.trasa_zmien();
+            if (a == A_GPS_ZERUJ) jazda.zeruj();
+            lv_async_call(przebuduj, nullptr);
             return;
           }
           #endif

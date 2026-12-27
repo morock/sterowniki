@@ -57,6 +57,16 @@ class Czujniki {
     dht_ok[p] = false;
   }
   bool zajety(int p) const { return pin_[p].zajety; }
+  // v0.74: na pinie nadaje moduł GPS - niczego tam nie szukamy ani nie wysyłamy
+  void zajmij_gps(int p) { zajmij(p), pin_[p].gps = true; }
+  void oddaj_gps(int p) { pin_[p].gps = pin_[p].zajety = false, pin_[p].po_ds = true, odblokuj_pin(p); }
+  bool gps(int p) const { return pin_[p].gps; }
+  bool nasluch(int p) const { return pin_[p].gps || pin_[p].sluch; }  // UART trzyma pin
+  // GPS słucha przez chwilę wolnego pinu (gps_ekran.h): w tym czasie bez pytania o DHT i DS
+  void sluchaj(int p, bool tak) {
+    pin_[p].sluch = tak;
+    if (!tak) pin_[p].po_ds = true;
+  }
   // v0.13.18: rodzaj pinu zapisany przez użytkownika (szukanie urządzeń) - bez szukania; nic = pin pomijany
   void ustal(int p, TrybPinu t, bool nic) {
     pin_[p].staly = true;
@@ -72,7 +82,7 @@ class Czujniki {
   // sprawdza pin od razu: -1 = DHT22, n > 0 = tyle DS18B20, 0 = nic
   int wykryj(int p) {
     Pin &w = pin_[p];
-    if (w.zajety || !w.dht) return 0;
+    if (w.zajety || w.sluch || !w.dht) return 0;
     if (w.po_ds) {
       w.dht->setup();
       w.po_ds = false;
@@ -106,7 +116,7 @@ class Czujniki {
     for (int p = 0; p < 2; p++) {
       Pin &w = pin_[p];
       w.pomiar = false;
-      if (w.zajety || w.nic) continue;
+      if (w.zajety || w.nic || w.sluch) continue;
       if (w.staly && w.tryb == PIN_DHT) {  // zapisany DHT: tylko odczyt, bez szukania DS
         if (w.po_ds) {
           w.dht->setup();
@@ -178,7 +188,7 @@ class Czujniki {
     esphome::gpio::GPIOOneWireBus *bus = nullptr;
     TrybPinu tryb = PIN_SZUKAM;
     int brak = 0;
-    bool po_ds = false, pomiar = false, zajety = false, staly = false, nic = false;
+    bool po_ds = false, pomiar = false, zajety = false, staly = false, nic = false, gps = false, sluch = false;
   };
   struct Ds {
     uint64_t adres = 0;

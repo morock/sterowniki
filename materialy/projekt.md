@@ -216,7 +216,12 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   DevKit, KC868-A6, ESP8266 i Wemos D1 mini 4 MB / brak. Bez odczytu (na stronie z gwiazdką): KC868-A16, esptool pokazał „Unknown”.
 - **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
-- **GPS NEO-6M (próba, `firmware/gps`):** Mobilna1, złącze CN1: 3.3V, GND, TX modułu -> IO27 (tam, gdzie DHT 2). Program tymczasowy; po sprawdzeniu odczyt do wspólnego programu.
+- **GPS NEO-6M (od 0.74, `moduly/gps.yaml`, `gps.h`, `gps_ekran.h`):** tylko moduły 2,8" z podziałem awaryjnym. CN1: 3.3V, GND, TX modułu -> IO27 albo IO22 (Samochód: IO27 albo IO26), tylko odbiór.
+  Domyślnie Auto: po starcie i potem co minutę słucha przez 1,3 s pinu bez czujnika; są bajty = GPS, cisza = dalej szuka DHT22 / DS18B20. Na jednym pinie działa jedno z nich.
+  Ok. 28 kB flash; bufor odbioru 2 kB tylko przy podłączonym GPS. Trasa: `trasy/RRRR-MM-DD_GG-MM.gpx` na SD, po każdym zapisie kompletna. Pozycji nie logować ani nie wysyłać.
+  Program próbny `firmware/gps` korzysta z tego samego `gps.h`. Test: `narzedzia/test_gps.cpp`.
+- **RAM na 2,8" (pomiar z pliku programu 0.74, bez zmian w kodzie):** na stałe 81-82 kB z ok. 180 kB (biblioteki ESP-IDF i Wi-Fi ok. 31, stos pętli 8, encje ESPHome ok. 11, dane stałe w RAM ok. 19); reszta to sterta:
+  Wi-Fi i jego bufory, ekran LVGL, połączenia z HA, https (jednorazowo ponad 16 kB w jednym kawałku). Osobno leży ok. 46 kB niewykorzystanej pamięci kodu (IRAM), dostępnej tylko całymi słowami; pomysły w `pomysly.md`, do uzgodnienia.
 - **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. Od 43.07 INA219 / INA3221 na złączu nr 9: IO26 = SDA, IO27 = SCL, GND; VCC z 3,3 V, nie z 5 V na tym złączu (podciągnięcia SDA/SCL). IO26/IO27 to na ESP32-P4 domyślnie drugie USB: przed użyciem `gpio_func_sel(..., PIN_FUNC_GPIO)`.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).

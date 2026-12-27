@@ -1,0 +1,25 @@
+# GPS na złączu czujników (v0.74): gps.h i gps_ekran.h. Na płytkach 2,8" z programem awaryjnym; zwykły program 2,8" nie ma na to miejsca.
+# Domyślnie Auto: moduł sam rozpoznaje na każdym z dwóch pinów GPS albo czujnik. Ustawienia -> Czujniki, bateria -> GPS.
+esphome:
+  build_flags:
+    - -DZ_GPS
+  on_boot:
+    - priority: -90
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            jazda.log = [](int k, const std::string &t) { koc.log((pogoda::Kat) k, t); };
+            jazda.pin_zmieniony = [](int nr, bool gps) {
+              if (gps) (nr ? id(t2) : id(t1))->publish_state(NAN), (nr ? id(h2) : id(h1))->publish_state(NAN);
+            };
+            jazda.wolny = [](int io) -> bool { return !(bateria.wl && !bateria.adc && (bateria.pin_scl == io || bateria.sda == io || bateria.scl == io)); };
+            jazda.start();
+  on_shutdown:
+    - lambda: 'kolaj::jazda.koniec();'
+
+interval:
+  - interval: 200ms
+    then:
+      - lambda: |-
+          kolaj::jazda.wifi = network::is_connected();
+          kolaj::jazda.tick();

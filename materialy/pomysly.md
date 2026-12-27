@@ -300,3 +300,13 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - **Nawiewniki z serwem:** https://github.com/TonyBrobston/yet-another-smart-vent – uwaga o wzroście ciśnienia przy zamykaniu kratek; w planach autora
   otwieranie kratki po utracie łączności ze sterownikiem.
 - **Ekrany do HA na CYD:** https://github.com/MaxGramser/homeassistant_espscreen (Tessera) – układ kafelków edytowany w HA i wysyłany bez wgrywania programu.
+
+## Do uzgodnienia z właścicielem (28.12.2026, nic nie zaczynać)
+
+- **RAM, wolna pamięć kodu:** ok. 46 kB IRAM leży nieużywane. Praca na jednym rdzeniu (`FREERTOS_UNICORE`) pozwala trzymać tam zwykłe dane
+  (`ESP32_IRAM_AS_8BIT_ACCESSIBLE_MEMORY`), np. bufory https (`MBEDTLS_IRAM_8BIT_MEM_ALLOC`). Koszt: wolniejszy dostęp i jeden rdzeń na ekran i Wi-Fi. Niesprawdzone.
+- **RAM, prostsze rzeczy:** mniej encji na modułach przenośnych (każda kosztuje na stałe i przy łączeniu z HA), „Dom z daleka” rozłączany, gdy ekran zgaszony.
+- **Samochód z linią K (OBD, KWP1281):** układ L9637D; obroty, temperatura, napięcie, błędy. Moduł musi pytać, samo słuchanie nic nie da.
+- **CAN napędu z wtyczki licznika (CAN H / CAN L):** sam nasłuch, układ SN65HVD230 (3,3 V) równolegle, bez dodatkowych 120 Ω, najpewniej 500 kb/s. Najpierw sprawdzić, czy przewody w tej wersji są obsadzone.
+- **Napisy w zegarach zamiast RDS:** trójprzewodowa szyna FIS (ENA, CLK, DATA, 5 V), dwie linijki po 8 znaków; konwerter poziomów, moduł między radiem a licznikiem.
+  Do podejrzenia: VAGFISReader, VAGFISWriter (sprawdzić licencję). Piny potwierdzić na schemacie auta.
