@@ -69,5 +69,9 @@ manifest = {
         },
     }],
 }
+# strona może przed instalacją zapisać nazwę i Wi-Fi w ustawieniach modułu (strona/nvs.js), jeśli program umie je przejąć
+uklad = build / "uklad.h"
+if uklad.is_file() and "kolaj_start" in uklad.read_text(encoding="utf-8"):
+    manifest["bociek_start"] = True
 (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
 print(json.dumps(manifest, indent=2, ensure_ascii=False))

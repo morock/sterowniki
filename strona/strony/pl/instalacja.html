@@ -16,6 +16,15 @@
       <div class="choices" id="wybor-aplikacji"></div>
       <p class="install-uwaga" id="fw-uwaga"></p>
       <div class="install-prep" id="fw-prep" hidden></div>
+      <fieldset class="install-start" id="fw-start" hidden>
+        <legend class="install-label">Nazwa i Wi-Fi (można pominąć)</legend>
+        <label>Nazwa modułu<input id="start-nazwa" type="text" maxlength="19" autocomplete="off" placeholder="np. Kuchnia"></label>
+        <label>Sieć Wi-Fi (2,4 GHz)<input id="start-ssid" type="text" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Hasło Wi-Fi<input id="start-haslo" type="password" maxlength="64" autocomplete="off"></label>
+        <label class="install-pokaz"><input id="start-pokaz" type="checkbox"> Pokaż hasło</label>
+        <p class="small">Moduł sam połączy się z tą siecią po pierwszym starcie. Dane idą kablem prosto do modułu, strona nigdzie ich nie wysyła.</p>
+        <p class="install-warn" id="start-blad" role="alert" hidden></p>
+      </fieldset>
       <label class="install-beta"><input type="checkbox" id="kanal-testowy">
         Wersja testowa <small>dla testerów: najnowsze zmiany, mogą mieć błędy. Moduł będzie się aktualizował też do wersji testowych.</small></label>
       <div class="install-go">
@@ -34,7 +43,7 @@
       <li><b>Podłącz moduł</b> kablem USB do komputera albo telefonu z Androidem.</li>
       <li><b>Kliknij „Zainstaluj Boćka”</b> i wybierz port płytki z listy.</li>
       <li><b>Poczekaj około minuty</b>, aż pasek postępu dojdzie do końca.</li>
-      <li><b>Wpisz nazwę i hasło swojej sieci Wi-Fi.</b> Moduł połączy się i pokaże swój adres.</li>
+      <li><b>Wpisz sieć Wi-Fi</b>, jeśli nie zrobiłeś tego przed instalacją. Moduł połączy się i pokaże swój adres.</li>
     </ol>
   </div>
   <ul class="install-notes">
@@ -57,7 +66,8 @@
       <summary>Panel WWW i hasło</summary>
       <p>Adres modułu jest na ekranie <b>Informacje</b>. Na początku panel jest bez hasła:
         ustaw je od razu w grupie <b>Zdalny dostęp → Panel WWW – hasło</b> (login <code>admin</code>).
-        Zapomniane hasło usuniesz na ekranie modułu: <b>Ustawienia → ZDALNY DOSTEP → Usun</b> (przytrzymaj).</p>
+        Zapomniane hasło usuniesz na ekranie modułu: <b>Ustawienia → ZDALNY DOSTEP → Usun</b> (przytrzymaj).
+        Od wersji 0.73 nazwę modułu zmienisz tam w grupie <b>Moduł</b>.</p>
     </details>
     <details class="fold">
       <summary>Home Assistant w domu</summary>
@@ -93,4 +103,5 @@
 
 <!-- SKRYPTY -->
 <script type="module" src="{{root}}vendor/esp-web-tools/install-button.js?v=dev"></script>
+<script src="{{root}}nvs.js?v=dev"></script>
 <script src="{{root}}instalator.js?v=dev"></script>

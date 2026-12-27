@@ -17,6 +17,7 @@
 #include <cstring>
 #include <ctime>
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include "jezyk.h"
@@ -89,6 +90,44 @@ class Uklad {
     u.nazwa[sizeof(u.nazwa) - 1] = u.opis[sizeof(u.opis) - 1] = u.miasto[sizeof(u.miasto) - 1] = 0;
     for (auto &c : u.cz) c[sizeof(c) - 1] = 0;
     u.zrodlo[sizeof(u.zrodlo) - 1] = 0;
+    if (zmien_nazwe(z_instalacji("nazwa"))) {
+      zapisz();
+      z_instalacji_usun({"nazwa"});
+    }
+  }
+  // v0.73: nazwa i sieć wpisane na stronie przed instalacją (strona/nvs.js zapisuje je we flashu razem z programem).
+  // Przeniesione od razu do zwykłych ustawień i skasowane.
+  static std::string z_instalacji(const char *klucz) {
+    char b[65] = {};
+    size_t rozm = sizeof(b);
+    nvs_handle_t h;
+    if (nvs_open("kolaj_start", NVS_READONLY, &h) != ESP_OK) return "";
+    const bool ok = nvs_get_str(h, klucz, b, &rozm) == ESP_OK;
+    nvs_close(h);
+    return ok ? std::string(b) : std::string();
+  }
+  static void z_instalacji_usun(std::initializer_list<const char *> klucze) {
+    nvs_handle_t h;
+    if (nvs_open("kolaj_start", NVS_READWRITE, &h) != ESP_OK) return;
+    for (auto *k : klucze) nvs_erase_key(h, k);
+    nvs_commit(h);
+    nvs_close(h);
+  }
+  // nazwa z panelu WWW, HA albo ze strony: bez polskich ogonków i znaków, których nie ma w czcionce ekranu
+  static std::string czysta_nazwa(const std::string &t) {
+    std::string s;
+    for (char c : pogoda::bez_ogonkow(t))
+      if (c >= 32 && c < 127 && (c != ' ' || !s.empty())) s += c;
+    s.resize(std::min(s.size(), sizeof(EkrUst::nazwa) - 1));
+    while (!s.empty() && s.back() == ' ') s.pop_back();
+    return s;
+  }
+  bool zmien_nazwe(const std::string &t) {  // false = pusta, zostaje dotychczasowa
+    const std::string n = czysta_nazwa(t);
+    if (n.empty()) return false;
+    ustaw(u.nazwa, sizeof(u.nazwa), n);
+    zmien();
+    return true;
   }
   // sieci są potrzebne wcześniej, przed startem Wi-Fi
   int wczytaj_sieci() {
@@ -98,6 +137,8 @@ class Uklad {
       if (nvs_get_blob(h, "sieci", sieci, &rozm) != ESP_OK || rozm != sizeof(sieci)) memset(sieci, 0, sizeof(sieci));
       nvs_close(h);
     }
+    const std::string nowa = z_instalacji("ssid");
+    if (!nowa.empty() && dodaj_siec(nowa, z_instalacji("haslo"))) z_instalacji_usun({"ssid", "haslo"});
     int n = 0;
     for (auto &s : sieci) {
       s.ssid[sizeof(s.ssid) - 1] = s.haslo[sizeof(s.haslo) - 1] = 0;

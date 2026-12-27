@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.72"
+  wersja: "0.73"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -909,6 +909,9 @@ safe_mode:
 
 web_server:
   sorting_groups:
+    - id: grp_modul
+      name: "Moduł"
+      sorting_weight: -60
     - id: grp_kociol
       name: "Kocioł"
       sorting_weight: -50
@@ -918,6 +921,27 @@ web_server:
     - id: grp_kociol_ust
       name: "Kocioł - ustawienia"
       sorting_weight: -40
+
+# nazwa z ekranu (Menu -> Ustaw funkcje -> Nazwa i opis) widoczna i zmieniana też w panelu WWW i w HA
+text:
+  - platform: template
+    id: t_nazwa_modulu
+    name: "Nazwa modułu"
+    icon: mdi:tag-text-outline
+    entity_category: config
+    mode: text
+    min_length: 1
+    max_length: 32
+    update_interval: 3s
+    lambda: |-
+      const char *n = kolaj::uklad.u.nazwa;
+      if (!n[0] || id(t_nazwa_modulu).state == n) return {};
+      return std::string(n);
+    set_action:
+      - lambda: |-
+          if (!kolaj::uklad.zmien_nazwe(x)) return;
+          id(t_nazwa_modulu).publish_state(kolaj::uklad.u.nazwa);
+    web_server: { sorting_group_id: grp_modul }
 
 # krótki dźwięk przy każdym dotknięciu (Ustawienia -> Dzwiek), o ile nic innego nie gra
 touchscreen:

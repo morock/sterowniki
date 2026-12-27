@@ -8,11 +8,19 @@
     pl: { wkrotce: 'wkrótce', brak: 'Dla tej płytki nie ma jeszcze gotowej aplikacji.', wersja: 'wersja',
           prep: '3. Podłącz czujniki', pin: 'Co gdzie podłączyć na tej płytce →', strona: 'plytki.html',
           bez: 'Na start nic nie musisz podłączać: wystarczy kabel USB.', schemat: 'Schemat podłączenia płytki ',
-          tylkoTest: '(na razie tylko wersja testowa)' },
+          tylkoTest: '(na razie tylko wersja testowa)',
+          dlSsid: 'Nazwa sieci może mieć najwyżej 32 znaki (polskie litery liczą się podwójnie).',
+          dlHaslo: 'Hasło Wi-Fi ma od 8 do 63 znaków. Sieć bez hasła: zostaw pole puste.',
+          bezSsid: 'Wpisz też nazwę sieci Wi-Fi.', czekaj: 'Jeszcze chwila, przygotowuję dane dla modułu. Kliknij ponownie.',
+          nieDaSie: 'Nie udało się przygotować danych. Wyczyść te pola i ustaw Wi-Fi po instalacji.' },
     en: { wkrotce: 'coming soon', brak: 'No app is available for this board yet.', wersja: 'version',
           prep: '3. Connect the sensors', pin: 'What goes where on this board →', strona: 'boards.html',
           bez: 'You do not need to connect anything to start: a USB cable is enough.', schemat: 'Wiring diagram of the board ',
-          tylkoTest: '(testing version only for now)' }
+          tylkoTest: '(testing version only for now)',
+          dlSsid: 'The network name can have at most 32 characters (accented letters count twice).',
+          dlHaslo: 'A Wi-Fi password has 8 to 63 characters. Open network: leave the field empty.',
+          bezSsid: 'Enter the Wi-Fi network name too.', czekaj: 'One moment, preparing the data for the module. Click again.',
+          nieDaSie: 'The data could not be prepared. Clear these fields and set Wi-Fi after installing.' }
   }[lang];
   var elPlytki = document.getElementById('wybor-plytki');
   var elAplikacje = document.getElementById('wybor-aplikacji');
@@ -40,6 +48,82 @@
   function buildyDla(p) {
     return katalog.buildy.filter(function (b) { return b.plytka === p; });
   }
+
+  // --- nazwa i Wi-Fi wpisane przed instalacją: dodatkowa część manifestu z ustawieniami (nvs.js) ---
+  var elStart = document.getElementById('fw-start');
+  var elBlad = document.getElementById('start-blad');
+  var pola = {};
+  ['nazwa', 'ssid', 'haslo'].forEach(function (k) { pola[k] = document.getElementById('start-' + k); });
+  var gotowy = null, stan = 'puste', nrDanych = 0, blobManifest = null;  // stan: puste | czeka | gotowe | blad
+
+  function ustawManifest(adres, m) {
+    gotowy = { adres: new URL(adres, location.href).href, m: m };
+    if (elStart) elStart.hidden = !(m.bociek_start && window.BociekNvs);
+    przygotuj();
+  }
+  function bladPol(d) {
+    var b = new TextEncoder();
+    if (b.encode(d.ssid).length > 32) return T.dlSsid;
+    if (d.haslo && !d.ssid) return T.bezSsid;
+    var n = b.encode(d.haslo).length;
+    if (n && (n < 8 || n > 64 || (n === 64 && !/^[0-9a-f]{64}$/i.test(d.haslo)))) return T.dlHaslo;
+    return '';
+  }
+  function pokazBlad(t) { elBlad.textContent = t; elBlad.hidden = !t; }
+  function tabela(url) {  // tylko tabela partycji i długość pliku, a gdy serwer nie umie po kawałku, cały plik
+    return fetch(url, { headers: { Range: 'bytes=32768-35839' } }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer().then(function (b) {
+        var ile = r.status === 206 && /\/(\d+)$/.exec(r.headers.get('Content-Range') || '');
+        if (r.status === 206 && !ile) throw new Error('Content-Range');
+        return ile ? { t: b, ile: +ile[1] } : { t: b.slice(0x8000, 0x8C00), ile: b.byteLength };
+      });
+    });
+  }
+  function przygotuj() {
+    if (!gotowy) return;
+    var nr = ++nrDanych, g = gotowy, d = {}, start = {};
+    przycisk.setAttribute('manifest', g.adres);
+    stan = 'puste';
+    if (!elStart) return;
+    pokazBlad('');
+    if (elStart.hidden) return;
+    d.nazwa = pola.nazwa.value.trim(); d.ssid = pola.ssid.value; d.haslo = pola.haslo.value;
+    if (!d.nazwa && !d.ssid && !d.haslo) return;
+    if (bladPol(d)) { stan = 'blad'; return; }
+    ['nazwa', 'ssid', 'haslo'].forEach(function (k) { if (d[k]) start[k] = d[k]; });
+    stan = 'czeka';
+    Promise.all(g.m.builds.map(function (b) {
+      var czesci = b.parts.map(function (p) { return { path: new URL(p.path, g.adres).href, offset: p.offset }; });
+      var glowna = czesci.filter(function (p) { return p.offset === 0; })[0];
+      if (!glowna) throw new Error('offset');
+      return tabela(glowna.path).then(function (x) {
+        var n = window.BociekNvs.miejsce(x.t, x.ile);
+        if (!n) throw new Error('nvs');
+        var plik = new Blob([window.BociekNvs.partycja(n.rozmiar, 'kolaj_start', start)]);
+        czesci.push({ path: URL.createObjectURL(plik), offset: n.adres });
+        return Object.assign({}, b, { parts: czesci });
+      });
+    })).then(function (builds) {
+      if (nr !== nrDanych) return;
+      if (blobManifest) URL.revokeObjectURL(blobManifest);
+      blobManifest = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({}, g.m, { builds: builds }))], { type: 'application/json' }));
+      przycisk.setAttribute('manifest', blobManifest);
+      stan = 'gotowe';
+      pokazBlad('');
+    }).catch(function () { if (nr === nrDanych) stan = 'nie'; });
+  }
+  if (elStart) {
+    Object.keys(pola).forEach(function (k) { pola[k].addEventListener('input', przygotuj); });
+    document.getElementById('start-pokaz').addEventListener('change', function () { pola.haslo.type = this.checked ? 'text' : 'password'; });
+  }
+  // wpisane dane muszą trafić do modułu: z błędem albo przed ich przygotowaniem instalacja nie rusza
+  przycisk.addEventListener('click', function (e) {
+    if (stan === 'puste' || stan === 'gotowe') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    pokazBlad(stan === 'czeka' ? T.czekaj : stan === 'nie' ? T.nieDaSie
+      : bladPol({ ssid: pola.ssid.value, haslo: pola.haslo.value }));
+  }, true);
 
   function rysuj() {
     elPlytki.innerHTML = '';
@@ -70,12 +154,14 @@
       return fetch(adres(beta)).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
         .then(function (m) { return { m: m, beta: beta }; });
     }
+    gotowy = null; nrDanych++; stan = 'puste';
+    if (elStart) { elStart.hidden = true; pokazBlad(''); }
     przycisk.setAttribute('manifest', adres(wybrana));
     elWersja.textContent = '…';
     (wybrana ? pobierz(true) : pobierz(false).catch(function () { return pobierz(true); }))
       .then(function (w) {
         if (nr !== nrRysowania) return;
-        przycisk.setAttribute('manifest', adres(w.beta));
+        ustawManifest(adres(w.beta), w.m);
         elWersja.textContent = w.m.version + (w.beta && !wybrana ? ' ' + T.tylkoTest : '');
       })
       .catch(function () { if (nr === nrRysowania) elWersja.textContent = T.wkrotce; });

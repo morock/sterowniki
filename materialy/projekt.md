@@ -59,6 +59,8 @@ Test logiki: `narzedzia/test_kot.cpp`.
 `narzedzia/test_max6675.cpp`, sprawdzone na kotle 27.12). Tych linii nie przypisywać do podajnika, pompy ani zasilania.
 Ekrany kotła (od 0.72): Wegiel, Spalanie, Porcja, Popiol; numery 51 i 52 zajęte (`E_POPIOL`, `E_DODAJ`), następny wolny 53. Test zasypu: `narzedzia/test_zasyp.cpp`.
 
+Nazwa modułu i sieć przed instalacją (od 0.73): `strona/nvs.js` buduje w przeglądarce całą partycję NVS z przestrzenią `kolaj_start` (klucze `nazwa`, `ssid`, `haslo`), a `strona/instalator.js` dokłada ją do manifestu jako drugi plik. Program przy starcie przenosi dane do zwykłych ustawień i kasuje `kolaj_start` (`uklad.h`). Pola widać tylko dla programów z `"bociek_start": true` w manifeście (`manifest.py`). Hasło nie opuszcza przeglądarki inaczej niż kablem do modułu. Wpisanie danych nadpisuje całe NVS. Testy: `narzedzia/test_instalacja.cpp`, `narzedzia/test_sieci.cpp`. W panelu WWW i w HA nazwę zmienia pole „Nazwa modułu” (nazwa w sieci i w HA zostaje).
+
 **Małe płytki**
 
 | Płytka | DHT22 | DS18B20 | I2C (SDA / SCL) | Wejścia | Przekaźniki |

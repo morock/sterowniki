@@ -453,7 +453,7 @@ for stary, nowy in PRZEKIEROWANIA.items():
 (WYJSCIE / "llms.txt").write_text(llms_txt(), encoding="utf-8")
 
 shutil.copy2(KATALOG / "style.css", WYJSCIE / "style.css")
-for plik in ("bociek.svg", "katalog.json", "wiedza.json", "instalator.js", "demo.js", "obudowy.json", "obudowy.js", "instrukcje.js"):
+for plik in ("bociek.svg", "katalog.json", "wiedza.json", "nvs.js", "instalator.js", "demo.js", "obudowy.json", "obudowy.js", "instrukcje.js"):
     if (KATALOG / plik).exists():
         shutil.copy2(KATALOG / plik, WYJSCIE / plik)
 for kat in ("img", "font", "stl"):

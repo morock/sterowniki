@@ -1,11 +1,12 @@
 // Sieci Wi-Fi: kasowanie osobnego zapisu ESPHome (telefon, USB) po dopisaniu sieci do listy modułu.
 // Kod jest wycięty z uklad.h (cały nagłówek potrzebuje ESP-IDF):
-// sed -n '/int wczytaj_sieci()/,/^  static void ustaw/p' firmware/moduly/uklad.h | sed '$d' > /tmp/sieci.inc
-// g++ -std=c++17 -w -I narzedzia/zaslepki -I /tmp narzedzia/test_sieci.cpp -o t && ./t
+// sed -n '/static std::string z_instalacji(/,/^  }$/p; /static void z_instalacji_usun(/,/^  }$/p; /int wczytaj_sieci()/,/^  static void ustaw/p' firmware/moduly/uklad.h | sed '$d' > /tmp/sieci.inc
+// g++ -std=c++17 -w -I narzedzia/zaslepki_uklad -I narzedzia/zaslepki -I /tmp narzedzia/test_sieci.cpp -o t && ./t
 #include <cstdint>
+#include <initializer_list>
 #include <cstdio>
 #include <memory>
-#include "nvs.h"
+#include "pogoda.h"
 static const int SIECI = 3;
 struct SiecWifi { char ssid[33], haslo[65]; };
 struct Uklad {

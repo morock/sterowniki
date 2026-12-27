@@ -16,6 +16,15 @@
       <div class="choices" id="wybor-aplikacji"></div>
       <p class="install-uwaga" id="fw-uwaga"></p>
       <div class="install-prep" id="fw-prep" hidden></div>
+      <fieldset class="install-start" id="fw-start" hidden>
+        <legend class="install-label">Name and Wi-Fi (optional)</legend>
+        <label>Module name<input id="start-nazwa" type="text" maxlength="19" autocomplete="off" placeholder="e.g. Kitchen"></label>
+        <label>Wi-Fi network (2.4 GHz)<input id="start-ssid" type="text" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Wi-Fi password<input id="start-haslo" type="password" maxlength="64" autocomplete="off"></label>
+        <label class="install-pokaz"><input id="start-pokaz" type="checkbox"> Show password</label>
+        <p class="small">The module joins this network by itself on first start. The data goes over the cable straight to the module; this page sends it nowhere else.</p>
+        <p class="install-warn" id="start-blad" role="alert" hidden></p>
+      </fieldset>
       <label class="install-beta"><input type="checkbox" id="kanal-testowy">
         Test version <small>for testers: the newest changes, may have bugs. The module will keep updating to test versions.</small></label>
       <div class="install-go">
@@ -34,7 +43,7 @@
       <li><b>Plug in the module</b> with a USB cable to a computer or an Android phone.</li>
       <li><b>Click “Install Bociek”</b> and choose the board's port from the list.</li>
       <li><b>Wait about a minute</b> until the progress bar finishes.</li>
-      <li><b>Enter your Wi-Fi name and password.</b> The module connects and shows its address.</li>
+      <li><b>Enter your Wi-Fi network</b> if you did not do it before installing. The module connects and shows its address.</li>
     </ol>
   </div>
   <ul class="install-notes">
@@ -57,7 +66,8 @@
       <summary>Web panel and password</summary>
       <p>The module's address is on its <b>Informacje</b> (Info) screen. At first the panel has no password:
         set one straight away in <b>Zdalny dostęp → Panel WWW – hasło</b> (Remote access → Web panel password, login <code>admin</code>).
-        To remove a forgotten password, on the module go to <b>Ustawienia → ZDALNY DOSTEP → Usun</b> (Settings → Remote access → Remove, press and hold).</p>
+        To remove a forgotten password, on the module go to <b>Ustawienia → ZDALNY DOSTEP → Usun</b> (Settings → Remote access → Remove, press and hold).
+        From version 0.73 you can rename the module there, in the <b>Moduł</b> (Module) group.</p>
     </details>
     <details class="fold">
       <summary>Home Assistant at home</summary>
@@ -93,4 +103,5 @@
 
 <!-- SKRYPTY -->
 <script type="module" src="{{root}}vendor/esp-web-tools/install-button.js?v=dev"></script>
+<script src="{{root}}nvs.js?v=dev"></script>
 <script src="{{root}}instalator.js?v=dev"></script>
