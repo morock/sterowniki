@@ -284,8 +284,11 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 ## Podobne projekty: sterowanie rekuperatorem Brink (przegląd 27.12.2026)
 
 - **OpenTherm, ESPHome, Renovent HR:** https://github.com/sincze/esphome-brink-renovent-hr – temperatury, przepływ, ciśnienia, kod błędu, brudny
-  filtr, wydajność 0–100 % i bypass; ścienny przełącznik działa równolegle. Wemos D1 Mini + nakładka DIYLess Master OpenTherm. Do sprawdzenia:
-  czy nasz model ma złącze OpenTherm (zdjęcie płyty rekuperatora). Najciekawsza droga na później, obok przekaźników.
+  filtr, wydajność 0–100 % i bypass; ścienny przełącznik działa równolegle. Wemos D1 Mini + nakładka DIYLess Master OpenTherm. Instrukcja
+  Renovent HR Small (3. wydanie, 2007, rozdz. 5.5.2 i rys. 9.2) pokazuje OpenTherm: 2 śruby na górze urządzenia obok RJ12, biegunowość obojętna,
+  przewód min. 0,8 mm²; eBUS w niej nie ma. Do potwierdzenia na naszym egzemplarzu. Nigdy wprost do ESP (7–15 V), tylko przez nakładkę.
+  Pomysł: osobny Wemos D1 Mini, najpierw sam odczyt, biegi zostają na A6. Uwaga: raf1000/brink_openhab opisuje, że przy podłączonym OpenTherm
+  bypass w jego modelu się nie otwiera; parametry TSP były sprawdzane na większych modelach, nie na Small.
 - **Płytka ESP32 z przekaźnikami, Renovent Excellent:** https://github.com/dkwolf1/Brink-PCB – styki NO bez napięcia, najwyżej jeden zwarty,
   jak u nas. Ostrzeżenia autora: linia filtra może mieć ok. 24 V (zmierzyć, nie łączyć wprost z ESP32), masa Brinka to nie musi być masa ESP,
   sama blokada w programie nie wystarcza przy starcie i resecie, kolory żył RJ12 nic nie znaczą.
