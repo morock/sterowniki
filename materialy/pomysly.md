@@ -251,3 +251,13 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - [ ] Sam układ zasilania z baterii (UPS): najpierw bez CYD na wyjściu, potem z uśpionym modułem. Świecą na nim diody, więc może brać sporą część prądu we śnie.
 - [ ] "We snie sprawdza co" na module: ostrzeżenie (np. mało węgla) po wybudzeniu ma pokazać okno i zagrać. Po ostrzeżeniu moduł może nie zasnąć przez resztę godziny (liczy od startu); sprawdzić i ewentualnie skrócić.
 - Tabela: stan, amperomierz, INA, różnica. Wynik do `strona/wiedza.json`.
+
+## Plan na 0.72
+
+- **Kocioł: pytanie przy „Dodaj załadunek”** (prośba użytkownika 27.12). Okno pokazuje stan z licznika i wynik każdej opcji:
+  - na plusie (np. 0,6 kg, zasyp 25 kg): „Zasobnik był pusty” → 25,0 kg, „Dodaj do reszty” → 25,6 kg, Anuluj;
+  - na minusie (np. −3 kg, zasyp 25 kg): „Zasobnik był pusty” → 25,0 kg, „Odejmij od zasypu” → 22,0 kg (węgiel wsypany wcześniej,
+    niż go wpisano), Anuluj; dziś minus zawsze przepada;
+  - „był pusty” robi po kolei to, co dziś dwa przyciski: kończy pomiar porcji, zeruje stan, dodaje zasyp i zaczyna nowy pomiar.
+    Nową porcję pokazać przed zapisem („31,0 g, było 30,1”). Dwie pozostałe opcje nie kończą pomiaru.
+  - to samo pytanie na module podglądu; przyciski w panelu WWW i Home Assistancie zostają bez pytania.
