@@ -7,6 +7,6 @@ R5 może mieć 1,2-4,7 kΩ. Jeszcze niesprawdzony na żywo.
 Próba bez rekuperatora i Wemosa: 24 V przez dwa 2,2 kΩ równolegle na miejsca śrubek rekuperatora. VB+ do VB-: ok. 15-16 V,
 a po podaniu 3,3 V na R4 (minus na nóżkę 2 w U1) ok. 5-6 V. Masy Wemosa nie łączyć z VB-.
 
-Program: `firmware/czujniki/opentherm-proba-dom.yaml` + `opentherm_brink.h` (tylko odczyt, D1 nadaje, D2 odbiera),
+Program: `firmware/czujniki/opentherm-proba-dom.yaml` + `opentherm_brink.h` (tylko odczyt, D5 nadaje, D6 odbiera; OLED Shield na D1 i D2 pokazuje kolejne wartości co 2 s),
 test `narzedzia/test_opentherm.cpp`. Pierwszy krok na rekuperatorze: przycisk „Spis parametrów do dziennika”
 i porównanie liczb z menu rekuperatora. HR Small nie jest jeszcze nigdzie potwierdzony.

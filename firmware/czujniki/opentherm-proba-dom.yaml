@@ -1,8 +1,9 @@
 # Próba: odczyt rekuperatora Brink Renovent HR przez OpenTherm na Wemos D1 mini (ESP8266). Tylko odczyt.
-# Adapter: D1 (GPIO5) -> R4 -> U1 nóżka 1, D2 (GPIO4) <- U2 nóżka 3, 3V3 -> U2 nóżka 4, G -> U1 nóżka 2 i R5.
+# OLED Shield 64x48 na D1 (SCL) i D2 (SDA).
+# Adapter: D5 (GPIO14) -> R4 -> U1 nóżka 1, D6 (GPIO12) <- U2 nóżka 3, 3V3 -> U2 nóżka 4, G -> U1 nóżka 2 i R5.
 # Po próbie odczyt trafi do wspólnego programu (opentherm_brink.h), ten plik zniknie.
 substitutions:
-  wersja: "0.1.0"
+  wersja: "0.2.0"
 
 esphome:
   name: bociek-opentherm
@@ -12,10 +13,13 @@ esphome:
     version: ${wersja}
   includes:
     - opentherm_brink.h
+  # I2C nie mieści się w 32 kB IRAM
+  build_flags:
+    - -DPIO_FRAMEWORK_ARDUINO_MMU_CACHE16_IRAM48
   on_boot:
     priority: -100
     then:
-      - lambda: ot::start(4, 5);
+      - lambda: ot::start(12, 14);  // odbiór D6, nadawanie D5;
 
 esp8266:
   board: d1_mini
@@ -41,12 +45,43 @@ web_server:
   port: 80
   version: 3
 
+i2c:
+  sda: GPIO4
+  scl: GPIO5
+  frequency: 400kHz
+  scan: false
+
+font:
+  - file: "gfonts://Roboto Condensed@700"
+    id: f_duzy
+    size: 24
+    glyphs: " -.0123456789°%ABDKMNORWY"
+  - file: "gfonts://Roboto Condensed@400"
+    id: f_maly
+    size: 10
+    glyphs: " !%+-./0123456789:°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyząćęłńóśźżĄĆĘŁŃÓŚŹŻ,()_"
+
+display:
+  - platform: ssd1306_i2c
+    id: ekran
+    model: "SSD1306 64x48"
+    address: 0x3C
+    update_interval: never  # rysowanie tylko między ramkami OpenTherm (interval niżej)
+    lambda: |-
+      const auto &k = ot::ekranik.k;
+      it.print(32, 0, id(f_maly), TextAlign::TOP_CENTER, k.tytul.c_str());
+      it.print(32, 10, id(f_duzy), TextAlign::TOP_CENTER, k.duze.c_str());
+      it.print(32, 36, id(f_maly), TextAlign::TOP_CENTER, k.dol.c_str());
+
 interval:
   - interval: 10ms
     then:
       - lambda: |-
           if (!ot::obsluz()) return;
           auto &l = ot::lacze;
+          // odpowiedź już jest, do następnego pytania ponad 100 ms: wtedy ekran nie przeszkadza w odbiorze
+          ot::ekranik.nastepna(l, millis(), wifi::global_wifi_component->is_connected() ? id(ip_tekst).state : std::string());
+          id(ekran).update();
           if (!l.wiersz.empty()) ESP_LOGI("ot", "%s", l.wiersz.c_str());
           else if (l.wynik != ot::W_OK) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
 
@@ -81,6 +116,7 @@ text_sensor:
     lambda: return ot::lacze.stan(millis());
   - platform: wifi_info
     ip_address:
+      id: ip_tekst
       name: "Adres IP"
 
 binary_sensor:
@@ -176,7 +212,7 @@ sensor:
     update_interval: 10s
     lambda: return ot::lacze.d.cisz;
   - platform: template
-    name: "Zmiany na linii D2"
+    name: "Zmiany na linii D6"
     entity_category: diagnostic
     accuracy_decimals: 0
     update_interval: 10s

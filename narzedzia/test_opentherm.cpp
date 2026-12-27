@@ -41,6 +41,12 @@ int main() {
   l.spisz(); int n = 0; while (l.spis >= 0) { krok(n % 2 ? 7 : 4, 1, 2); SPR(!l.wiersz.empty() && l.teraz.id != 70); n++; } SPR(n == Lacze::SPIS - 1);
   for (int i = 0; i < 25; i++) krok(0, 0, 0, true);
   SPR(!l.polaczony(ms) && std::isnan(l.d.dwor) && l.d.kod == -1); puts(l.stan(ms).c_str());
+  // strony OLED: bez łączności stan, licznik i Wi-Fi; z danymi po kolei co 2 s, bez pustych
+  { Ekranik e; std::string s; for (int i = 0; i < 6; i++, ms += 1000) e.nastepna(l, ms, "192.168.1.101"), s += e.k.tytul + "|"; puts(s.c_str());
+    SPR(s == "Rekuperator|Rekuperator|Odbiór|Odbiór|Wi-Fi|Wi-Fi|"); }
+  l.nr = 0; l.pytaj_o_stan = false; for (int i = 0; i < 28; i++) krok(4, -1, 5);
+  { Ekranik e; std::string s; for (int i = 0; i < 8; i++, ms += 2000) e.nastepna(l, ms, "192.168.1.101"), s += e.k.tytul + "=" + e.k.duze + "|"; puts(s.c_str());
+    SPR(s.rfind("Z dworu=", 0) == 0 && s.find("BRAK") == std::string::npos && s.find("nan") == std::string::npos && s.find("Nawiew=1285|") != std::string::npos); }
   auto p = pytanie(80); SPR(ocen(p, odp(p, 4, 0, 0) ^ 1) == W_PARZYSTOSC && ocen(p, odp(pytanie(81), 4, 0, 0)) == W_INNE);
   printf("%d/%d\n", ile_t - zle, ile_t); return zle != 0;
 }

@@ -167,12 +167,71 @@ struct Lacze {
     return wynik == W_CISZA ? (odb.zbocza ? "Brak odpowiedzi" : "Cisza na linii: sprawdz przewody i adapter") : std::string("Blad: ") + opis(wynik);
   }
 };
+
+// Mały OLED 64x48: podpis, duża wartość, dopisek. Strony co 2 s, pomija to, czego rekuperator nie podaje.
+struct Kartka {
+  std::string tytul, duze, dol;
+};
+inline std::string liczba(const char *f, float v) {
+  char b[16];
+  snprintf(b, sizeof b, f, v);
+  return b;
+}
+inline bool kartka(const Lacze &l, int nr, uint32_t ms, const std::string &ip, Kartka &k) {
+  const Dane &d = l.d;
+  const auto jest = [](float v) { return !std::isnan(v); };
+  if (l.spis >= 0) {  // spis trwa ok. 2 min: tylko postęp
+    if (nr) return false;
+    k = {"Spis param.", std::to_string(l.spis), "z " + std::to_string(Lacze::SPIS)};
+    return true;
+  }
+  const uint32_t razem = d.ok + d.bledow + d.cisz;
+  switch (nr) {
+    case 0:
+      if (l.polaczony(ms)) return false;
+      if (razem < 3) k = {"Rekuperator", "...", "łączę"};
+      else k = {"Rekuperator", "BRAK", l.wynik != W_CISZA ? "zakłócenia" : l.odb.zbocza ? "nie odpowiada" : "cisza na linii"};
+      return true;
+    case 1: k = {"Z dworu", liczba("%.1f°", d.dwor), "temperatura"}; return jest(d.dwor);
+    case 2: k = {"Z domu", liczba("%.1f°", d.dom), "temperatura"}; return jest(d.dom);
+    case 3: k = {"Wydajność", liczba("%.0f%%", d.wydajnosc), ""}; return jest(d.wydajnosc);
+    case 4: k = {"Nawiew", liczba("%.0f", d.nawiew), jest(d.wywiew) ? "wywiew " + liczba("%.0f", d.wywiew) : ""}; return jest(d.nawiew);
+    case 5: k = {"Ciśn. naw.", liczba("%.0f", d.cisn_naw), jest(d.cisn_wyw) ? "wyw. " + liczba("%.0f Pa", d.cisn_wyw) : "Pa"}; return jest(d.cisn_naw);
+    case 6:
+      if (d.stan < 0) return false;
+      k = {"Filtr", d.stan & 0x20 ? "WYM." : "OK", d.stan & 1 ? "USTERKA" : "bez usterki"};
+      return true;
+    case 7:
+      if (d.kod <= 0) return false;
+      k = {"Kod usterki", std::to_string(d.kod), ""};
+      return true;
+    case 8: k = {"Odbiór", liczba("%.0f%%", razem ? 100.0f * d.ok / razem : 0), "dobrych " + std::to_string(d.ok)}; return true;
+    case 9: k = {"Wi-Fi", ip.empty() ? "BRAK" : "OK", ip}; return true;
+  }
+  return false;
+}
+static const int KARTEK = 10;
+struct Ekranik {
+  int nr = KARTEK - 1;
+  uint32_t kiedy = 0;
+  Kartka k;
+  void nastepna(const Lacze &l, uint32_t ms, const std::string &ip) {
+    const bool zmiana = !kiedy || ms - kiedy >= 1900;
+    if (!zmiana && kartka(l, nr, ms, ip, k)) return;  // ta sama strona, świeża wartość
+    kiedy = ms ? ms : 1;
+    for (int i = 0; i < KARTEK; i++) {
+      nr = (nr + 1) % KARTEK;
+      if (kartka(l, nr, ms, ip, k)) return;
+    }
+  }
+};
 }  // namespace ot
 
 #ifdef USE_ESP8266
 #include <Arduino.h>
 namespace ot {
 inline Lacze lacze;
+inline Ekranik ekranik;
 inline uint8_t pin_we, pin_wy;
 inline void IRAM_ATTR przerwanie() { lacze.odb.zbocze(digitalRead(pin_we), micros()); }
 inline void start(uint8_t we, uint8_t wy) {
