@@ -20,7 +20,7 @@ script:
             }
             koc.log(K_INFO, std::string(TL("Polecenie z ")) + kto + ": " + TL(CO[co]));
             switch (co) {
-              case P_ZASYP: koc.zaladuj(v); break;
+              case P_ZASYP: id(koc_zasyp).execute(v, ts); break;
               case P_USTAW_STAN: koc.ustaw_stan(v); break;
               case P_PUSTY: id(koc_pusty).execute(); break;
               case P_POPIOL: id(koc_popiol_zapisz).execute(v); break;
@@ -32,6 +32,8 @@ script:
           koc.init(${koc_razem_kg}f, ${koc_razem_imp});
           prognoza.init();
           pompa.init();
+          kui.porcja[0] = id(koc_gs);
+          kui.porcja[1] = id(koc_gimp);
   # pozycje na ekranie "Ustawienia kotła"
   - id: piec_lista_ustawien
     then:
@@ -41,8 +43,6 @@ script:
           kui.dodaj_poz({"Wejscie", nullptr, id(koc_wejscie)});
           kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(koc_odwroc)});
           kui.dodaj_poz({"Liczenie wegla", nullptr, id(koc_metoda)});
-          kui.dodaj_poz({"Gramy na zalaczenie", id(koc_gimp), nullptr, nullptr, "%.1f g"});
-          kui.dodaj_poz({"Wydajnosc (czas)", id(koc_gs), nullptr, nullptr, "%.1f g/s"});
           kui.dodaj_poz({"POMPA CO", nullptr, nullptr, nullptr, "*Pompa CO"});
           kui.dodaj_poz({"Wejscie", nullptr, id(pompa_wejscie)});
           kui.dodaj_poz({"Odwrocone wejscie", nullptr, nullptr, id(pompa_odwroc)});
@@ -168,7 +168,10 @@ script:
       - lambda: |-
           using namespace kolaj;
           switch (a) {
-            case A_DODAJ: koc.zaladuj(id(koc_wpis).state); break;
+            case A_DODAJ: case A_DODAJ_PUSTY: case A_DODAJ_MINUS:
+              id(koc_zasyp).execute(id(koc_wpis).state, a == A_DODAJ_MINUS ? Z_MINUS : a == A_DODAJ ? Z_RESZTA : kui.porcja_zapisz ? Z_PUSTY_PORCJA : Z_PUSTY);
+              if (id(ekran) == E_DODAJ) id(koc_otworz).execute(E_ZASYP);
+              break;
             case A_USTAW_STAN: koc.ustaw_stan(id(koc_wpis).state); break;
             case A_POPIOL_ZWAZONY: id(koc_popiol_zapisz).execute(id(koc_pop_wpis).state); break;
             case A_POPIOL_PUSTY: koc.popiol_oprozniony(); break;
@@ -207,6 +210,18 @@ script:
           wejscia.odwroc[R_ZASILANIE] = id(zas_odwroc).state;
           koc.zmiana = true;
   # te same akcje z panelu WWW / Home Assistanta
+  # zasyp z odpowiedzią na pytanie, co było w zasobniku (Zasyp w synchro.h)
+  - id: koc_zasyp
+    parameters:
+      kg: float
+      tryb: int
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (kg <= 0) return;
+          if (tryb == Z_PUSTY_PORCJA) id(koc_pusty).execute();
+          if (tryb == Z_PUSTY && !std::isnan(koc.zasobnik_pusty())) koc.log(K_INFO, TL("Porcja wegla bez zmian"));
+          koc.zaladuj(kg, tryb == Z_MINUS);
   # zasobnik pusty: wylicza wydajność podajnika z zasypanego węgla i zaczyna nowy pomiar
   - id: koc_pusty
     then:
@@ -237,6 +252,7 @@ script:
           if (koc.kalibracja) koc.kal_stop();
           float w = koc.kal_wynik();
           if (std::isnan(w)) {
+            koc.kal_zapis = 2;
             koc.log(K_UWAGA, TL("Kalibracja: za krotki pomiar"));
             return;
           }
@@ -247,6 +263,7 @@ script:
           auto c = n->make_call();
           c.set_value(std::min(n->traits.get_max_value(), std::max(n->traits.get_min_value(), roundf(w * 10) / 10)));
           c.perform();
+          koc.kal_zapis = 1;
           koc.kal_ms = 0;
           koc.kal_imp = 0;
 

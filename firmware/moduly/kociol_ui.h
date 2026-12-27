@@ -31,17 +31,17 @@ namespace kolaj {
 using pogoda::barwa;
 
 // numery ekranów (zmienna "ekran" w YAML; 0..4 należą do Pogodynki)
-enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_LICZNIKI = 8, E_USTAWIENIA = 9, E_AKW = 10, E_MODULY = 11, E_HARM = 12, E_MENU = 13,
+enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_PORCJA = 8, E_USTAWIENIA = 9, E_AKW = 10, E_MODULY = 11, E_HARM = 12, E_MENU = 13,
                  E_FUNKCJA = 14, E_WPIS = 15, E_WIFI = 16, E_CZUJNIKI = 17, E_BUDZIKI = 18, E_BUDZIK = 19, E_MAG = 23,
                  E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33,
-                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_ZDALNY = 45, E_POBOR = 47, E_MONITOR = 48, E_MONPLIKI = 49, E_CONOWEGO = 50, E_SIECWYK = 44 };
+                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_ZDALNY = 45, E_POBOR = 47, E_MONITOR = 48, E_MONPLIKI = 49, E_CONOWEGO = 50, E_POPIOL = 51, E_DODAJ = 52, E_SIECWYK = 44 };
 // co pokazuje strona główna
 enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE, V_RADIO };
 
 // akcje przycisków - obsługa w YAML (kui.akcja)
 enum Akcja {
-  A_ZASYP, A_SPALANIE, A_LICZNIKI, A_USTAWIENIA, A_POGODA, A_DZIENNIK, A_OBROC, A_DHT, A_WODA, A_POWROT,
-  A_DODAJ, A_USTAW_STAN, A_POPIOL_ZWAZONY, A_POPIOL_PUSTY, A_KAL_START, A_KAL_ZAPISZ, A_ZERUJ_STAT, A_ZERUJ_POMPE, A_ZASOB_PUSTY, A_SZUKAJ, A_ZABLOKOWANE,
+  A_ZASYP, A_SPALANIE, A_PORCJA, A_POPIOL, A_USTAWIENIA, A_POGODA, A_DZIENNIK, A_OBROC, A_DHT, A_WODA, A_POWROT,
+  A_DODAJ, A_USTAW_STAN, A_POPIOL_ZWAZONY, A_POPIOL_PUSTY, A_KAL_START, A_KAL_ZAPISZ, A_ZERUJ_STAT, A_ZERUJ_POMPE, A_ZASOB_PUSTY, A_DODAJ_PUSTY, A_DODAJ_MINUS, A_DODAJ_PYTAJ, A_SZUKAJ, A_ZABLOKOWANE,
   A_MODULY, A_AKW_WYKRES, A_INFO, A_HARM, A_MENU, A_NIC, A_WIFI, A_BUDZIKI, A_FUNKCJA, A_CZUJNIKI, A_MAG,
   A_UST_FUNKCJI, A_NAZWA, A_SZUKAJ_CZ, A_ODSWIEZ, A_WPIS_DRUGI, A_WPIS_OK, A_SIEC_NAZWA, A_BUD_MEL, A_BUD_GLOS, A_PRAWA,
   A_PROGNOZA, A_MIASTO, A_PODLACZ, A_DRZEMKA, A_WPS, A_WPS_STOP,
@@ -120,6 +120,8 @@ struct KocUI {
   std::function<void()> po_budowie;  // zegar i ikony po przebudowie ekranu głównego
   std::function<void(int)> akcja;
   esphome::number::Number *wpis = nullptr, *pop_wpis = nullptr;
+  esphome::number::Number *porcja[2] = {};  // g/s i g na załączenie (piec.yaml); w module bez sterownika pieca puste
+  bool porcja_zapisz = false;               // pytanie przy zasypie: czy zapisać porcję wyliczoną z poprzedniego
   static const int POZYCJI = 144;  // v0.39: kocioł ma ich ponad 100, przy 88 ostatnie grupy znikały z listy
   Pozycja *poz = nullptr;          // rośnie w miarę dodawania
   int ile_poz = 0;
@@ -498,9 +500,21 @@ inline bool zablokowane() {
 }
 inline int dane(lv_event_t *e) { return (int) (intptr_t) lv_event_get_user_data(e); }
 inline void wpis_cb(lv_event_t *e) { dodaj_do(kui.wpis, dane(e)); }
+inline void porcja_cb(lv_event_t *e) {
+  if (zablokowane()) return;
+  auto *n = kui.porcja[koc.ust.metoda == 1];
+  if (!n) return;
+  dodaj_do(n, roundf((n->state + dane(e) / 10.0f) * 10) / 10 - n->state);
+  koc.zmiana = true;
+}
+inline void porcja_tn_cb(lv_event_t *) {
+  kui.porcja_zapisz = !kui.porcja_zapisz;
+  koc.zmiana = true;
+}
 inline void pop_cb(lv_event_t *e) { dodaj_do(kui.pop_wpis, dane(e) / 10.0f); }
 inline void kal_cb(lv_event_t *e) {
   if (zablokowane()) return;
+  koc.kal_zapis = 0;
   koc.kal_gram = std::min(20000.0f, std::max(0.0f, koc.kal_gram + dane(e)));
   koc.zmiana = true;
 }
@@ -545,37 +559,76 @@ inline lv_obj_t *u_wpis(lv_obj_t *k, lv_event_cb_t cb, int malo, int duzo, const
   return w;
 }
 
-inline void buduj_zasyp(lv_obj_t *l) {
+inline void buduj_zasyp(lv_obj_t *l) {  // ekran "Wegiel"
   const lv_font_t *F12 = &lv_font_montserrat_12, *F20 = &lv_font_montserrat_20;
   lv_obj_t *k = u_karta(l, "ZASOBNIK", 0x8AB4F8);
   kui.a[0] = u_napis(k, "--", F20, 0xFFFFFF);
   kui.bar = u_pasek(k, 8);
   kui.a[1] = u_opis(k, "", 0xC8D0D8);
 
-  k = u_karta(l, "NOWY ZALADUNEK", 0x9BE38F);
+  k = u_karta(l, "ZASYP", 0x9BE38F);
   static const char *const T1[4] = {"-5", "-1", "+1", "+5"};
   kui.a[2] = u_wpis(k, wpis_cb, 1, 5, T1);
   lv_obj_t *r = u_rzad(k, 32);
   static const char *const T2[3] = {"25 kg", "500 kg", "Do pelna"};
   static const int V2[3] = {25, 500, 0};
   for (int i = 0; i < 3; i++) lv_obj_set_flex_grow(u_przycisk(r, T2[i], wpis_ustaw_cb, LV_EVENT_CLICKED, V2[i]), 1);
-  u_przycisk_szer(k, LV_SYMBOL_OK " Dodaj zaladunek", LV_EVENT_CLICKED, A_DODAJ, 0x1E88E5);
+  u_przycisk_szer(k, LV_SYMBOL_OK " Dodaj zaladunek", LV_EVENT_CLICKED, A_DODAJ_PYTAJ, 0x2E7D32);
   u_przycisk_szer(k, "Ustaw jako stan zasobnika (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_USTAW_STAN, 0, F12);
   u_opis(k, "Dodaj = dosypany wegiel. Ustaw jako stan = korekta, gdy wiesz, ile wegla jest.");
 
-  k = u_karta(l, "KALIBRACJA Z ZASYPU", 0x8FD3FF);
-  kui.a[6] = u_opis(k, "", 0xE0E6EC);
-  u_przycisk_szer(k, "Zasobnik jest pusty (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_ZASOB_PUSTY, 0x1E88E5, F12);
-  u_opis(k, "Przytrzymaj, gdy wegiel sie skonczy, zanim dosypiesz. Modul sam wyliczy, ile wegla daje jedno podanie.");
+  zal_zmienione = false;
+  k = u_karta(l, "ZALADUNKI  (Usun - przytrzymaj)", 0x9BE38F);
+  bool sa = false;
+  for (int i = 0; i < KOC_ZAL; i++) {
+    if (koc.s->zal[i].kg <= 0) continue;
+    sa = true;
+    r = u_rzad(k, 38, &st_wiersz);
+    lv_obj_t *t = kui.zal[i] = u_napis(r, "", F12, 0xE0E6EC);
+    lv_obj_set_width(t, 10);
+    lv_obj_set_flex_grow(t, 1);
+    lv_obj_set_width(u_przycisk(r, "Usun", usun_zal_cb, LV_EVENT_LONG_PRESSED, i, 0xB23A3A, F12), 56);
+  }
+  if (!sa) u_opis(k, "Brak zapisanych zaladunkow");
+}
 
-  k = u_karta(l, "POPIELNIK", 0xC8D0D8);
-  kui.a[3] = u_napis(k, "--", F20, 0xFFFFFF);
+// "Dodaj zaladunek" pyta, co z tym, co pokazuje licznik (v0.72)
+inline bool licznik_minus() { return koc.s->zasobnik_kg < -0.05f; }
+// porcja z poprzedniego zasypu różni się od używanej o mniej niż 20% - domyślnie do zapisania
+inline bool porcja_pewna() {
+  const float w = koc.zasyp_wynik(), b = koc.ust.metoda == 1 ? koc.ust.g_imp : koc.ust.g_s;
+  return !std::isnan(w) && b > 0 && fabsf(w - b) < 0.2f * b;
+}
+inline void buduj_dodaj(lv_obj_t *l) {
+  const float kg = kui.wpis ? kui.wpis->state : 0, stan = koc.s->zasobnik_kg;
+  kui.porcja_zapisz = porcja_pewna();
+  u_napis(l, esphome::str_sprintf("Zasyp %.0f kg. Licznik pokazuje %.1f kg.", kg, fabsf(stan) < 0.05f ? 0.0f : stan).c_str(), &lv_font_montserrat_14, 0xFFFFFF);
+  u_przycisk_szer(l, (TL("Zasobnik byl pusty:  ") + koc_kg(kg)).c_str(), LV_EVENT_CLICKED, A_DODAJ_PUSTY, 0x2E7D32);
+  if (licznik_minus()) u_przycisk_szer(l, (TL("Odejmij od zasypu:  ") + koc_kg(koc.po_zasypie(kg, true))).c_str(), LV_EVENT_CLICKED, A_DODAJ_MINUS);
+  else u_przycisk_szer(l, (TL("Dodaj do reszty:  ") + koc_kg(koc.po_zasypie(kg))).c_str(), LV_EVENT_CLICKED, A_DODAJ);
+  u_opis(l, licznik_minus() ? "Odejmij, gdy wegiel wsypano wczesniej i podajnik juz z niego bral."
+                            : "Do reszty, gdy w zasobniku zostalo jeszcze troche wegla.");
+  const float w = koc.zasyp_wynik();
+  if (std::isnan(w)) return;
+  const bool imp = koc.ust.metoda == 1;
+  u_opis(l, esphome::str_sprintf(imp ? "Gdy byl pusty: porcja %.1f g (bylo %.1f g)" : "Gdy byl pusty: %.1f g/s (bylo %.1f g/s)", w,
+                                 imp ? koc.ust.g_imp : koc.ust.g_s).c_str(), porcja_pewna() ? 0x8FD3FF : 0xFFD166);
+  lv_obj_t *b = u_przycisk_szer(l, "", LV_EVENT_CLICKED, 0, 0, &lv_font_montserrat_12);
+  lv_obj_remove_event_cb(b, akcja_cb);
+  lv_obj_add_event_cb(b, porcja_tn_cb, LV_EVENT_CLICKED, nullptr);
+  kui.a[0] = lv_obj_get_child(b, 0);
+}
+inline void odswiez_dodaj() { u_txt(kui.a[0], std::string(TL("Zapisz nowa porcje: ")) + TL(NIE_TAK[kui.porcja_zapisz])); }
+
+inline void buduj_popiol(lv_obj_t *l) {
+  lv_obj_t *k = u_karta(l, "POPIELNIK", 0xC8D0D8);
+  kui.a[3] = u_napis(k, "--", &lv_font_montserrat_20, 0xFFFFFF);
   kui.a[4] = u_opis(k, "", 0xC8D0D8);
   u_opis(k, "Zwazony popiol (wyliczy % popiolu z wegla):");
   static const char *const T3[4] = {"-1", "-0.1", "+0.1", "+1"};
   kui.a[5] = u_wpis(k, pop_cb, 1, 10, T3);
-  u_przycisk_szer(k, LV_SYMBOL_OK " Zapisz zwazony", LV_EVENT_CLICKED, A_POPIOL_ZWAZONY, 0x1E88E5);
-  u_przycisk_szer(k, "Oprozniony bez wazenia (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_POPIOL_PUSTY, 0, F12);
+  u_przycisk_szer(k, LV_SYMBOL_OK " Zapisz zwazony", LV_EVENT_CLICKED, A_POPIOL_ZWAZONY, 0x2E7D32);
+  u_przycisk_szer(k, "Oprozniony bez wazenia (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_POPIOL_PUSTY, 0, &lv_font_montserrat_12);
 }
 
 // ---------------------------------------------------------------------
@@ -1050,6 +1103,15 @@ inline void buduj_wykres(lv_obj_t *l, int przyciskow) {
   kui.a[3] = u_napis(r, "", F12, 0xC8D0D8);
 }
 
+inline lv_obj_t *u_licznik(lv_obj_t *k, int nr, lv_event_cb_t cb) {
+  lv_obj_t *r = u_rzad(k, 50, &st_wiersz);
+  lv_obj_t *t = u_napis(r, "", &lv_font_montserrat_12, 0xE0E6EC);
+  lv_obj_set_width(t, 10);
+  lv_obj_set_flex_grow(t, 1);
+  lv_obj_set_width(u_przycisk(r, "Zeruj", cb, LV_EVENT_LONG_PRESSED, nr, 0xB23A3A, &lv_font_montserrat_12), 56);
+  return t;
+}
+
 inline void buduj_spalanie(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
   buduj_wykres(l, 5);
@@ -1066,6 +1128,9 @@ inline void buduj_spalanie(lv_obj_t *l) {
   kui.a[5] = u_opis(k, "");
   k = u_karta(l, "OSTATNIE DNI (kg)", 0x9BE38F);
   u_tabela(k, kui.tab[1], S2, KOL, 5);
+  k = u_karta(l, "LICZNIKI  (Zeruj - przytrzymaj)", 0x8AB4F8);
+  for (int i = 0; i < 3; i++) kui.wart[i] = u_licznik(k, i, zeruj_cb);
+  kui.wart[3] = u_licznik(k, A_ZERUJ_POMPE, akcja_cb);
   u_przycisk_szer(l, "Zeruj statystyki spalania (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_ZERUJ_STAT, 0xB23A3A, F12);
 }
 
@@ -1127,36 +1192,20 @@ inline void buduj_harm(lv_obj_t *l) {
 
 
 
-inline lv_obj_t *u_licznik(lv_obj_t *k, int nr, lv_event_cb_t cb) {
-  lv_obj_t *r = u_rzad(k, 50, &st_wiersz);
-  lv_obj_t *t = u_napis(r, "", &lv_font_montserrat_12, 0xE0E6EC);
-  lv_obj_set_width(t, 10);
-  lv_obj_set_flex_grow(t, 1);
-  lv_obj_set_width(u_przycisk(r, "Zeruj", cb, LV_EVENT_LONG_PRESSED, nr, 0xB23A3A, &lv_font_montserrat_12), 56);
-  return t;
-}
-
-inline void buduj_liczniki(lv_obj_t *l) {
+inline void buduj_porcje(lv_obj_t *l) {  // ile węgla daje jedno podanie (albo sekunda pracy) podajnika
   const lv_font_t *F12 = &lv_font_montserrat_12;
-  zal_zmienione = false;
-  lv_obj_t *k = u_karta(l, "ZALADUNKI  (Usun - przytrzymaj)", 0x9BE38F);
-  bool sa = false;
-  for (int i = 0; i < KOC_ZAL; i++) {
-    if (koc.s->zal[i].kg <= 0) continue;
-    sa = true;
-    lv_obj_t *r = u_rzad(k, 38, &st_wiersz);
-    lv_obj_t *t = kui.zal[i] = u_napis(r, "", F12, 0xE0E6EC);
-    lv_obj_set_width(t, 10);
-    lv_obj_set_flex_grow(t, 1);
-    lv_obj_set_width(u_przycisk(r, "Usun", usun_zal_cb, LV_EVENT_LONG_PRESSED, i, 0xB23A3A, F12), 56);
-  }
-  if (!sa) u_opis(k, "Brak zapisanych zaladunkow");
+  static const char *const T3[4] = {"-1", "-0.1", "+0.1", "+1"};
+  lv_obj_t *k = u_karta(l, koc.ust.metoda == 1 ? "WEGIEL NA JEDNO PODANIE" : "WEGIEL NA SEKUNDE PRACY", 0xFFD166);
+  kui.a[0] = u_wpis(k, porcja_cb, 1, 10, T3);
+  u_opis(k, "Z tej liczby modul wylicza zuzycie i stan zasobnika. Zmiana zapisuje sie sama.");
 
-  k = u_karta(l, "LICZNIKI  (Zeruj - przytrzymaj)", 0x8AB4F8);
-  for (int i = 0; i < 3; i++) kui.a[i] = u_licznik(k, i, zeruj_cb);
-  kui.a[3] = u_licznik(k, A_ZERUJ_POMPE, akcja_cb);
+  k = u_karta(l, "WYNIK Z ZASYPU", 0x8FD3FF);
+  kui.a[1] = u_opis(k, "", 0xE0E6EC);
+  u_przycisk_szer(k, "Zasobnik jest pusty (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_ZASOB_PUSTY, 0, F12);
+  u_opis(k, "Przytrzymaj, gdy wegiel sie skonczy, a jeszcze nie dosypujesz: zapisze nowa porcje i wyzeruje stan. "
+            "Przy dosypywaniu modul sam o to pyta.");
 
-  k = u_karta(l, "KALIBRACJA PODAJNIKA", 0x8FD3FF);
+  k = u_karta(l, "POMIAR NA TACKE", 0x8FD3FF);
   u_opis(k,
          "1. Podstaw tacke pod podajnik i nacisnij Start.\n2. Uruchom podajnik ze sterownika kotla (ten wegiel nie "
          "liczy sie jako spalony).\n3. Stop, zwaz wegiel, wpisz gramy i zapisz.");
@@ -1164,7 +1213,8 @@ inline void buduj_liczniki(lv_obj_t *l) {
   kui.a[5] = u_przycisk_szer(k, "Start", LV_EVENT_CLICKED, A_KAL_START, 0x1E88E5);
   static const char *const T[4] = {"-100", "-10", "+10", "+100"};
   kui.a[6] = u_wpis(k, kal_cb, 10, 100, T);
-  u_przycisk_szer(k, LV_SYMBOL_OK " Zapisz wynik", LV_EVENT_CLICKED, A_KAL_ZAPISZ, 0x1E88E5);
+  u_przycisk_szer(k, LV_SYMBOL_OK " Zapisz wynik", LV_EVENT_CLICKED, A_KAL_ZAPISZ, 0x2E7D32);
+  kui.a[7] = u_opis(k, "", 0xFFD166);
 }
 
 inline void poz_cb(lv_event_t *e) {  // dane = numer pozycji * 2 + (1 = w górę)
@@ -1214,7 +1264,7 @@ inline float proc_zasobnika() {
 
 inline void odswiez_zasyp() {
   Kociol &k = koc;
-  float sr = k.srednia(), dni = k.dni_do_konca(), pop = k.popiol_kg();
+  float sr = k.srednia(), dni = k.dni_do_konca();
   u_txt(kui.a[0], koc_kg(k.s->zasobnik_kg) + esphome::str_sprintf("  z %.0f kg", k.ust.zasobnik_poj));
   u_bar(kui.bar, proc_zasobnika(), kolor_zasobnika(proc_zasobnika()));
   std::string t = std::isnan(dni) ? std::string(TL("prognoza: brak danych"))
@@ -1224,23 +1274,13 @@ inline void odswiez_zasyp() {
                             (k.dni_sredniej() ? esphome::str_sprintf(" (z %d dni)", k.dni_sredniej()) : std::string(TL(" (z dzis)")));
   if (k.s->zal[0].kg > 0) t += TL("\nost. zaladunek ") + koc_data(k.s->zal[0].ts) + "  " + koc_kg(k.s->zal[0].kg);
   u_txt(kui.a[1], t);
-  if (k.d->cal_kg <= 0) {
-    t = k.d->cal_od ? TL("Zasobnik byl pusty - czekam na zasyp") : TL("Pomiar zacznie sie, gdy zaznaczysz pusty zasobnik");
-  } else {
-    t = esphome::str_sprintf("Zasypano %.0f kg", k.d->cal_kg) + (k.d->cal_od > 1 ? TL(", od ") + koc_data(k.d->cal_od) : std::string("")) +
-        esphome::str_sprintf("\npodan: %u", (unsigned) k.d->cal_imp);
-    float zw = k.zasyp_wynik();
-    if (!std::isnan(zw)) t += esphome::str_sprintf("\ngdyby skonczyl sie teraz: %.1f %s", zw, k.ust.metoda == 1 ? TL("g na podanie") : "g/s");
-    t += k.ust.metoda == 1 ? esphome::str_sprintf("\nteraz liczone: %.1f g na podanie", k.ust.g_imp)
-                           : esphome::str_sprintf("\nteraz liczone: %.1f g/s", k.ust.g_s);
+  for (int j = 0; j < KOC_ZAL && !zal_zmienione; j++) {
+    const KocZaladunek &z = k.s->zal[j];
+    if (!kui.zal[j] || z.kg <= 0) continue;
+    u_txt(kui.zal[j], (z.ts ? koc_data(z.ts) : std::string(TL("bez daty"))) + "   " + koc_kg(z.kg) + "\n" +
+                          (z.zostalo <= 0.05f ? std::string(TL("spalony w calosci")) : TL("zostalo ") + koc_kg(z.zostalo)));
   }
-  u_txt(kui.a[6], t);
   if (kui.wpis) u_txt(kui.a[2], esphome::str_sprintf("%.0f kg", kui.wpis->state));
-  u_txt(kui.a[3], koc_kg(pop) + esphome::str_sprintf("  z %.0f kg", k.ust.popiel_poj));
-  u_kolor(kui.a[3], pop >= k.ust.popiel_poj ? 0xFF5050 : 0xFFFFFF);
-  u_txt(kui.a[4], esphome::str_sprintf("wegiel od oproznienia %.0f kg, popiol %.1f%%", k.s->popiol_wegiel_kg, k.ust.popiol_proc) +
-                      (k.s->popiol_od ? TL("\noprozniony ") + koc_data(k.s->popiol_od) : std::string("")));
-  if (kui.pop_wpis) u_txt(kui.a[5], esphome::str_sprintf("%.1f kg", kui.pop_wpis->state));
 }
 
 inline std::string liczba_kg(float kg) { return esphome::str_sprintf(kg < 100 ? "%.2f" : "%.0f", kg); }
@@ -1391,39 +1431,53 @@ inline void odswiez_spalanie() {
     for (int i = 1; i < 5; i++) c[i].clear();
   }
   for (int i = 0; i < 5; i++) u_txt(kui.tab[1][i], c[i]);
-}
-
-inline void odswiez_liczniki() {
-  Kociol &k = koc;
-  for (int j = 0; j < KOC_ZAL && !zal_zmienione; j++) {
-    const KocZaladunek &z = k.s->zal[j];
-    if (!kui.zal[j] || z.kg <= 0) continue;
-    u_txt(kui.zal[j], (z.ts ? koc_data(z.ts) : std::string(TL("bez daty"))) + "   " + koc_kg(z.kg) + "\n" +
-                          (z.zostalo <= 0.05f ? std::string(TL("spalony w calosci")) : TL("zostalo ") + koc_kg(z.zostalo)));
-  }
   static const char *const N[3] = {"Licznik A", "Licznik B", "Od poczatku"};
   for (int j = 0; j < 3; j++) {
     const KocLicznik &l = k.s->licz[j];
-    u_txt(kui.a[j], std::string(TL(N[j])) + ":  " + koc_kg(l.kg) + "\n" + koc_czas_pracy(l.sek) +
+    u_txt(kui.wart[j], std::string(TL(N[j])) + ":  " + koc_kg(l.kg) + "\n" + koc_czas_pracy(l.sek) +
                         esphome::str_sprintf(", %u zal.\nod ", (unsigned) l.imp) + (l.od ? koc_data(l.od) : std::string(TL("poczatku"))));
   }
-  u_txt(kui.a[3], TL("Pompa CO razem:\n") + koc_czas_pracy(pompa.s.sek_razem) +
+  u_txt(kui.wart[3], TL("Pompa CO razem:\n") + koc_czas_pracy(pompa.s.sek_razem) +
                       esphome::str_sprintf("\n%u zalaczen", (unsigned) pompa.s.zal_razem));
+}
 
-  bool imp = k.ust.metoda == 1;
+inline void odswiez_popiol() {
+  Kociol &k = koc;
+  const float pop = k.popiol_kg();
+  u_txt(kui.a[3], koc_kg(pop) + esphome::str_sprintf("  z %.0f kg", k.ust.popiel_poj));
+  u_kolor(kui.a[3], pop >= k.ust.popiel_poj ? 0xFF5050 : 0xFFFFFF);
+  u_txt(kui.a[4], esphome::str_sprintf("wegiel od oproznienia %.0f kg, popiol %.1f%%", k.s->popiol_wegiel_kg, k.ust.popiol_proc) +
+                      (k.s->popiol_od ? TL("\noprozniony ") + koc_data(k.s->popiol_od) : std::string("")));
+  if (kui.pop_wpis) u_txt(kui.a[5], esphome::str_sprintf("%.1f kg", kui.pop_wpis->state));
+}
+
+inline void odswiez_porcje() {
+  Kociol &k = koc;
+  const bool imp = k.ust.metoda == 1;
+  u_txt(kui.a[0], imp ? esphome::str_sprintf("%.1f g", k.ust.g_imp) : esphome::str_sprintf("%.1f g/s", k.ust.g_s));
+  std::string t;
+  if (k.d->cal_kg <= 0) {
+    t = k.d->cal_od ? TL("Zasobnik byl pusty - czekam na zasyp") : TL("Pomiar zacznie sie, gdy zaznaczysz pusty zasobnik");
+  } else {
+    t = esphome::str_sprintf("Zasypano %.0f kg", k.d->cal_kg) + (k.d->cal_od > 1 ? TL(", od ") + koc_data(k.d->cal_od) : std::string("")) +
+        esphome::str_sprintf("\npodan: %u", (unsigned) k.d->cal_imp);
+    float zw = k.zasyp_wynik();
+    if (!std::isnan(zw)) t += esphome::str_sprintf("\ngdyby skonczyl sie teraz: %.1f %s", zw, k.ust.metoda == 1 ? TL("g na podanie") : "g/s");
+  }
+  u_txt(kui.a[1], t);
+
   float w = k.kal_wynik();
-  std::string t = k.kalibracja ? (k.aktywny ? TL("POMIAR - podajnik pracuje") : TL("POMIAR - czekam na podajnik"))
+  t = k.kalibracja ? (k.aktywny ? TL("POMIAR - podajnik pracuje") : TL("POMIAR - czekam na podajnik"))
                                : (k.kal_ms || k.kal_imp ? TL("Pomiar zatrzymany") : TL("Gotowe do pomiaru"));
   t += esphome::str_sprintf("\npraca %.1f s, %u zal.", k.kal_ms_teraz() / 1000.0f, (unsigned) k.kal_imp);
   if (!std::isnan(w)) t += imp ? esphome::str_sprintf("  ->  %.1f g/zal.", w) : esphome::str_sprintf("  ->  %.2f g/s", w);
-  t += imp ? esphome::str_sprintf("\nteraz w ustawieniach: %.1f g/zal.", k.ust.g_imp)
-           : esphome::str_sprintf("\nteraz w ustawieniach: %.2f g/s", k.ust.g_s);
   u_txt(kui.a[4], t);
   if (kui.a[5]) {
     u_txt(lv_obj_get_child(kui.a[5], 0), k.kalibracja ? "Stop" : "Start");
     lv_obj_set_style_bg_color(kui.a[5], barwa(k.kalibracja ? 0xB23A3A : 0x1E88E5), 0);
   }
   u_txt(kui.a[6], esphome::str_sprintf("%.0f g", k.kal_gram));
+  u_txt(kui.a[7], !k.kal_zapis ? "" : k.kal_zapis == 1 ? TL("Zapisane.") : TL("Nie zapisano: brak pomiaru. Najpierw Start, uruchom podajnik, potem Stop."));
 }
 
 

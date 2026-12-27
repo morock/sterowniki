@@ -208,6 +208,7 @@ class Kociol {
   bool kalibracja = false;
   uint32_t kal_ms = 0, kal_imp = 0;
   float kal_gram = 500;
+  uint8_t kal_zapis = 0;  // wynik przycisku "Zapisz wynik": 1 = zapisany, 2 = nie było czego zapisać
 
   // razem_kg / razem_imp: licznik "od początku" przejęty ze starego programu (tylko pierwszy start)
   void init(float razem_kg = 0, uint32_t razem_imp = 0) {
@@ -453,19 +454,24 @@ class Kociol {
   uint32_t dzis_imp() const { return imp_dnia(s->dzien); }
 
   // ---- akcje ----
-  void zaladuj(float kg) {
+  // minus = węgiel wsypano wcześniej, niż go wpisano: to, co podajnik zdążył już podać, odejmuje się od zasypu
+  void zaladuj(float kg, bool minus = false) {
     if (kg <= 0 || kg > 2000 || tylko_podglad || !sa_dane()) return;
     for (int i = KOC_ZAL - 1; i > 0; i--) s->zal[i] = s->zal[i - 1];
     s->zal[0].ts = czas_ok ? (uint32_t) teraz : 0;
     s->zal[0].kg = kg;
-    s->zal[0].zostalo = kg;
-    s->zasobnik_kg = std::max(0.0f, s->zasobnik_kg) + kg;  // minus nie przechodzi na nowy węgiel
+    const float stan = po_zasypie(kg, minus);
+    s->zal[0].zostalo = std::max(0.0f, std::min(kg, stan));
+    s->zasobnik_kg = stan;
     s->pusty_zgloszony = 0;
     if (d->cal_od) d->cal_kg += kg;
     zmien_();
     zapisz(true);
     loguj_(K_OK, TL("Zaladunek ") + koc_kg(kg) + TL(" - w zasobniku ") + koc_kg(s->zasobnik_kg));
   }
+
+  // stan po dosypaniu; bez "minus" ujemny stan nie przechodzi na nowy węgiel
+  float po_zasypie(float kg, bool minus = false) const { return (minus ? s->zasobnik_kg : std::max(0.0f, s->zasobnik_kg)) + kg; }
 
   // Kalibracja z zasypu: zasobnik jest właśnie pusty. Wynik = wszystko, co zasypano od
   // poprzedniego pustego zasobnika, przez liczbę załączeń (albo sekundy pracy) podajnika.
@@ -582,6 +588,7 @@ class Kociol {
     kalibracja = true;
     kal_ms = 0;
     kal_imp = 0;
+    kal_zapis = 0;
     loguj_(K_INFO, TL("Kalibracja podajnika: start (wegiel nie jest liczony)"));
     zmien_();
   }

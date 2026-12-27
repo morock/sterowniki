@@ -341,7 +341,7 @@ inline void dane_kociol(Strona &s) {
   const float pop = k.popiol_kg();
   if (gotowe && k.ust.popiel_poj > 0 && pop >= 0.9f * k.ust.popiel_poj) {
     c = {TL("Popielnik"), TL("oproznij"), koc_kg(pop), pop >= k.ust.popiel_poj ? 0xFF5050u : 0xFFD166u};
-    c.akcja = A_ZASYP;
+    c.akcja = A_POPIOL;
   } else if (wejscia.wejscie[R_POMPA] != WEJ_BRAK) {
     c = {TL("Pompa CO"), TL("dzis ") + esphome::str_sprintf("%u h %02u", (unsigned) (pompa.s.sek_dzis / 3600), (unsigned) (pompa.s.sek_dzis / 60 % 60)),
          pompa.aktywny ? TL("pracuje") : TL("stoi"), pompa.aktywny ? 0x9BE38Fu : 0xFFFFFFu};
@@ -1111,9 +1111,12 @@ inline void buduj_menu(lv_obj_t *l) {
   static const Przycisk U[3] = {{"Ustaw zegar", A_BUDZIKI, 0}, {"Wybierz modul", A_MODULY, 0}, {"Ustaw funkcje", A_FUNKCJA, 0}};
   u_menu(l, U, 3, ciasno ? 30 : 42, &lv_font_montserrat_12);
   // klawisze tego, co właśnie widać na ekranie głównym
-  static const Przycisk K[3] = {{"Zasyp", A_ZASYP, 0}, {"Spalanie", A_SPALANIE, 0}, {"Liczniki", A_LICZNIKI, 0}};
+  static const Przycisk K[4] = {{"Wegiel", A_ZASYP, 0}, {"Spalanie", A_SPALANIE, 0}, {"Porcja", A_PORCJA, 0}, {"Popiol", A_POPIOL, 0}};
   static const Przycisk W[2] = {{"Wykres", A_AKW_WYKRES, 0}, {"Harmonogram", A_HARM, 0}};
-  if (kui.co == V_KOCIOL) u_menu(l, K, 3);
+  if (kui.co == V_KOCIOL) {
+    r = u_rzad(l, 28);
+    for (const auto &x : K) lv_obj_set_size(u_przycisk(r, x.t, akcja_cb, LV_EVENT_CLICKED, x.akcja, 0, &lv_font_montserrat_12), 72, 28);
+  }
   if (kui.co == V_AKWARIUM) u_menu(l, W, 1);
   if (kui.co == V_REKUPERACJA) u_menu(l, W, 2, 28, &lv_font_montserrat_12);
 }
@@ -2582,9 +2585,11 @@ inline void buduj_kopie(lv_obj_t *l);  // kopia.h
 inline void buduj_urzadzenia(lv_obj_t *l);  // urzadzenia.h
 inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
   switch (ekran) {
-    case E_ZASYP: buduj_zasyp(lista); return TL("Zasyp i popiol");
+    case E_ZASYP: buduj_zasyp(lista); return TL("Wegiel");
+    case E_DODAJ: buduj_dodaj(lista); return TL("Dodaj zaladunek");
+    case E_POPIOL: buduj_popiol(lista); return TL("Popiol");
     case E_SPALANIE: buduj_spalanie(lista); return TL("Spalanie");
-    case E_LICZNIKI: buduj_liczniki(lista); return TL("Liczniki");
+    case E_PORCJA: buduj_porcje(lista); return TL("Porcja");
     case E_AKW: buduj_akw(lista); return kui.co == V_REKUPERACJA ? TL("Rekuperacja") : TL("Akwarium");
     case E_HARM: buduj_harm(lista); return TL("Harmonogram");
     case E_MODULY: buduj_moduly(lista); return TL("Wybierz modul");
@@ -2647,7 +2652,9 @@ inline void odswiez_podrzedna() {
   switch (kui.otwarty) {
     case E_ZASYP: odswiez_zasyp(); break;
     case E_SPALANIE: odswiez_spalanie(); break;
-    case E_LICZNIKI: odswiez_liczniki(); break;
+    case E_PORCJA: odswiez_porcje(); break;
+    case E_POPIOL: odswiez_popiol(); break;
+    case E_DODAJ: odswiez_dodaj(); break;
     case E_AKW: odswiez_akw(); break;
     case E_MODULY: odswiez_moduly(); break;
     case E_PIN: domownicy.odswiez_pin(); break;
@@ -2704,6 +2711,7 @@ inline int poprzedni_() {
     case E_CZUJNIKI: case E_MAG: return E_FUNKCJA;
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: case E_MONITOR: return E_WIFI;
+    case E_DODAJ: return E_ZASYP;
     case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
     case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;

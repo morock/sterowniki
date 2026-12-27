@@ -55,6 +55,8 @@ static const int16_t SYNC_BRAK = INT16_MIN;
 enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_NOWOSC, S_KONIEC };  // S_KONIEC zawsze ostatni: dalsze typy odbiór pomija
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
+// P_ZASYP, pole ts: co z tym, co pokazywał licznik (v0.72; starszy moduł kotła zawsze dodaje do reszty)
+enum Zasyp : uint32_t { Z_RESZTA = 0, Z_PUSTY, Z_PUSTY_PORCJA, Z_MINUS };
 enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
 
 struct SyncNaglowek {
@@ -79,7 +81,7 @@ struct SyncPolecenie {
   uint32_t id, sol[2];
   uint32_t co;
   float wartosc;
-  uint32_t ts;           // dla P_USUN_ZASYP: który zasyp
+  uint32_t ts;           // dla P_USUN_ZASYP: który zasyp, dla P_ZASYP: Zasyp
   uint8_t podpis[32];    // HMAC-SHA256 z pól powyżej
 };
 struct SyncUstawienia {

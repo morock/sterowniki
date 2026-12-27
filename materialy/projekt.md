@@ -56,7 +56,8 @@ Test logiki: `narzedzia/test_kot.cpp`.
 | 7" ESP32-8048S070C (S3) | 17 / 18 (z radiem: brak) | 19 / 20 | zasilacz min. 2 A, mało wolnej pamięci RAM; głośnik na P6 "Speak" (I2S: BCLK 0, LRCLK 18, DOUT 17, sprawdzone 25.12); od 7.04 na stałe |
 
 **Kocioł, ekspander PCF8575:** termopara spalin MAX6675 na P15 = SCK, P16 = CS, P17 = SO, VCC z 3,3 V (od 0.71, test
-`narzedzia/test_max6675.cpp`, na płytce jeszcze niesprawdzone). Tych linii nie przypisywać do podajnika, pompy ani zasilania.
+`narzedzia/test_max6675.cpp`, sprawdzone na kotle 27.12). Tych linii nie przypisywać do podajnika, pompy ani zasilania.
+Ekrany kotła (od 0.72): Wegiel, Spalanie, Porcja, Popiol; numery 51 i 52 zajęte (`E_POPIOL`, `E_DODAJ`), następny wolny 53. Test zasypu: `narzedzia/test_zasyp.cpp`.
 
 **Małe płytki**
 

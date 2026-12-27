@@ -27,7 +27,14 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
-v0.71 - 2026-12-27 (w przygotowaniu)
+v0.72 - 2026-12-27 (w przygotowaniu)
+  - Kocioł: "Dodaj zaladunek" pyta, co z tym, co pokazuje licznik: zasobnik był pusty, dodać do reszty albo (na minusie) odjąć
+    od zasypu. Przy pustym sam kończy kalibrację i pokazuje nową porcję obok starej, zanim ją zapisze.
+  - Kocioł: nowy układ, cztery klawisze w Menu. Wegiel (stan, zasyp, lista załadunków), Spalanie (wykres i liczniki),
+    Porcja (gramy na podanie co 0,1 g, wynik z zasypu, pomiar na tacę) i Popiol.
+  - "Zapisz wynik" bez pomiaru na tacy pisze na ekranie, dlaczego nic nie zapisał.
+
+v0.71 - 2026-12-27 (moduł kotła)
   - Kocioł: temperatura spalin z termopary typu K i modułu MAX6675 (od 0 do ok. 1000 st.). Moduł podłącza się do ekspandera
     PCF8575: SCK do P15, CS do P16, SO do P17, VCC do 3,3 V. Włączenie: Ustawienia kotła, Czujniki DS, Spaliny: MAX6675.
   - Spaliny widać na kafelku wody, nad wykresem temperatur i w Home Assistant. Dziennik zapisuje przerwę w przewodzie.

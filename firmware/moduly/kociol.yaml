@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.71"
+  wersja: "0.72"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -2151,11 +2151,19 @@ script:
             id(koc_otworz).execute(E_AKW);
             return;
           }
+          if (a == A_DODAJ_PYTAJ) {  // v0.72: co z tym, co pokazuje licznik; bez węgla i ruchu podajnika nie ma o co pytać
+            if (id(koc_wpis).state <= 0) return;
+            if (!koc.nieuzywany()) return id(koc_otworz).execute(E_DODAJ);
+            a = A_DODAJ;
+          }
           if (sync_modul.podglad) {
             // temperatury pieca: wykres z danych pieca (szczegóły Pogodynki pokazują czujniki tego modułu)
             if (a == A_WODA || a == A_POWROT || a == A_DHT) { wyk_temp = a != A_DHT; a = A_SPALANIE; }
             switch (a) {
-              case A_DODAJ: sync_modul.polec(P_ZASYP, id(koc_wpis).state); return;
+              case A_DODAJ: case A_DODAJ_PUSTY: case A_DODAJ_MINUS:  // ts: Zasyp z synchro.h
+                sync_modul.polec(P_ZASYP, id(koc_wpis).state, a == A_DODAJ_MINUS ? Z_MINUS : a == A_DODAJ ? Z_RESZTA : kui.porcja_zapisz ? Z_PUSTY_PORCJA : Z_PUSTY);
+                if (id(ekran) == E_DODAJ) id(koc_otworz).execute(E_ZASYP);
+                return;
               case A_USTAW_STAN: sync_modul.polec(P_USTAW_STAN, id(koc_wpis).state); return;
               case A_ZASOB_PUSTY: sync_modul.polec(P_PUSTY, 0); return;
               case A_POPIOL_ZWAZONY: sync_modul.polec(P_POPIOL, id(koc_pop_wpis).state); return;
@@ -2169,7 +2177,8 @@ script:
             case A_ZABLOKOWANE: lv_label_set_text(id(koc_tytul), "Zmiany tylko przy piecu"); return;
             case A_ZASYP: id(koc_otworz).execute(E_ZASYP); return;
             case A_SPALANIE: id(koc_otworz).execute(E_SPALANIE); return;
-            case A_LICZNIKI: id(koc_otworz).execute(E_LICZNIKI); return;
+            case A_PORCJA: id(koc_otworz).execute(E_PORCJA); return;
+            case A_POPIOL: id(koc_otworz).execute(E_POPIOL); return;
             case A_MODULY: id(koc_otworz).execute(E_MODULY); return;
             #ifdef Z_AWARYJNYM
             case A_AWARYJNY: id(tryb_awaryjny_start).execute(AW_NA_PROSBE); return;

@@ -210,7 +210,6 @@ Ustaw funkcje	Set function
 Zasyp	Fuel
 zasyp	refill
 Spalanie	Burning
-Liczniki	Counters
 Wykres	Chart
 Harmonogram	Schedule
 harmonogram	schedule
@@ -385,7 +384,6 @@ wprost	direct
 \nPodajnik:	\nFeeder:
 Pompa:	Pump:
 \nZasilanie pieca:	\nBoiler power:
-Zasyp i popiol	Fuel and ash
 Funkcja modulu	Module function
 Zegar i budziki	Clock and alarms
 Wyniki	Scores
@@ -560,12 +558,10 @@ PRACUJE	RUNNING
 , %u zal.	, %u feeds
 usuniety - otworz ekran ponownie,\nzeby usunac nastepny	removed - reopen the screen\nto remove another
 ZASOBNIK	HOPPER
-NOWY ZALADUNEK	NEW REFILL
 Do pelna	Fill up
 Dodaj zaladunek	Add refill
 Ustaw jako stan zasobnika (przytrzymaj)	Set as hopper level (hold)
 Dodaj = dosypany wegiel. Ustaw jako stan = korekta, gdy wiesz, ile wegla jest.	Add = coal you poured in. Set as level = correction when you know how much there is.
-KALIBRACJA Z ZASYPU	CALIBRATION FROM REFILL
 Zasobnik jest pusty (przytrzymaj)	Hopper is empty (hold)
 Przytrzymaj, gdy wegiel sie skonczy, zanim dosypiesz. Modul sam wyliczy, ile wegla daje jedno podanie.	Hold when the coal runs out, before refilling. The module works out how much coal one feed gives.
 POPIELNIK	ASH BIN
@@ -582,7 +578,6 @@ Zeruj	Reset
 ZALADUNKI  (Usun - przytrzymaj)	REFILLS  (Delete - hold)
 Brak zapisanych zaladunkow	No saved refills
 LICZNIKI  (Zeruj - przytrzymaj)	COUNTERS  (Reset - hold)
-KALIBRACJA PODAJNIKA	FEEDER CALIBRATION
 1. Podstaw tacke pod podajnik i nacisnij Start.\n2. Uruchom podajnik ze sterownika kotla (ten wegiel nie liczy sie jako spalony).\n3. Stop, zwaz wegiel, wpisz gramy i zapisz.	1. Put a tray under the feeder and press Start.\n2. Run the feeder from the boiler controller (this coal is not counted as burned).\n3. Stop, weigh the coal, enter the grams and save.
 Zapisz wynik	Save result
 z %.0f kg	of %.0f kg
@@ -829,8 +824,6 @@ Podajnik	Feeder
 Odwrocone wejscie	Inverted input
 Liczenie wegla	Coal counting
 Impulsy	Pulses
-Gramy na zalaczenie	Grams per feed
-Wydajnosc (czas)	Feed rate (time)
 Zasilanie	Power
 CZUJNIKI DS18B20	DS18B20 SENSORS
 Czujniki DS	DS sensors
@@ -1503,3 +1496,24 @@ Termopara spalin: dziala	Flue thermocouple: working
 Termopara spalin: MAX6675 nie odpowiada	Flue thermocouple: MAX6675 not responding
 Termopara spalin: przerwa w przewodzie	Flue thermocouple: broken wire
 Termopara spalin: P15-P17 zajete przez inne wejscie	Flue thermocouple: P15-P17 used by another input
+Wegiel	Coal
+Porcja	Portion
+ZASYP	REFILL
+Zasyp %.0f kg. Licznik pokazuje %.1f kg.	Refill %.0f kg. The counter shows %.1f kg.
+Zasobnik byl pusty:  	Hopper was empty:  
+Odejmij od zasypu:  	Subtract from refill:  
+Dodaj do reszty:  	Add to the rest:  
+Odejmij, gdy wegiel wsypano wczesniej i podajnik juz z niego bral.	Subtract if the coal went in earlier and the feeder has been using it.
+Do reszty, gdy w zasobniku zostalo jeszcze troche wegla.	Add to the rest if there was still some coal in the hopper.
+Gdy byl pusty: porcja %.1f g (bylo %.1f g)	If empty: portion %.1f g (was %.1f g)
+Gdy byl pusty: %.1f g/s (bylo %.1f g/s)	If empty: %.1f g/s (was %.1f g/s)
+Zapisz nowa porcje: 	Save the new portion: 
+WEGIEL NA JEDNO PODANIE	COAL PER FEED
+WEGIEL NA SEKUNDE PRACY	COAL PER SECOND
+Z tej liczby modul wylicza zuzycie i stan zasobnika. Zmiana zapisuje sie sama.	Coal use and hopper level are worked out from this. Changes save themselves.
+WYNIK Z ZASYPU	RESULT FROM REFILL
+Przytrzymaj, gdy wegiel sie skonczy, a jeszcze nie dosypujesz: zapisze nowa porcje i wyzeruje stan. Przy dosypywaniu modul sam o to pyta.	Hold when the coal runs out and you are not refilling yet: saves the new portion and zeroes the level. When refilling, the module asks by itself.
+POMIAR NA TACKE	TRAY MEASUREMENT
+Zapisane.	Saved.
+Nie zapisano: brak pomiaru. Najpierw Start, uruchom podajnik, potem Stop.	Not saved: no measurement. Press Start, run the feeder, then Stop.
+Porcja wegla bez zmian	Coal portion unchanged
