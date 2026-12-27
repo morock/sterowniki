@@ -27,11 +27,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
-v0.73 - 2026-12-27 (w przygotowaniu)
+v0.73 - 2026-12-27 (testowa)
   - Nazwę modułu widać i zmienia się w panelu WWW (grupa Moduł) oraz w Home Assistant, nie tylko na ekranie.
   - Instalacja ze strony: nazwę i sieć Wi-Fi można wpisać przed wgraniem, moduł sam się z nią połączy.
 
-v0.72 - 2026-12-27 (w przygotowaniu)
+v0.72 - 2026-12-27 (testowa)
   - Kocioł: "Dodaj zaladunek" pyta, co z tym, co pokazuje licznik: zasobnik był pusty, dodać do reszty albo (na minusie) odjąć
     od zasypu. Przy pustym sam kończy kalibrację i pokazuje nową porcję obok starej, zanim ją zapisze.
   - Kocioł: nowy układ, cztery klawisze w Menu. Wegiel (stan, zasyp, lista załadunków), Spalanie (wykres i liczniki),
