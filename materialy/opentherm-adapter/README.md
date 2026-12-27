@@ -10,3 +10,5 @@ a po podaniu 3,3 V na R4 (minus na nóżkę 2 w U1) ok. 5-6 V. Masy Wemosa nie �
 Program: `firmware/czujniki/opentherm-proba-dom.yaml` + `opentherm_brink.h` (tylko odczyt, D5 nadaje, D6 odbiera; OLED Shield na D1 i D2 pokazuje kolejne wartości co 2 s),
 test `narzedzia/test_opentherm.cpp`. Pierwszy krok na rekuperatorze: przycisk „Spis parametrów do dziennika”
 i porównanie liczb z menu rekuperatora. HR Small nie jest jeszcze nigdzie potwierdzony.
+
+**Uwaga przy montażu U1:** na schemacie U1 ma nóżki 4 i 3 po lewej, a 1 i 2 po prawej, w tej samej kolejności z góry na dół. Prawdziwy PC817 widziany z góry tak nie wygląda (to odbicie lustrzane). Przy układzie płytki jak na schemacie U1 trzeba wlutować od spodu albo skrzyżować przewody po jednej stronie. U2 wchodzi normalnie, kropką do strony rekuperatora.
