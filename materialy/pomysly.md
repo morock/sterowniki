@@ -22,6 +22,13 @@ Jeden licznik do Webasto, kotła, generatora, pojazdu i liczników domowych, ust
 - Nie dla zwykłej 2,8" ze strony (brak miejsca). W głębokim śnie licznik nie liczy. IO35 może już być zajęty jako wejście kotła (`wejscia.h`): ustawienia mają się wykluczać.
 - Obliczenia kotła na węgiel zostają bez zmian; licznik działa obok.
 
+**Koncepcja po rozmowie z użytkownikiem (28.12.2026):** trzy niezależne wybory, a profil tylko wypełnia je z góry.
+1. *Skąd sygnał:* IO35 wprost (szybkie, także wtrysk) albo ekspander P00-P17 (wolne). Ekspander czytany jest co 13 ms (`wejscia.h`), więc tylko sygnały trwające co najmniej ok. 40 ms, do ok. 10 na sekundę; granicę zmierzyć. Pompka Webasto bywa na granicy, wtrysk odpada. Dalej: czujnik z sieci / HA, klawisz „+1”.
+2. *Jak liczyć:* ilość na impuls; czas x wydatek; czas minus zwłoka x wydatek x liczba wtryskiwaczy; częstotliwość (obroty, prędkość).
+3. *Kalibracja:* wartość z tabliczki; próba z miarką lub wagą (g <-> ml przez gęstość); od tankowania do tankowania; znana odległość albo GPS. Nowy przelicznik zawsze do zatwierdzenia, z powrotem do poprzedniego.
+- Wtrysk: krótkie impulsy zawyżają wynik, dlatego osobno zwłoka otwarcia. Jedno tankowanie poprawia tylko wydatek; zwłokę można wyliczyć dopiero z dwóch różnych tras. Dotyczy wtrysku do kolektora; wtrysk bezpośredni i stary diesel nie. LPG: wtryskiwacze gazowe, własny przelicznik.
+- Etapy: (1) silnik licznika, oba źródła sygnału, impulsy i czas, kalibracja miarką, profile proste; (2) kafelek, wykres, koszt, zbiornik, kalibracja z tankowań; (3) wtrysk, obroty, l/100 km z GPS; (4) drugi licznik naraz, dane z sieci.
+
 ## Propozycja na wersję po 0.83: łączenie modułów bez przeglądarki (28.12.2026, czeka na decyzję)
 Wklejanie klucza synchronizacji ze strony sprawia kłopot (28.12.2026: 7" steruje, Mobilna1 nadal nie). Zamiast tego „Połącz moduły” na obu ekranach:
 moduły uzgadniają w sieci jednorazowy klucz, oba pokazują tę samą liczbę z 6 cyfr, a użytkownik potwierdza ją na module, który ma klucz synchronizacji.
