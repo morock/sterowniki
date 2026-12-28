@@ -13,6 +13,15 @@ Domyślna wartość działa tylko, gdy moduł nie ma zapisanej własnej: po wgra
 
 Program awaryjny: ekrany „Sieć” i „Bateria”, WPS, wpisywanie hasła i własna sieć modułu sprawdzone przez użytkownika (28.12.2026).
 
+## Propozycja: uniwersalny licznik na IO35 (28.12.2026, pomysł użytkownika, czeka na decyzję)
+Jeden licznik do Webasto, kotła, generatora, pojazdu i liczników domowych, ustawiany na ekranie. Nic jeszcze nie napisane.
+- Trzy sposoby liczenia: impulsy (x ilość na impuls), czas otwarcia (x wydatek, np. wtryskiwacz, podajnik, palnik), częstotliwość (obroty, prędkość).
+- Jednostki: g, kg, ml, l, m3, mm, m, km, kWh, sztuki, godziny. Kalibracja: odmierz, wpisz prawdziwą ilość, moduł sam wyliczy przelicznik.
+- Wynik: razem, od wyzerowania, dziś, 7 i 30 dni, chwilowo, koszt, reszta w zbiorniku. Z trasą z GPS także l/100 km.
+- Złącze P3 (2,8"): GND, IO35, IO22, IO21. Nie ma tam 3,3 V (jest na CN1). IO35 to tylko wejście, bez wewnętrznego podciągania, najwyżej 3,3 V: potrzebny rezystor ok. 10 k do 3,3 V, a sygnał 12/24 V przez transoptor.
+- Nie dla zwykłej 2,8" ze strony (brak miejsca). W głębokim śnie licznik nie liczy. IO35 może już być zajęty jako wejście kotła (`wejscia.h`): ustawienia mają się wykluczać.
+- Obliczenia kotła na węgiel zostają bez zmian; licznik działa obok.
+
 ## Propozycja na wersję po 0.83: łączenie modułów bez przeglądarki (28.12.2026, czeka na decyzję)
 Wklejanie klucza synchronizacji ze strony sprawia kłopot (28.12.2026: 7" steruje, Mobilna1 nadal nie). Zamiast tego „Połącz moduły” na obu ekranach:
 moduły uzgadniają w sieci jednorazowy klucz, oba pokazują tę samą liczbę z 6 cyfr, a użytkownik potwierdza ją na module, który ma klucz synchronizacji.
