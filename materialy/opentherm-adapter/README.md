@@ -50,3 +50,17 @@ Nawiew nie dochodzi do zadanego przepływu (kod 3 na każdym biegu): duży opór
 
 **Bez filtra na czerpni (te same biegi):** nawiew 69 / 81 / 135 m³/h, ciśnienie nawiewu 98 / 185 / 334 Pa, wywiewu 70 / 152 / 256 Pa, kod 3 bez zmian. Filtr na czerpni nie dławi więc nawiewu.
 Właściciel: kanały czerpni, wyrzutu i wywiewu są bardzo krótkie, a nawiewne długie i skomplikowane; dojdzie szósty kanał nawiewny. To pasuje do wysokiego ciśnienia nawiewu. Po dołożeniu kanału powtórzyć pomiar.
+
+**Pełny test z czujnikami DHT22 w kanałach (28.12, przed czyszczeniem filtrów, nastawy 39/56/83 %, średnie z ostatniej minuty biegu):**
+
+| | bieg 1 | bieg 2 | bieg 3 |
+|---|---|---|---|
+| nawiew / wywiew, m³/h | 69 / 86 | 81 / 123 | 143 / 183 |
+| ciśnienie nawiew / wywiew, Pa | 93 / 66 | 186 / 147 | 358 / 283 |
+| czerpnia → nawiew, °C | 2,6 → 23,8 | 2,6 → 23,9 | 2,9 → 24,0 |
+| wyciąg → wyrzut, °C | 25,2 → 12,7 | 25,2 → 13,1 | 25,1 → 13,9 |
+| wilgotność wyciąg / wyrzut, % | 54,5 / 95,7 | 54,6 / 95,8 | 54,3 / 93,9 |
+| odzysk liczony z temperatury nawiewu, % | 94 | 94 | 95 |
+| odzysk z uwzględnieniem przepływów, % | ok. 75 | ok. 62 | ok. 74 |
+
+Odzysk z temperatury nawiewu jest zawyżony, gdy nawiew jest słabszy od wywiewu; trzeba go pomnożyć przez stosunek przepływów.
