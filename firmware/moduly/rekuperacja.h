@@ -93,6 +93,9 @@ struct RekOt {
   uint32_t dobre, zle;
 };
 static_assert(sizeof(RekOt) == 36, "RekOt");
+// punkty wykresu z OpenTherm (0.79 / 0.4.4): ciśnienie nawiewu, wywiewu (Pa) i przepływ nawiewu (m3/h), wartości x10 jak ciśnienie powietrza
+static const int REK_OT0 = REK_PUNKTOW + 1, REK_OT_ILE = 3;
+inline int16_t rek_ot_punkt(const RekOt &o, int i) { return i == 0 ? o.cisn_naw : i == 1 ? o.cisn_wyw : o.nawiew; }
 // ekran parametrów tam, gdzie jest na niego miejsce (zwykły program 2,8" ma już pełną pamięć)
 #if defined(Z_BME) || defined(PLYTKA35) || defined(PLYTKA35R) || defined(PLYTKA43) || defined(PLYTKA7)
 #define Z_REK_OT

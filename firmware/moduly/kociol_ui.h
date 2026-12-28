@@ -713,12 +713,24 @@ inline Punkt punkt(int i) {
   if (i == 16) return {sync_modul.obce.glowny < 0 ? "" : sync_modul.obce.c[sync_modul.obce.glowny].n, true, NAN, 0, 0};  // moduł zdalny
   if (i >= 8) return {pogoda::NAZWY[i - 8], true, kui.wt[i - 8], 0, 0};  // własny czujnik (8 + numer)
   if (i == REK_CIS && kui.co == V_REKUPERACJA) return {"Cisnienie", !std::isnan(rek.dod.bmp_p), rek.dod.bmp_p, 0, 0};
+  #ifdef Z_REK_OT
+  if (i >= REK_OT0 && kui.co == V_REKUPERACJA) {
+    static const char *const N[REK_OT_ILE] = {"Cisn. nawiewu", "Cisn. wywiewu", "Przeplyw nawiewu"};
+    const int16_t v = rek.ot_jest(esphome::millis()) ? rek_ot_punkt(rek.ot, i - REK_OT0) : INT16_MIN;
+    return {N[i - REK_OT0], v != INT16_MIN, v == INT16_MIN ? NAN : (float) v, 0, 0};
+  }
+  #endif
   i &= 3;
   if (kui.co == V_REKUPERACJA) return {PUNKT_TXT[i], rek.czujnik(i) >= 0, rek.d.p[i].t, 0, 0};
   const AkwCzujnik &c = akw.d.c[i];
   return {c.nazwa, (bool) c.jest, c.t, c.pilnowany ? akw.d.prog_min : 0, c.pilnowany ? akw.d.prog_max : 0};
 }
-inline bool wyk_cisnienie() { return kui.co == V_REKUPERACJA && kui.akw_cz == REK_CIS; }
+#ifdef Z_REK_OT
+static const int REK_OSTATNI = REK_OT0 + REK_OT_ILE - 1;
+#else
+static const int REK_OSTATNI = REK_CIS;
+#endif
+inline bool wyk_cisnienie() { return kui.co == V_REKUPERACJA && kui.akw_cz >= REK_CIS && kui.akw_cz <= REK_OSTATNI; }  // wartości x10, bez stopni
 inline uint8_t rola_widoku() { return kui.co == V_REKUPERACJA ? M_REKUPERACJA : kui.co == V_AKWARIUM ? M_AKWARIUM : kui.co == V_KOCIOL ? M_KOCIOL : M_ROL; }
 
 // temperatura jednego czujnika z 24 h / 3 dni / 7 dni
@@ -756,8 +768,10 @@ inline void licz_wykres_akw(Wykres &w) {
     lo = std::min(lo, w.od_t);
     hi = std::max(hi, w.do_t);
   }
-  if (lo > hi) lo = cis ? 1000 : 20, hi = cis ? 1020 : 24;
+  const bool ot = cis && kui.akw_cz > REK_CIS;
+  if (lo > hi) lo = ot ? 0 : cis ? 1000 : 20, hi = ot ? 100 : cis ? 1020 : 24;
   w.podz = hi - lo <= 3.5f ? 1 : hi - lo <= 7 ? 2 : hi - lo <= 18 ? 5 : 10;
+  if (ot) w.podz = hi - lo <= 40 ? 10 : hi - lo <= 80 ? 20 : hi - lo <= 200 ? 50 : 100;
   w.min = floorf(lo / w.podz) * w.podz;
   w.max = std::max(w.min + 2 * w.podz, ceilf(hi / w.podz) * w.podz);
 }
@@ -1148,7 +1162,7 @@ inline void buduj_spalanie(lv_obj_t *l) {
 }
 
 inline void akw_czujnik_cb(lv_event_t *e) {  // następny działający czujnik
-  const int ile = kui.co == V_REKUPERACJA ? REK_CIS + 1 : 4;
+  const int ile = kui.co == V_REKUPERACJA ? REK_OSTATNI + 1 : 4;
   for (int i = 1; i <= ile; i++) {
     int n = (kui.akw_cz + i) % ile;
     if (!punkt(n).jest) continue;
@@ -1532,7 +1546,13 @@ inline void odswiez_akw() {
   }
   const Punkt c = punkt(kui.akw_cz);
   const bool cis = wyk_cisnienie();
-  auto st = [cis](float v) { return !cis || std::isnan(v) ? stopnie(v) : esphome::str_sprintf("%.0f hPa", v); };
+  auto st = [cis](float v) {
+    if (!cis || std::isnan(v)) return stopnie(v);
+    #ifdef Z_REK_OT
+    if (kui.akw_cz >= REK_OT0) return esphome::str_sprintf(kui.akw_cz == REK_OSTATNI ? "%.0f m3/h" : "%.0f Pa", v);
+    #endif
+    return esphome::str_sprintf("%.0f hPa", v);
+  };
   std::string t = std::string(TL(c.nazwa)) + "  " + st(c.t);
   if (wyk().wybrany >= 0) {
     int32_t g = wyk().od + wyk().wybrany * wyk().krok;
@@ -1541,7 +1561,7 @@ inline void odswiez_akw() {
         (s.jest_w ? TL("srednio ") + st(s.woda) : std::string(TL("brak danych")));
   } else if (!sync_modul.swieze(rola_widoku())) {
     t = TL("Czekam na dane z modulu...");
-  } else if (cis && akw.h.czujnik != REK_CIS) {  // starszy rekuperator nie zapisuje ciśnienia
+  } else if (cis && akw.h.czujnik != kui.akw_cz) {  // starszy rekuperator nie zapisuje ciśnienia
     t += TL("  (czekam na historie)");
   }
   u_txt(kui.a[0], t);

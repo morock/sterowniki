@@ -112,6 +112,9 @@ struct RekOt {
   uint32_t dobre, zle;
 };
 static_assert(sizeof(RekOt) == 36, "RekOt");
+// punkty wykresu z OpenTherm (0.79 / 0.4.4): ciśnienie nawiewu, wywiewu (Pa) i przepływ nawiewu (m3/h), wartości x10 jak ciśnienie powietrza
+static const int REK_OT0 = REK_PUNKTOW + 1, REK_OT_ILE = 3;
+inline int16_t rek_ot_punkt(const RekOt &o, int i) { return i == 0 ? o.cisn_naw : i == 1 ? o.cisn_wyw : o.nawiew; }
 
 static_assert(sizeof(SyncNaglowek) == 32, "SyncNaglowek");
 static_assert(sizeof(SyncPolecenie) == 56, "SyncPolecenie");

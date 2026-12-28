@@ -47,3 +47,6 @@ Samo włączenie pytania o stan (ID 70) nic nie zmieniło w pracy na biegu 1.
 
 Wywiew pokazuje przelicznik: 100 % to ok. 220 m³/h, a nie 180. Biegi 70 / 100 / 150 m³/h to więc ok. 32 / 45 / 68 %; poprawić po pomiarze bez filtra (żeby porównanie było przy tych samych %).
 Nawiew nie dochodzi do zadanego przepływu (kod 3 na każdym biegu): duży opór od strony czerpni albo kanałów nawiewu.
+
+**Bez filtra na czerpni (te same biegi):** nawiew 69 / 81 / 135 m³/h, ciśnienie nawiewu 98 / 185 / 334 Pa, wywiewu 70 / 152 / 256 Pa, kod 3 bez zmian. Filtr na czerpni nie dławi więc nawiewu.
+Właściciel: kanały czerpni, wyrzutu i wywiewu są bardzo krótkie, a nawiewne długie i skomplikowane; dojdzie szósty kanał nawiewny. To pasuje do wysokiego ciśnienia nawiewu. Po dołożeniu kanału powtórzyć pomiar.

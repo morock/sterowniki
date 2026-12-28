@@ -52,9 +52,9 @@ struct SiecRek {
     if (godz != godz_) {
       if (!godz_)
         for (auto &h : hist_) for (auto &v : h) v = AKW_BRAK;
-      for (uint32_t g = godz_ && godz > godz_ && godz - godz_ < AKW_GODZ ? godz_ + 1 : godz - AKW_GODZ + 1; g <= godz; g++) hist_[0][g % AKW_GODZ] = hist_[1][g % AKW_GODZ] = AKW_BRAK;
+      for (uint32_t g = godz_ && godz > godz_ && godz - godz_ < AKW_GODZ ? godz_ + 1 : godz - AKW_GODZ + 1; g <= godz; g++) for (auto &h : hist_) h[g % AKW_GODZ] = AKW_BRAK;
       godz_ = godz;
-      suma_[0] = suma_[1] = 0, ile_[0] = ile_[1] = 0;
+      for (int i = 0; i < SERII; i++) suma_[i] = 0, ile_[i] = 0;
     }
     const float t[2] = {l.d.dwor, l.d.dom};
     for (int i = 0; i < 2; i++) {
@@ -63,6 +63,13 @@ struct SiecRek {
       if (std::isnan(tmax_[i]) || t[i] > tmax_[i]) tmax_[i] = t[i];
       suma_[i] += t[i];
       hist_[i][godz % AKW_GODZ] = (int16_t) lroundf(suma_[i] / ++ile_[i] * 100);
+    }
+    const RekOt o = pelne(l, ms);
+    for (int i = 0; i < REK_OT_ILE; i++) {
+      const int16_t v = rek_ot_punkt(o, i);
+      if (v == INT16_MIN || !(o.flagi & 1)) continue;
+      suma_[2 + i] += v;
+      hist_[2 + i][godz % AKW_GODZ] = (int16_t) lroundf(suma_[2 + i] / ++ile_[2 + i] * 10);
     }
   }
 
@@ -112,7 +119,7 @@ struct SiecRek {
     if (h.typ == S_CHCE && ile == 1) {
       dane(ms);
       const int p = (int8_t) b[0];
-      if (p >= 0 && p <= REK_PUNKTOW && godz_) wykres_(p);
+      if (p >= 0 && p < REK_OT0 + REK_OT_ILE && godz_) wykres_(p);
     } else if (h.typ == S_CHCE_CZ && ile == 1) czujniki_(ms);
     else if (h.typ == S_POLECENIE && ile == sizeof(SyncPolecenie)) polecenie_(b, h.nazwa, ms);
   }
@@ -200,7 +207,7 @@ struct SiecRek {
   void wykres_(int punkt) {
     AkwHist x;
     x.ost = godz_, x.czujnik = punkt;
-    const int k = punkt == PR_CZERPNIA ? 0 : punkt == PR_WYCIAG ? 1 : -1;
+    const int k = punkt == PR_CZERPNIA ? 0 : punkt == PR_WYCIAG ? 1 : punkt >= REK_OT0 ? 2 + punkt - REK_OT0 : -1;
     for (int i = 0; i < AKW_GODZ; i++) x.t[i] = k < 0 ? AKW_BRAK : hist_[k][(godz_ - (AKW_GODZ - 1 - i)) % AKW_GODZ];
     pakiet_(S_HIST, &x, sizeof x, false);
   }
@@ -229,11 +236,12 @@ struct SiecRek {
     pakiet_(S_CZUJNIKI, &x, sizeof x, false);
   }
 
-  uint32_t wietrz_od_ = 0, ost_lacz_ = 0, godz_ = 0, nr_ = 0, sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0, ile_[2] = {};
+  static const int SERII = 2 + REK_OT_ILE;  // z dworu, z domu (x100), potem punkty REK_OT0... (x10); ginie po restarcie
+  uint32_t wietrz_od_ = 0, ost_lacz_ = 0, godz_ = 0, nr_ = 0, sol_[2] = {}, ost_pol_ = 0, ost_wynik_ = 0, ile_[SERII] = {};
   int przed_ = 1, dzien_ = -1;
   bool bylo_ = false;
-  float tmin_[2] = {NAN, NAN}, tmax_[2] = {NAN, NAN}, suma_[2] = {};
-  int16_t hist_[2][AKW_GODZ];
+  float tmin_[2] = {NAN, NAN}, tmax_[2] = {NAN, NAN}, suma_[SERII] = {};
+  int16_t hist_[SERII][AKW_GODZ];
 };
 }  // namespace ot
 

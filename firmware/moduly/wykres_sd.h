@@ -128,7 +128,7 @@ inline bool wykres_csv_punkty(std::string &plik, int &wierszy) {  // bateria i z
 inline bool wykres_csv_slupki(std::string &plik, int &wierszy) {  // kocioł, akwarium, rekuperacja
   const Wykres &w = wyk();
   if (w.ile <= 0) return true;
-  const char *n = w.akw ? wyk_cisnienie() ? "czas;cisnienie_hPa" : "czas;temperatura_C" : w.temp ? "czas;woda_C;powrot_C;pompa_min" : "czas;dzien_kg;noc_kg";
+  const char *n = w.akw ? wyk_cisnienie() ? kui.akw_cz > REK_CIS ? "czas;Pa_m3h" : "czas;cisnienie_hPa" : "czas;temperatura_C" : w.temp ? "czas;woda_C;powrot_C;pompa_min" : "czas;dzien_kg;noc_kg";
   WykresCsv c(w.akw ? punkt(kui.akw_cz).nazwa : w.temp ? "kociol temperatury" : "kociol wegiel", n);
   for (int i = 0; i < w.ile; i++) {
     const Slupek &s = w.s[i];

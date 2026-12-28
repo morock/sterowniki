@@ -888,7 +888,7 @@ inline void buduj_rek_ot(lv_obj_t *l) {
   lv_obj_t *r = nullptr;
   for (int i = 0; i < 9; i++) {
     if (i % 3 == 0) r = u_rzad(l, 60);
-    lv_obj_t *k = u_kafel(r, 0, 0, 98, 58, A_NIC);
+    lv_obj_t *k = u_kafel(r, 0, 0, 98, 58, i == 0 ? A_AKW0 + REK_OT0 + 2 : i == 3 || i == 4 ? A_AKW0 + REK_OT0 + i - 3 : A_NIC);  // wykres z 7 dni
     u_napis_xy(k, 0, -7, N[i], &lv_font_montserrat_12, K[i]);
     kui.wart[i] = u_napis_xy(k, 0, 5, "--", &pogoda::cyfry_28, 0xFFFFFF);
     kui.wart[9 + i] = u_napis_xy(k, 0, 33, "", &lv_font_montserrat_12, 0xC8D0D8);
@@ -2900,6 +2900,9 @@ inline int poprzedni_() {
     case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
     case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
     case E_CISWYK: return kui.skad == E_CZUJNIKI ? E_CZUJNIKI : 0;
+    #ifdef Z_REK_OT
+    case E_AKW: return kui.co == V_REKUPERACJA && kui.akw_cz >= REK_OT0 ? E_REK_OT : 0;
+    #endif
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;

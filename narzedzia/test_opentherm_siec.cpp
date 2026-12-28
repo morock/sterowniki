@@ -27,6 +27,8 @@ int main() {
   RekOt e; wez(e, 2); SPR(e.dwor == 80 && e.dom == 243 && e.nawiew == 71 && e.wywiew == INT16_MIN && e.cisn_naw == 74 && e.cisn_wyw == 20 && e.kod == 0 && e.stan == 255 && e.moc == 255 && e.zadane == 32 && e.flagi == 1 && e.u[0] == INT16_MIN);
   RekDane r; wez(r, 0); SPR(r.p[0].t == 8 && r.p[0].tmin == 6 && std::isnan(r.p[1].t) && r.u.tryb == 1 && r.u.przeplyw[0] == 71 && r.u.przeplyw[2] == 150 && r.u.harm_tryb[0] == -1);
   AkwHist h; wez(h, 3); SPR(h.ost == 497002 && h.t[167] == 800 && h.t[166] == AKW_BRAK && h.t[165] == 700 && h.t[0] == AKW_BRAK);
+  int8_t p5 = REK_OT0; daj(S_CHCE, &p5, 1); wez(h, 3); SPR(h.czujnik == REK_OT0 && h.t[167] == 740 && h.t[166] == AKW_BRAK && h.t[165] == 740);
+  p5 = REK_OT0 + 2; daj(S_CHCE, &p5, 1); wez(h, 3); SPR(h.t[167] == 710); p5 = REK_OT0 + 3; daj(S_CHCE, &p5, 1); SPR(out.size() == 3);
   uint32_t id = 1;
   auto kaz = [&](uint32_t co, float v, bool zly = false, bool stara = false) { daj(S_CHCE, "\xff", 1); RekDane q; wez(q, 0); SyncPolecenie p{}; p.id = ++id, p.sol[0] = q.sol[0] + stara, p.sol[1] = q.sol[1], p.co = co, p.wartosc = v; s.hmac(s.klucz, (uint8_t *) &p, offsetof(SyncPolecenie, podpis), p.podpis); p.podpis[3] ^= zly; daj(S_POLECENIE, &p, sizeof p); if (!out.empty()) wez(q, 0); auto w = out.empty() ? -1 : (int) q.ost_wynik; daj(S_POLECENIE, &p, sizeof p); SPR(out.empty()); return w; };
   SPR(kaz(P_REK_TRYB, 3) == 1 && l.bieg == 3);

@@ -30,6 +30,7 @@ Program awaryjny 1.1 (Mobilna1)
 v0.79 - 2026-12-28 (testowa, parametry rekuperatora)
   - Rekuperator przez OpenTherm: ekran Parametry (ostatni kafel na ekranie Rekuperacja). Przepływy, ciśnienia w kanałach, praca wentylatorów,
     temperatury, kod, filtr i nastawy biegów. Duży opór nawiewu albo wywiewu jest zaznaczony na żółto.
+  - Wykresy ciśnienia w kanałach i przepływu z 7 dni: dotknij kafla na ekranie Parametry. Rosnące ciśnienie przy tym samym biegu to zwykle brudny filtr.
 
 v0.78 - 2026-12-28 (testowa, lista czujników)
   - Szukaj urządzeń: moduł porównuje wynik z zapisaną listą. Bez zmian pokazuje "Wszystko OK", nowe czujniki czekają na Dodaj,

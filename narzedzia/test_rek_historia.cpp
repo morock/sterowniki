@@ -60,7 +60,12 @@ int main() {
   sprawdz(r->wykonaj(P_REK_HIST, 0, 4, "test") && godzin(4) == 0 && godzin(0) > 0, "czyszczenie samego cisnienia");
   start(); sek(1);
   sprawdz(godzin(4) == 1, "wyczyszczone nie wraca po restarcie (jest tylko nowy pomiar)");
-  sprawdz(!r->wykonaj(P_REK_HIST, 0, 5, "test"), "nieznany punkt odrzucony");
+  sprawdz(!r->wykonaj(P_REK_HIST, 0, REK_OT0 + REK_OT_ILE, "test"), "nieznany punkt odrzucony");
+  sprawdz(godzin(REK_OT0) == 0, "bez OpenTherm nie ma wykresu cisnien w kanalach");
+  auto ot = [] { RekOt o{}; o.cisn_naw = 90, o.cisn_wyw = 64, o.nawiew = INT16_MIN, o.flagi = 1; return o; };
+  r->ot_pelne = ot; sek(3600 * 3); r->zapisz_historie(); start(); sek(1);
+  sprawdz(godzin(REK_OT0) >= 3 && wykres(REK_OT0).t[AKW_GODZ - 2] == 900 && wykres(REK_OT0 + 1).t[AKW_GODZ - 2] == 640, "cisnienia w kanalach pamietane po restarcie");
+  sprawdz(godzin(REK_OT0 + 2) == 0, "brak odczytu przeplywu to nie zero");
   czas += 9 * 86400; sek(20);
   sprawdz(godzin(0) == 1, "po 9 dniach przerwy zostaje tylko biezaca godzina");
   sek(3600 * 24 * 8);

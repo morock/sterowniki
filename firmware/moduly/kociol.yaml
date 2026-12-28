@@ -2247,7 +2247,7 @@ script:
               else przejdz([nr] { id(otworz_szczegoly).execute(nr); });
               return;
             }
-            if (i > (kui.co == V_REKUPERACJA ? REK_CIS : 3)) return;
+            if (i > (kui.co == V_REKUPERACJA ? REK_OSTATNI : 3)) return;
             if (i < REK_PUNKTOW && kui.co == V_REKUPERACJA && sync_modul.rola == M_REKUPERACJA && std::isnan(punkt(i).t)) { kui.skad = 0; otworz(E_PODLACZ); return; }
             if (!punkt(i).jest) {  // kafelek powietrza: szczegóły DHT, gdy to czujnik tego modułu
               return;

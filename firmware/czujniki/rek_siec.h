@@ -39,9 +39,9 @@ static const char *const TAG = "rek_siec";
 // ---- czujniki tego modułu (numer źródła punktu) ----
 static const int ZRODEL = 10;
 static const char *const ZRODLO_TXT[ZRODEL] = {"-", "DHT 1", "DHT 2", "DHT 3", "DHT 4", "DS 1", "DS 2", "DS 3", "DS 4", "BMP"};
-static const char *const PUNKT_TXT[REK_PUNKTOW + 1] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut", "Cisnienie"};
+static const char *const PUNKT_TXT[REK_OT0 + REK_OT_ILE] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut", "Cisnienie", "Cisn. nawiewu", "Cisn. wywiewu", "Przeplyw"};
 // v0.2.2: ciśnienie z BMP ma własny wykres: punkt REK_PUNKTOW, wiersz ZRODEL w historii, hPa x10 (temperatury x100)
-static const int WIERSZY = ZRODEL + 1;
+static const int WIERSZY = ZRODEL + 1 + REK_OT_ILE;  // dalej odczyty OpenTherm (REK_OT0...), też x10
 static const char *const TRYB_TXT[5] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF"};
 inline const char *tryb_txt(int t) { return t < 0 ? "-- wyl --" : t <= 4 ? TRYB_TXT[t] : "?"; }
 inline std::string hhmm(int m) { return esphome::str_sprintf("%02d:%02d", (m / 60) % 24, m % 60); }
@@ -321,7 +321,7 @@ class Rekuperator {
         zmiana_ = true;
         return true;
       case P_REK_HIST: {  // wykres od nowa: historia i min / max dziś czujnika tego punktu
-        if (ts > REK_PUNKTOW) return false;
+        if (ts >= REK_OT0 + REK_OT_ILE) return false;
         const int z = wiersz_(ts);
         if (z <= 0) return false;
         for (auto &x : hist_[z]) x = AKW_BRAK;
@@ -549,7 +549,7 @@ class Rekuperator {
 
   // wiersz historii dla punktu; 0 = punkt bez czujnika
   int wiersz_(int punkt) const {
-    if (punkt == REK_PUNKTOW) return ZRODEL;
+    if (punkt >= REK_PUNKTOW) return ZRODEL + punkt - REK_PUNKTOW;
     const int z = d.u.zrodlo[punkt];
     return z > 0 && z < ZRODEL ? z : 0;
   }
@@ -594,8 +594,11 @@ class Rekuperator {
       godz_ = g;
       for (int i = 0; i < WIERSZY; i++) suma_[i] = 0, ile_[i] = 0;
     }
+    const RekOt o = ot_pelne ? ot_pelne() : RekOt{};
+    const bool ot_ok = ot_pelne && o.flagi & 1;
     for (int i = 1; i < WIERSZY; i++) {
-      const float v = i < ZRODEL ? t[i] : bmp_p;
+      const int16_t p = i > ZRODEL && ot_ok ? rek_ot_punkt(o, i - ZRODEL - 1) : INT16_MIN;
+      const float v = i < ZRODEL ? t[i] : i == ZRODEL ? bmp_p : p == INT16_MIN ? NAN : p;
       if (std::isnan(v) || (i == ZRODEL && (v < 300 || v > 1200))) continue;
       if (std::isnan(tmin_[i]) || v < tmin_[i]) tmin_[i] = v;
       if (std::isnan(tmax_[i]) || v > tmax_[i]) tmax_[i] = v;
@@ -770,7 +773,7 @@ class Rekuperator {
         const int cz = (int8_t) buf_[sizeof(SyncNaglowek)];
         widz_(a, ms);
         wyslij_rek_(a);
-        if (cz < 0 || cz > REK_PUNKTOW || !czas_ok_) continue;
+        if (cz < 0 || cz >= REK_OT0 + REK_OT_ILE || !czas_ok_) continue;
         static_assert(sizeof(SyncNaglowek) % 4 == 0, "wyrownanie");
         AkwHist &x = *(AkwHist *) (buf_ + sizeof(SyncNaglowek));
         historia_wykresu_(cz, x);
