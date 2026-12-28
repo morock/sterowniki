@@ -1,6 +1,8 @@
 # Dodatek do modułu przenośnego dla skryptu zbierz.py: program w emulatorze przyjmuje polecenia przez port szeregowy
 # (dotknij, narysuj, wypisz klawisze) i dostaje zmyślone dane. Nigdy nie trafia na prawdziwy moduł.
 esphome:
+  build_flags:
+    - -DPOKAZ_WWW
   includes:
     - pokaz_www.h
 logger:
@@ -22,6 +24,7 @@ interval:
             kolaj::internet.kiedy = millis() | 1;
           }
           pokaz_www::zegar();
+          kolaj::bme.udawaj(1798449840, 21.6f, 1003.7f, 46);
           auto &b = kolaj::bateria;
           b.wl = true, b.adres = 0x40, b.v = 4.02f, b.i = b.sr_i = 142, b.w = 0.57f, b.proc = 83;
           std::string p;

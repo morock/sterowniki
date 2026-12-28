@@ -443,6 +443,9 @@ class Bateria {
 
   // co sekundę
   void tick(time_t teraz, bool czas_ok) {
+    #ifdef POKAZ_WWW
+    return;  // emulator: wartości wpisuje narzedzia/pokaz_www
+    #endif
     if (!wl) return;
     if (zmiana_ && --zmiana_ == 0) zapisz();
     const uint32_t ms = esphome::millis();

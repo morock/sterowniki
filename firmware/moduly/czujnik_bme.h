@@ -47,6 +47,9 @@ class CzujnikBme {
   // co sekundę
   void tick(time_t teraz, bool czas_ok, uint32_t ms) {
     if (czas_ok) w.ustal(teraz, ms);
+    #ifdef POKAZ_WWW
+    return;
+    #endif
     if (!jest_) {
       if (ms < 6000 || (int32_t) (ms - nast_) < 0) return;
       nast_ = ms + CO_ILE;
@@ -89,6 +92,22 @@ class CzujnikBme {
     koc.log(pogoda::K_OK, esphome::str_sprintf("%s 0x%02X (SDA IO%d, SCL IO%d)", uklad(), adres, d, c));
     return true;
   }
+
+  #ifdef POKAZ_WWW
+  // emulator: zmyślone odczyty i tydzień wykresu dla narzedzia/pokaz_www
+  void udawaj(time_t teraz, float t, float hpa, float wilg) {
+    if (w.znany() && ile_ == 0) {
+      ile_ = 1;
+      for (int i = 0; i < 1000; i++) w.dodaj((int16_t) ((hpa + 6 * sinf((999 - i) / 140.0f) + 2.5f * sinf((999 - i) / 31.0f)) * 10), 1, teraz - (999 - i) * 600, 0);
+      zmiana_ = -1.6f;
+    }
+    z_ = {1, 27, 22, 0x76, 0, {}};
+    jest_ = czip_.bme = true;
+    pogoda::czujniki.bme = 0;
+    pogoda::czujniki.zajmij(0), pogoda::czujniki.zajmij(1);
+    o.temp = t, o.hpa = hpa, o.wilg = wilg;
+  }
+  #endif
 
  private:
   struct Zapis {
