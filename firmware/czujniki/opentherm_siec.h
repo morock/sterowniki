@@ -23,7 +23,7 @@ inline RekOt pelne(const Lacze &l, uint32_t ms) {
   x.cisn_naw = i16(d.cisn_naw, 1), x.cisn_wyw = i16(d.cisn_wyw, 1);
   for (int i = 0; i < 3; i++) x.u[i] = i16(d.u(i), 1);
   x.moc = u8(std::isnan(d.wydajnosc) ? -1 : (int) d.wydajnosc);
-  x.zadane = procent(l.postoj_od && ms - l.postoj_od < Lacze::POSTOJ_MS ? 0 : l.bieg);
+  x.zadane = procent(l.postoj_od && minelo(ms, l.postoj_od) < Lacze::POSTOJ_MS ? 0 : l.bieg);
   x.kod = u8(d.kod), x.komunikat = u8(d.komunikat), x.mroz = u8(d.mroz), x.stan = u8(d.stan);
   x.flagi = (l.polaczony(ms) ? 1 : 0) | (l.sterowany(ms) ? 2 : 0);
   x.dobre = d.ok, x.zle = d.bledow + d.cisz;
@@ -45,7 +45,7 @@ struct SiecRek {
   // co sekundę; godz = godzina lokalna od 1970, dzien = dzień roku; bez zegara godz = 0
   void tick(uint32_t ms, uint32_t godz, int dzien) {
     if (wietrz && (l.bieg != wietrz || l.postoj(ms))) wietrz = 0;  // zmienione w HA
-    if (wietrz && ms - wietrz_od_ >= WIETRZ_MS) wietrz = 0, l.ustaw(przed_), loguj_("Koniec wietrzenia");
+    if (wietrz && minelo(ms, wietrz_od_) >= WIETRZ_MS) wietrz = 0, l.ustaw(przed_), loguj_("Koniec wietrzenia");
     if (l.polaczony(ms)) bylo_ = true, ost_lacz_ = ms;
     if (!godz) return;
     if (dzien != dzien_) dzien_ = dzien, tmin_[0] = tmin_[1] = tmax_[0] = tmax_[1] = NAN;
@@ -74,7 +74,7 @@ struct SiecRek {
   }
 
   std::string ostrzezenie(uint32_t ms) const {
-    if (bylo_ && ms - ost_lacz_ > 60000) return "rekuperator nie odpowiada";
+    if (bylo_ && minelo(ms, ost_lacz_) > 60000) return "rekuperator nie odpowiada";
     if (l.d.kod > 0 && !*opor(l.d)) return "usterka rekuperatora, kod " + std::to_string(l.d.kod);
     if (l.d.stan >= 0 && l.d.stan & 0x20) return "brudny filtr rekuperatora";
     return "";
@@ -143,7 +143,7 @@ struct SiecRek {
     x.u.ost_bieg = l.bieg;
     x.sprawnosc = NAN;
     x.wietrz = wietrz;
-    x.wietrz_s = wietrz ? (WIETRZ_MS - (ms - wietrz_od_)) / 1000 : 0;
+    x.wietrz_s = wietrz ? (WIETRZ_MS - (minelo(ms, wietrz_od_))) / 1000 : 0;
     x.sol[0] = sol_[0], x.sol[1] = sol_[1], x.ost_polecenie = ost_pol_, x.ost_wynik = ost_wynik_;
     pakiet_(S_REK, &x, sizeof x, false);
     RekDod y{};

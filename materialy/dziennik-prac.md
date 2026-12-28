@@ -258,3 +258,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - **28.12, 0.78 w kanale testowym** (decyzja właściciela). Na płytce niesprawdzona: przeszła testy logiki, kompilacje i start w emulatorze.
 - **28.12, 0.79 (gałąź, niewydane):** ekran Parametry rekuperatora i pakiet od Wemosa / ESP32 (0.4.2). Obejrzany w emulatorze po polsku i angielsku; na płytce niesprawdzony. Doszły wykresy ciśnień w kanałach i przepływu z 7 dni. Pomiar ciśnień z filtrem na czerpni zapisany (88 / 22 Pa przy 69 / 70 m³/h).
 - 28.12, po południu: 0.79 wydana do testów (tylko 28p). Emulator: start i cały Pokaz bez awarii; na płytce i z prawdziwymi danymi OpenTherm niesprawdzona.
+- 28.12: ekran Parametry (0.79) sprawdzony na Mobilna1 z prawdziwymi danymi. Adapter OpenTherm przepięty na ESP32, działa (na początku luźna masa). Czujniki 0.4.5: poprawiony chwilowy fałszywy błąd połączenia (zegary ESPHome i esp_timer różnią się o 1 ms).

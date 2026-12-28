@@ -3,11 +3,12 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
-Rekuperator przez OpenTherm (Wemos i ESP32): 0.4.4 - 2026-12-28
+Rekuperator przez OpenTherm (Wemos i ESP32): 0.4.5 - 2026-12-28
   - Odczyt Brink HR Small bez błędów: przepływy, ciśnienia, temperatury, kod, filtr, nastawy U1-U3. Moduły z ekranem (od 0.79) pokazują wszystko naraz.
   - Biegi 1-3 działają, gdy sterownik ścienny jest odłączony. Podłączony ma pierwszeństwo: rekuperator potwierdza polecenie, ale go nie wykonuje.
   - Poprawiony przelicznik: biegi 1-3 to teraz ok. 70, 100 i 150 m3/h (0.4.2 dawała 86, 123 i 183).
   - Historia ciśnień w kanałach i przepływu z 7 dni dla wykresów na ekranach (ESP32 pamięta ją po restarcie, Wemos nie).
+  - Poprawka: na ESP32 stan połączenia mignął czasem na „Blad: OK” mimo działającej łączności.
   - Kody 3 i 6 to nie usterka, tylko duży opór nawiewu albo wywiewu.
 
 KinCony KC868-A6: 0.2.4 - 2026-12-27

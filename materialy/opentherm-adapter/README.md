@@ -35,7 +35,7 @@ Różnica wobec działającego projektu brink_openhab: tam stale czytany jest te
 na stałym ciśnieniu (duży opór), C6 = to samo dla wywiewu. Najpewniej więc ID 72 podaje też komunikaty C; do potwierdzenia na wyświetlaczu. Od 0.4.1 kody 3 i 6 nie są alarmem, tylko dopiskiem „duży opór”.
 Samo włączenie pytania o stan (ID 70) nic nie zmieniło w pracy na biegu 1.
 
-**ESP32:** `rekuperacja-opentherm-dom.yaml`, adapter na GPIO22 (nadawanie, żółty) i GPIO21 (odbiór, pomarańczowy), obok przekaźników. Skompilowane, na płytce niesprawdzone.
+**ESP32:** `rekuperacja-opentherm-dom.yaml`, adapter na GPIO22 (nadawanie, żółty) i GPIO21 (odbiór, pomarańczowy), obok przekaźników. Działa na HR Small od 28.12.2026. Luźny brązowy (GND) dawał tysiące zmian na sekundę na odbiorze i „Brak odpowiedzi”.
 
 **Sterowanie działa (28.12, po odłączeniu sterownika ściennego):** z podłączonym sterownikiem rekuperator tylko potwierdzał polecenia, bez niego zmienia wydatek po ok. 10-20 s. Średnie z ostatnich 30 s, filtr na czerpni założony:
 

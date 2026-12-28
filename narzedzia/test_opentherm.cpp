@@ -50,7 +50,7 @@ int main() {
   l.pytaj_o_stan = true; for (int i = 0; i < 16; i++) krok(4, 0, 0x21); SPR(l.d.stan == 0x21); l.pytaj_o_stan = false;
   { Lacze q; for (int i = 0; i < 6; i++) q.d.przyjmij({89, (uint8_t) i}, 0x40000000u | i << 8 | (i % 2 ? 1 : 44)); SPR(q.d.u(0) == 300 && q.d.u(2) == 300 && std::isnan(q.d.nawiew)); q.d.brak(); SPR(std::isnan(q.d.u(1)));
     int b = 0; uint32_t t = 0; for (int i = 0; i < 6 * ILE; i++) { q.polecono = nz(t += 1000); q.nastepne_pytanie(t); if (q.teraz.id == 89 && q.teraz.tsp < 6) b |= 1 << q.teraz.tsp; } SPR(b == 63); }
-  krok(7, 0, 0); SPR(l.wynik == W_NIEZNANE && l.polaczony(ms));
+  krok(7, 0, 0); SPR(l.wynik == W_NIEZNANE && l.polaczony(ms)); SPR(l.polaczony(l.ostatnie_ok - 1) && l.stan(l.ostatnie_ok - 1) == "Polaczony" && !l.polaczony(l.ostatnie_ok + 0x90000000u) && minelo(100, 100) == 0 && minelo(105, 100) == 5);
   l.spisz(); int n = 0; while (l.spis >= 0) { krok(n % 2 ? 7 : 4, 1, 2); SPR(!l.wiersz.empty() && l.teraz.id != 70); n++; } SPR(n == Lacze::SPIS - 1);
   for (int i = 0; i < 25; i++) krok(0, 0, 0, true);
   SPR(!l.polaczony(ms) && std::isnan(l.d.dwor) && l.d.kod == -1); puts(l.stan(ms).c_str());

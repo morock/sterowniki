@@ -28,6 +28,8 @@ inline uint32_t polecenie(uint8_t proc) {
   return nieparzyste(r) ? r | 0x80000000u : r;
 }
 enum Wynik : uint8_t { W_DOBRZE, W_NIEZNANE, W_ZLE_DANE, W_PARZYSTOSC, W_INNE, W_ZAKLOCENIE, W_CISZA };
+// ESPHome i esp_timer liczą milisekundy osobno i mogą się różnić o 1 ms: "od" bywa odrobinę późniejsze niż "ms"
+inline uint32_t minelo(uint32_t ms, uint32_t od) { return od - ms - 1 < 1000 ? 0 : ms - od; }
 inline const char *opis(Wynik w) {
   static const char *const O[] = {"OK", "rekuperator nie zna tego parametru", "zle dane", "blad parzystosci",
                                   "odpowiedz na co innego", "zaklocenie", "brak odpowiedzi"};
@@ -143,13 +145,13 @@ struct Lacze {
   bool pisze = false;
   static const uint32_t POSTOJ_MS = 3600000, CO_MS = 8000;
   bool postoj(uint32_t ms) {
-    if (postoj_od && ms - postoj_od >= POSTOJ_MS) postoj_od = 0;
+    if (postoj_od && minelo(ms, postoj_od) >= POSTOJ_MS) postoj_od = 0;
     return postoj_od != 0;
   }
   void stoj(bool tak, uint32_t ms) { postoj_od = tak ? nz(ms) : 0, polecono = 0; }
   void ustaw(int b) { if (b >= 1 && b <= 3) bieg = b, postoj_od = 0, polecono = 0; }
   uint8_t zadane(uint32_t ms) { return procent(postoj(ms) ? 0 : bieg); }
-  bool sterowany(uint32_t ms) const { return przyjeto && ms - przyjeto < 30000; }
+  bool sterowany(uint32_t ms) const { return przyjeto && minelo(ms, przyjeto) < 30000; }
   Odbiornik odb;
   Dane d;
   bool pytaj_o_stan = false;
@@ -165,7 +167,7 @@ struct Lacze {
   void spisz() { if (spis < 0) spis = 0; }
   bool pora(uint32_t ms) const { return !czeka && (int32_t) (ms - nastepne) >= 0; }
   uint32_t nastepne_pytanie(uint32_t ms) {
-    pisze = !polecono || ms - polecono >= CO_MS;  // polecenie przed pytaniami, powtarzane także w czasie spisu
+    pisze = !polecono || minelo(ms, polecono) >= CO_MS;  // polecenie przed pytaniami, powtarzane także w czasie spisu
     if (pisze) {
       polecono = nz(ms);
       teraz = {ID_WYDATEK, 0};
@@ -188,7 +190,7 @@ struct Lacze {
   bool sprawdz(uint32_t ms) {
     if (!czeka) return false;
     const auto s = odb.stan;
-    if (s != Odbiornik::GOTOWE && s != Odbiornik::BLAD && ms - wyslane < 900) return false;
+    if (s != Odbiornik::GOTOWE && s != Odbiornik::BLAD && minelo(ms, wyslane) < 900) return false;
     czeka = false;
     const uint32_t r = odb.ramka;
     wynik = s == Odbiornik::GOTOWE ? ocen(pyt, r) : s == Odbiornik::CZEKA ? W_CISZA : W_ZAKLOCENIE;
@@ -211,7 +213,7 @@ struct Lacze {
     }
     return true;
   }
-  bool polaczony(uint32_t ms) const { return ostatnie_ok && ms - ostatnie_ok < 20000; }
+  bool polaczony(uint32_t ms) const { return ostatnie_ok && minelo(ms, ostatnie_ok) < 20000; }
   std::string stan(uint32_t ms) const {
     if (polaczony(ms)) return spis >= 0 ? "Polaczony, spis parametrow " + std::to_string(spis) + "/" + std::to_string(SPIS) : "Polaczony";
     if (d.bledow + d.cisz < 3) return "Laczenie";
