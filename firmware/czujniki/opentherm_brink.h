@@ -143,14 +143,22 @@ struct Lacze {
   int bieg = 1;
   uint32_t postoj_od = 0, polecono = 0, przyjeto = 0;
   bool pisze = false;
-  static const uint32_t POSTOJ_MS = 3600000, CO_MS = 8000;
+  static const uint32_t POSTOJ_MS = 3600000, CO_MS = 8000, RECZNY_MS = 7200000;
+  // wydatek w % zamiast biegu, na próby: najwyżej 2 h, kończy go też zmiana biegu; 0 = wyłączony
+  uint8_t reczny = 0;
+  uint32_t reczny_od = 0;
+  void ustaw_reczny(int p, uint32_t ms) { reczny = p < 0 ? 0 : p > 100 ? 100 : p, reczny_od = nz(ms), polecono = 0; }
+  uint8_t reczny_teraz(uint32_t ms) const { return reczny && minelo(ms, reczny_od) < RECZNY_MS ? reczny : 0; }
   bool postoj(uint32_t ms) {
     if (postoj_od && minelo(ms, postoj_od) >= POSTOJ_MS) postoj_od = 0;
     return postoj_od != 0;
   }
   void stoj(bool tak, uint32_t ms) { postoj_od = tak ? nz(ms) : 0, polecono = 0; }
-  void ustaw(int b) { if (b >= 1 && b <= 3) bieg = b, postoj_od = 0, polecono = 0; }
-  uint8_t zadane(uint32_t ms) { return procent(postoj(ms) ? 0 : bieg); }
+  void ustaw(int b) { if (b >= 1 && b <= 3) bieg = b, postoj_od = 0, polecono = 0, reczny = 0; }
+  uint8_t zadane(uint32_t ms) {
+    if (reczny && !reczny_teraz(ms)) reczny = 0;
+    return postoj(ms) ? 0 : reczny ? reczny : procent(bieg);
+  }
   bool sterowany(uint32_t ms) const { return przyjeto && minelo(ms, przyjeto) < 30000; }
   Odbiornik odb;
   Dane d;

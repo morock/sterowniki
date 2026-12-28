@@ -46,3 +46,18 @@ interval:
             if (!l.postoj(ms)) l.stoj(true, ms);
             l.postoj_od = ms ? ms : 1;  // OFF wybrany przez użytkownika albo harmonogram trwa do zmiany
           } else if (l.postoj(ms) || l.bieg != (tryb ? tryb : 1)) l.ustaw(tryb ? tryb : 1);
+
+number:
+  - platform: template
+    name: "Wydatek ręczny (próby)"
+    icon: mdi:fan
+    min_value: 0
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+    entity_category: config
+    update_interval: 5s
+    lambda: return ot::lacze.reczny_teraz(millis());
+    set_action:
+      - lambda: ot::lacze.ustaw_reczny((int) x, millis());

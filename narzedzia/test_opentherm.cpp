@@ -60,6 +60,9 @@ int main() {
   l.nr = 0; l.pytaj_o_stan = false; for (int i = 0; i < 28; i++) krok(4, -1, 5);
   { Ekranik e; std::string s; for (int i = 0; i < 8; i++, ms += 2000) e.nastepna(l, ms, "192.168.1.101"), s += e.k.tytul + "=" + e.k.duze + "|"; puts(s.c_str());
     SPR(s.rfind("Z dworu=", 0) == 0 && s.find("BRAK") == std::string::npos && s.find("nan") == std::string::npos && s.find("Nawiew=1285|") != std::string::npos); }
+  { Lacze r; r.ustaw_reczny(5, 1000); SPR(r.zadane(2000) == 5 && r.reczny_teraz(2000) == 5 && r.nastepne_pytanie(2000) == polecenie(5));
+    r.stoj(true, 3000); SPR(r.zadane(3000) == 0); r.stoj(false, 0); SPR(r.zadane(4000) == 5 && r.zadane(1000 + Lacze::RECZNY_MS) == 32);
+    r.ustaw_reczny(5, 1000), r.ustaw(2); SPR(r.zadane(2000) == 45); r.ustaw_reczny(250, 1000); SPR(r.zadane(2000) == 100); r.ustaw_reczny(0, 1000); SPR(r.zadane(2000) == 45); }
   auto p = pytanie(80); SPR(ocen(p, odp(p, 4, 0, 0) ^ 1) == W_PARZYSTOSC && ocen(p, odp(pytanie(81), 4, 0, 0)) == W_INNE);
   printf("%d/%d\n", ile_t - zle, ile_t); return zle != 0;
 }

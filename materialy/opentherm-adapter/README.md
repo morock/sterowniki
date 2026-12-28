@@ -77,3 +77,7 @@ Odzysk z temperatury nawiewu jest zawyżony, gdy nawiew jest słabszy od wywiewu
 
 Równe przepływy i kod 0 były już przed czyszczeniem, po wyłączeniu i włączeniu rekuperatora (bieg 1: 210 / 73 Pa). Przyczyna zmiany nieustalona. Na biegu 1 ciśnienie nawiewu po czyszczeniu waha się 185-201 Pa.
 Instrukcja: 75 m³/h = 40 Pa, 100 = 80 Pa, 150 = 160 Pa. Nawiew ma więc na biegu 1 ok. 3 razy większy opór, niż powinien, wywiew jest w porządku.
+
+**Gdzie jest opór nawiewu (28.12, bieg 1, 86 m³/h):** anemostaty nawiewne otwarte na maksimum: 210-217 Pa, bez poprawy. Zdjęty przewód nawiewny z króćca rekuperatora: 159 Pa.
+Kanały w domu biorą więc ok. 50-55 Pa, zgodnie z instrukcją, a ok. 160 Pa zostaje w rekuperatorze albo od strony czerpni. Następne próby: bez filtra nawiewu, potem bez rury czerpni.
+Odczyty odświeżają się po kolei, więc po zmianie biegu trzeba odczekać ok. 1,5 minuty.

@@ -23,7 +23,7 @@ inline RekOt pelne(const Lacze &l, uint32_t ms) {
   x.cisn_naw = i16(d.cisn_naw, 1), x.cisn_wyw = i16(d.cisn_wyw, 1);
   for (int i = 0; i < 3; i++) x.u[i] = i16(d.u(i), 1);
   x.moc = u8(std::isnan(d.wydajnosc) ? -1 : (int) d.wydajnosc);
-  x.zadane = procent(l.postoj_od && minelo(ms, l.postoj_od) < Lacze::POSTOJ_MS ? 0 : l.bieg);
+  x.zadane = l.postoj_od && minelo(ms, l.postoj_od) < Lacze::POSTOJ_MS ? 0 : l.reczny_teraz(ms) ? l.reczny : procent(l.bieg);
   x.kod = u8(d.kod), x.komunikat = u8(d.komunikat), x.mroz = u8(d.mroz), x.stan = u8(d.stan);
   x.flagi = (l.polaczony(ms) ? 1 : 0) | (l.sterowany(ms) ? 2 : 0);
   x.dobre = d.ok, x.zle = d.bledow + d.cisz;
