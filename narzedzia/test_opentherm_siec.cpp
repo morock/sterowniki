@@ -42,6 +42,9 @@ int main() {
   daj(S_CHCE_CZ, "\0", 1); SyncCzujniki c; wez(c, 0); SPR(c.c[1].t == 243 && c.c[2].t == SYNC_BRAK && c.glowny == 0 && c.hist[23] == 80);
   daj(S_CHCE, "\xff", 1, "opentherm"); SPR(out.empty());
   ms += 70000; SPR(s.ostrzezenie(ms) == "rekuperator nie odpowiada"); l.ostatnie_ok = ms; s.tick(ms, 0, 0); l.d.kod = 5; SPR(s.skrot(ms) == "usterka rekuperatora, kod 5");
+  l.d.kod = 3; puts(s.skrot(ms).c_str()); SPR(s.ostrzezenie(ms).empty() && s.skrot(ms).find("duzy opor nawiewu") != std::string::npos && s.skrot(ms).size() < 42);
+  l.d.kod = 6; SPR(s.ostrzezenie(ms).empty() && s.skrot(ms).find("wywiewu") != std::string::npos);
+  l.d.kod = 3, l.d.stan = 1; SPR(s.ostrzezenie(ms) == "usterka rekuperatora, kod 3"); l.d.stan = -1, l.d.kod = 5;
   for (int n = 0; n < 200; n++) { std::vector<uint8_t> b(n, 0x43); s.odbierz(b.data(), n, ms); }
   printf("%d/%d\n", ile_t - zle, ile_t);
   return zle != 0;

@@ -118,6 +118,13 @@ struct Dane {
   }
 };
 
+// ID 72 oddaje też komunikaty pracy z menu rekuperatora (C3, C6), nie tylko usterki (F2, F5, F9, F10).
+// Przy C3/C6 wentylator trzyma stałe ciśnienie, bo opór w kanale jest za duży; flaga usterki (ID 70, bit 0) jest wtedy zgaszona.
+inline const char *opor(const Dane &d) {
+  if (d.stan >= 0 && d.stan & 1) return "";
+  return d.kod == 3 ? "duzy opor nawiewu" : d.kod == 6 ? "duzy opor wywiewu" : "";
+}
+
 // Biegi jak U1-U3 tego rekuperatora (70, 100, 150 m³/h) w % największego wydatku (180 m³/h); 0 = postój
 inline uint8_t procent(int bieg) {
   static const uint8_t P[4] = {0, 39, 56, 83};
@@ -242,7 +249,8 @@ inline bool kartka(Lacze &l, int nr, uint32_t ms, const std::string &ip, Kartka 
       return true;
     case 7:
       if (d.kod <= 0) return false;
-      k = {"Kod usterki", std::to_string(d.kod), ""};
+      if (*opor(d)) k = {d.kod == 3 ? "Opór naw." : "Opór wyw.", "KOD " + std::to_string(d.kod), "sprawdź filtr"};
+      else k = {"Kod usterki", std::to_string(d.kod), ""};
       return true;
     case 8: k = {"Odbiór", liczba("%.0f%%", razem ? 100.0f * d.ok / razem : 0), "dobrych " + std::to_string(d.ok)}; return true;
     case 9: k = {"Wi-Fi", ip.empty() ? "BRAK" : "OK", ip}; return true;

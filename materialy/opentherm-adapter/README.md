@@ -31,4 +31,8 @@ biegi 39 / 56 / 83 % to 70 / 100 / 150 z 180 m³/h (przelicznik do potwierdzenia
 Czyli przyjęcie polecenia nie znaczy, że steruje. Bieg 1 też pewnie pochodzi z samego rekuperatora: 70 m³/h było już 8 s po starcie Wemosa, a wcześniej gniazdko odłączyło prąd.
 Różnica wobec działającego projektu brink_openhab: tam stale czytany jest też stan (ID 70), u nas ta prośba jest wyłączona przełącznikiem. Do sprawdzenia: włączyć ją i powtórzyć bieg 2.
 
+**Kod 3 (28.12, bieg 1):** ID 72 = 3 przy zgaszonej fladze usterki i filtra (ID 70), nawiew 69, wywiew 70 m³/h, ciśnienie 85-89 / 22 Pa. Instrukcja HR Small nie zna F3 (są F2, F5, F9, F10), a C3 = wentylator nawiewu
+na stałym ciśnieniu (duży opór), C6 = to samo dla wywiewu. Najpewniej więc ID 72 podaje też komunikaty C; do potwierdzenia na wyświetlaczu. Od 0.4.1 kody 3 i 6 nie są alarmem, tylko dopiskiem „duży opór”.
+Samo włączenie pytania o stan (ID 70) nic nie zmieniło w pracy na biegu 1.
+
 **ESP32:** `rekuperacja-opentherm-dom.yaml`, adapter na GPIO22 (nadawanie, żółty) i GPIO21 (odbiór, pomarańczowy), obok przekaźników. Skompilowane, na płytce niesprawdzone.

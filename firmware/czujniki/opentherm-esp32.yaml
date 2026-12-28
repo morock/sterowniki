@@ -21,7 +21,9 @@ esphome:
             rek_siec::rek.ot_ostrzezenie = [] { return ot::siec.ostrzezenie(millis()); };
             rek_siec::rek.ot_opis = [] {
               const auto &d = ot::lacze.d;
-              return ot::lacze.polaczony(millis()) && !std::isnan(d.nawiew) ? ot::liczba(", %.0f m3/h", d.nawiew) : std::string();
+              if (!ot::lacze.polaczony(millis())) return std::string();
+              std::string t = std::isnan(d.nawiew) ? "" : ot::liczba(", %.0f m3/h", d.nawiew);
+              return *ot::opor(d) ? t + ", " + ot::opor(d) : t;
             };
 
 interval:

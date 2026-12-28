@@ -50,7 +50,7 @@ struct SiecRek {
 
   std::string ostrzezenie(uint32_t ms) const {
     if (bylo_ && ms - ost_lacz_ > 60000) return "rekuperator nie odpowiada";
-    if (l.d.kod > 0) return "usterka rekuperatora, kod " + std::to_string(l.d.kod);
+    if (l.d.kod > 0 && !*opor(l.d)) return "usterka rekuperatora, kod " + std::to_string(l.d.kod);
     if (l.d.stan >= 0 && l.d.stan & 0x20) return "brudny filtr rekuperatora";
     return "";
   }
@@ -60,7 +60,8 @@ struct SiecRek {
     if (!l.polaczony(ms)) return "lacze z rekuperatorem";
     s = l.postoj(ms) ? std::string("postoj") : (wietrz ? "wietrzenie " : "bieg ") + std::to_string(l.bieg);
     if (!std::isnan(l.d.nawiew)) s += liczba(", %.0f m3/h", l.d.nawiew);
-    if (!std::isnan(l.d.cisn_naw) && !std::isnan(l.d.cisn_wyw)) s += liczba(", %.0f", l.d.cisn_naw) + liczba("/%.0f Pa", l.d.cisn_wyw);
+    if (*opor(l.d)) s += std::string(", ") + opor(l.d);
+    else if (!std::isnan(l.d.cisn_naw) && !std::isnan(l.d.cisn_wyw)) s += liczba(", %.0f", l.d.cisn_naw) + liczba("/%.0f Pa", l.d.cisn_wyw);
     return s;
   }
 
