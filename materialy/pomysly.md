@@ -365,3 +365,10 @@ Kolejność prac:
   https://github.com/Lateef20/car-telemetry (NEO-6M, wykrywanie przejazdu z GPS i akcelerometru, wysyłka tras po powrocie do domu).
 - **Pomysły:** Bociek w przeglądarce do wypróbowania; przycisk obecności „kto w domu”; ekran budzony radarem LD2410 (pin); lista zakupów; tanie godziny prądu; „gdzie zaparkowałem”;
   wymiana ustawień i układów między użytkownikami; start w emulatorze przed publikacją; breloczek RFID zamiast PIN-u.
+
+### Program awaryjny 1.6: stały pasek zasięgu i baterii (28.12.2026, użytkownik chce)
+- Przez cały czas w trybie awaryjnym, na każdym ekranie, widoczne: zasięg (dBm) i bateria (V, %, mA, ładowanie) oraz małe wykresy obu z ostatniej godziny.
+- Jest już: odczyty zasięgu i baterii (INA219 / INA3221) oraz duże wykresy na ekranach Sieć i Bateria. Brakuje wspólnego paska i małego wykresu.
+- Do ustalenia: miejsce na ekranie 320x240 (przyciski Naprawy) i czy pasek ma być też podczas wgrywania. Rysowanie nie może opóźniać wgrywania.
+- Ostatnia godzina zaczyna się od wejścia w tryb awaryjny, chyba że program główny zostawi swoje ostatnie próbki.
+- Wolne ok. 68 kB z 1 MB. Próba najpierw na Mobilna1 (ma miernik), po niej reszta.
