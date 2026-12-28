@@ -12,7 +12,10 @@ esphome:
               (s ? id(t2) : id(t1))->publish_state(t);
               if (!std::isnan(h)) (s ? id(h2) : id(h1))->publish_state(h);
             };
-            bme.podaj_cis = [](float p) { id(bme_cisnienie).publish_state(p); };
+            bme.podaj_cis = [](float p) {
+              id(bme_cisnienie).publish_state(p);
+              praca.dobry(PracaCzujnikow::CIS, p);
+            };
             bme.start();
   on_shutdown:
     - lambda: 'kolaj::bme.w.zapisz();'

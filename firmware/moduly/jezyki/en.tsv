@@ -1645,3 +1645,57 @@ Wywiew	Exhaust
 Z dworu	From outside
 Z domu	From home
 Przeplyw nawiewu	Supply flow
+Uklad kafelkow	Tile layout
+Praca czujnikow	Sensor health
+widoczne: %d	visible: %d
+automatyczny	automatic
+Dotknij nazwy, zeby ja zmienic. TAK = widac obok zegara, najwyzej 4. Ukryty czujnik dalej mierzy.	Tap a name to change it. YES = shown next to the clock, 4 at most. A hidden sensor keeps measuring.
+Miejsca sa 4 - ukryj cos	Only 4 fit - hide one
+Nazwa kafelka	Tile name
+Zmien nazwe	Change name
+Nazwa domyslna	Default name
+Zmienia sie tylko podpis kafelka.	Only the tile label changes.
+Gotowe nazwy:	Ready-made names:
+Salon	Living room
+Kuchnia	Kitchen
+Sypialnia	Bedroom
+Lazienka	Bathroom
+Pin i czujnik zostaja te same, zmienia sie tylko podpis.	The pin and sensor stay the same, only the label changes.
+Czujnik: 	Sensor: 
+ na IO%d	 on IO%d
+skoki	jumps
+przerwy	gaps
+ temu	 ago
+brak od 	silent since 
+brak od startu modulu	silent since start
+%d milczy	%d silent
+, %d sprawdz	, %d to check
+%d do sprawdzenia	%d to check
+wszystko dobrze	all good
+Raport pojawi sie po pierwszym odczycie czujnika.	The report appears after the first sensor reading.
+Ostatnie 24 godziny	Last 24 hours
+Mierze od 	Measuring for 
+jeszcze licze	still counting
+odczyty %d%%	readings %d%%
+, przerwy: %d	, gaps: %d
+, skoki: %d	, jumps: %d
+bez zmian przez 	no change for 
+Doba. Czerwone = brak odczytu, zolte = stoi	24 h. Red = no reading, yellow = stuck
+Odczyty: jeszcze licze	Readings: still counting
+Odczyty: %d%%	Readings: %d%%
+Przerwy: %d, najdluzsza 	Gaps: %d, longest 
+Przerwy: nie bylo	Gaps: none
+Dziwne skoki: %d, najwiekszy %.1f	Odd jumps: %d, largest %.1f
+Dziwne skoki: nie bylo	Odd jumps: none
+Bez zmian: od 	No change since 
+Wartosc zmienia sie na biezaco	The value keeps changing
+Wniosek: czujnik nie odpowiada. Sprawdz wtyczke, zasilanie 3.3 V i przewod.	Conclusion: the sensor is not responding. Check the plug, 3.3 V power and the wire.
+Wniosek: przerwy i skoki to najczesciej luzny przewod albo za dlugi kabel.	Conclusion: gaps and jumps usually mean a loose wire or a cable that is too long.
+Wniosek: dawno nie bylo zadnej zmiany. Ogrzej czujnik dlonia; jesli nic nie drgnie, zawiesil sie.	Conclusion: no change for a long time. Warm the sensor with your hand; if nothing moves, it has frozen.
+Za malo danych, zajrzyj pozniej.	Not enough data, check back later.
+Wniosek: czujnik pracuje dobrze.	Conclusion: the sensor works well.
+Bieg rek.	Vent. speed
+przewietrz	ventilate
+wietrzenie	airing
+milczy	silent
+Licz od nowa	Start over

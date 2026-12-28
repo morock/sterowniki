@@ -93,6 +93,9 @@ class Domownicy {
   bool moze_zmieniac() const { return serwis() || serwisant() < 0; }
   bool zamkniete(int ekran) const {
     if (!u.blokada || serwis() || serwisant() < 0) return false;
+    #ifdef Z_REK_OT
+    if (ekran == E_KAFLE || ekran == E_KAFNAZWA) return true;
+    #endif
     switch (ekran) {
       case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MONITOR: case E_MONPLIKI: case E_MAG: case E_PODLACZ: case E_WPS: case E_KOPIA: case E_URZ: return true;
       default: return false;

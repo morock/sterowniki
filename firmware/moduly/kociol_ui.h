@@ -34,7 +34,7 @@ using pogoda::barwa;
 enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_PORCJA = 8, E_USTAWIENIA = 9, E_AKW = 10, E_MODULY = 11, E_HARM = 12, E_MENU = 13,
                  E_FUNKCJA = 14, E_WPIS = 15, E_WIFI = 16, E_CZUJNIKI = 17, E_BUDZIKI = 18, E_BUDZIK = 19, E_MAG = 23,
                  E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33,
-                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_ZDALNY = 45, E_POBOR = 47, E_MONITOR = 48, E_MONPLIKI = 49, E_CONOWEGO = 50, E_POPIOL = 51, E_DODAJ = 52, E_GPS = 53, E_CISWYK = 55 /* 54 = ekran Kot */, E_REK_OT = 56, E_SIECWYK = 44 };
+                 E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_ZDALNY = 45, E_POBOR = 47, E_MONITOR = 48, E_MONPLIKI = 49, E_CONOWEGO = 50, E_POPIOL = 51, E_DODAJ = 52, E_GPS = 53, E_CISWYK = 55 /* 54 = ekran Kot */, E_REK_OT = 56, E_KAFLE = 57, E_KAFNAZWA = 58, E_PRACA = 59, E_PRACA1 = 60, E_SIECWYK = 44 };
 // co pokazuje strona główna
 enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE, V_RADIO };
 
@@ -78,7 +78,10 @@ enum Akcja {
   A_KOP_WSP0 = A_MIASTO0 + 5, A_KOP_WSZ0 = A_KOP_WSP0 + 8,  // + kopia ustawień na karcie
   A_AKW0 = A_KOP_WSZ0 + 8, A_MODUL0 = A_AKW0 + 8,  // A_AKW0 + czujnik, A_MODUL0 + miejsce na liście (0 = ten moduł)
   A_KLUCZ = A_MODUL0 + 100,  // klucz_www.h
-  A_NOWOSCI_POZNIEJ  // nowosci.h
+  A_NOWOSCI_POZNIEJ,  // nowosci.h
+  // kafelki_ekran.h: + numer kafelka (kafelki.h) albo czujnika
+  A_KAFLE, A_KAF_AUTO, A_KAF_G0, A_KAF_D0 = A_KAF_G0 + 12, A_KAF_W0 = A_KAF_D0 + 12, A_KAF_N0 = A_KAF_W0 + 12,
+  A_KAFN_WPISZ = A_KAF_N0 + 12, A_KAFN_DOM, A_KAFN_GOT0, A_PRACA = A_KAFN_GOT0 + 6, A_PRACA_ZERUJ, A_PRACA0, A_PRACA_OST = A_PRACA0 + 6
 };
 
 // zwykłe ustawienie trzymane w strukturze programu (bez encji Home Assistanta - oszczędność RAM)

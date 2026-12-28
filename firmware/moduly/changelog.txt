@@ -27,6 +27,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.83 - 2026-12-28 (testowa, kafelki i praca czujników)
+  - Układ kafelków obok zegara (Ustawienia, Moduł): kolejność i to, co widać: czujniki, ciśnienie, pogoda, bieg rekuperatora i CO2, najwyżej 4.
+    Ukryty czujnik dalej mierzy. Automatycznie przywraca dawny układ. Dopóki nic nie zmienisz, ekran wygląda jak dotąd.
+  - Nazwy: dotknij nazwy na liście. Własna z klawiatury albo gotowa: Salon, Kuchnia, Sypialnia, Łazienka, Piwnica, Na dworze.
+  - Praca czujników (Ustawienia, Moduł): ile odczytów się udało, przerwy, dziwne skoki i wartość, która stoi, z ostatnich 24 godzin. Po dotknięciu wykres i wniosek.
+
 v0.82 - 2026-12-28 (testowa, pytanie przed aktualizacją)
   - Sprawdź aktualizację: gdy jest nowa wersja, moduł pyta "Aktualizować?" i czeka na Aktualizuj albo Później, także przy włączonej automatycznej aktualizacji.
     Później odkłada ją o 6 godzin. Bez odpowiedzi automat wraca po 10 minutach bez dotykania ekranu.

@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.82"
+  wersja: "0.83"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -132,7 +132,10 @@ esphome:
     - gps_ekran.h
     - zmiany_dane.h
     - co_nowego.h
+    - kafelki.h
+    - praca_czujnikow.h
     - ekrany.h
+    - kafelki_ekran.h
     - wykres_sd.h
     - blokada.h
     - pokaz.h
@@ -389,6 +392,23 @@ esphome:
                          "${pogoda_miasto}", ${pogoda_lat}f, ${pogoda_lon}f);
               if (strcmp(uklad.u.nazwa, "${dawna_nazwa}") == 0) Uklad::ustaw(uklad.u.nazwa, sizeof(uklad.u.nazwa), pogoda::bez_ogonkow("${friendly_name}"));
               uklad.nazwy_czujnikow();
+              #ifdef Z_REK_OT
+              kafle.wczytaj();
+              praca.zapisz = [](uint8_t z) {
+                nvs_handle_t h;
+                if (pogoda::pamiec.otworz("kolaj_ekr", NVS_READWRITE, &h) != ESP_OK) return;
+                nvs_set_u8(h, "praca", z);
+                nvs_commit(h);
+                nvs_close(h);
+              };
+              {
+                nvs_handle_t h;
+                if (pogoda::pamiec.otworz("kolaj_ekr", NVS_READONLY, &h) == ESP_OK) {
+                  nvs_get_u8(h, "praca", &praca.znane);
+                  nvs_close(h);
+                }
+              }
+              #endif
               Uklad::ustaw(sync_modul.wybrany, sizeof(sync_modul.wybrany), uklad.u.zrodlo);
               kui.io_glosnik = ${io_glosnik};
             }
@@ -1063,6 +1083,9 @@ interval:
           if (webasto.tick()) id(webasto_wl).turn_off();
           if (millis() / 1000 % 5 == 0) kui.ssid = wifi::global_wifi_component->is_connected() ? id(wifi_ssid).state : std::string();
           uklad.tick();
+          #ifdef Z_REK_OT
+          praca.tick(millis());
+          #endif
           bateria.tick(ts, ok);
           zasieg.tick(ts, ok, millis(), wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN, !bateria.test.trwa() && !pobor.trwa() && !monitor.trwa());
           {  // ochrona baterii (v0.29) i oszczędzanie (v0.46, oszczedzanie.h): zapis na kartę, przygaszanie, uśpienie
@@ -1495,6 +1518,12 @@ interval:
           // otwarte ustawienia rekuperatora w sieci: potrzebne świeże dane (podpis poleceń)
           if (id(ekran) == E_USTAWIENIA && kui.grupa >= 0 && kui.grupa < kui.spis() && strcmp(kui.poz[kui.grupa].nazwa, "REKUPERATOR W SIECI") == 0)
             sync_modul.chce_rola = M_REKUPERACJA;
+          #ifdef Z_REK_OT
+          // kafelki Bieg rek. i CO2 obok zegara (v0.83)
+          if (sync_modul.chce_rola == M_ROL && id(backlight).remote_values.is_on() &&
+              (id(ekran) == E_KAFLE || id(ekran) == E_REK_OT || (id(ekran) == 0 && kui.co == V_ZEGAR && (kafle.widac(kafle.gdzie(KF_BIEG)) || kafle.widac(kafle.gdzie(KF_CO2))))))
+            sync_modul.chce_rola = M_REKUPERACJA;
+          #endif
           sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
 
           if (id(ekran) == 0) domownicy.wyloguj();
@@ -1799,6 +1828,42 @@ script:
           }
           #ifdef Z_REK_OT
           if (a == A_NOWOSCI_POZNIEJ) return nowosci.pozniej(millis());
+          if (a >= A_KAFLE && a <= A_PRACA_OST) {  // kafelki_ekran.h
+            if (a == A_KAFLE) return id(koc_otworz).execute(E_KAFLE);
+            if (a == A_PRACA) return id(koc_otworz).execute(E_PRACA);
+            if (a == A_PRACA_ZERUJ) praca.zeruj();
+            if (a >= A_PRACA0) {
+              praca_wybrany = a - A_PRACA0;
+              return id(koc_otworz).execute(E_PRACA1);
+            }
+            if (a >= A_KAF_N0 && a < A_KAFN_WPISZ) {
+              kaf_wybrany = a - A_KAF_N0;
+              return id(koc_otworz).execute(E_KAFNAZWA);
+            }
+            if (a == A_KAFN_WPISZ) {
+              wpis_otworz(W_CZUJNIK, kaf_wybrany);
+              wpis.wroc = E_KAFNAZWA;
+              return id(koc_otworz).execute(E_WPIS);
+            }
+            if (a >= A_KAFN_DOM && a < A_PRACA) {
+              kafel_nazwij(kaf_wybrany, a == A_KAFN_DOM ? "" : TL(KAF_GOTOWE[a - A_KAFN_GOT0]));
+              return id(koc_otworz).execute(E_KAFNAZWA);
+            }
+            if (a == A_KAF_AUTO) {
+              kafle.automat();
+              kafle_zmienione();
+            } else if (a < A_KAF_N0) {
+              kafle_zacznij();
+              const int k = (a - A_KAF_G0) % KF_ILE;
+              const bool ok = a >= A_KAF_W0 ? kafle.przelacz(k) : kafle.przesun(k, a >= A_KAF_D0 ? 1 : -1, kafel_na_liscie);
+              if (!ok && a >= A_KAF_W0) lv_label_set_text(id(koc_tytul), TL("Miejsca sa 4 - ukryj cos"));
+              if (!ok) return;
+              lv_label_set_text(id(koc_tytul), TL("Uklad kafelkow"));
+              kafle_zmienione();
+            }
+            lv_async_call(przebuduj, nullptr);
+            return;
+          }
           if (a == A_KLUCZ) {
             klucz_www.klik(millis());
             lv_async_call(przebuduj, nullptr);
@@ -2253,6 +2318,12 @@ script:
               }
               if (wpis.co == W_NAZWA && !wpis.t.empty()) Uklad::ustaw(uklad.u.nazwa, sizeof(uklad.u.nazwa), wpis.t);
               if (wpis.co == W_OPIS) Uklad::ustaw(uklad.u.opis, sizeof(uklad.u.opis), wpis.t);
+              #ifdef Z_REK_OT
+              if (wpis.co == W_CZUJNIK && wpis.nr >= pogoda::CZUJNIKI) {
+                kafel_nazwij(wpis.nr, wpis.t);
+                return otworz(poprzedni());
+              }
+              #endif
               if (wpis.co == W_CZUJNIK) {
                 Uklad::ustaw(uklad.u.cz[wpis.nr], sizeof(uklad.u.cz[0]), wpis.t);
                 uklad.nazwy_czujnikow();

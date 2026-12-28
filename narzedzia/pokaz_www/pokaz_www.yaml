@@ -24,6 +24,7 @@ interval:
             kolaj::internet.kiedy = millis() | 1;
           }
           pokaz_www::zegar();
+          kolaj::praca.udawaj(millis());
           kolaj::bme.udawaj(1798449840, 21.6f, 1003.7f, 46);
           auto &b = kolaj::bateria;
           b.wl = true, b.adres = 0x40, b.v = 4.02f, b.i = b.sr_i = 142, b.w = 0.57f, b.proc = 83;

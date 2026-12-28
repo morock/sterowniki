@@ -48,6 +48,9 @@ inline bool kopia_zapisz() {
   fprintf(f, "@budzik_glosnosc=%d\n@budzik_melodia=%d\n@drzemka=%d\n@obok_zegara=%d\n", u.bud_glos, u.bud_mel, uklad.drzemka_min(), u.prawa);
   fprintf(f, "@miasto=%s\n@szerokosc=%.4f\n@dlugosc=%.4f\n", u.miasto, u.lat, u.lon);
   fprintf(f, "@nazwa=%s\n@opis=%s\n@ekran_glowny=%d\n@odczyt=%d\n@zrodlo=%s\n@czujnik=%d\n", u.nazwa, u.opis, u.glowny, u.odczyt, u.zrodlo, u.czujnik);
+  #ifdef Z_REK_OT
+  if (kafle.wlasny()) fprintf(f, "@kafelki=%s\n", kafle.tekst().c_str());
+  #endif
   for (int i = 0; i < pogoda::CZUJNIKI; i++) fprintf(f, "@nazwa_czujnika%d=%s\n", i, u.cz[i]);
   const bool ok = !ferror(f);
   if (fclose(f) != 0 || !ok) {
@@ -84,6 +87,9 @@ inline bool kopia_wiersz(const char *klucz, const char *w, bool wszystko) {
     if (strcmp(k, "odczyt") == 0) return u.odczyt = n % M_ROL, true;
     if (strcmp(k, "zrodlo") == 0) return Uklad::ustaw(u.zrodlo, sizeof(u.zrodlo), w), true;
     if (strcmp(k, "czujnik") == 0) return u.czujnik = n, true;
+    #ifdef Z_REK_OT
+    if (strcmp(k, "kafelki") == 0) return kafle.z_tekstu(w) && (kafle.zapisz(), true);
+    #endif
     if (strncmp(k, "nazwa_czujnika", 14) == 0 && k[14] >= '0' && k[14] < '0' + pogoda::CZUJNIKI)
       return Uklad::ustaw(u.cz[k[14] - '0'], sizeof(u.cz[0]), w), true;
     return false;

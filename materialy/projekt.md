@@ -294,8 +294,15 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - Moduł bez klucza zgłasza `W_BRAK_KLUCZA` zamiast milczeć. Publiczna 2,8" tego nie ma (brak miejsca).
 - Numer `A_KLUCZ` jest większy niż `A_MODUL0`, więc obsługuje się go przed zakresem wyboru modułu.
 
+## Układ kafelków i praca czujników (0.83, tam, gdzie jest `Z_REK_OT`)
+- `kafelki.h` (logika), `praca_czujnikow.h` (logika), `kafelki_ekran.h` (ekrany 57-60, dołączany w środku `ekrany.h`). Test: `narzedzia/test_kafelki.cpp`. Zwykła 2,8" ze strony ich nie ma: zostało tam ok. 200 B.
+- Układ: NVS `kolaj_ekr`/`kafle`. Brak zapisu = ekran układa się sam, jak dawniej. Pierwsza zmiana zaczyna od tego, co widać (`kafle_teraz` powtarza zasady z `dane_zegar`; zmiana jednego wymaga zmiany drugiego). Własny układ działa przy ustawieniu „Obok: auto”; każda zmiana układu je przywraca.
+- Kafelki „Bieg rek.” i „CO2” obok zegara włączają odbiór danych rekuperatora (`chce_rola`), tylko przy świecącym ekranie.
+- Praca czujników dostaje **tylko udane odczyty** (`praca.dobry` w filtrach `pogodynka.yaml` i w `bme.yaml`), a braki liczy z czasu: DHT22 i DS18B20 co 10 s, ciśnienie co 30 s. Zmiana częstotliwości odczytu wymaga zmiany w `wynik()`. Sen i długie wgrywanie (> 20 s bez obiegu) nie liczą się jako przerwa.
+- Progi: przerwa od 60 s, „milczy” od 150 s, skok ponad 3° (2 hPa) między odczytami, „stoi” po 6 h bez żadnej zmiany (także wilgotności). Do sprawdzenia: poniżej 90 % odczytów, 2 przerwy albo jedna od 5 min, 2 skoki, stoi.
+- RAM: 576 B na działający czujnik. Raport ginie przy restarcie, zostaje lista znanych czujników (`kolaj_ekr`/`praca`); po dobie ciszy czujnik z niej znika.
+
 ## Pytanie przed aktualizacją (0.82) i pasek w programie awaryjnym (1.6)
 - `nowosci.h`, `PytanieAkt`: gdy stronę sprawdził człowiek, automat czeka na odpowiedź. „Później” = 6 godzin, bez odpowiedzi 10 minut bez dotykania ekranu. Sprawdzenie z automatu działa jak dawniej. Zwykła 2,8" ma tylko czekanie, bez klawisza „Później”.
 - `awaryjny_wspolny.h`, `AwMinuty`: 60 średnich minutowych zasięgu i napięcia. Program główny zbiera je w RAM i zapisuje (`kolaj_awar`/`godzina`) tylko przy przejściu do awaryjnego. Awaryjny czyta raz i kasuje, więc po awarii wykres zaczyna się od zera, a nie od starych danych.
 - `awaryjny.h`: pasek w `pasek_`; treść stron jest rysowana 12 punktów niżej (`AwNizej`, `dol_` dla przycisków), dolne przyciski y=213, h=26. Podczas wgrywania pasek pokazuje bieżące wartości, ale wykres stoi, bo stoi pętla programu.
-

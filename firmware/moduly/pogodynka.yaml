@@ -1214,6 +1214,9 @@ sensor:
               if (pogoda::czujniki.tryb(0) == pogoda::PIN_DHT) pogoda::bledy_dht[0]++;
               return {};
             }
+            #ifdef Z_REK_OT
+            kolaj::praca.dobry(0, x);
+            #endif
             float k = id(korekta_t1).state;
             return x + (std::isnan(k) ? 0.0f : k);
         - timeout: 150s
@@ -1225,6 +1228,9 @@ sensor:
       filters:
         - lambda: |-
             if (std::isnan(x)) return {};
+            #ifdef Z_REK_OT
+            kolaj::praca.wilg(0, x);
+            #endif
             float k = id(korekta_h1).state;
             return clamp(x + (std::isnan(k) ? 0.0f : k), 0.0f, 100.0f);
         - timeout: 150s
@@ -1248,6 +1254,9 @@ sensor:
               if (pogoda::czujniki.tryb(1) == pogoda::PIN_DHT) pogoda::bledy_dht[1]++;
               return {};
             }
+            #ifdef Z_REK_OT
+            kolaj::praca.dobry(1, x);
+            #endif
             float k = id(korekta_t2).state;
             return x + (std::isnan(k) ? 0.0f : k);
         - timeout: 150s
@@ -1259,6 +1268,9 @@ sensor:
       filters:
         - lambda: |-
             if (std::isnan(x)) return {};
+            #ifdef Z_REK_OT
+            kolaj::praca.wilg(1, x);
+            #endif
             float k = id(korekta_h2).state;
             return clamp(x + (std::isnan(k) ? 0.0f : k), 0.0f, 100.0f);
         - timeout: 150s
@@ -1275,7 +1287,12 @@ sensor:
     update_interval: never
     filters:
       # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
-      - lambda: 'if (!pogoda::ds_dobry(0, x)) return {}; return x;'
+      - lambda: |-
+          if (!pogoda::ds_dobry(0, x)) return {};
+          #ifdef Z_REK_OT
+          kolaj::praca.dobry(2, x);
+          #endif
+          return x;
       - timeout: 60s
     on_value: { then: [script.execute: odswiez_ekran] }
     web_server: { sorting_group_id: grp_pogoda, sorting_weight: 21 }
@@ -1289,7 +1306,12 @@ sensor:
     update_interval: never
     filters:
       # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
-      - lambda: 'if (!pogoda::ds_dobry(1, x)) return {}; return x;'
+      - lambda: |-
+          if (!pogoda::ds_dobry(1, x)) return {};
+          #ifdef Z_REK_OT
+          kolaj::praca.dobry(3, x);
+          #endif
+          return x;
       - timeout: 60s
     on_value: { then: [script.execute: odswiez_ekran] }
     web_server: { sorting_group_id: grp_pogoda, sorting_weight: 22 }
@@ -1303,7 +1325,12 @@ sensor:
     update_interval: never
     filters:
       # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
-      - lambda: 'if (!pogoda::ds_dobry(2, x)) return {}; return x;'
+      - lambda: |-
+          if (!pogoda::ds_dobry(2, x)) return {};
+          #ifdef Z_REK_OT
+          kolaj::praca.dobry(4, x);
+          #endif
+          return x;
       - timeout: 60s
     on_value: { then: [script.execute: odswiez_ekran] }
     web_server: { sorting_group_id: grp_pogoda, sorting_weight: 23 }
@@ -1317,7 +1344,12 @@ sensor:
     update_interval: never
     filters:
       # pojedynczy błędny odczyt pomijamy, "brak odczytu" dopiero po 60 s
-      - lambda: 'if (!pogoda::ds_dobry(3, x)) return {}; return x;'
+      - lambda: |-
+          if (!pogoda::ds_dobry(3, x)) return {};
+          #ifdef Z_REK_OT
+          kolaj::praca.dobry(5, x);
+          #endif
+          return x;
       - timeout: 60s
     on_value: { then: [script.execute: odswiez_ekran] }
     web_server: { sorting_group_id: grp_pogoda, sorting_weight: 24 }

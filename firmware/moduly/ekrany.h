@@ -29,6 +29,8 @@
 #include "gps_ekran.h"
 #include "rek_http.h"
 #include "raport.h"
+#include "kafelki.h"
+#include "praca_czujnikow.h"
 
 namespace kolaj {
 inline bool tryb_dzieci();  // domownicy.h
@@ -618,6 +620,80 @@ inline void odswiez_bat_pasek() {
   u_bar(kui.bat_bar, bateria.proc, bateria_kolor());
 }
 
+#ifdef Z_REK_OT
+// do 1000 ppm dobrze, od 1400 warto przewietrzyć
+inline uint32_t co2_kolor(int c) { return c >= 1400 ? 0xFF8060 : c >= 1000 ? 0xFFD166 : 0xFFFFFF; }
+// v0.83: własny układ kafelków (kafelki.h)
+inline int kaf_bme() {
+  #ifdef Z_BME
+  return bme.miejsce();
+  #else
+  return -1;
+  #endif
+}
+inline bool kafel_jest(int k) {
+  switch (k) {
+    case KF_CIS:
+      #ifdef Z_BME
+      return bme.jest();
+      #else
+      return false;
+      #endif
+    case KF_DWOR: case KF_DZIS: case KF_JUTRO: return internet.jest();
+    case KF_BIEG: return sync_modul.swieze(M_REKUPERACJA);
+    case KF_CO2: return sync_modul.swieze(M_REKUPERACJA) && rek.co2();
+    default: return cz_jest(k);
+  }
+}
+// w ustawieniach: to, co działa, i to, co użytkownik zostawił na ekranie
+inline bool kafel_na_liscie(int k) { return kafel_jest(k) || kafle.widac(kafle.gdzie(k)); }
+inline std::string kafel_nazwa(int k) {
+  if (k < pogoda::CZUJNIKI) return pogoda::NAZWY[k];
+  if (*kafle.nazwa(k)) return kafle.nazwa(k);
+  static const char *const N[KF_ILE - KF_CIS] = {"Cisnienie", "Na dworze", "Dzis", "Jutro", "Bieg rek.", "CO2"};
+  return TL(N[k - KF_CIS]);
+}
+inline void karta_kafla(Karta &k, int nr) {
+  k = {"", "", "--", 0x8A949E};
+  const bool jest = kafel_jest(nr);
+  if (nr < pogoda::CZUJNIKI) {
+    if (jest) karta_czujnika(k, nr);
+    k.akcja = A_SZCZ0 + nr;
+  } else if (nr == KF_CIS) {
+    #ifdef Z_BME
+    if (jest) karta_cisnienia(k);
+    #endif
+    k.akcja = A_CISWYK;
+  } else if (nr <= KF_JUTRO) {
+    if (jest) karta_pogody(k, nr - KF_DWOR);
+    k.akcja = A_PROGNOZA;
+  } else {
+    if (jest && nr == KF_CO2) {
+      const int c = rek.co2();
+      k = {"", c >= 1400 ? TL("przewietrz") : "ppm", std::to_string(c), co2_kolor(c)};
+    } else if (jest) {
+      const int t = rek.d.u.tryb;
+      const bool ot = rek.ot_jest(esphome::millis()) && rek.ot.nawiew >= 0;
+      k = {"", rek.d.wietrz ? std::string(TL("wietrzenie")) : ot ? esphome::str_sprintf("%d m3/h", rek.ot.nawiew) : std::string(""),
+           t == TRYB_OFF ? "OFF" : t ? std::to_string(t < TRYB_OFF ? t : t - 1) : "Auto"};
+    }
+    k.akcja = A_REK_OT;
+  }
+  k.n = kafel_nazwa(nr);
+}
+// co prawa strona pokazuje sama - od tego zaczyna się własny układ
+inline int kafle_teraz(uint8_t *t) {
+  int n = 0, czujnikow = 0;
+  const int kart = Kafle::MIEJSC - kafel_jest(KF_CIS);
+  for (int i = 0; i < pogoda::CZUJNIKI; i++)
+    if (cz_jest(i) && ++czujnikow && n < kart) t[n++] = i;
+  if (internet.jest() && czujnikow < 3)
+    for (int i = 0; i < (czujnikow == 2 ? 1 : 3) && n < (czujnikow ? kart : Kafle::MIEJSC); i++) t[n++] = KF_DWOR + i;
+  if (czujnikow && kafel_jest(KF_CIS)) t[n++] = KF_CIS;
+  return n;
+}
+#endif
+
 // ---------------------------------------------------------------------
 //  Zegar
 // ---------------------------------------------------------------------
@@ -662,7 +738,14 @@ inline void dane_zegar(Strona &s) {
     s.l[0].akcja = A_BUDZIKI;
   }
   // prawa strona: czujniki, moduły albo budziki; "auto" = to, co jest
-  const int co = uklad.u.prawa;
+  int co = uklad.u.prawa;
+  #ifdef Z_REK_OT
+  if (kafle.wlasny() && co == Z_AUTO) {
+    for (int m = 0; m < kafle.z.ile; m++)
+      if (kafle.widac(m)) karta_kafla(s.prawa(), kafle.nr(m));
+    if (s.np) co = Z_ILE;  // wszystko ukryte: jak dotąd
+  }
+  #endif
   if (co == Z_AUTO || co == Z_CZUJNIKI) {
     int ile = 0, j = -1, kart = 4;
     #ifdef Z_BME
@@ -881,8 +964,6 @@ inline const char *rek_ot_opor() {  // C3 i C6 z instrukcji: wentylator na stał
   if (o.stan != 255 && o.stan & 1) return "";
   return o.kod == 3 ? TL("Duzy opor nawiewu: sprawdz czerpnie i filtr") : o.kod == 6 ? TL("Duzy opor wywiewu: sprawdz filtr i wyrzutnie") : "";
 }
-// do 1000 ppm dobrze, od 1400 warto przewietrzyć
-inline uint32_t co2_kolor(int c) { return c >= 1400 ? 0xFF8060 : c >= 1000 ? 0xFFD166 : 0xFFFFFF; }
 // ekran "Parametry": 9 kafli i opis, wszystko zmierzone przez rekuperator
 inline void buduj_rek_ot(lv_obj_t *l) {
   static const char *const N[9] = {"Nawiew", "Wywiew", "Wentylatory", "Cisn. nawiewu", "Cisn. wywiewu", "Kod", "Z dworu", "Z domu", "Roznica"};
@@ -1714,7 +1795,7 @@ inline bool wiadomosci_okno() {
 // ---------------------------------------------------------------------
 enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD };
 struct Wpis {
-  int co = W_NAZWA, nr = 0, strona = 0;
+  int co = W_NAZWA, nr = 0, strona = 0, wroc = 0;  // wroc: ekran po "Zapisz" i "Wroc", 0 = zwykły
   size_t maks = 19;
   bool ukryj = false;
   std::string t, siec;
@@ -1758,13 +1839,20 @@ inline void klaw_cb(lv_event_t *e) {
   }
   wpis_pokaz();
 }
+inline std::string nazwa_do_zmiany(int nr) {
+  #ifdef Z_REK_OT
+  return kafel_nazwa(nr);
+  #else
+  return pogoda::NAZWY[nr];
+  #endif
+}
 inline void wpis_otworz(int co, int nr = 0, const std::string &siec = "") {
   wpis = {};
   wpis.co = co;
   wpis.nr = nr;
   wpis.siec = siec;
   wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : co == W_KOD ? 32 : 19;
-  wpis.t = co == W_NAZWA ? uklad.u.nazwa : co == W_OPIS ? uklad.u.opis : co == W_CZUJNIK ? pogoda::NAZWY[nr]
+  wpis.t = co == W_NAZWA ? uklad.u.nazwa : co == W_OPIS ? uklad.u.opis : co == W_CZUJNIK ? nazwa_do_zmiany(nr)
            : co == W_IMIE ? domownicy.u.o[nr].imie : co == W_KLAWISZ ? domownicy.przyciski(domownicy.osoba)[nr].napis : "";
 }
 inline const char *buduj_wpis(lv_obj_t *l) {
@@ -2620,6 +2708,10 @@ inline void odswiez_baterie() {
   u_txt(kui.a[6], bateria_test_txt());
 }
 
+#ifdef Z_REK_OT
+#include "kafelki_ekran.h"
+#endif
+
 // ---------------------------------------------------------------------
 //  Ustawienia: grupy jako siatka przycisków, w grupie wiersze
 // ---------------------------------------------------------------------
@@ -2671,6 +2763,9 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     if (kui.dzial == 1) dodaj("Budziki", A_BUDZIKI);
     if (kui.dzial == DZIALOW - 1) {
       if (dzial_modul) dzial_modul(l);
+      #ifdef Z_REK_OT
+      kafle_klawisze(l);
+      #endif
       dodaj("Info", A_INFO), dodaj("Co nowego", A_CONOWEGO), dodaj("Dziennik zdarzen", A_DZIENNIK);
     }
     if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
@@ -2822,6 +2917,10 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     #endif
     #ifdef Z_REK_OT
     case E_REK_OT: buduj_rek_ot(lista); return TL("Parametry rekuperatora");
+    case E_KAFLE: buduj_kafle(lista); return TL("Uklad kafelkow");
+    case E_KAFNAZWA: return buduj_kafnazwa(lista);
+    case E_PRACA: buduj_prace(lista); return TL("Praca czujnikow");
+    case E_PRACA1: return buduj_prace1(lista);
     #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
@@ -2892,6 +2991,9 @@ inline void odswiez_podrzedna() {
     #endif
     #ifdef Z_REK_OT
     case E_REK_OT: odswiez_rek_ot(); break;
+    case E_KAFLE: odswiez_kafle(); break;
+    case E_PRACA: odswiez_prace(); break;
+    case E_PRACA1: odswiez_prace1(); break;
     #endif
     case E_WPS: odswiez_wps(); break;
     case E_MONITOR: odswiez_monitor(); break;
@@ -2905,7 +3007,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if (kui.otwarty != E_USTAWIENIA)  // klucz_www.h: adres strony ma zostać na widoku
+  if (kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -2936,6 +3038,9 @@ inline int poprzedni_() {
     case E_CISWYK: return kui.skad == E_CZUJNIKI ? E_CZUJNIKI : 0;
     #ifdef Z_REK_OT
     case E_AKW: return kui.co == V_REKUPERACJA && kui.akw_cz >= REK_OT0 ? E_REK_OT : 0;
+    case E_KAFLE: case E_PRACA: return E_USTAWIENIA;
+    case E_KAFNAZWA: return E_KAFLE;
+    case E_PRACA1: return E_PRACA;
     #endif
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
@@ -2943,7 +3048,11 @@ inline int poprzedni_() {
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;
     case E_MIASTA: return E_POGODA;
-    case E_WPIS: return wpis.co == W_IMIE ? E_SERWIS : wpis.co == W_KLAWISZ ? E_PANEL : wpis.co == W_KOD ? 53 /* E_GPS */ : wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
+    case E_WPIS:
+      #ifdef Z_REK_OT
+      if (wpis.wroc) return wpis.wroc;
+      #endif
+      return wpis.co == W_IMIE ? E_SERWIS : wpis.co == W_KLAWISZ ? E_PANEL : wpis.co == W_KOD ? 53 /* E_GPS */ : wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
     default: return 0;
   }
 }

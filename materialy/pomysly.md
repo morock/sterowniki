@@ -6,11 +6,11 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 1. Moduły 0.82 (pytanie przed aktualizacją) razem z programem awaryjnym 1.6 (pasek zasięgu i baterii).
 2. Rekuperator: podpowiedź „czas wyczyścić filtr” i bieg według CO2.
 3. W wolnej chwili: T-Display 1,14" (wykres baterii i nauka pojemności, pilot, połączenie z Miernikiem) oraz moduły z ekranem:
-   układanie i nazywanie kafelków, raport z pracy czujników.
+   układanie i nazywanie kafelków, raport z pracy czujników. **Zrobione w 0.83 (na płytce niesprawdzone).**
 
 Program awaryjny: ekrany „Sieć” i „Bateria”, WPS, wpisywanie hasła i własna sieć modułu sprawdzone przez użytkownika (28.12.2026).
 
-## Propozycja na 0.83: łączenie modułów bez przeglądarki (28.12.2026, czeka na decyzję)
+## Propozycja na wersję po 0.83: łączenie modułów bez przeglądarki (28.12.2026, czeka na decyzję)
 Wklejanie klucza synchronizacji ze strony sprawia kłopot (28.12.2026: 7" steruje, Mobilna1 nadal nie). Zamiast tego „Połącz moduły” na obu ekranach:
 moduły uzgadniają w sieci jednorazowy klucz, oba pokazują tę samą liczbę z 6 cyfr, a użytkownik potwierdza ją na module, który ma klucz synchronizacji.
 Dopiero wtedy klucz idzie zaszyfrowany. Bez zgody na ekranie nic nie wychodzi. Przed pisaniem sprawdzić miejsce (zwykła 2,8" ma ok. 200 B, więc bez niej).
