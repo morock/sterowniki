@@ -337,6 +337,9 @@ Emulator nie ma Wi-Fi, więc wolny RAM wychodzi tam o kilkadziesiąt kB większy
 | spis pozycji ustawień kotła (`KocUI::poz`, 125 wierszy) | ok. 5 kB |
 | encje na stronie modułu (`add_entity_config`) | 2,6 kB |
 
+Na prawdziwej płytce z Wi-Fi (Mobilna1, 0.77, 5 minut po starcie, bez dotykania ekranu): po starcie 61 kB, potem 47–56 kB, największy blok 34 kB,
+najmniej 20 kB około 14. sekundy, w chwili sprawdzania aktualizacji przez https. W 0.76 na tej samej płytce, przy chodzeniu po ekranach: 48–50 kB, najmniej 22 kB, blok 29 kB.
+
 Kolejność prac:
 1. **Zrobione w 0.76:** spis pozycji ustawień powstaje dopiero przy otwarciu ustawień (`KocUI::spis()`), a stan rekuperatora (`rek_http.h`, zadanie z 4 kB stosu co 5 s) jest pobierany tylko przy otwartym ekranie.
 2. Mniej encji na modułach przenośnych, „Dom z daleka” rozłączany przy zgaszonym ekranie: do zmierzenia.
