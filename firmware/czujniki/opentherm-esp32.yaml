@@ -18,6 +18,15 @@ esphome:
       then:
         - lambda: |-
             ot::start(${pin_ot_odbior}, ${pin_ot_nadawanie});
+            // flaga „I1 zmieniona przez nas” musi być w pamięci, zanim cokolwiek zapiszemy w rekuperatorze
+            static auto i1_pref = global_preferences->make_preference<uint8_t>(0x4F544931u);  // "OTI1"
+            ot::lacze.i1.zapamietaj = [](bool tak) {
+              uint8_t v = tak;
+              i1_pref.save(&v);
+              global_preferences->sync();
+            };
+            uint8_t nasza = 0;
+            if (i1_pref.load(&nasza) && nasza) ot::lacze.i1.wracaj("restart modulu w czasie proby", millis());
             rek_siec::rek.ot_ostrzezenie = [] { return ot::siec.ostrzezenie(millis()); };
             rek_siec::rek.ot_pelne = [] { return ot::pelne(ot::lacze, millis()); };
             rek_siec::rek.ot_opis = [] {
@@ -61,3 +70,39 @@ number:
     lambda: return ot::lacze.reczny_teraz(millis());
     set_action:
       - lambda: ot::lacze.ustaw_reczny((int) x, millis());
+
+# Próba nad- i podciśnienia (ProbaI1 w opentherm_brink.h): tylko na biegu 3, najwyżej 15 minut, potem I1 samo wraca na 0
+button:
+  - platform: template
+    name: "Próba: nadciśnienie"
+    icon: mdi:arrow-expand-all
+    on_press:
+      - lambda: ot::lacze.proba(100, millis());
+  - platform: template
+    name: "Próba: podciśnienie"
+    icon: mdi:arrow-collapse-all
+    on_press:
+      - lambda: ot::lacze.proba(-100, millis());
+  - platform: template
+    name: "Próba: równo (I1 = 0)"
+    icon: mdi:scale-balance
+    on_press:
+      - lambda: ot::lacze.i1.wracaj("przycisk", millis());
+
+text_sensor:
+  - platform: template
+    name: "Próba ciśnienia"
+    icon: mdi:home-switch-outline
+    update_interval: 2s
+    lambda: return ot::lacze.i1.tekst();
+
+sensor:
+  - platform: template
+    name: "Nierównowaga I1"
+    unit_of_measurement: "m³/h"
+    icon: mdi:scale-unbalanced
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: |-
+      const int v = ot::lacze.d.i1;
+      return v == -128 ? NAN : (float) v;

@@ -1,5 +1,5 @@
 // OpenTherm (strona nadrzędna) dla rekuperatorów Brink Renovent HR. 
-// Jedyny zapis (od 0.3.0) to ID 71 = żądany wydatek 0-100 %. Jest konieczny: rekuperator, który widzi OpenTherm, a nie dostał wydatku, stoi na 0.
+// Zapisy: ID 71 = żądany wydatek 0-100 % (od 0.3.0) i I1 na czas próby (od 0.4.7, ProbaI1). ID 71 jest konieczny: rekuperator, który widzi OpenTherm, a nie dostał wydatku, stoi na 0.
 // Przełącznik ścienny na biegu 2 albo 3 ma pierwszeństwo przed OpenTherm (instrukcja Brinka).
 // Adapter: materialy/opentherm-adapter (U1 nadaje, U2 odbiera). Numery ID 70-91 wg OpenTherm 2.x (wentylacja),
 // znaczenie TSP Brinka wg otwartych projektów (README w pomysly.md); w HR Small jeszcze niepotwierdzone.
@@ -25,6 +25,11 @@ inline uint32_t pytanie(uint8_t id, uint8_t hb = 0, uint8_t lb = 0) {
 static const uint8_t ID_WYDATEK = 71;
 inline uint32_t polecenie(uint8_t proc) {
   const uint32_t r = 0x10000000u | (uint32_t) ID_WYDATEK << 16 | (proc > 100 ? 100 : proc);
+  return nieparzyste(r) ? r | 0x80000000u : r;
+}
+// WRITE-DATA ID 89: zapis jednego parametru rekuperatora (TSP); używany wyłącznie dla I1
+inline uint32_t zapis_tsp(uint8_t tsp, uint8_t v) {
+  const uint32_t r = 0x10000000u | 89u << 16 | (uint32_t) tsp << 8 | v;
   return nieparzyste(r) ? r | 0x80000000u : r;
 }
 enum Wynik : uint8_t { W_DOBRZE, W_NIEZNANE, W_ZLE_DANE, W_PARZYSTOSC, W_INNE, W_ZAKLOCENIE, W_CISZA };
@@ -79,6 +84,7 @@ struct Odbiornik {
   }
 };
 
+static const uint8_t TSP_I1 = 11;
 struct Odczyt {
   uint8_t id, tsp;
 };
@@ -91,6 +97,7 @@ static const int ILE = sizeof(KOLEJKA) / sizeof(KOLEJKA[0]);
 struct Dane {
   float dwor = NAN, dom = NAN, wydajnosc = NAN, nawiew = NAN, wywiew = NAN, cisn_naw = NAN, cisn_wyw = NAN;
   int kod = -1, komunikat = -1, mroz = -1, stan = -1;
+  int i1 = -128;  // stała nierównowaga I1 (TSP 11, zapis +100): nawiew minus wywiew, m3/h; -128 = nieznana
   uint32_t ok = 0, bledow = 0, cisz = 0;
   int u_b[6] = {-1, -1, -1, -1, -1, -1};
   float u(int i) const { return u_b[2 * i] < 0 || u_b[2 * i + 1] < 0 ? NAN : u_b[2 * i] | u_b[2 * i + 1] << 8; }  // nastawa U1-U3, m3/h
@@ -109,6 +116,7 @@ struct Dane {
     }
     if (hb != o.tsp) return;  // odpowiedź na inny parametr
     if (o.tsp < 6) u_b[o.tsp] = lb;
+    if (o.tsp == TSP_I1) i1 = lb - 100;
     if (o.tsp == 54) komunikat = lb;
     if (o.tsp == 68) mroz = lb;
     if (o.tsp < 60 || o.tsp > 67) return;
@@ -120,7 +128,7 @@ struct Dane {
   }
   void brak() {  // po dłuższej ciszy nie pokazujemy starych liczb
     dwor = dom = wydajnosc = nawiew = wywiew = cisn_naw = cisn_wyw = NAN;
-    kod = komunikat = mroz = stan = dolny_tsp_ = -1;
+    kod = komunikat = mroz = stan = dolny_tsp_ = -1, i1 = -128;
     for (int &b : u_b) b = -1;
   }
 };
@@ -138,6 +146,57 @@ inline uint8_t procent(int bieg) {
   return P[bieg < 0 || bieg > 3 ? 1 : bieg];
 }
 inline uint32_t nz(uint32_t ms) { return ms ? ms : 1; }  // 0 = jeszcze nie; nie "ms | 1", bo wyprzedza zegar
+
+// Próba nad- i podciśnienia: I1 zapisuje się w rekuperatorze na stałe, dlatego krótko, tylko na biegu 3 i zawsze z powrotem na 0.
+// Najpierw 20 m3/h i odczyt; dopiero przyjęte pozwala na pełną wartość. Flaga „nasza” trafia do pamięci przed pierwszym
+// zapisem, więc po restarcie moduł sam cofa zmianę. Wartości ustawionej przez człowieka na panelu nie rusza.
+struct ProbaI1 {
+  enum Stan { SPOKOJ, BADA, PROBA, PELNE, TRWA, WRACA };
+  static const uint32_t NAJDLUZEJ_MS = 900000;
+  Stan stan = SPOKOJ;
+  int cel = 0, prob = 0, zlych = 0;
+  bool czytaj = true, pisze = false;
+  uint32_t od = 0, nast = 0;
+  const char *opis = "wylaczona";
+  void (*zapamietaj)(bool) = nullptr;
+
+  int wartosc() const { return stan == WRACA ? 0 : stan == PROBA ? (cel > 0 ? 20 : -20) : cel; }
+  void wracaj(const char *czemu, uint32_t ms) {
+    if (stan == BADA) { stan = SPOKOJ, opis = czemu; return; }  // nic jeszcze nie zapisane
+    stan = WRACA, czytaj = true, prob = zlych = 0, nast = ms, opis = czemu;
+  }
+  std::string tekst() const { return stan == WRACA ? std::string("Wracam na 0 (") + opis + ")" : opis; }
+  void zacznij(int c, const char *przeszkoda, uint32_t ms) {
+    if (stan != SPOKOJ) return;
+    if (przeszkoda) { opis = przeszkoda; return; }
+    stan = BADA, cel = c, czytaj = true, prob = zlych = 0, od = ms, nast = ms, opis = "sprawdzam I1";
+  }
+  bool dziala() const { return stan != SPOKOJ && stan != WRACA; }
+  bool pora(uint32_t ms) const { return stan != SPOKOJ && (int32_t) (ms - nast) >= 0; }
+  void wynik(bool dobry, int v, uint32_t ms) {
+    nast = ms + (dobry ? 1500 : 500);  // między ramkami próby mieszczą się zwykłe odczyty
+    if (pisze) { czytaj = true; return; }  // liczy się dopiero odczyt po zapisie
+    if (!dobry) {
+      if (++zlych >= 10 && stan != WRACA) wracaj("brak odczytu I1", ms);
+      return;
+    }
+    zlych = 0;
+    if (stan == BADA) {
+      if (v) { stan = SPOKOJ, opis = "I1 na panelu nie jest 0, nie ruszam"; return; }
+      if (zapamietaj) zapamietaj(true);
+      stan = PROBA, czytaj = false, opis = "proba 20 m3/h";
+    } else if (v != wartosc()) {
+      czytaj = false;
+      if (stan == TRWA) wracaj("I1 zmienione z zewnatrz", ms);
+      else if (++prob >= 5 && stan != WRACA) wracaj("rekuperator nie przyjal", ms);
+      else if (prob > 5) nast = ms + 30000;
+    } else if (stan == WRACA) {
+      stan = SPOKOJ;
+      if (zapamietaj) zapamietaj(false);
+    } else if (stan == PROBA) stan = PELNE, czytaj = false, prob = 0, opis = "przyjal 20, ustawiam cala";
+    else stan = TRWA, nast = ms + 30000, opis = cel > 0 ? "NADCISNIENIE trwa" : "PODCISNIENIE trwa";
+  }
+};
 struct Lacze {
   // na starcie zawsze bieg 1; postój tylko na czas, potem wraca wybrany bieg
   int bieg = 1;
@@ -162,6 +221,17 @@ struct Lacze {
   bool sterowany(uint32_t ms) const { return przyjeto && minelo(ms, przyjeto) < 30000; }
   Odbiornik odb;
   Dane d;
+  ProbaI1 i1;
+  bool i1_teraz = false;
+  const char *przeszkoda(uint32_t ms) {  // czemu próba I1 nie może trwać
+    if (!polaczony(ms)) return "brak lacznosci";
+    if (bieg != 3 || postoj(ms) || reczny_teraz(ms)) return "tylko na biegu 3";
+    if (d.kod > 0 && d.kod != 3 && d.kod != 6) return "kod usterki";
+    if (d.stan >= 0 && d.stan & 1) return "usterka";
+    if (d.nawiew < 10 || d.wywiew < 10) return "przeplyw bliski 0";
+    return nullptr;
+  }
+  void proba(int cel, uint32_t ms) { i1.zacznij(cel, przeszkoda(ms), ms); }
   bool pytaj_o_stan = false;
   int nr_u = 0;
   int nr = 0, spis = -1;         // spis: -1 = nie trwa, 0-21 = ID 70-91, dalej TSP 0-79
@@ -175,11 +245,21 @@ struct Lacze {
   void spisz() { if (spis < 0) spis = 0; }
   bool pora(uint32_t ms) const { return !czeka && (int32_t) (ms - nastepne) >= 0; }
   uint32_t nastepne_pytanie(uint32_t ms) {
+    i1_teraz = false;
     pisze = !polecono || minelo(ms, polecono) >= CO_MS;  // polecenie przed pytaniami, powtarzane także w czasie spisu
     if (pisze) {
       polecono = nz(ms);
       teraz = {ID_WYDATEK, 0};
       return pyt = polecenie(zadane(ms));
+    }
+    if (i1.dziala()) {
+      if (const char *p = przeszkoda(ms)) i1.wracaj(p, ms);
+      else if (minelo(ms, i1.od) >= ProbaI1::NAJDLUZEJ_MS) i1.wracaj("minelo 15 minut", ms);
+    }
+    if ((i1_teraz = i1.pora(ms))) {
+      teraz = {89, TSP_I1};
+      i1.pisze = !i1.czytaj;
+      return pyt = i1.pisze ? zapis_tsp(TSP_I1, i1.wartosc() + 100) : pytanie(89, TSP_I1);
     }
     if (spis >= 0) {
       if (spis == 0 && !pytaj_o_stan) spis = 1;
@@ -187,7 +267,7 @@ struct Lacze {
     } else {
       teraz = KOLEJKA[nr];
       if (teraz.id == 70 && !pytaj_o_stan) teraz = KOLEJKA[nr = 0];
-      else if (teraz.id == 89 && !teraz.tsp) teraz.tsp = nr_u, nr_u = (nr_u + 1) % 6;
+      else if (teraz.id == 89 && !teraz.tsp) teraz.tsp = nr_u < 6 ? nr_u : TSP_I1, nr_u = (nr_u + 1) % 7;
       nr = (nr + 1) % ILE;
     }
     // ID 70: górny bajt to flagi strony nadrzędnej, bit 0 = wentylacja włączona
@@ -206,12 +286,16 @@ struct Lacze {
     if ((int32_t) (nastepne - ms) < 150) nastepne = ms + 150;  // co najmniej 100 ms przerwy po odpowiedzi
     if (wynik <= W_ZLE_DANE) ostatnie_ok = ms;                 // rekuperator się odezwał
     if (wynik == W_DOBRZE && pisze) d.ok++, przyjeto = nz(ms);
-    else if (wynik == W_DOBRZE) d.ok++, d.przyjmij(teraz, r);
+    else if (wynik == W_DOBRZE) {
+      d.ok++;
+      if (!i1_teraz || !i1.pisze) d.przyjmij(teraz, r);
+    }
     else if (wynik == W_CISZA) d.cisz++;
     else if (wynik > W_ZLE_DANE) d.bledow++;
+    if (i1_teraz) i1.wynik(wynik == W_DOBRZE && (r >> 8 & 0xFF) == TSP_I1, (int) (r & 0xFF) - 100, ms);
     if (!polaczony(ms)) d.brak();
     wiersz.clear();
-    if (spis >= 0 && !pisze) {
+    if (spis >= 0 && !pisze && !i1_teraz) {
       char b[96];
       const int k = snprintf(b, sizeof b, teraz.id == 89 ? "SPIS ID 89 TSP %u: " : "SPIS ID %u: ", teraz.id == 89 ? teraz.tsp : teraz.id);
       if (wynik == W_DOBRZE) snprintf(b + k, sizeof b - k, "HB %u LB %u (%.2f)", (unsigned) (r >> 8 & 255), (unsigned) (r & 255), f88(r));

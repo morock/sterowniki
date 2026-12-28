@@ -63,6 +63,34 @@ int main() {
   { Lacze r; r.ustaw_reczny(5, 1000); SPR(r.zadane(2000) == 5 && r.reczny_teraz(2000) == 5 && r.nastepne_pytanie(2000) == polecenie(5));
     r.stoj(true, 3000); SPR(r.zadane(3000) == 0); r.stoj(false, 0); SPR(r.zadane(4000) == 5 && r.zadane(1000 + Lacze::RECZNY_MS) == 32);
     r.ustaw_reczny(5, 1000), r.ustaw(2); SPR(r.zadane(2000) == 45); r.ustaw_reczny(250, 1000); SPR(r.zadane(2000) == 100); r.ustaw_reczny(0, 1000); SPR(r.zadane(2000) == 45); }
+  // próba I1: udawany rekuperator trzyma prawdziwą wartość; kruchy = co czwarte pytanie bez odpowiedzi
+  { static int zapamietane; static uint32_t t; static int zapisow;
+    struct Rek { int i1 = 100, kod = 0; bool przyjmuje = true, kruchy = false, zywy = true; int nr = 0, najw = 100, najm = 100; };
+    auto sek = [&](Lacze &q, Rek &k, int ile, const char *koniec = nullptr) { for (int i = 0; i < ile; i++) {
+        t += 1000; q.d.nawiew = q.d.wywiew = 150;
+        uint32_t r = q.nastepne_pytanie(t); q.odb.czekaj(); q.wyslano(t); const int id = r >> 16 & 255, hb = r >> 8 & 255; const bool zap = (r >> 28 & 7) == 1; int lb = r & 255;
+        if (zap && id == 89) { SPR(hb == 11 && zapamietane == 1); zapisow++; }  // jedyny zapisywany parametr, flaga zawsze wcześniej
+        if (!k.zywy || (k.kruchy && rand() % 4 == 0)) { SPR(q.sprawdz(t + 901)); continue; }
+        if (zap && id == 89 && k.przyjmuje) k.i1 = lb, k.najw = k.i1 > k.najw ? k.i1 : k.najw, k.najm = k.i1 < k.najm ? k.i1 : k.najm;
+        if (!zap) lb = id == 89 && hb == 11 ? k.i1 : id == 72 ? k.kod : id == 89 && (hb & 1) ? 0 : 150;
+        graj(q.odb, odp(r, zap ? 5 : 4, hb, lb), 5000000u + t * 1000); SPR(q.sprawdz(t + 60));
+        if (koniec && q.i1.tekst() == koniec) return; } };
+    auto nowy = [&](Lacze &q, Rek &k, int cel) { q.i1.zapamietaj = [](bool b) { zapamietane = b; }; q.ustaw(3); sek(q, k, 20); q.proba(cel, t); };
+    for (int cel : {100, -100}) for (int kruchy = 0; kruchy < 50; kruchy++) { Lacze q; Rek k; k.kruchy = kruchy; t = 1000, zapisow = 0, zapamietane = 0; nowy(q, k, cel); const uint32_t od = t;
+      sek(q, k, 60); SPR(q.i1.stan == ProbaI1::TRWA && k.i1 == 100 + cel && zapamietane == 1 && q.d.i1 == cel && zapisow <= 8);
+      const int z = zapisow; sek(q, k, 700); SPR(k.i1 == 100 + cel && zapisow == z);  // bez ciągłego zapisywania
+      sek(q, k, 170); SPR(t - od > 900000 && k.i1 == 100 && q.i1.stan == ProbaI1::SPOKOJ && !zapamietane && q.i1.tekst() == "minelo 15 minut"); }
+    auto trwa = [&](Lacze &q, Rek &k) { t = 1000, zapamietane = 0; nowy(q, k, 100); sek(q, k, 40); SPR(q.i1.stan == ProbaI1::TRWA && k.i1 == 200); };
+    { Lacze q; Rek k; trwa(q, k); q.ustaw(1); sek(q, k, 10); SPR(k.i1 == 100 && !zapamietane); }              // zmiana biegu
+    { Lacze q; Rek k; trwa(q, k); q.stoj(true, t); sek(q, k, 10); SPR(k.i1 == 100); }
+    { Lacze q; Rek k; trwa(q, k); k.kod = 2; sek(q, k, 40); SPR(k.i1 == 100 && q.i1.tekst() == "kod usterki"); }
+    { Lacze q; Rek k; trwa(q, k); q.i1.wracaj("przycisk", t); sek(q, k, 10); SPR(k.i1 == 100 && !zapamietane); }
+    { Lacze q; Rek k; trwa(q, k); k.zywy = false; sek(q, k, 60); SPR(zapamietane && q.i1.stan == ProbaI1::WRACA); k.zywy = true; sek(q, k, 60); SPR(k.i1 == 100 && !zapamietane); }  // utrata łączności
+    { Lacze q; Rek k; k.i1 = 200, zapamietane = 1; q.i1.zapamietaj = [](bool b) { zapamietane = b; }; q.i1.wracaj("restart", t); sek(q, k, 15); SPR(k.i1 == 100 && !zapamietane); }
+    { Lacze q; Rek k; k.przyjmuje = false, zapamietane = 0, zapisow = 0; nowy(q, k, 100); sek(q, k, 60); SPR(k.i1 == 100 && k.najw == 100 && !zapamietane && zapisow == 5 && q.i1.tekst() == "rekuperator nie przyjal"); }
+    { Lacze q; Rek k; k.i1 = 115, zapisow = 0, zapamietane = 0; nowy(q, k, 100); sek(q, k, 30); SPR(k.i1 == 115 && !zapisow && !zapamietane); }  // ustawione przez człowieka
+    { Lacze q; Rek k; zapisow = 0; nowy(q, k, 100); q.ustaw(1); sek(q, k, 30); SPR(!zapisow); q.proba(100, t); sek(q, k, 10); SPR(!zapisow && q.i1.tekst() == "tylko na biegu 3"); }
+  }
   auto p = pytanie(80); SPR(ocen(p, odp(p, 4, 0, 0) ^ 1) == W_PARZYSTOSC && ocen(p, odp(pytanie(81), 4, 0, 0)) == W_INNE);
   printf("%d/%d\n", ile_t - zle, ile_t); return zle != 0;
 }

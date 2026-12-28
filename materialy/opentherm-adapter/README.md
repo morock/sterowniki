@@ -92,3 +92,11 @@ Odczyty odświeżają się po kolei, więc po zmianie biegu trzeba odczekać ok.
 | filtr w czerpni, filtry nawiewu i wywiewu w rekuperatorze zamienione miejscami | 16-17 | 36 | 0 |
 
 Opór dawał filtr nawiewu w rekuperatorze (zabrudzony mimo przedmuchania albo źle osadzony), nie kanały, czerpnia ani wymiennik. Rekuperator nie pokazuje mniej niż 0 Pa.
+
+Z założoną rurą (filtry dalej zamienione): 31 / 37 Pa, kod 0. Po godzinie wywiew nadal 37 Pa, więc suszenie nic nie dało: filtr jest raczej zapchany. Nawiew w tym czasie 31 -> 39 Pa.
+
+## Zapis I1: próba nad- i podciśnienia (program 0.4.7)
+
+I1 (stała nierównowaga, -100..+100 m³/h) to TSP 11, wartość + 100; odczytane 100 = 0 zgadza się z ustawieniem fabrycznym, tak samo I2-I7 w TSP 12-17. Zapis: WRITE-DATA ID 89 (jak w brink_openhab dla dużego Renovent HR; **w HR Small jeszcze niesprawdzony**).
+I1 zostaje w rekuperatorze na stałe, także po zaniku prądu. Dlatego program zapisuje je tylko na próbę: bieg 3, najpierw 20 m³/h i odczyt, najwyżej 15 minut, potem samo wraca na 0 (także po usterce, zmianie biegu, utracie łączności i restarcie modułu).
+Podciśnienia nie robić, gdy w tej samej części domu jest otwarte palenisko albo urządzenie gazowe z ciągiem kominowym.
