@@ -1,0 +1,97 @@
+# Uniwersalny licznik (v0.84): licznik.h, licznik_we.h, licznik_ekran.h. Na płytkach 2,8" z programem awaryjnym.
+# Jednostkę wybiera się na ekranie, dlatego encje jej nie mają: "razem" jest w dużej jednostce (l, kg, m3, km, kWh, h),
+# a czytelny napis z jednostkami jest w encji tekstowej.
+esphome:
+  build_flags:
+    - -DZ_LICZNIK
+  on_boot:
+    - priority: -90
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            lic_we.start_ekspandera = [] { wejscia.start(id(i2c_exp)); };
+            // skończony dzień: wiersz do /pomiary/liczniki.csv
+            lic_we.koniec_dnia = [](int i, int32_t) {
+              const Licznik &l = liczniki[i];
+              if (!pogoda::sd.ok()) return;
+              char c[16];
+              const time_t w = (time_t) koc.teraz - 86400;
+              struct tm a;
+              localtime_r(&w, &a);
+              strftime(c, sizeof(c), "%Y-%m-%d", &a);
+              char b[48];
+              snprintf(b, sizeof(b), "%.3f;%s;%.3f\n", l.s.dni[1] / lj_duza(l.u.jm), LJ_DUZA[l.u.jm], l.s.razem / lj_duza(l.u.jm));
+              for (char *x = b; *x; x++)
+                if (*x == '.') *x = ',';
+              pogoda::sd.dopisz(std::string(pogoda::SD_POMIARY) + "/liczniki.csv", std::string(c) + ";" + lic_nazwa(i) + ";" + b, "dzien;licznik;ilosc;jednostka;razem\n");
+            };
+            lic_we.start();
+  on_shutdown:
+    - lambda: 'kolaj::lic_we.koniec();'
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (!id(koc_gotowy)) return;
+          int32_t d = 0;
+          if (koc.czas_ok) {
+            const time_t t = (time_t) koc.teraz;
+            struct tm a;
+            localtime_r(&t, &a);
+            // numer dnia czasu lokalnego (bez kłopotu ze zmianą czasu)
+            const int y = a.tm_year + 1899;
+            d = y * 365 + y / 4 - y / 100 + y / 400 + a.tm_yday;
+          }
+          double m = NAN;
+          #ifdef Z_GPS
+          if (jazda.wl()) m = jazda.p.l.razem.m;
+          #endif
+          lic_we.tick(millis(), d, m);
+          if (id(ekran) >= E_LICZNIK && id(ekran) <= E_LICZNIKI) odswiez_podrzedna();
+  - interval: 20s
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          for (int i = 0; i < LICZNIKOW; i++) {
+            const Licznik &l = liczniki[i];
+            auto *r = i ? id(licznik2_razem) : id(licznik1_razem);
+            auto *o = i ? id(licznik2_opis) : id(licznik1_opis);
+            const float w = l.wl() ? (float) (l.s.razem / lj_duza(l.u.jm)) : NAN;
+            if (r->state != w && !(std::isnan(r->state) && std::isnan(w))) r->publish_state(w);
+            std::string t = TL("wylaczony");
+            if (l.wl()) t = lic_nazwa(i) + ": " + TL("dzis ") + lic_ile(l.u.jm, l.s.dni[0]) + ", " + TL("teraz ") + lic_teraz(l);
+            if (o->state != t) o->publish_state(t);
+          }
+
+sensor:
+  - platform: template
+    id: licznik1_razem
+    name: "Licznik 1 razem"
+    icon: "mdi:counter"
+    state_class: total
+    accuracy_decimals: 3
+    update_interval: never
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 16 }
+  - platform: template
+    id: licznik2_razem
+    name: "Licznik 2 razem"
+    icon: "mdi:counter"
+    state_class: total
+    accuracy_decimals: 3
+    update_interval: never
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 18 }
+text_sensor:
+  - platform: template
+    id: licznik1_opis
+    name: "Licznik 1"
+    icon: "mdi:gauge"
+    update_interval: never
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 15 }
+  - platform: template
+    id: licznik2_opis
+    name: "Licznik 2"
+    icon: "mdi:gauge"
+    update_interval: never
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 17 }

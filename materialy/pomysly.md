@@ -13,8 +13,9 @@ Domyślna wartość działa tylko, gdy moduł nie ma zapisanej własnej: po wgra
 
 Program awaryjny: ekrany „Sieć” i „Bateria”, WPS, wpisywanie hasła i własna sieć modułu sprawdzone przez użytkownika (28.12.2026).
 
-## Propozycja: uniwersalny licznik na IO35 (28.12.2026, pomysł użytkownika, czeka na decyzję)
-Jeden licznik do Webasto, kotła, generatora, pojazdu i liczników domowych, ustawiany na ekranie. Nic jeszcze nie napisane.
+## Uniwersalny licznik (28.12.2026, pomysł użytkownika; napisany w 0.84, na płytce niesprawdzony)
+Jeden licznik do Webasto, kotła, generatora, pojazdu i liczników domowych, ustawiany na ekranie. Opis działania: `projekt.md`. Niżej koncepcja.
+Nie zrobione: liczenie zwłoki wtryskiwacza z dwóch tras (wpisuje się ją ręcznie), dane licznika przez sieć modułów.
 - Trzy sposoby liczenia: impulsy (x ilość na impuls), czas otwarcia (x wydatek, np. wtryskiwacz, podajnik, palnik), częstotliwość (obroty, prędkość).
 - Jednostki: g, kg, ml, l, m3, mm, m, km, kWh, sztuki, godziny. Kalibracja: odmierz, wpisz prawdziwą ilość, moduł sam wyliczy przelicznik.
 - Wynik: razem, od wyzerowania, dziś, 7 i 30 dni, chwilowo, koszt, reszta w zbiorniku. Z trasą z GPS także l/100 km.

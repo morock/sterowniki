@@ -27,8 +27,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
-v0.84 - 2026-12-28 (w przygotowaniu, zasobnik kotła)
-  - Zasobnik węgla: domyślna pojemność 250 kg zamiast 600. Klawisze zasypu: 25, 50, 100 kg i Do pełna.
+v0.84 - 2026-12-28 (w przygotowaniu, licznik i klucz)
+  - Licznik paliwa, węgla, wody, gazu, prądu, drogi i godzin (Menu, Licznik) na 2,8" z programem awaryjnym.
+  - Klucz synchronizacji wkleja się na stronie /klucz modułu; strona od razu mówi, czy go zapisano.
+  - Adres domu: po dotknięciu jest wyjaśnienie, skąd się bierze.
+  - Zasobnik węgla: domyślnie 250 kg, klawisze zasypu 25, 50, 100 kg i Do pełna.
 
 v0.83 - 2026-12-28 (testowa, kafelki i praca czujników)
   - Układ kafelków obok zegara (Ustawienia, Moduł): kolejność i to, co widać: czujniki, ciśnienie, pogoda, bieg rekuperatora i CO2, najwyżej 4.

@@ -41,6 +41,19 @@ int main() {
 
   PracaCzujnikow p;
   p.zapisz = [](uint8_t) { zapisow++; };
+  {  // zapis z v0.83 (bez licznikow)
+    Kafle s, n;
+    s.z_tekstu("1,-3,7,-8,9,-10,-11,12,-2,-4,-5,-6");
+    sprawdz(s.wlasny() && s.widocznych() == 4 && s.z.ile == KF_ILE && s.nr(2) == KF_CIS && !s.widac(s.gdzie(KF_LICZ1)), "kopia z karty z v0.83");
+    Kafle::Zapis1 o = {};
+    o.wersja = 1, o.ile = Kafle::STARYCH;
+    for (int i = 0; i < Kafle::STARYCH; i++) o.kol[i] = (Kafle::STARYCH - 1 - i) | (i > 3 ? 128 : 0);
+    strcpy(o.nazwa[1], "Ogrod");
+    sprawdz(sizeof(o) == 86 && n.z_wersji1(o) && n.widocznych() == 4 && n.nr(0) == KF_CO2 && n.z.ile == KF_ILE && !strcmp(n.nazwa(KF_DWOR), "Ogrod") && !*n.nazwa(KF_LICZ1), "zapis z pamieci z v0.83");
+    o.ile = 0;
+    sprawdz(n.z_wersji1(o) && !n.wlasny() && !strcmp(n.nazwa(KF_DWOR), "Ogrod"), "v0.83 z ukladem automatycznym");
+  }
+
   auto dobry = [](int s) { return 21.0f + 0.1f * (s / 600 % 5); };
   jedz(p, 0, 3600, dobry);
   PracaWynik w = p.wynik(0);

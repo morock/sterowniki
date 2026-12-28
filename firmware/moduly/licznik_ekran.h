@@ -1,0 +1,658 @@
+#pragma once
+// =====================================================================
+//  Ekrany licznika (v0.84): licznik.h, licznik_we.h
+//  Wejście: Menu -> Licznik (gdy włączony) albo Ustaw funkcje -> Licznik. Dołączany z ekrany.h.
+// =====================================================================
+#ifdef Z_LICZNIK
+
+inline int lic_nr = 0;            // który licznik jest otwarty
+inline bool lic_glowny = false;   // otwarty z kafelka: "Wroc" prowadzi na ekran główny
+inline int lic_skad = E_MENU;
+inline float lic_x = 0;           // ilość wpisywana przy kalibracji (bazowa) i tankowaniu (bazowa)
+inline bool lic_waga = false;     // kalibracja paliwa na wadze, w gramach
+inline int lic_dzien = 0;         // wybrany dzień na wykresie, 0 = dziś
+inline uint32_t lic_syg_imp = 0;
+inline Licznik &lic() { return liczniki[lic_nr]; }
+
+inline std::string lic_nazwa(int i) {
+  const char *n = kafle.nazwa(KF_LICZ1 + i);
+  if (*n) return n;
+  return liczniki[i].wl() ? TL(LP_TXT[liczniki[i].u.profil]) : TL("Licznik");
+}
+inline std::string lic_klopot(int i) {
+  const auto s = lic_we.stan[i];
+  const int g = LicWejscia::gpio(liczniki[i].u.zrodlo);
+  return s == LicWejscia::WE_ZAJETY      ? esphome::str_sprintf("IO%d jest zajete", g)
+         : s == LicWejscia::WE_EKSPANDER ? std::string(TL("ekspander nie odpowiada"))
+         : s == LicWejscia::WE_BURZA     ? std::string(TL("za duzo zaklocen na wejsciu")) : std::string();
+}
+inline std::string lic_teraz(const Licznik &l) {
+  if (l.u.zrodlo == LZ_KLAWISZ) return "--";
+  if (l.u.sposob == LS_PRACA && l.u.jm == LJ_GODZ) return l.na_s > 0 ? TL("pracuje") : TL("stoi");
+  return lic_tempo(l.u.jm, l.na_s);
+}
+inline std::string lic_zl(float x) { return std::isnan(x) ? std::string() : esphome::str_sprintf("%.2f zl", x); }
+// "l", "kg"... za co podana jest cena i zbiornik
+inline const char *lic_duza(const Licznik &l) { return LJ_DUZA[l.u.jm]; }
+
+// kafelek obok zegara
+inline void karta_licznika(Karta &k, int i) {
+  const Licznik &l = liczniki[i];
+  k.akcja = A_LIC_OTW0 + i;
+  if (!l.wl()) return;
+  const bool zle = !lic_klopot(i).empty();
+  const std::string w = lic_ile(l.u.jm, l.s.dni[0]);
+  k.o = zle ? TL("sprawdz") : l.na_s > 0 ? lic_teraz(l) : std::string(TL("dzis"));
+  k.w = w;
+  k.kw = zle ? 0xFFD166 : 0xFFFFFF;
+}
+
+// ---------------------------------------------------------------------
+//  Lista liczników
+// ---------------------------------------------------------------------
+inline void buduj_liczniki(lv_obj_t *l) {
+  for (int i = 0; i < LICZNIKOW; i++) {
+    lv_obj_t *k = u_kafel(l, 0, 0, 100, 54, A_LIC_OTW0 + i);
+    lv_obj_set_width(k, lv_pct(100));
+    lv_obj_align(u_napis(k, liczniki[i].wl() ? lic_nazwa(i).c_str() : esphome::str_sprintf("Licznik %d: wylaczony", i + 1).c_str(), &lv_font_montserrat_16, 0xFFFFFF), LV_ALIGN_LEFT_MID, 2, -11);
+    lv_obj_align(kui.wart[i * 2] = u_napis(k, "", &lv_font_montserrat_12, 0xC8D0D8), LV_ALIGN_LEFT_MID, 2, 11);
+    lv_obj_align(kui.wart[i * 2 + 1] = u_napis(k, "", &lv_font_montserrat_20, 0xFFFFFF), LV_ALIGN_RIGHT_MID, -4, 0);
+  }
+  u_opis(l, "Dwa liczniki moga pracowac naraz, np. benzyna i LPG albo woda i prad. Kafelek obok zegara: Ustawienia, Modul, Uklad kafelkow.");
+}
+inline void odswiez_liczniki() {
+  for (int i = 0; i < LICZNIKOW; i++) {
+    const Licznik &l = liczniki[i];
+    const std::string z = l.wl() ? lic_klopot(i) : std::string();
+    u_txt(kui.wart[i * 2], !l.wl() ? std::string(TL("dotknij, zeby wybrac, co liczyc")) : z.empty() ? TL("teraz ") + lic_teraz(l) + TL("   razem ") + lic_ile(l.u.jm, l.s.razem) : z);
+    u_kolor(kui.wart[i * 2], z.empty() ? 0xC8D0D8 : 0xFFD166);
+    u_txt(kui.wart[i * 2 + 1], l.wl() ? lic_ile(l.u.jm, l.s.dni[0]) : std::string());
+  }
+}
+
+// ---------------------------------------------------------------------
+//  Co liczymy: profile
+// ---------------------------------------------------------------------
+inline void buduj_licprofil(lv_obj_t *l) {
+  const Licznik &x = lic();
+  const bool dane = x.wl() && x.s.razem > 0;
+  u_opis(l, dane ? "Zmiana zeruje ten licznik. Przytrzymaj wybrany klawisz." : "Profil ustawi jednostke i sposob liczenia.", dane ? 0xFFD166 : 0xC8D0D8);
+  static const uint8_t KOL[LP_ILE] = {LP_WEBASTO, LP_POJAZD, LP_GENERATOR, LP_KOCIOL, LP_PALNIK, LP_WODA, LP_GAZ, LP_PRAD, LP_DROGA, LP_RECZNY, LP_WLASNY, LP_WYL};
+  lv_obj_t *r = nullptr;
+  for (int i = 0; i < LP_ILE; i++) {
+    if (i % 3 == 0) r = u_rzad(l, 38);
+    lv_obj_set_size(u_przycisk(r, LP_TXT[KOL[i]], akcja_cb, dane ? LV_EVENT_LONG_PRESSED : LV_EVENT_CLICKED, A_LIC_PROF0 + KOL[i], x.u.profil == KOL[i] ? 0x1E88E5 : 0, &lv_font_montserrat_14), 98, 38);
+  }
+}
+
+// ---------------------------------------------------------------------
+//  Licznik
+// ---------------------------------------------------------------------
+inline const char *buduj_licznik(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12, *F20 = &lv_font_montserrat_20;
+  Licznik &x = lic();
+  auto dwa = [&](lv_obj_t *k, int nr, const lv_font_t *f, uint32_t kol, int h) {
+    lv_obj_t *r = u_rzad(k, h);
+    kui.wart[nr] = u_napis(r, "", f, kol);
+    lv_obj_set_flex_grow(kui.wart[nr], 1);
+    kui.wart[nr + 1] = u_napis(r, "", f, kol);
+  };
+  kui.a[2] = u_opis(l, "", 0xFFD166);
+  lv_obj_t *k = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), LV_SIZE_CONTENT);
+  lv_obj_set_flex_flow(k, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_pad_row(k, 0, 0);
+  dwa(k, 0, F12, 0x8FD3FF, 15);
+  u_txt(kui.wart[0], TL("Teraz")), u_txt(kui.wart[1], TL("Dzis"));
+  dwa(k, 2, F20, 0xFFFFFF, 25);
+  dwa(k, 4, F12, 0xC8D0D8, 15);
+  k = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), LV_SIZE_CONTENT);
+  lv_obj_set_flex_flow(k, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_pad_row(k, 1, 0);
+  dwa(k, 6, F12, 0xFFFFFF, 15);
+  if (x.ma_zbiornik()) kui.bar = u_pasek(k, 8);
+  if (x.ma_zbiornik() || x.u.cena > 0 || (x.paliwo() && x.u.gps)) dwa(k, 8, F12, 0xC8D0D8, 15);
+  dwa(k, 10, F12, 0xC8D0D8, 15);
+  lv_obj_t *r = u_rzad(l, 32);
+  if (x.u.zrodlo == LZ_KLAWISZ) {
+    lv_obj_set_size(u_przycisk(r, "+1", akcja_cb, LV_EVENT_CLICKED, A_LIC_PLUS, 0x2E7D32, F20), 200, 32);
+    lv_obj_set_size(u_przycisk(r, "-1", akcja_cb, LV_EVENT_CLICKED, A_LIC_MINUS, 0, F20), 98, 32);
+    r = u_rzad(l, 32);
+  }
+  if (x.ma_zbiornik()) lv_obj_set_size(u_przycisk(r, x.paliwo() ? "Tankowanie" : "Zasyp", akcja_cb, LV_EVENT_CLICKED, A_LIC_TANK, 0x2E7D32), 98, 32);
+  else lv_obj_set_size(u_przycisk(r, "Zeruj", akcja_cb, LV_EVENT_LONG_PRESSED, A_LIC_ZERUJ), 98, 32);
+  lv_obj_set_size(u_przycisk(r, "Wykres", akcja_cb, LV_EVENT_CLICKED, A_LIC_WYK), 98, 32);
+  lv_obj_set_size(u_przycisk(r, "Ustaw", akcja_cb, LV_EVENT_CLICKED, A_LIC_UST), 98, 32);
+  static std::string t;
+  t = lic_nazwa(lic_nr);
+  return t.c_str();
+}
+inline void odswiez_licznik() {
+  const Licznik &x = lic();
+  const int j = x.u.jm;
+  const std::string z = lic_klopot(lic_nr);
+  const bool orient = !x.u.skal && x.u.zrodlo != LZ_KLAWISZ;
+  u_txt(kui.a[2], !z.empty() ? z : orient ? std::string(TL("Wynik orientacyjny: Ustaw, potem Kalibracja.")) : std::string());
+  if (kui.a[2]) (z.empty() && !orient ? lv_obj_add_flag : lv_obj_remove_flag)(kui.a[2], LV_OBJ_FLAG_HIDDEN);
+  u_txt(kui.wart[2], lic_teraz(x));
+  u_txt(kui.wart[3], lic_ile(j, x.s.dni[0]));
+  std::string t = x.s.praca_dzis < 60 ? std::string(TL("dzis nie pracowal")) : TL("pracowal ") + trwa(x.s.praca_dzis);
+  if (x.u.zrodlo == LZ_KLAWISZ) t = " ";
+  if (x.u.sposob == LS_PRACA || x.u.sposob == LS_WTRYSK) {
+    if (x.obroty > 0) t = esphome::str_sprintf("%.0f obr/min", x.obroty);
+  }
+  #ifdef Z_GPS
+  if (x.u.gps && x.paliwo() && jazda.wl() && x.na_s > 0 && jazda.d.ruch_ok && jazda.d.predk > 10) t = esphome::str_sprintf("%.1f l/100 km", x.na_s * 360 / jazda.d.predk);
+  #endif
+  u_txt(kui.wart[4], t);
+  u_txt(kui.wart[5], lic_zl(x.koszt(x.s.dni[0])));
+  const float na100 = x.na_100();
+  const std::string sr = std::isnan(na100) ? std::string() : esphome::str_sprintf("%.1f l/100 km", na100);
+  if (x.ma_zbiornik()) {
+    const float p = x.s.zostalo / x.u.zbiornik * 100, h = x.godzin_zapasu();
+    u_txt(kui.wart[6], TL(x.paliwo() ? "Zbiornik" : "Zasobnik"));
+    u_txt(kui.wart[7], lic_ile(j, x.s.zostalo) + " / " + lic_ile(j, x.u.zbiornik));
+    u_bar(kui.bar, p, p < 15 ? 0xFF6B5E : p < 30 ? 0xFFD166 : 0x5FDC7A);
+    u_txt(kui.wart[8], !std::isnan(h) ? TL("wystarczy na ok. ") + trwa((uint32_t) (h * 3600)) : x.s.zostalo <= 0 ? std::string(TL("wpisz, ile jest w zbiorniku")) : std::string(" "));
+    u_txt(kui.wart[9], sr);
+    u_txt(kui.wart[10], (x.s.pelna ? TL("od pelnego ") : TL("dotad ")) + lic_ile(j, x.s.od_pelna));
+  } else {
+    u_txt(kui.wart[6], TL("7 dni   ") + lic_ile(j, x.z_dni(7)));
+    u_txt(kui.wart[7], TL("30 dni   ") + lic_ile(j, x.z_dni(30)));
+    u_txt(kui.wart[8], sr.empty() ? std::string(" ") : sr);
+    u_txt(kui.wart[9], lic_zl(x.koszt(x.z_dni(30))));
+    u_txt(kui.wart[10], TL("od wyzerowania ") + lic_ile(j, x.s.od_zera));
+  }
+  u_txt(kui.wart[11], TL("razem ") + lic_ile(j, x.s.razem));
+}
+
+// ---------------------------------------------------------------------
+//  Ustawienia
+// ---------------------------------------------------------------------
+enum LicParam { LU_PRZEL, LU_ZBIORNIK, LU_CENA, LU_SYGNAL, LU_WEJSCIE, LU_STAN, LU_AC, LU_FILTR, LU_SPOSOB, LU_JEDN, LU_WTRYSKI, LU_ZWLOKA, LU_OBR, LU_GEST, LU_GPS, LU_NAZWA, LU_ILE, LU_KAL = 40, LU_TANK };
+// przelicznik na ekranie: mnożnik z bazowej i jednostka
+inline float lic_skala(const LicUst &u, std::string *jm = nullptr) {
+  std::string j;
+  float m = 1;
+  const std::string mala = TL(LJ_MALA[u.jm]), duza = LJ_DUZA[u.jm];
+  if (u.sposob == LS_IMPULSY) j = mala;
+  else if (u.sposob == LS_WTRYSK) m = 60, j = mala + "/min";
+  else if (u.jm == LJ_MASA && u.sposob == LS_CZAS) j = "g/s";
+  else if (u.jm == LJ_GODZ) j = "x";
+  else m = 3600 / lj_duza(u.jm), j = duza + "/h";
+  if (jm) *jm = j;
+  return m;
+}
+inline std::string lic_liczba(double x) {
+  char b[24];
+  snprintf(b, sizeof(b), "%.4g", x);
+  if (strchr(b, 'e')) snprintf(b, sizeof(b), "%.0f", x);
+  return b;
+}
+inline std::string lic_przel_txt(const LicUst &u) {
+  std::string j;
+  const float m = lic_skala(u, &j);
+  return lic_liczba(u.przel * m) + " " + j;
+}
+inline const char *lic_par_nazwa(int p) {
+  const LicUst &u = lic().u;
+  switch (p) {
+    case LU_PRZEL: return u.sposob == LS_IMPULSY ? "Na impuls" : u.sposob == LS_WTRYSK ? "Wtryskiwacz" : "Zuzycie";
+    case LU_ZBIORNIK: return lic().paliwo() ? "Zbiornik" : "Zasobnik";
+    case LU_CENA: return "Cena";
+    case LU_SYGNAL: return "Sygnal";
+    case LU_WEJSCIE: return "Wejscie";
+    case LU_STAN: return "Dziala, gdy";
+    case LU_AC: return "Modul 230 V AC";
+    case LU_FILTR: return "Najkrotszy impuls";
+    case LU_SPOSOB: return "Sposob";
+    case LU_JEDN: return "Jednostka";
+    case LU_WTRYSKI: return "Ile wtryskiwaczy";
+    case LU_ZWLOKA: return "Zwloka otwarcia";
+    case LU_OBR: return "Impulsow na obrot";
+    case LU_GEST: return "Gestosc";
+    case LU_GPS: return "Trasa z GPS";
+    case LU_NAZWA: return "Nazwa";
+    case LU_KAL: return lic_waga ? "Na wadze (g)" : "Prawdziwa ilosc";
+    case LU_TANK: return "Ile dolano";
+    default: return "";
+  }
+}
+inline bool lic_par_jest(int p) {
+  const LicUst &u = lic().u;
+  const bool klaw = u.zrodlo == LZ_KLAWISZ;
+  switch (p) {
+    case LU_WEJSCIE: return u.zrodlo == LZ_EKSP;
+    case LU_STAN: case LU_AC: case LU_FILTR: case LU_SPOSOB: return !klaw;
+    case LU_WTRYSKI: case LU_ZWLOKA: return u.sposob == LS_WTRYSK;
+    case LU_OBR: return u.sposob == LS_WTRYSK || u.sposob == LS_PRACA;
+    case LU_GEST: case LU_GPS: return u.jm == LJ_LITRY;
+    case LU_ZBIORNIK: return u.jm == LJ_LITRY || u.jm == LJ_MASA || u.jm == LJ_M3 || u.jm == LJ_SZT;
+    default: return true;
+  }
+}
+inline bool lic_par_liczba(int p) { return p <= LU_CENA || p == LU_ZWLOKA || p == LU_OBR || p == LU_GEST || p == LU_KAL || p == LU_TANK; }
+inline std::string lic_par_txt(int p) {
+  const LicUst &u = lic().u;
+  switch (p) {
+    case LU_PRZEL: return lic_przel_txt(u);
+    case LU_ZBIORNIK: return u.zbiornik > 0 ? lic_liczba(u.zbiornik / lj_duza(u.jm)) + " " + LJ_DUZA[u.jm] : TL("nie ma");
+    case LU_CENA: return u.cena > 0 ? esphome::str_sprintf("%.2f zl/", u.cena) + LJ_DUZA[u.jm] : TL("nie podana");
+    case LU_SYGNAL: return TL(LZ_TXT[u.zrodlo]);
+    case LU_WEJSCIE: return esphome::str_sprintf("P%d%d", u.wejscie / 8, u.wejscie % 8);
+    case LU_STAN: return u.wysoki ? TL("jest napiecie") : TL("zwarte do GND");
+    case LU_AC: return u.ac ? TL("tak") : TL("nie");
+    case LU_FILTR: return lic_liczba(LIC_FILTR[u.filtr] / 1000.0) + " ms";
+    case LU_SPOSOB: return TL(LS_TXT[u.sposob]);
+    case LU_JEDN: return TL(LJ_TXT[u.jm]);
+    case LU_WTRYSKI: return std::to_string(u.wtryski);
+    case LU_ZWLOKA: return lic_liczba(u.zwloka / 1000.0) + " ms";
+    case LU_OBR: return lic_liczba(u.imp_obr);
+    case LU_GEST: return u.gestosc > 0 ? lic_liczba(u.gestosc) + " g/ml" : TL("nie podana");
+    case LU_GPS: return u.gps ? TL("tak") : TL("nie");
+    case LU_NAZWA: return lic_nazwa(lic_nr);
+    default: return "";
+  }
+}
+// wartość do poprawienia na klawiaturze
+inline std::string lic_par_wpis(int p) {
+  const LicUst &u = lic().u;
+  const double x = p == LU_PRZEL ? u.przel * lic_skala(u) : p == LU_ZBIORNIK ? u.zbiornik / lj_duza(u.jm) : p == LU_CENA ? u.cena : p == LU_ZWLOKA ? u.zwloka / 1000.0
+                   : p == LU_OBR ? u.imp_obr : p == LU_GEST ? u.gestosc : p == LU_TANK ? lic_x / lj_duza(u.jm) : lic_x;
+  return x > 0 ? lic_liczba(x) : std::string();
+}
+inline std::string lic_par_jm(int p) {
+  const LicUst &u = lic().u;
+  std::string j;
+  if (p == LU_PRZEL) lic_skala(u, &j);
+  else if (p == LU_ZBIORNIK || p == LU_TANK) j = LJ_DUZA[u.jm];
+  else if (p == LU_CENA) j = std::string(TL("zl/")) + LJ_DUZA[u.jm];
+  else if (p == LU_ZWLOKA) j = "ms";
+  else if (p == LU_GEST) j = "g/ml";
+  else if (p == LU_KAL && !lic_waga) j = LJ_MALA[u.jm];
+  return j.empty() ? j : " (" + j + ")";
+}
+// true = przyjęte
+inline bool lic_par_ustaw(int p, std::string t) {
+  Licznik &l = lic();
+  LicUst &u = l.u;
+  std::replace(t.begin(), t.end(), ',', '.');
+  char *k = nullptr;
+  const float x = t.empty() ? 0 : strtof(t.c_str(), &k);
+  if (k && *k) return false;
+  if (!(x >= 0) || x > 1e7f) return false;
+  const LicUst stare = u;
+  const float stary_zb = u.zbiornik;
+  switch (p) {
+    case LU_PRZEL:
+      if (x <= 0) return false;
+      u.poprz = u.przel, u.przel = x / lic_skala(u), u.skal = 1;
+      break;
+    case LU_ZBIORNIK:
+      u.zbiornik = x * lj_duza(u.jm);
+      if (stary_zb <= 0 || l.s.zostalo > u.zbiornik) l.s.zostalo = 0;  // ile jest teraz, powie dopiero tankowanie
+      break;
+    case LU_CENA: u.cena = x; break;
+    case LU_ZWLOKA:
+      if (x > 5) return false;
+      u.zwloka = (uint16_t) lroundf(x * 1000);
+      break;
+    case LU_OBR: u.imp_obr = x; break;
+    case LU_GEST: u.gestosc = x; break;
+    case LU_KAL: lic_x = x; return true;
+    case LU_TANK: lic_x = x * lj_duza(u.jm); return true;
+    default: return false;
+  }
+  const LicUst nowe = u;
+  if (!l.napraw()) return u = stare, false;
+  u = nowe;
+  lic_we.zapisz(lic_nr, true);
+  return true;
+}
+// klawisz "Zmien" przy wyborze z listy
+inline void lic_par_dalej(int p) {
+  Licznik &l = lic();
+  LicUst &u = l.u;
+  switch (p) {
+    case LU_SYGNAL: u.zrodlo = (u.zrodlo + 1) % LZ_ILE; break;
+    case LU_WEJSCIE: u.wejscie = (u.wejscie + 1) % 16; break;
+    case LU_STAN: u.wysoki = !u.wysoki; break;
+    case LU_AC: u.ac = !u.ac; break;
+    case LU_FILTR: u.filtr = (u.filtr + 1) % 7; break;
+    case LU_SPOSOB: u.sposob = (u.sposob + 1) % LS_ILE, u.przel = 1, u.poprz = 0, u.skal = 0; break;
+    case LU_JEDN: {
+      u.jm = (u.jm + 1) % LJ_ILE, u.przel = 1, u.poprz = 0, u.skal = 0, u.zbiornik = 0, u.cena = 0;
+      const uint32_t od = l.s.od_ts;
+      l.s = LicStan{}, l.s.od_ts = od;
+      break;
+    }
+    case LU_WTRYSKI: u.wtryski = u.wtryski >= 12 ? 1 : u.wtryski + 1; break;
+    case LU_GPS: u.gps = !u.gps; break;
+    default: return;
+  }
+  lic_we.przelacz(lic_nr);
+  lic_we.zapisz(lic_nr, true);
+}
+inline void buduj_licust(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  lv_obj_t *r = nullptr;
+  if (lic().u.zrodlo != LZ_KLAWISZ) {
+    r = u_rzad(l, 32);
+    lv_obj_set_size(u_przycisk(r, "Kalibracja", akcja_cb, LV_EVENT_CLICKED, A_LIC_KAL, 0x2E7D32), 149, 32);
+    lv_obj_set_size(u_przycisk(r, "Sprawdz sygnal", akcja_cb, LV_EVENT_CLICKED, A_LIC_SYG), 149, 32);
+  }
+  for (int p = 0; p < LU_ILE; p++) {
+    if (!lic_par_jest(p)) continue;
+    const bool ostroz = p == LU_JEDN && lic().s.razem > 0;
+    r = u_rzad(l, 28);
+    lv_obj_t *k = u_pole(r, &st_wiersz);
+    lv_obj_set_size(k, 238, 28);
+    lv_obj_align(u_napis(k, ostroz ? "Jednostka (zeruje!)" : lic_par_nazwa(p), F12, 0xC8D0D8), LV_ALIGN_LEFT_MID, 2, 0);
+    lv_obj_align(kui.wart[p] = u_napis(k, lic_par_txt(p).c_str(), F12, 0xFFFFFF), LV_ALIGN_RIGHT_MID, -2, 0);
+    lv_obj_set_size(u_przycisk(r, ostroz ? "Trzymaj" : "Zmien", akcja_cb, ostroz ? LV_EVENT_LONG_PRESSED : LV_EVENT_CLICKED, A_LIC_U0 + p, 0, F12), 60, 28);
+  }
+  u_przycisk_szer(l, "Zmien profil albo wylacz", LV_EVENT_CLICKED, A_LIC_PROFILE);
+  if (lic().u.poprz > 0) u_przycisk_szer(l, "Poprzedni przelicznik", LV_EVENT_CLICKED, A_LIC_COFNIJ);
+  u_opis(l, "IO35 jest na zlaczu P3 i nie ma tam 3.3 V: rezystor ok. 10 k miedzy IO35 a 3.3 V z CN1. Na wejscie najwyzej 3.3 V, sygnal 12 / 24 V tylko przez transoptor.");
+  u_opis(l, "Ekspander widzi sygnaly od ok. 40 ms. Wtrysk tylko przez IO35, IO27 albo IO22. Gdy modul spi, licznik nie liczy.");
+}
+
+// ---------------------------------------------------------------------
+//  Kalibracja
+// ---------------------------------------------------------------------
+inline double lic_prawda() {  // wpisane, przeliczone na bazowe
+  const LicUst &u = lic().u;
+  return lic_waga && u.gestosc > 0 ? lic_x / u.gestosc : lic_x;
+}
+inline void lic_ruszaj(int n) {  // klawisze - / +: -10, -1, +1, +10
+  static const int D[4] = {-10, -1, 1, 10};
+  const Licznik &l = lic();
+  const bool tank = kui.otwarty == E_LICTANK;
+  const float krok = tank ? lj_duza(l.u.jm) : 1;
+  if (!tank && lic_x <= 0) lic_x = roundf((float) l.kal_il * (lic_waga && l.u.gestosc > 0 ? l.u.gestosc : 1));
+  lic_x = std::max(0.0f, lic_x + D[n & 3] * krok);
+}
+inline void lic_klawisze_x(lv_obj_t *k) {
+  static const char *const T[4] = {"-10", "-1", "+1", "+10"};
+  lv_obj_t *r = u_rzad(k, 34);
+  for (int i = 0; i < 4; i++) {
+    if (i == 2) {
+      lv_obj_t *s = u_kafel(r, 0, 0, 98, 34, A_LIC_WPISZ);
+      lv_obj_center(kui.a[3] = u_napis(s, "", &lv_font_montserrat_16, 0xFFFFFF));
+    }
+    lv_obj_set_size(u_przycisk(r, T[i], akcja_cb, LV_EVENT_CLICKED, A_LIC_D0 + i), 44, 34);
+  }
+}
+inline void buduj_lickal(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  const Licznik &x = lic();
+  const bool droga = x.u.jm == LJ_DROGA;
+  lv_obj_t *k = u_karta(l, droga ? "1. PRZEJEDZ ZNANY ODCINEK" : x.paliwo() ? "1. PUSC PALIWO DO MIARKI" : "1. ODMIERZ ZNANA ILOSC", 0x8FD3FF);
+  kui.a[0] = u_opis(k, "", 0xFFFFFF);
+  u_przycisk_szer(k, x.kal_wl ? "Od nowa" : "Start", LV_EVENT_CLICKED, A_LIC_KAL_START, x.kal_wl ? 0 : 0x2E7D32);
+  if (x.kal_wl) {
+    k = u_karta(l, "2. ILE BYLO NAPRAWDE?", 0x8FD3FF);
+    lic_klawisze_x(k);
+    if (x.paliwo() && x.u.gestosc > 0) u_przycisk_szer(k, lic_waga ? "Waze w gramach" : "Mierze w ml", LV_EVENT_CLICKED, A_LIC_WAGA, 0, F12);
+    #ifdef Z_GPS
+    if (droga && jazda.wl()) u_przycisk_szer(k, "Wez odcinek z GPS", LV_EVENT_CLICKED, A_LIC_GPS, 0, F12);
+    #endif
+    kui.a[1] = u_opis(l, "", 0xC8D0D8);
+    u_przycisk_szer(l, LV_SYMBOL_OK " Zapisz przelicznik", LV_EVENT_CLICKED, A_LIC_KAL_ZAPISZ, 0x2E7D32);
+  }
+  u_opis(l, x.ma_zbiornik() && x.paliwo() ? "Mozna tez bez miarki: tankuj do pelna i wpisuj litry w Tankowanie. Modul sam zaproponuje poprawke."
+                                          : "Im wiecej odmierzysz, tym dokladniej. Najlepiej co najmniej 50 impulsow.");
+}
+inline double lic_gps_od = NAN;  // metry z GPS przy starcie kalibracji
+inline void odswiez_lickal() {
+  const Licznik &x = lic();
+  u_txt(kui.a[0], x.kal_wl ? esphome::str_sprintf("Impulsy: %u\nLicznik pokazal: ", (unsigned) x.kal_imp) + lic_ile(x.u.jm, x.kal_il)
+                           : std::string(TL("Nacisnij Start i dopiero wtedy wlacz urzadzenie. Na koniec je wylacz.")));
+  if (!x.kal_wl) return;
+  u_txt(kui.a[3], lic_x > 0 ? lic_liczba(lic_x) + (lic_waga ? " g" : std::string(" ") + LJ_MALA[x.u.jm]) : std::string("--"));
+  const float n = x.kal_wynik(lic_prawda());
+  LicUst y = x.u;
+  y.przel = n;
+  std::string t = TL("Bylo: ") + lic_przel_txt(x.u);
+  t += std::isnan(n) ? std::string(TL("\nWpisz ilosc, dotykajac liczby na srodku.")) : TL("\nBedzie: ") + lic_przel_txt(y) + (x.kal_malo() ? TL("  (malo impulsow, wynik niedokladny)") : "");
+  u_txt(kui.a[1], t);
+}
+
+// ---------------------------------------------------------------------
+//  Sprawdzenie sygnału
+// ---------------------------------------------------------------------
+inline void buduj_licsyg(lv_obj_t *l) {
+  lv_obj_t *k = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), 34);
+  lv_obj_align(kui.a[0] = u_napis(k, "", &lv_font_montserrat_16, 0xFFFFFF), LV_ALIGN_LEFT_MID, 2, 0);
+  lv_obj_align(kui.a[1] = u_napis(k, "", &lv_font_montserrat_20, 0xFFFFFF), LV_ALIGN_RIGHT_MID, -4, 0);
+  kui.a[2] = u_opis(l, "", 0xE0E6EC);
+  kui.a[3] = u_opis(l, "", 0xFFD166);
+  u_przycisk_szer(l, "Licz od nowa", LV_EVENT_CLICKED, A_LIC_SYG_ZERUJ);
+}
+inline void odswiez_licsyg() {
+  const Licznik &x = lic();
+  const LicOdczyt &o = lic_we.o[lic_nr];
+  const std::string z = lic_klopot(lic_nr);
+  const uint32_t n = o.imp >= lic_syg_imp ? o.imp - lic_syg_imp : o.imp;
+  const float hz = o.okres && o.ost && esp_timer_get_time() - o.ost < 3000000LL + 2LL * o.okres ? 1e6f / o.okres : 0;
+  const bool jest = o.akt || hz > 0;
+  u_txt(kui.a[0], !z.empty() ? z : o.akt ? std::string(TL("Sygnal trwa")) : jest ? std::string(TL("Sygnal jest")) : std::string(TL("Czekam na sygnal")));
+  u_kolor(kui.a[0], !z.empty() ? 0xFF6B5E : jest ? 0x5FDC7A : 0xFFD166);
+  u_txt(kui.a[1], hz > 0 ? esphome::str_sprintf(hz < 10 ? "%.1f / s" : "%.0f / s", hz) : std::string());
+  std::string t = std::string(TL("Wejscie: ")) + (x.u.zrodlo == LZ_EKSP ? lic_par_txt(LU_WEJSCIE) : lic_par_txt(LU_SYGNAL));
+  t += esphome::str_sprintf("\nImpulsow od wejscia tutaj: %u", (unsigned) n);
+  t += "\n" + (o.dlug ? esphome::str_sprintf("Ostatni impuls trwal: %.1f ms", o.dlug / 1000.0f) : std::string(TL("Ostatni impuls trwal: --")));
+  t += esphome::str_sprintf("\nZa krotkie, pominiete: %u", (unsigned) o.zakl);
+  if (x.u.zrodlo == LZ_EKSP) t += "\n" + wejscia.bity();
+  u_txt(kui.a[2], t);
+  const char *r = "";
+  if (x.u.zrodlo == LZ_KLAWISZ) r = TL("Ten licznik liczy klawiszem +1.");
+  else if (o.zakl > 20 && o.zakl > n) r = TL("Duzo za krotkich impulsow: w Ustaw zmniejsz Najkrotszy impuls albo sprawdz przewod i GND.");
+  else if (x.u.zrodlo == LZ_EKSP && o.dlug && o.dlug < 60000) r = TL("Impulsy sa na granicy mozliwosci ekspandera. Pewniej bedzie na IO35.");
+  else if (!jest) r = TL("Brak impulsow? Sprawdz GND, rezystor 10 k do 3.3 V i transoptor. Na probe zewrzyj wejscie z GND.");
+  u_txt(kui.a[3], r);
+}
+
+// ---------------------------------------------------------------------
+//  Tankowanie, zasyp
+// ---------------------------------------------------------------------
+inline void buduj_lictank(lv_obj_t *l) {
+  const Licznik &x = lic();
+  if (!std::isnan(x.prop)) {  // po tankowaniu do pełna
+    lv_obj_t *k = u_karta(l, "POPRAWIC PRZELICZNIK?", 0x8FD3FF);
+    LicUst y = x.u;
+    y.przel = x.prop;
+    u_opis(k, (esphome::str_sprintf(x.prop_proc > 0 ? "Wlano o %.0f%% wiecej, niz policzyl licznik." : "Wlano o %.0f%% mniej, niz policzyl licznik.", fabsf(x.prop_proc)) + TL("\nBylo: ") + lic_przel_txt(x.u) +
+               TL("\nBedzie: ") + lic_przel_txt(y)).c_str(), 0xFFFFFF);
+    u_przycisk_szer(l, LV_SYMBOL_OK " Popraw", LV_EVENT_CLICKED, A_LIC_POPRAW, 0x2E7D32);
+    u_przycisk_szer(l, "Zostaw jak jest", LV_EVENT_CLICKED, A_LIC_ZOSTAW);
+    return;
+  }
+  lv_obj_t *k = u_karta(l, x.paliwo() ? "ILE WLANO?" : "ILE DOSYPANO?", 0x8FD3FF);
+  lic_klawisze_x(k);
+  kui.a[0] = u_opis(l, "", 0xC8D0D8);
+  u_przycisk_szer(l, "Do pelna", LV_EVENT_CLICKED, A_LIC_PELNA, 0x2E7D32);
+  u_przycisk_szer(l, "Tylko tyle, nie do pelna", LV_EVENT_CLICKED, A_LIC_CZESC);
+  u_opis(l, x.paliwo() ? "Do pelna: mozna nie wpisywac litrow. Z litrami modul porowna je z licznikiem i zaproponuje dokladniejszy przelicznik."
+                       : "Dotknij liczby na srodku, zeby wpisac dokladnie.");
+}
+inline void odswiez_lictank() {
+  const Licznik &x = lic();
+  if (!kui.a[3]) return;
+  u_txt(kui.a[3], lic_x > 0 ? lic_liczba(lic_x / lj_duza(x.u.jm)) + " " + lic_duza(x) : std::string("--"));
+  u_txt(kui.a[0], TL("Teraz w zbiorniku: ") + lic_ile(x.u.jm, x.s.zostalo) + " / " + lic_ile(x.u.jm, x.u.zbiornik));
+}
+
+// ---------------------------------------------------------------------
+//  Wykres: 31 dni, jeden słupek na dzień; dotknięcie wybiera dzień
+// ---------------------------------------------------------------------
+inline void licwyk_rysuj(lv_event_t *e) {
+  lv_layer_t *l = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+  const Licznik &x = lic();
+  float hi = 0;
+  for (float d : x.s.dni) hi = std::max(hi, d);
+  const int x0 = a.x1 + 5, y0 = a.y1 + 18, y1 = a.y2 - 16, sz = (a.x2 - 5 - x0 + 1) / 31;
+  wyk_prost(l, x0, y1 + 1, x0 + 31 * sz - 1, y1 + 1, 0x56606B);
+  if (hi > 0) {
+    wyk_prost(l, x0, y0, x0 + 31 * sz - 1, y0, 0x2C3642);
+    wyk_napis(l, x0, a.y1 + 2, 140, LV_TEXT_ALIGN_LEFT, (TL("najwiecej ") + lic_ile(x.u.jm, hi)).c_str(), 0xC8D0D8);
+  }
+  for (int d = 0; d < 31; d++) {
+    const int px = x0 + (30 - d) * sz;
+    const int h = hi > 0 ? (int) lroundf(std::max(0.0f, x.s.dni[d]) / hi * (y1 - y0)) : 0;
+    if (h > 0) wyk_prost(l, px, y1 - h, px + sz - 3, y1, d == lic_dzien ? 0xFFFFFF : 0x4FA3FF);
+    else if (d == lic_dzien) wyk_prost(l, px, y1 - 1, px + sz - 3, y1, 0xFFFFFF);
+  }
+  wyk_napis(l, x0, y1 + 3, 90, LV_TEXT_ALIGN_LEFT, TL("30 dni temu"), 0x8A949E);
+  wyk_napis(l, x0 + 31 * sz - 90, y1 + 3, 90, LV_TEXT_ALIGN_RIGHT, TL("dzis"), 0x8A949E);
+}
+inline void odswiez_licwyk();
+inline void licwyk_dotyk(lv_event_t *e) {
+  lv_indev_t *i = lv_indev_active();
+  if (!i) return;
+  lv_point_t p;
+  lv_indev_get_point(i, &p);
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+  lic_dzien = std::min(30, std::max(0, 30 - (int) (p.x - a.x1 - 5) / (int) ((a.x2 - 10 - a.x1 + 1) / 31)));
+  odswiez_licwyk();
+}
+inline const char *buduj_licwyk(lv_obj_t *l) {
+  lv_obj_t *k = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), 116);
+  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(k, licwyk_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
+  lv_obj_add_event_cb(k, licwyk_dotyk, LV_EVENT_PRESSING, nullptr);
+  kui.a[1] = k;
+  kui.a[0] = u_opis(l, "", 0xFFFFFF);
+  kui.a[2] = u_opis(l, "", 0xC8D0D8);
+  static std::string t;
+  t = lic_nazwa(lic_nr) + TL(": dni");
+  return t.c_str();
+}
+inline void odswiez_licwyk() {
+  const Licznik &x = lic();
+  const float w = x.s.dni[lic_dzien];
+  const std::string zl = lic_zl(x.koszt(w));
+  u_txt(kui.a[0], (lic_dzien == 0 ? std::string(TL("Dzis")) : lic_dzien == 1 ? std::string(TL("Wczoraj")) : esphome::str_sprintf("%d dni temu", lic_dzien)) + ": " + lic_ile(x.u.jm, w) + (zl.empty() ? "" : ",  " + zl));
+  std::string t = TL("7 dni: ") + lic_ile(x.u.jm, x.z_dni(7)) + TL("     31 dni: ") + lic_ile(x.u.jm, x.z_dni(31));
+  const std::string c = lic_zl(x.koszt(x.z_dni(31)));
+  if (!c.empty()) t += ",  " + c;
+  u_txt(kui.a[2], t + TL("\nDotknij slupka, zeby zobaczyc inny dzien."));
+  if (kui.a[1]) lv_obj_invalidate(kui.a[1]);
+}
+
+// ---------------------------------------------------------------------
+//  Klawisze; otworz = zmiana ekranu, tytul = komunikat w nagłówku
+// ---------------------------------------------------------------------
+inline void lic_akcja(int a, const std::function<void(int)> &otworz, const std::function<void(const char *)> &tytul, bool z_glownego) {
+  Licznik &l = lic();
+  auto od_nowa = [] { lv_async_call(przebuduj, nullptr); };
+  if (a == A_LICZNIKI) {
+    lic_glowny = false;
+    if (kui.otwarty == E_FUNKCJA || kui.otwarty == E_MENU) lic_skad = kui.otwarty;
+    return otworz(E_LICZNIKI);
+  }
+  if (a >= A_LIC_OTW0 && a < A_LIC_OTW0 + LICZNIKOW) {
+    lic_nr = a - A_LIC_OTW0;
+    lic_glowny = z_glownego;
+    return otworz(lic().wl() ? E_LICZNIK : E_LICPROFIL);
+  }
+  if (a >= A_LIC_PROF0 && a < A_LIC_PROF0 + LP_ILE) {
+    const int p = a - A_LIC_PROF0;
+    if (p != l.u.profil) {
+      l.ustaw_profil(p, koc.czas_ok ? (uint32_t) koc.teraz : 0);
+      l.u.zrodlo = LicWejscia::wolne_zrodlo(lic_nr, l.u.zrodlo);
+      lic_we.przelacz(lic_nr);
+      lic_we.zapisz(lic_nr, true);
+      koc.log(K_INFO, esphome::str_sprintf("Licznik %d: ", lic_nr + 1) + TL(LP_TXT[p]));
+    }
+    return otworz(p == LP_WYL ? E_LICZNIKI : E_LICUST);
+  }
+  if (a >= A_LIC_U0 && a < A_LIC_U0 + LU_ILE) {
+    const int p = a - A_LIC_U0;
+    if (p == LU_NAZWA) {
+      wpis_otworz(W_CZUJNIK, KF_LICZ1 + lic_nr);
+      wpis.wroc = E_LICUST;
+      return otworz(E_WPIS);
+    }
+    if (lic_par_liczba(p)) {
+      wpis_otworz(W_LICZBA, p);
+      wpis.t = lic_par_wpis(p);
+      wpis.wroc = E_LICUST;
+      return otworz(E_WPIS);
+    }
+    lic_par_dalej(p);
+    return od_nowa();
+  }
+  if (a >= A_LIC_D0 && a < A_LIC_D0 + 4) return lic_ruszaj(a - A_LIC_D0), odswiez_podrzedna();
+  switch (a) {
+    case A_LIC_PROFILE: return otworz(E_LICPROFIL);
+    case A_LIC_UST: return otworz(E_LICUST);
+    case A_LIC_WYK: lic_dzien = 0; return otworz(E_LICWYK);
+    case A_LIC_SYG: lic_syg_imp = lic_we.o[lic_nr].imp; return otworz(E_LICSYG);
+    case A_LIC_SYG_ZERUJ: lic_syg_imp = lic_we.o[lic_nr].imp; return odswiez_podrzedna();
+    case A_LIC_ZERUJ:
+      l.zeruj(koc.czas_ok ? (uint32_t) koc.teraz : 0);
+      tytul(TL("Wyzerowany"));
+      return odswiez_podrzedna();
+    case A_LIC_PLUS: l.reczny(1); return odswiez_podrzedna();
+    case A_LIC_MINUS: l.reczny(-1); return odswiez_podrzedna();
+    case A_LIC_COFNIJ:
+      l.cofnij();
+      lic_we.zapisz(lic_nr, true);
+      return od_nowa();
+    case A_LIC_KAL: lic_x = 0; return otworz(E_LICKAL);
+    case A_LIC_KAL_START:
+      l.kal_start();
+      lic_x = 0;
+      #ifdef Z_GPS
+      lic_gps_od = jazda.wl() ? jazda.p.l.razem.m : NAN;
+      #endif
+      return od_nowa();
+    case A_LIC_WAGA: lic_waga = !lic_waga, lic_x = 0; return od_nowa();
+    #ifdef Z_GPS
+    case A_LIC_GPS: {
+      const double m = jazda.p.l.razem.m - lic_gps_od;
+      if (!(m >= 200)) return tytul(TL("Za krotki odcinek z GPS"));
+      lic_x = (float) m;
+      return odswiez_podrzedna();
+    }
+    #endif
+    case A_LIC_KAL_ZAPISZ: {
+      const float n = l.kal_wynik(lic_prawda());
+      if (std::isnan(n)) return tytul(TL(l.kal_il > 0 ? "Wpisz ilosc" : "Nie bylo impulsow"));
+      l.przelicznik(n);
+      lic_we.zapisz(lic_nr, true);
+      koc.log(K_OK, lic_nazwa(lic_nr) + TL(": nowy przelicznik ") + lic_przel_txt(l.u));
+      return otworz(E_LICUST);
+    }
+    case A_LIC_WPISZ: {
+      const int e = kui.otwarty;
+      wpis_otworz(W_LICZBA, e == E_LICTANK ? LU_TANK : LU_KAL);
+      wpis.t = lic_par_wpis(wpis.nr);
+      wpis.wroc = e;
+      return otworz(E_WPIS);
+    }
+    case A_LIC_TANK: lic_x = 0, l.prop = NAN; return otworz(E_LICTANK);
+    case A_LIC_PELNA: case A_LIC_CZESC:
+      if (a == A_LIC_CZESC && lic_x <= 0) return tytul(TL("Wpisz ilosc"));
+      koc.log(K_OK, lic_nazwa(lic_nr) + (a == A_LIC_PELNA ? TL(": do pelna ") : TL(": dolano ")) + (lic_x > 0 ? lic_ile(l.u.jm, lic_x) : std::string()));
+      l.tankuj(lic_x, a == A_LIC_PELNA);
+      lic_x = 0;
+      lic_we.zapisz(lic_nr, false);
+      return std::isnan(l.prop) ? otworz(E_LICZNIK) : od_nowa();
+    case A_LIC_POPRAW:
+      l.przelicznik(l.prop);
+      lic_we.zapisz(lic_nr, true);
+      koc.log(K_OK, lic_nazwa(lic_nr) + TL(": nowy przelicznik ") + lic_przel_txt(l.u));
+      return otworz(E_LICZNIK);
+    case A_LIC_ZOSTAW: l.prop = NAN; return otworz(E_LICZNIK);
+    default: return;
+  }
+}
+#endif

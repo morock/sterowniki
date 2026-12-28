@@ -133,9 +133,12 @@ esphome:
     - zmiany_dane.h
     - co_nowego.h
     - kafelki.h
+    - licznik.h
+    - licznik_we.h
     - praca_czujnikow.h
     - ekrany.h
     - kafelki_ekran.h
+    - licznik_ekran.h
     - wykres_sd.h
     - blokada.h
     - pokaz.h
@@ -564,8 +567,8 @@ esphome:
               kui.dodaj_poz({"DOM Z DALEKA", nullptr, nullptr, nullptr, "Dom z daleka"});
               kui.dodaj_poz({"Laczenie z domem", nullptr, nullptr, nullptr, nullptr, &ZT});
               kui.dodaj_poz({"Odswieza co", nullptr, nullptr, nullptr, nullptr, &ZC});
-              kui.dodaj_poz({"Adres domu", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
-                return zdalny.jest() ? std::string(zdalny.u.host).substr(0, 24) : std::string(TL("brak")); }});
+              kui.dodaj_poz({"Adres domu", nullptr, nullptr, nullptr, nullptr, nullptr, "Pokaz", A_ZDALNY, []() -> std::string {
+                return zdalny.jest() ? std::string(zdalny.u.host).substr(0, 18) : std::string(TL("brak")); }});
               kui.dodaj_poz({"Zapomnij adres", nullptr, nullptr, nullptr, "!", nullptr, "Zapomnij", A_ZDALNY_ZAPOMNIJ});
               kui.dodaj_poz({"Wybrane odczyty i przyciski z Home Assistanta, gdy modul jest poza domem, np. w sieci z telefonu. Adres wysyla do modulu "
                              "Home Assistant: akcja \"Bociek: polacz modul\". Laczy sie tylko przy zapalonym ekranie.", nullptr, nullptr, nullptr, "?"});
@@ -1085,6 +1088,11 @@ interval:
           uklad.tick();
           #ifdef Z_REK_OT
           praca.tick(millis());
+          if (klucz_www.tick()) {
+            koc.log(K_OK, TL("Klucz synchronizacji zapisany"));
+            id(komunikat).execute(TL("Klucz synchronizacji zapisany"));
+            lv_async_call(przebuduj, nullptr);
+          }
           #endif
           bateria.tick(ts, ok);
           zasieg.tick(ts, ok, millis(), wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN, !bateria.test.trwa() && !pobor.trwa() && !monitor.trwa());
@@ -1828,6 +1836,10 @@ script:
           }
           #ifdef Z_REK_OT
           if (a == A_NOWOSCI_POZNIEJ) return nowosci.pozniej(millis());
+          #ifdef Z_LICZNIK
+          if (a >= A_LICZNIKI && a <= A_LIC_ZOSTAW)
+            return lic_akcja(a, [](int nr) { id(koc_otworz).execute(nr); }, [](const char *t) { lv_label_set_text(id(koc_tytul), t); }, id(ekran) == 0);
+          #endif
           if (a >= A_KAFLE && a <= A_PRACA_OST) {  // kafelki_ekran.h
             if (a == A_KAFLE) return id(koc_otworz).execute(E_KAFLE);
             if (a == A_PRACA) return id(koc_otworz).execute(E_PRACA);
@@ -2319,6 +2331,12 @@ script:
               if (wpis.co == W_NAZWA && !wpis.t.empty()) Uklad::ustaw(uklad.u.nazwa, sizeof(uklad.u.nazwa), wpis.t);
               if (wpis.co == W_OPIS) Uklad::ustaw(uklad.u.opis, sizeof(uklad.u.opis), wpis.t);
               #ifdef Z_REK_OT
+              #ifdef Z_LICZNIK
+              if (wpis.co == W_LICZBA) {
+                if (!lic_par_ustaw(wpis.nr, wpis.t)) return tytul(TL("Wpisz liczbe"));
+                return otworz(poprzedni());
+              }
+              #endif
               if (wpis.co == W_CZUJNIK && wpis.nr >= pogoda::CZUJNIKI) {
                 kafel_nazwij(wpis.nr, wpis.t);
                 return otworz(poprzedni());

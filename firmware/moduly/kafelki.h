@@ -20,16 +20,30 @@
 namespace kolaj {
 
 // 0-5 = własne czujniki
-enum Kafel : uint8_t { KF_CIS = 6, KF_DWOR, KF_DZIS, KF_JUTRO, KF_BIEG, KF_CO2, KF_ILE };
+enum Kafel : uint8_t { KF_CIS = 6, KF_DWOR, KF_DZIS, KF_JUTRO, KF_BIEG, KF_CO2, KF_LICZ1, KF_LICZ2, KF_ILE };
 
 class Kafle {
  public:
   static const int MIEJSC = 4;
   struct Zapis {
-    uint8_t wersja = 1, ile = 0;
+    uint8_t wersja = 2, ile = 0;
     uint8_t kol[KF_ILE] = {};  // numer kafelka, +128 = ukryty
     char nazwa[KF_ILE - KF_CIS][12] = {};
   } z;
+
+  static const int STARYCH = KF_LICZ1;
+  struct Zapis1 {  // v0.83
+    uint8_t wersja, ile, kol[STARYCH];
+    char nazwa[STARYCH - KF_CIS][12];
+  };
+  bool z_wersji1(const Zapis1 &s) {
+    if (s.wersja != 1) return false;
+    z = Zapis{};
+    z.ile = s.ile > STARYCH ? 0 : s.ile;
+    memcpy(z.kol, s.kol, sizeof(s.kol));
+    memcpy(z.nazwa, s.nazwa, sizeof(s.nazwa));
+    return napraw();
+  }
 
   bool wlasny() const { return z.ile > 0; }
   int nr(int m) const { return z.kol[m] & 127; }
@@ -81,9 +95,11 @@ class Kafle {
   }
   // zapis z pamięci albo z karty może być uszkodzony lub ze starszej wersji
   bool napraw() {
-    if (z.wersja != 1) return z = Zapis{}, false;
+    if (z.wersja != 2) return z = Zapis{}, false;
     for (auto &c : z.nazwa) c[11] = 0;
     if (!z.ile) return true;
+    for (int k = STARYCH; z.ile >= STARYCH && k < KF_ILE; k++)  // v0.83 nie miała liczników: dochodzą na końcu, ukryte
+      if (gdzie(k) < 0 && z.ile < KF_ILE) z.kol[z.ile++] = k | 128;
     uint32_t byly = 0;
     bool dobrze = z.ile == KF_ILE;
     for (int m = 0; dobrze && m < z.ile; m++) {
@@ -120,9 +136,11 @@ class Kafle {
   void wczytaj() {
     nvs_handle_t h;
     size_t r = sizeof(z);
+    Zapis1 s;
     if (pogoda::pamiec.otworz("kolaj_ekr", NVS_READONLY, &h) != ESP_OK) return;
     Zapis x;
     if (nvs_get_blob(h, "kafle", &x, &r) == ESP_OK && r == sizeof(x)) z = x, napraw();
+    else if (r = sizeof(s), nvs_get_blob(h, "kafle", &s, &r) == ESP_OK && r == sizeof(s)) z_wersji1(s);
     nvs_close(h);
   }
   void zapisz() {

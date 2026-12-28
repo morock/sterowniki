@@ -75,6 +75,10 @@ class Wejscia {
   std::atomic<bool> odwroc[ROL] = {{true}, {true}, {true}};
   std::atomic<bool> praca[ROL] = {{false}, {false}, {false}};  // stan po filtrze
 
+  #ifdef Z_LICZNIK
+  void (*volatile po_odczycie)(uint16_t maska, bool jest) = nullptr;  // licznik_we.h
+  #endif
+
   void start(esphome::i2c::I2CBus *bus) {
     bus_ = bus;
     for (auto &w : wejscie)
@@ -293,6 +297,9 @@ class Wejscia {
     for (;;) {
       uint32_t ms = esphome::millis();
       t->ekspander_(ms);
+      #ifdef Z_LICZNIK
+      if (t->po_odczycie) t->po_odczycie(t->maska, t->adres != 0);
+      #endif
       for (int r = 0; r < ROL; r++) t->rola_(r, ms);
       vTaskDelay(pdMS_TO_TICKS(13));
     }

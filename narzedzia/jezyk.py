@@ -61,10 +61,14 @@ def polski(t):
 IKONY = r"(?:[\ue000-\uf8ff]|\\u[EeFf][0-9A-Fa-f]{3}|\\xE[EF]\\x[0-9A-Fa-f]{2}\\x[0-9A-Fa-f]{2}|\*|\s|\\n)*"
 
 
-def slownik(jez="en"):
-    """Tłumaczenia; "=" po tabulatorze: napis celowo zostaje taki sam."""
+def slownik(jez="en", dodatki=True):
+    """Tłumaczenia; "=" po tabulatorze: napis celowo zostaje taki sam.
+    en_licznik.tsv: napisy licznika, osobna tabela tylko na płytkach z Z_LICZNIK (zwykła 2,8" nie ma na nie miejsca)."""
     d = {}
-    for nr, w in enumerate((KAT / f"jezyki/{jez}.tsv").read_text(encoding="utf-8").splitlines(), 1):
+    wiersze = (KAT / f"jezyki/{jez}.tsv").read_text(encoding="utf-8").splitlines()
+    if dodatki:
+        wiersze += (KAT / f"jezyki/{jez}_licznik.tsv").read_text(encoding="utf-8").splitlines()
+    for nr, w in enumerate(wiersze, 1):
         if not w.strip():
             continue
         pl, _, obcy = w.partition("\t")
@@ -117,9 +121,9 @@ def formaty(t):
     return re.findall(r"%[-+#0-9.*]*(?:hh|h|ll|l|z)?[a-zA-Z%]", t)
 
 
-def tablica(jez="en"):
+def tablica(jez="en", dodatki=True):
     """{skrót: (polski, obcy)} dla napisów z programu; po drodze sprawdza błędy."""
-    d, wynik, bledy, brak, dlugie = slownik(jez), {}, [], [], []
+    d, wynik, bledy, brak, dlugie = slownik(jez, dodatki), {}, [], [], []
     # cały słownik też: część napisów dokładają dopiero skrypty płytek
     for f, nr, t in napisy() + [("słownik", 0, t) for t in d]:
         if not polski(t):
@@ -151,6 +155,14 @@ def zapisz(jez="en"):
     t, bledy, brak, dlugie = tablica(jez)
     if bledy:
         raise SystemExit("\n".join(bledy))
+    glowna = tablica(jez, False)[0]
+    tr = ["// Zrobione przez narzedzia/jezyk.py z jezyki/en.tsv i en_licznik.tsv. Nie poprawiać ręcznie.", "#pragma once", "#include <cstdint>", "namespace kolaj {"]
+    tr += tabela("EN", glowna) + ["#ifdef Z_LICZNIK"] + tabela("LIC", {h: x for h, x in t.items() if h not in glowna}) + ["#endif", "}  // namespace kolaj", ""]
+    (KAT / "jezyk_en.h").write_text("\n".join(tr), encoding="utf-8")
+    print(f"bez tłumaczenia {len(brak)}, wyraźnie dłuższych {len(dlugie)}")
+
+
+def tabela(p, t):
     teksty, gdzie = bytearray(), {}
     for h in sorted(t):
         c = t[h][1]
@@ -162,14 +174,13 @@ def zapisz(jez="en"):
     ascii_ = "".join(chr(x) if 32 <= x < 127 and x not in b'"\\?' else f"\\{x:03o}" for x in teksty)
     wiersze = re.findall(r"(?:\\\d{3}|[^\\]){1,150}", ascii_)
     n = sorted(t)
-    tr = ["// Zrobione przez narzedzia/jezyk.py z jezyki/en.tsv. Nie poprawiać ręcznie.", "#pragma once", "#include <cstdint>", "namespace kolaj {",
-          f"inline constexpr unsigned EN_ILE = {len(n)};", "inline constexpr uint32_t EN_SKROT[EN_ILE] = {"]
+    tr = [f"inline constexpr unsigned {p}_ILE = {len(n)};", f"inline constexpr uint32_t {p}_SKROT[{p}_ILE] = {{"]
     tr += ["  " + ", ".join(f"0x{h:08X}" for h in n[i:i + 12]) + "," for i in range(0, len(n), 12)]
-    tr += ["};", "inline constexpr uint16_t EN_GDZIE[EN_ILE] = {"]
+    tr += ["};", f"inline constexpr uint16_t {p}_GDZIE[{p}_ILE] = {{"]
     tr += ["  " + ", ".join(str(gdzie[t[h][1]]) for h in n[i:i + 24]) + "," for i in range(0, len(n), 24)]
-    tr += ["};", "inline constexpr char EN_TEKST[] ="] + [f'  "{w}"' for w in wiersze] + ["  ;", "}  // namespace kolaj", ""]
-    (KAT / "jezyk_en.h").write_text("\n".join(tr), encoding="utf-8")
-    print(f"{len(n)} napisów, {len(teksty)} B tekstu + {6 * len(n)} B spisu; bez tłumaczenia {len(brak)}, wyraźnie dłuższych {len(dlugie)}")
+    tr += ["};", f"inline constexpr char {p}_TEKST[] ="] + [f'  "{w}"' for w in wiersze] + ["  ;"]
+    print(f"{p}: {len(n)} napisów, {len(teksty)} B tekstu + {6 * len(n)} B spisu")
+    return tr
 
 
 if __name__ == "__main__":

@@ -96,6 +96,9 @@ class Domownicy {
     #ifdef Z_REK_OT
     if (ekran == E_KAFLE || ekran == E_KAFNAZWA) return true;
     #endif
+    #ifdef Z_LICZNIK
+    if (ekran >= E_LICPROFIL && ekran <= E_LICSYG) return true;
+    #endif
     switch (ekran) {
       case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MONITOR: case E_MONPLIKI: case E_MAG: case E_PODLACZ: case E_WPS: case E_KOPIA: case E_URZ: return true;
       default: return false;

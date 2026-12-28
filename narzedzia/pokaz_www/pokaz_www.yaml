@@ -39,6 +39,8 @@ interval:
               id(wroc).execute();
             } else if (sscanf(p.c_str(), "E %d", &a) == 1) {
               id(koc_otworz).execute(a);
+            } else if (sscanf(p.c_str(), "L %d %d", &a, &b) == 2) {
+              kolaj::lic_we.udawaj(a & 1, b % kolaj::LP_ILE);
             } else if (p == "K") {
               pokaz_www::klawisze(id(ekran));
             } else if (p == "H") {

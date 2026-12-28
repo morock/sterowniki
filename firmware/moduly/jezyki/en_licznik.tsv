@@ -1,0 +1,132 @@
+Licznik	Meter
+licznik	meter
+Liczniki	Meters
+Ustawienia licznika	Meter settings
+Co liczymy?	What to measure?
+Licznik: paliwo, woda, prad, droga...	Meter: fuel, water, power, distance...
+Wylaczony	Off
+Webasto	=
+Pojazd	Vehicle
+Generator	=
+Palnik	Burner
+Gaz	Gas
+Prad	Power
+Odleglosc	Distance
+Reczny +1	Manual +1
+ekspander	expander
+klawisz +1	+1 key
+impulsy	pulses
+czas sygnalu	signal time
+wtrysk	injection
+godziny pracy	run hours
+sztuki	pieces
+godziny	hours
+%.0f szt	%.0f pcs
+%.1f szt	%.1f pcs
+szt	pcs
+IO%d jest zajete	IO%d is in use
+ekspander nie odpowiada	expander not responding
+za duzo zaklocen na wejsciu	too much noise on input
+sprawdz	check
+Licznik %d: wylaczony	Meter %d: off
+Licznik %d:	Meter %d:
+Dwa liczniki moga pracowac naraz, np. benzyna i LPG albo woda i prad. Kafelek obok zegara: Ustawienia, Modul, Uklad kafelkow.	Two meters can run at once, e.g. petrol and LPG or water and power. Tile next to the clock: Settings, Module, Tile layout.
+dotknij, zeby wybrac, co liczyc	tap to choose what to measure
+teraz	now
+Zmiana zeruje ten licznik. Przytrzymaj wybrany klawisz.	A change resets this meter. Hold the chosen key.
+Profil ustawi jednostke i sposob liczenia.	The profile sets the unit and the method.
+Tankowanie	Refuel
+Wynik orientacyjny: Ustaw, potem Kalibracja.	Rough result: Set, then Calibration.
+dzis nie pracowal	not run today
+pracowal	ran for
+%.0f obr/min	%.0f rpm
+Zbiornik	Tank
+wystarczy na ok.	enough for about
+wpisz, ile jest w zbiorniku	enter how much is in the tank
+od pelnego	since full
+dotad	so far
+od wyzerowania	since reset
+Na impuls	Per pulse
+Wtryskiwacz	Injector
+Zuzycie	Consumption
+Cena	Price
+Dziala, gdy	Active when
+Modul 230 V AC	230 V AC module
+Najkrotszy impuls	Shortest pulse
+Sposob	Method
+Jednostka	Unit
+Ile wtryskiwaczy	Injectors
+Zwloka otwarcia	Opening delay
+Impulsow na obrot	Pulses per turn
+Gestosc	Density
+Trasa z GPS	Distance from GPS
+Na wadze (g)	On the scale (g)
+Prawdziwa ilosc	Real amount
+Ile dolano	Amount added
+nie podana	not set
+jest napiecie	voltage present
+zwarte do GND	shorted to GND
+Kalibracja	Calibration
+Sprawdz sygnal	Check signal
+Jednostka (zeruje!)	Unit (resets!)
+Trzymaj	Hold
+Zmien profil albo wylacz	Change profile or turn off
+Poprzedni przelicznik	Previous factor
+IO35 jest na zlaczu P3 i nie ma tam 3.3 V: rezystor ok. 10 k miedzy IO35 a 3.3 V z CN1. Na wejscie najwyzej 3.3 V, sygnal 12 / 24 V tylko przez transoptor.	IO35 is on connector P3, which has no 3.3 V: about 10 k resistor between IO35 and 3.3 V from CN1. Input 3.3 V at most, a 12 / 24 V signal only through an optocoupler.
+Ekspander widzi sygnaly od ok. 40 ms. Wtrysk tylko przez IO35, IO27 albo IO22. Gdy modul spi, licznik nie liczy.	The expander sees signals from about 40 ms. Injection only through IO35, IO27 or IO22. While the module sleeps, the meter does not count.
+1. PRZEJEDZ ZNANY ODCINEK	1. DRIVE A KNOWN DISTANCE
+1. PUSC PALIWO DO MIARKI	1. RUN FUEL INTO A MEASURE
+1. ODMIERZ ZNANA ILOSC	1. MEASURE A KNOWN AMOUNT
+2. ILE BYLO NAPRAWDE?	2. HOW MUCH WAS IT REALLY?
+Waze w gramach	Weighing in grams
+Mierze w ml	Measuring in ml
+Wez odcinek z GPS	Take distance from GPS
+Zapisz przelicznik	Save factor
+Mozna tez bez miarki: tankuj do pelna i wpisuj litry w Tankowanie. Modul sam zaproponuje poprawke.	No measure needed: fill up and enter the litres in Refuel. The module will suggest a correction.
+Im wiecej odmierzysz, tym dokladniej. Najlepiej co najmniej 50 impulsow.	The more you measure, the better. At least 50 pulses is best.
+Impulsy: %u\nLicznik pokazal:	Pulses: %u\nMeter showed:
+Nacisnij Start i dopiero wtedy wlacz urzadzenie. Na koniec je wylacz.	Press Start, only then turn the device on. Turn it off at the end.
+Bylo:	Was:
+Bedzie:	Will be:
+Wpisz ilosc, dotykajac liczby na srodku.	Tap the number in the middle to enter the amount.
+(malo impulsow, wynik niedokladny)	(few pulses, not accurate)
+Sygnal trwa	Signal on
+Sygnal jest	Signal present
+Czekam na sygnal	Waiting for signal
+Wejscie:	Input:
+Impulsow od wejscia tutaj: %u	Pulses since you came here: %u
+Ostatni impuls trwal: %.1f ms	Last pulse lasted: %.1f ms
+Ostatni impuls trwal: --	Last pulse lasted: --
+Za krotkie, pominiete: %u	Too short, skipped: %u
+Ten licznik liczy klawiszem +1.	This meter counts with the +1 key.
+Duzo za krotkich impulsow: w Ustaw zmniejsz Najkrotszy impuls albo sprawdz przewod i GND.	Many too short pulses: lower Shortest pulse in Set or check the wire and GND.
+Impulsy sa na granicy mozliwosci ekspandera. Pewniej bedzie na IO35.	Pulses are at the limit of the expander. IO35 is more reliable.
+Brak impulsow? Sprawdz GND, rezystor 10 k do 3.3 V i transoptor. Na probe zewrzyj wejscie z GND.	No pulses? Check GND, the 10 k resistor to 3.3 V and the optocoupler. To test, short the input to GND.
+POPRAWIC PRZELICZNIK?	CORRECT THE FACTOR?
+Wlano o %.0f%% wiecej, niz policzyl licznik.	%.0f%% more was added than the meter counted.
+Wlano o %.0f%% mniej, niz policzyl licznik.	%.0f%% less was added than the meter counted.
+Popraw	Correct
+Zostaw jak jest	Leave as is
+ILE WLANO?	HOW MUCH WAS ADDED?
+ILE DOSYPANO?	HOW MUCH WAS LOADED?
+Tylko tyle, nie do pelna	Only this, not full
+Do pelna: mozna nie wpisywac litrow. Z litrami modul porowna je z licznikiem i zaproponuje dokladniejszy przelicznik.	Full: litres are optional. With litres the module compares them with the meter and suggests a better factor.
+Dotknij liczby na srodku, zeby wpisac dokladnie.	Tap the number in the middle to enter it exactly.
+Teraz w zbiorniku:	Now in the tank:
+najwiecej	most
+30 dni temu	30 days ago
+%d dni temu	%d days ago
+: dni	: days
+7 dni:	7 days:
+31 dni:	31 days:
+Dotknij slupka, zeby zobaczyc inny dzien.	Tap a bar to see another day.
+Wyzerowany	Reset
+Za krotki odcinek z GPS	GPS distance too short
+Wpisz ilosc	Enter the amount
+Nie bylo impulsow	There were no pulses
+: nowy przelicznik	: new factor
+: do pelna	: filled up
+: dolano	: added
+Wpisz liczbe	Enter a number
+%.2f zl/	%.2f PLN/
+zl/	PLN/

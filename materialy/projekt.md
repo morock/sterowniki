@@ -294,6 +294,22 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - Moduł bez klucza zgłasza `W_BRAK_KLUCZA` zamiast milczeć. Publiczna 2,8" tego nie ma (brak miejsca).
 - Numer `A_KLUCZ` jest większy niż `A_MODUL0`, więc obsługuje się go przed zakresem wyboru modułu.
 
+## Wklejanie klucza synchronizacji (0.84)
+- Moduł ze strony bez klucza ma na `/klucz` formularz (`klucz_www.h`, `klucz_strona.h`): POST za hasłem strony, 32-128 znaków, zapis w pętli głównej i od razu do NVS. Pole „Klucz synchronizacji” na zwykłej stronie zostaje, ale zapisuje się dopiero po Enter i nic nie potwierdza.
+- „Adres domu” otwiera wyjaśnienie: adres wysyła Home Assistant (`bociek_dom`), musi być `https://`.
+
+## Uniwersalny licznik (0.84, pakiet `moduly/licznik.yaml`, `Z_LICZNIK`)
+- Tylko 2,8" z programem awaryjnym. Na 7" IO35 jest zajęte przez PSRAM, na 3,5" rezyst. przez dzielnik baterii, zwykła 2,8" nie ma miejsca.
+- `licznik.h` = logika (test `narzedzia/test_licznik.cpp`), `licznik_we.h` = piny, ekspander, NVS `kolaj_lic` (u0/s0, u1/s1), `licznik_ekran.h` = ekrany 61-68. Angielski w osobnej tabeli z `jezyki/en_licznik.tsv`.
+- Jednostki bazowe: ml, g, l, m, Wh, szt, s. `przel` = na impuls albo na sekundę, dlatego każda kalibracja to `przel * prawdziwa / policzona`.
+- Przerwania idą przez `ESP32InternalGPIOPin` z ESPHome. Nie wołać własnego `gpio_install_isr_service`: dotyk używa tej samej usługi.
+- IO27 / IO22 licznik bierze tylko, gdy nie ma tam czujnika, miernika baterii ani GPS (`czujniki.zajmij`); GPS ustawiony ręcznie ma pierwszeństwo. IO35 ustępuje podajnikowi, pompie i zasilaniu pieca.
+- Ponad 5000 zboczy na sekundę = wejście odłączane na 10 s i napis o zakłóceniach (IO35 bez rezystora 10 k do 3,3 V łapie zakłócenia).
+- Ekspander: próbka co ok. 13 ms z zadania `wejscia.h` (`po_odczycie`); licznik sam uruchamia to zadanie, gdy moduł nie jest kotłem ani rekuperatorem.
+- Zapis stanu: co 5 min pracy, do minuty po jej zakończeniu i przy restarcie. Nagły zanik zasilania może zabrać do 5 min liczenia.
+- Układ kafelków ma od 0.84 14 pozycji (`Kafle::Zapis` wersja 2); zapis z 0.83 jest przenoszony.
+- **Kocioł (decyzja właściciela 28.12.2026):** gdy 0.84 przejdzie testy, kocioł dostaje najnowszą wersję razem z programem awaryjnym. Wcześniej tego nie wgrywać.
+
 ## Układ kafelków i praca czujników (0.83, tam, gdzie jest `Z_REK_OT`)
 - `kafelki.h` (logika), `praca_czujnikow.h` (logika), `kafelki_ekran.h` (ekrany 57-60, dołączany w środku `ekrany.h`). Test: `narzedzia/test_kafelki.cpp`. Zwykła 2,8" ze strony ich nie ma: zostało tam ok. 200 B.
 - Układ: NVS `kolaj_ekr`/`kafle`. Brak zapisu = ekran układa się sam, jak dawniej. Pierwsza zmiana zaczyna od tego, co widać (`kafle_teraz` powtarza zasady z `dane_zegar`; zmiana jednego wymaga zmiany drugiego). Własny układ działa przy ustawieniu „Obok: auto”; każda zmiana układu je przywraca.

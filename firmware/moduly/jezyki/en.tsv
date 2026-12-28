@@ -1303,6 +1303,9 @@ Laczenie z domem	Connect to home
 Odswieza co	Refresh every
 Adres domu	Home address
 Zapomnij adres	Forget address
+Klucz synchronizacji zapisany	Sync key saved
+Adresu nie wpisuje sie w module ani na jego stronie. Wysyla go Home Assistant, gdy modul jest w domu.	The address is not typed in here or on the web page. Home Assistant sends it while the module is at home.
+1. Home Assistant musi miec adres z internetu zaczynajacy sie od https://\n2. Zainstaluj w nim dodatek Bociek, dom z daleka (instrukcja na stronie projektu)\n3. Uruchom tam akcje: polacz modul\n4. Tutaj pojawia sie odczyty z domu	1. Home Assistant needs an internet address starting with https://\n2. Install the Bociek home from afar add-on in it (guide on the project site)\n3. Run its action: connect module\n4. Readings from home will appear here
 Wybrane odczyty i przyciski z Home Assistanta, gdy modul jest poza domem, np. w sieci z telefonu. Adres wysyla do modulu Home Assistant: akcja \"Bociek: polacz modul\". Laczy sie tylko przy zapalonym ekranie.	Selected readings and buttons from Home Assistant when the module is away, e.g. on a phone hotspot. Home Assistant sends the address to the module: action \"Bociek: connect module\". It connects only while the screen is on.
 Dom z daleka: 	Home from afar: 
 zly adres	bad address

@@ -51,6 +51,9 @@ inline bool kopia_zapisz() {
   #ifdef Z_REK_OT
   if (kafle.wlasny()) fprintf(f, "@kafelki=%s\n", kafle.tekst().c_str());
   #endif
+  #ifdef Z_LICZNIK
+  for (int i = 0; i < LICZNIKOW; i++) fprintf(f, "@licznik%d=%s\n", i, liczniki[i].tekst().c_str());
+  #endif
   for (int i = 0; i < pogoda::CZUJNIKI; i++) fprintf(f, "@nazwa_czujnika%d=%s\n", i, u.cz[i]);
   const bool ok = !ferror(f);
   if (fclose(f) != 0 || !ok) {
@@ -89,6 +92,16 @@ inline bool kopia_wiersz(const char *klucz, const char *w, bool wszystko) {
     if (strcmp(k, "czujnik") == 0) return u.czujnik = n, true;
     #ifdef Z_REK_OT
     if (strcmp(k, "kafelki") == 0) return kafle.z_tekstu(w) && (kafle.zapisz(), true);
+    #endif
+    #ifdef Z_LICZNIK
+    if (strncmp(k, "licznik", 7) == 0 && (k[7] == '0' || k[7] == '1')) {  // same ustawienia, stan licznika zostaje
+      const int i = k[7] - '0', jm = liczniki[i].u.jm;
+      if (!liczniki[i].z_tekstu(w)) return false;
+      if (liczniki[i].u.jm != jm) liczniki[i].s = LicStan{};
+      lic_we.przelacz(i);
+      lic_we.zapisz(i, true);
+      return true;
+    }
     #endif
     if (strncmp(k, "nazwa_czujnika", 14) == 0 && k[14] >= '0' && k[14] < '0' + pogoda::CZUJNIKI)
       return Uklad::ustaw(u.cz[k[14] - '0'], sizeof(u.cz[0]), w), true;

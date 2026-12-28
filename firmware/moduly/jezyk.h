@@ -59,6 +59,18 @@ inline bool jezyk_zapisz([[maybe_unused]] int j) {
 #endif
 }
 
+#ifdef JEZYK_EN
+inline const char *z_tabeli_(const uint32_t *skrot, const uint16_t *gdzie, const char *tekst, unsigned ile, uint32_t s) {
+  unsigned a = 0, b = ile;
+  while (a < b) {
+    const unsigned m = (a + b) / 2;
+    if (skrot[m] < s) a = m + 1;
+    else b = m;
+  }
+  return a < ile && skrot[a] == s ? tekst + gdzie[a] : nullptr;
+}
+#endif
+
 // format_arg: kompilator nadal sprawdza %d i %s według polskiego napisu, a zgodność tłumaczenia sprawdza jezyk.py
 inline const char *TL(const char *t) __attribute__((format_arg(1)));
 inline const char *TL(const char *t) {
@@ -68,13 +80,11 @@ inline const char *TL(const char *t) {
   if (!t || !*t || jezyk() == J_POLSKI) return t;
   uint32_t s = 2166136261u;
   for (const char *c = t; *c; c++) s = (s ^ (uint8_t) *c) * 16777619u;
-  unsigned a = 0, b = EN_ILE;
-  while (a < b) {
-    const unsigned m = (a + b) / 2;
-    if (EN_SKROT[m] < s) a = m + 1;
-    else b = m;
-  }
-  return a < EN_ILE && EN_SKROT[a] == s ? EN_TEKST + EN_GDZIE[a] : t;
+  #ifdef Z_LICZNIK
+  if (const char *x = z_tabeli_(LIC_SKROT, LIC_GDZIE, LIC_TEKST, LIC_ILE, s)) return x;
+  #endif
+  const char *x = z_tabeli_(EN_SKROT, EN_GDZIE, EN_TEKST, EN_ILE, s);
+  return x ? x : t;
 #endif
 }
 

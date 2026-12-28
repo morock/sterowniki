@@ -68,6 +68,7 @@ packages:
   pilot: !include pilot.yaml
   gps: !include gps.yaml
   bme: !include bme.yaml
+  licznik: !include licznik.yaml
 """
 
 
@@ -88,7 +89,7 @@ if SKRYPT:
 else:
     # 2,8": pliki wspólnego programu wprost z firmware/moduly
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "duzy_program.yaml", "pilot.yaml", "gps.yaml", "bme.yaml", "*.h", "changelog.txt"):
+    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "duzy_program.yaml", "pilot.yaml", "gps.yaml", "bme.yaml", "licznik.yaml", "*.h", "changelog.txt"):
         for f in (ROOT / "moduly").glob(wzor):
             shutil.copy2(f, OUT_DIR / f.name)
     # wersja także tutaj: manifest.py czyta ją z pliku płytki
@@ -220,7 +221,13 @@ src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')
 src = zamien(src, '  koc_razem_imp: "24092"', '  koc_razem_imp: "0"')
 src = zamien(src, "    name: esptool.kociol28\n", f"    name: {PROJEKT}\n")
 src = zamien(src, '            sync_modul.klucz = "${klucz_synchro}";\n',
-             "            sync_modul.wklejony_klucz(id(klucz_synchro_txt).state);\n")
+             "            sync_modul.wklejony_klucz(id(klucz_synchro_txt).state);\n"
+             "            #ifdef Z_REK_OT\n"
+             "            klucz_www.zapisz = [](const std::string &k) {  // zapis od razu, żeby restart go nie zgubił\n"
+             "              id(klucz_synchro_txt).make_call().set_value(k).perform();\n"
+             "              global_preferences->sync();\n"
+             "            };\n"
+             "            #endif\n")
 # v0.69: moduły z tym samym programem ze strony muszą mieć w sieci modułów różne nazwy
 src = zamien(src, '            sync_modul.nazwa = "${device_name}";\n',
              "            sync_modul.nazwa = Uklad::nazwa_w_sieci(std::string(App.get_name().c_str()));\n")

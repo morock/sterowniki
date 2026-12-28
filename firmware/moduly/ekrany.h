@@ -631,6 +631,10 @@ inline int kaf_bme() {
   return -1;
   #endif
 }
+#ifdef Z_LICZNIK
+inline std::string lic_nazwa(int i);
+inline void karta_licznika(Karta &k, int i);
+#endif
 inline bool kafel_jest(int k) {
   switch (k) {
     case KF_CIS:
@@ -642,6 +646,12 @@ inline bool kafel_jest(int k) {
     case KF_DWOR: case KF_DZIS: case KF_JUTRO: return internet.jest();
     case KF_BIEG: return sync_modul.swieze(M_REKUPERACJA);
     case KF_CO2: return sync_modul.swieze(M_REKUPERACJA) && rek.co2();
+    case KF_LICZ1: case KF_LICZ2:
+      #ifdef Z_LICZNIK
+      return liczniki[k - KF_LICZ1].wl();
+      #else
+      return false;
+      #endif
     default: return cz_jest(k);
   }
 }
@@ -650,7 +660,10 @@ inline bool kafel_na_liscie(int k) { return kafel_jest(k) || kafle.widac(kafle.g
 inline std::string kafel_nazwa(int k) {
   if (k < pogoda::CZUJNIKI) return pogoda::NAZWY[k];
   if (*kafle.nazwa(k)) return kafle.nazwa(k);
-  static const char *const N[KF_ILE - KF_CIS] = {"Cisnienie", "Na dworze", "Dzis", "Jutro", "Bieg rek.", "CO2"};
+  static const char *const N[KF_ILE - KF_CIS] = {"Cisnienie", "Na dworze", "Dzis", "Jutro", "Bieg rek.", "CO2", "Licznik", "Licznik"};
+  #ifdef Z_LICZNIK
+  if (k >= KF_LICZ1) return lic_nazwa(k - KF_LICZ1);
+  #endif
   return TL(N[k - KF_CIS]);
 }
 inline void karta_kafla(Karta &k, int nr) {
@@ -667,6 +680,10 @@ inline void karta_kafla(Karta &k, int nr) {
   } else if (nr <= KF_JUTRO) {
     if (jest) karta_pogody(k, nr - KF_DWOR);
     k.akcja = A_PROGNOZA;
+  #ifdef Z_LICZNIK
+  } else if (nr >= KF_LICZ1) {
+    karta_licznika(k, nr - KF_LICZ1);
+  #endif
   } else {
     if (jest && nr == KF_CO2) {
       const int c = rek.co2();
@@ -1267,6 +1284,14 @@ inline void odswiez_zdalny() {
   u_kolor(kui.a[0], k);
 }
 inline void buduj_zdalny(lv_obj_t *l) {
+  if (!zdalny.jest()) {  // v0.84: dotknięte "Adres domu: brak"
+    u_opis(l, "Adresu nie wpisuje sie w module ani na jego stronie. Wysyla go Home Assistant, gdy modul jest w domu.", 0xFFD166);
+    u_opis(l, "1. Home Assistant musi miec adres z internetu zaczynajacy sie od https://\n"
+              "2. Zainstaluj w nim dodatek Bociek, dom z daleka (instrukcja na stronie projektu)\n"
+              "3. Uruchom tam akcje: polacz modul\n"
+              "4. Tutaj pojawia sie odczyty z domu");
+    return;
+  }
   kui.a[0] = u_napis(l, "", &lv_font_montserrat_12, 0x8FD3FF);
   lv_obj_t *r = nullptr;
   for (int i = 0; i < zdalny.d.ile_o; i++) {
@@ -1294,16 +1319,22 @@ inline void buduj_menu(lv_obj_t *l) {
   // v0.62: całość na jednej stronie; "Dom z daleka" jest w "Wybierz modul", tak jak radio
   static const int ILE = sizeof(P) / sizeof(P[0]);
   const bool ciasno = ILE > 6 || kui.co == V_KOCIOL || kui.co == V_AKWARIUM || kui.co == V_REKUPERACJA;  // dodatkowy rząd klawiszy
+  #if defined(Z_GPS) || defined(Z_LICZNIK)
+  Przycisk G[ILE + 2];
+  std::copy(P, P + ILE, G);
+  int ile = ILE;
   #ifdef Z_GPS
-  if (jazda.wl()) {
-    Przycisk G[ILE + 1];
-    std::copy(P, P + ILE, G);
-    G[ILE] = {"GPS", A_GPS, 0};
-    u_menu(l, G, ILE + 1, ciasno ? 26 : 34, &lv_font_montserrat_12);
-  } else
+  if (jazda.wl()) G[ile++] = {"GPS", A_GPS, 0};
   #endif
+  #ifdef Z_LICZNIK
+  if (liczniki[0].wl() || liczniki[1].wl()) G[ile++] = {"Licznik", A_LICZNIKI, 0};
+  #endif
+  u_menu(l, G, ile, ciasno || ile > 6 ? 26 : 34, &lv_font_montserrat_12);
+  #else
+  const int ile = ILE;
   u_menu(l, P, ILE, ciasno ? 26 : 34, &lv_font_montserrat_12);
-  if (ILE == 5 && lv_obj_get_child_count(lv_obj_get_child(l, 1)) == 2)  // dwa w drugim rzędzie: na całą szerokość
+  #endif
+  if (ile == 5 && lv_obj_get_child_count(lv_obj_get_child(l, 1)) == 2)  // dwa w drugim rzędzie: na całą szerokość
     for (int i = 0; i < 2; i++) lv_obj_set_width(lv_obj_get_child(lv_obj_get_child(l, 1), i), 149);
   if (domownicy.jest(domownicy.osoba)) {  // kto jest zalogowany
     lv_obj_t *n = lv_obj_get_child(lv_obj_get_child(lv_obj_get_child(l, 0), 2), 0);
@@ -1441,7 +1472,12 @@ inline void odswiez_moduly() {
 //  Funkcja modułu
 // ---------------------------------------------------------------------
 // ekspander obsługuje tylko moduł z funkcją Kociol albo Rekuperacja (przy odczycie pieca widać stan ekspandera pieca)
-inline bool magistrala_wlasna() { return !sync_modul.podglad || sync_modul.rola == M_REKUPERACJA; }
+inline bool magistrala_wlasna() {
+  #ifdef Z_LICZNIK
+  if (lic_we.ekspander()) return true;
+  #endif
+  return !sync_modul.podglad || sync_modul.rola == M_REKUPERACJA;
+}
 inline void buduj_funkcje(lv_obj_t *l) {
   u_napis(l, "CO ROBI TEN MODUL (przytrzymaj)", &lv_font_montserrat_12, 0xFFD166);
   lv_obj_t *r = u_rzad(l, 30);
@@ -1464,8 +1500,15 @@ inline void buduj_funkcje(lv_obj_t *l) {
   r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_SZUKAJ_CZ), 149, 28);
   lv_obj_set_size(u_przycisk(r, "Podlaczenia", akcja_cb, LV_EVENT_CLICKED, A_PODLACZ), 149, 28);
-  static const Przycisk S[3] = {{"Webasto", A_WEBASTO, 0}, {"Bieg rekup.", A_REK_HTTP, 0}, {"Rekuperator", A_UST_REK, 0}};
-  u_menu(l, S, 3);
+  static const Przycisk S[] = {{"Webasto", A_WEBASTO, 0}, {"Bieg rekup.", A_REK_HTTP, 0}, {"Rekuperator", A_UST_REK, 0},
+  #ifdef Z_LICZNIK
+                               {"Licznik: paliwo, woda, prad, droga...", A_LICZNIKI, 0},
+  #endif
+  };
+  u_menu(l, S, sizeof(S) / sizeof(S[0]));
+  #ifdef Z_LICZNIK
+  lv_obj_set_width(lv_obj_get_child(lv_obj_get_child(l, -1), 0), lv_pct(100));
+  #endif
 }
 
 // lista czujników: odczyt, zmiana nazwy, wybór głównego
@@ -1793,7 +1836,7 @@ inline bool wiadomosci_okno() {
 // ---------------------------------------------------------------------
 //  Wpisywanie: nazwa modułu, opis, nazwa czujnika, sieć i hasło Wi-Fi
 // ---------------------------------------------------------------------
-enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD };
+enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD, W_LICZBA };
 struct Wpis {
   int co = W_NAZWA, nr = 0, strona = 0, wroc = 0;  // wroc: ekran po "Zapisz" i "Wroc", 0 = zwykły
   size_t maks = 19;
@@ -1839,6 +1882,10 @@ inline void klaw_cb(lv_event_t *e) {
   }
   wpis_pokaz();
 }
+#ifdef Z_LICZNIK
+inline const char *lic_par_nazwa(int p);
+inline std::string lic_par_jm(int p);
+#endif
 inline std::string nazwa_do_zmiany(int nr) {
   #ifdef Z_REK_OT
   return kafel_nazwa(nr);
@@ -1881,6 +1928,9 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   lv_obj_add_event_cb(k, klaw_cb, LV_EVENT_VALUE_CHANGED, nullptr);
   wpis_pokaz();
   static std::string tytul;
+  #ifdef Z_LICZNIK
+  if (wpis.co == W_LICZBA) return tytul = std::string(TL(lic_par_nazwa(wpis.nr))) + lic_par_jm(wpis.nr), tytul.c_str();
+  #endif
   tytul = wpis.co == W_NAZWA ? TL("Nazwa modulu") : wpis.co == W_OPIS ? TL("Opis modulu") : wpis.co == W_CZUJNIK ? TL("Nazwa czujnika")
           : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_KOD ? TL("Kod z komputera") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
   return tytul.c_str();
@@ -2280,6 +2330,13 @@ inline void odswiez_podlaczenia() {
     #ifdef Z_BME
     if (bme.na_pinie(pogoda::czujniki.io(p)) && !(bateria.jest() && !bateria.adc && (bateria.sda == pogoda::czujniki.io(p) || bateria.scl == pogoda::czujniki.io(p)))) {
       u_txt(kui.wart[p], esphome::str_sprintf("%s (%s)", bme.uklad(), pogoda::czujniki.io(p) == bme.sda() ? "SDA" : "SCL") + (bme.jest() ? esphome::str_sprintf("\n%.1f hPa", bme.o.hpa) : std::string("")));
+      u_kolor(kui.wart[p], 0x9BE38F);
+      continue;
+    }
+    #endif
+    #ifdef Z_LICZNIK
+    if (const int nr = lic_we.na_pinie(pogoda::czujniki.io(p)); nr >= 0) {
+      u_txt(kui.wart[p], TL("licznik") + (": " + lic_nazwa(nr)));
       u_kolor(kui.wart[p], 0x9BE38F);
       continue;
     }
@@ -2710,6 +2767,7 @@ inline void odswiez_baterie() {
 
 #ifdef Z_REK_OT
 #include "kafelki_ekran.h"
+#include "licznik_ekran.h"
 #endif
 
 // ---------------------------------------------------------------------
@@ -2922,6 +2980,16 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_PRACA: buduj_prace(lista); return TL("Praca czujnikow");
     case E_PRACA1: return buduj_prace1(lista);
     #endif
+    #ifdef Z_LICZNIK
+    case E_LICZNIKI: buduj_liczniki(lista); return TL("Liczniki");
+    case E_LICZNIK: return buduj_licznik(lista);
+    case E_LICPROFIL: buduj_licprofil(lista); return TL("Co liczymy?");
+    case E_LICUST: buduj_licust(lista); return TL("Ustawienia licznika");
+    case E_LICKAL: buduj_lickal(lista); return TL("Kalibracja");
+    case E_LICSYG: buduj_licsyg(lista); return TL("Sprawdz sygnal");
+    case E_LICTANK: buduj_lictank(lista); return lic().paliwo() ? TL("Tankowanie") : TL("Zasyp");
+    case E_LICWYK: return buduj_licwyk(lista);
+    #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
@@ -2995,6 +3063,14 @@ inline void odswiez_podrzedna() {
     case E_PRACA: odswiez_prace(); break;
     case E_PRACA1: odswiez_prace1(); break;
     #endif
+    #ifdef Z_LICZNIK
+    case E_LICZNIKI: odswiez_liczniki(); break;
+    case E_LICZNIK: odswiez_licznik(); break;
+    case E_LICKAL: odswiez_lickal(); break;
+    case E_LICSYG: odswiez_licsyg(); break;
+    case E_LICTANK: odswiez_lictank(); break;
+    case E_LICWYK: odswiez_licwyk(); break;
+    #endif
     case E_WPS: odswiez_wps(); break;
     case E_MONITOR: odswiez_monitor(); break;
     #ifdef Z_GPS
@@ -3007,7 +3083,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if (kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_LICZNIKI) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3041,6 +3117,13 @@ inline int poprzedni_() {
     case E_KAFLE: case E_PRACA: return E_USTAWIENIA;
     case E_KAFNAZWA: return E_KAFLE;
     case E_PRACA1: return E_PRACA;
+    #endif
+    #ifdef Z_LICZNIK
+    case E_LICZNIKI: return lic_skad;
+    case E_LICZNIK: return lic_glowny ? 0 : E_LICZNIKI;
+    case E_LICPROFIL: return lic().wl() ? E_LICUST : lic_glowny ? 0 : E_LICZNIKI;
+    case E_LICUST: case E_LICTANK: case E_LICWYK: return E_LICZNIK;
+    case E_LICKAL: case E_LICSYG: return E_LICUST;
     #endif
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
