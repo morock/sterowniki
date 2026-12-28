@@ -303,13 +303,35 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 
 ## Do uzgodnienia z właścicielem (28.12.2026, nic nie zaczynać)
 
-- **RAM, wolna pamięć kodu:** ok. 46 kB IRAM leży nieużywane. Praca na jednym rdzeniu (`FREERTOS_UNICORE`) pozwala trzymać tam zwykłe dane
-  (`ESP32_IRAM_AS_8BIT_ACCESSIBLE_MEMORY`), np. bufory https (`MBEDTLS_IRAM_8BIT_MEM_ALLOC`). Koszt: wolniejszy dostęp i jeden rdzeń na ekran i Wi-Fi. Niesprawdzone.
-- **RAM, prostsze rzeczy:** mniej encji na modułach przenośnych (każda kosztuje na stałe i przy łączeniu z HA), „Dom z daleka” rozłączany, gdy ekran zgaszony.
+- **RAM – decyzja właściciela 28.12: wprowadzać w następnych wersjach po kolei** (wyniki i kolejność niżej, „Pamięć RAM: pomiary”); jeden rdzeń dopiero po próbie na jednym module i pokazaniu wyników.
 - **Samochód z linią K (OBD, KWP1281):** układ L9637D; obroty, temperatura, napięcie, błędy. Moduł musi pytać, samo słuchanie nic nie da.
 - **CAN napędu z wtyczki licznika (CAN H / CAN L):** sam nasłuch, układ SN65HVD230 (3,3 V) równolegle, bez dodatkowych 120 Ω, najpewniej 500 kb/s. Najpierw sprawdzić, czy przewody w tej wersji są obsadzone.
 - **Napisy w zegarach zamiast RDS:** trójprzewodowa szyna FIS (ENA, CLK, DATA, 5 V), dwie linijki po 8 znaków; konwerter poziomów, moduł między radiem a licznikiem.
   Do podejrzenia: VAGFISReader, VAGFISWriter (sprawdzić licencję). Piny potwierdzić na schemacie auta.
+
+## Pamięć RAM: pomiary (28.12.2026, program 28p 0.75 w emulatorze, bez Wi-Fi)
+
+Emulator nie ma Wi-Fi, więc wolny RAM wychodzi tam o kilkadziesiąt kB większy niż na płytce; porównywać tylko różnice.
+
+| Co | Zajmuje |
+|---|---|
+| zmienne stałe (.data + .bss) | 82 kB |
+| napisy, przyciski i style ekranu głównego (LVGL, stale w pamięci) | ok. 30 kB |
+| bufor rysowania ekranu | 19 kB |
+| stosy zadań systemowych | ok. 25 kB |
+| ustawienia NVS 448 kB (spis stron) | 9,4 kB |
+| spis pozycji ustawień kotła (`KocUI::poz`, 125 wierszy) | ok. 5 kB |
+| encje na stronie modułu (`add_entity_config`) | 2,6 kB |
+
+Kolejność prac:
+1. Spis pozycji ustawień kotła zakładać dopiero przy otwarciu ustawień: ok. 5 kB, małe ryzyko.
+2. Mniej encji na modułach przenośnych, „Dom z daleka” rozłączany przy zgaszonym ekranie: do zmierzenia.
+3. Jeden rdzeń (`CONFIG_FREERTOS_UNICORE`): **+16 kB zwykłego RAM-u** (118 → 134 kB), najniższy stan 108 → 124 kB, największy blok 108 → 124 kB.
+   Dodatkowo z `CONFIG_ESP32_IRAM_AS_8BIT_ACCESSIBLE_MEMORY` ok. 80 kB pamięci kodu na bufory https (`CONFIG_MBEDTLS_IRAM_8BIT_MEM_ALLOC`; z mapy pamięci, z siecią niesprawdzone).
+   Program startuje i przechodzi ekrany w emulatorze. Do sprawdzenia na płytce: płynność, radio, Wi-Fi. `pobor_praca.h` uruchamia zadanie na rdzeniu 1 – przed próbą poprawić.
+4. Ekran główny budowany tylko w wybranym układzie zamiast wszystkich naraz: do ok. 15 kB, dużo pracy.
+
+**Odrzucone: `sram1_as_iram`** (+40 kB na kod). Zysku w zwykłym RAM-ie nie da, a płytka ze starym bootloaderem po aktualizacji przez sieć nie wstanie (opis opcji w ESP-IDF).
 
 ## Podobne projekty: panele z ekranem i samochód (przegląd 28.12.2026, pomysły do wyboru przez właściciela)
 

@@ -17,8 +17,8 @@ def crc(b):
     return zlib.crc32(b, 0xFFFFFFFF) & 0xFFFFFFFF
 
 
-def ustawienia():
-    """Jedna strona NVS: kolaj_start/proba = "1" (układ jak w strona/nvs.js)"""
+def ustawienia(proba="1"):
+    """Jedna strona NVS: kolaj_start/proba (układ jak w strona/nvs.js)"""
     b = bytearray(b"\xff" * 4096)
     struct.pack_into("<II", b, 0, 0xFFFFFFFE, 0)
     b[8] = 0xFE
@@ -33,7 +33,7 @@ def ustawienia():
             b[32 + i // 4] &= ~(1 << (i % 4 * 2))
 
     wpis(0, 0, 0x01, 1, "kolaj_start", b"\x01" + b"\xff" * 7)
-    t = b"1\0"
+    t = proba.encode() + b"\0"
     wpis(1, 1, 0x21, 2, "proba", struct.pack("<HHI", len(t), 0xFFFF, crc(t)), t)
     return b
 

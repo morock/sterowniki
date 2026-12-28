@@ -21,6 +21,7 @@
 #include "sdkconfig.h"
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
+#include "logo.h"
 #include "motywy.h"
 #include "pamiec.h"
 
@@ -136,6 +137,24 @@ inline void info_utworz(lv_obj_t *lista) {
   }
   lv_obj_set_scroll_dir(lista, LV_DIR_VER);
   if (info_naglowek) info_naglowek(lista);
+  {  // logo i nazwa projektu
+    lv_obj_t *k = info_karta(lista, "Bociek", 0xFFFFFF), *t = lv_label_create(k);
+    lv_obj_set_style_pad_left(k, 62, 0);
+    lv_obj_set_style_min_height(k, 60, 0);
+    lv_obj_set_flex_align(k, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_width(t, lv_pct(100));
+    lv_label_set_text(t, TL("Twoj dom pod dobrym skrzydlem"));
+    lv_obj_set_style_text_color(t, barwa(0x8A949E), 0);
+    lv_obj_add_event_cb(k, [](lv_event_t *e) {
+      lv_draw_image_dsc_t d;
+      lv_draw_image_dsc_init(&d);
+      d.src = &LOGO;
+      lv_area_t a;
+      lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+      a.x1 += 6, a.y1 += 6, a.x2 = a.x1 + 47, a.y2 = a.y1 + 47;
+      lv_draw_image(lv_event_get_layer(e), &d, &a);
+    }, LV_EVENT_DRAW_POST, nullptr);
+  }
   info_pola(info_karta(lista, TL("CZUJNIKI"), 0xFF9F80),
             {{I_DHT1, io1_txt}, {I_DHT2, "IO27"}, {I_SWIATLO, TL("Swiatlo")}, {I_DOTYK, TL("Dotyk")}, {I_DOTYK_TRYB, TL("Dotyk-tryb")}});
   info_pola(info_karta(lista, TL("URZADZENIE"), 0x8AB4F8),

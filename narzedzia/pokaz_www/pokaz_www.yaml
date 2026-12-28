@@ -1,0 +1,49 @@
+# Dodatek do modułu przenośnego dla skryptu zbierz.py: program w emulatorze przyjmuje polecenia przez port szeregowy
+# (dotknij, narysuj, wypisz klawisze) i dostaje zmyślone dane. Nigdy nie trafia na prawdziwy moduł.
+esphome:
+  includes:
+    - pokaz_www.h
+  on_boot:
+    - priority: 900
+      then:
+        - lambda: 'if (kolaj::uklad.z_instalacji("proba") == "en") kolaj::jezyk_ = 1;'
+logger:
+  baud_rate: 2000000
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static uint32_t dane = 0;
+          kolaj::pokaz.proba = false;  // tu klika skrypt, a nie Pokaz
+          if (kolaj::pokaz.trwa()) kolaj::pokaz.tick(millis(), true, false);  // ruszył przed pierwszym obiegiem
+          if (millis() < 9000) return;
+          if (!dane || millis() - dane > 15000) {
+            dane = millis();
+            id(t1).publish_state(21.6); id(h1).publish_state(46);
+            id(t2).publish_state(2.4); id(h2).publish_state(81);
+            kolaj::PogodaNet p = {2.1f, 11, 3, {-1.2f, -3.4f, 0.8f}, {4.2f, 1.6f, 5.1f}, {3, 71, 61}, {20, 65, 80}};
+            kolaj::internet.p = p;
+            kolaj::internet.kiedy = millis() | 1;
+          }
+          pokaz_www::zegar();
+          auto &b = kolaj::bateria;
+          b.wl = true, b.adres = 0x40, b.v = 4.02f, b.i = b.sr_i = 142, b.w = 0.57f, b.proc = 83;
+          std::string p;
+          while (pokaz_www::polecenie(p)) {
+            int a = 0, b = 0;
+            if (sscanf(p.c_str(), "D %d %d", &a, &b) == 2) {
+              kolaj::dotyk_proba(-1, 0);
+              kolaj::dotyk_proba(a, b);
+            } else if (p == "G") {
+              id(widok_domyslny).execute();
+              id(wroc).execute();
+            } else if (p == "K") {
+              pokaz_www::klawisze(id(ekran));
+            } else if (p == "H") {
+              pokaz_www::podpis(id(ekran));
+            } else if (sscanf(p.c_str(), "S %d", &a) == 1) {
+              pokaz_www::przewin(a);
+            } else if (sscanf(p.c_str(), "Z %d", &a) == 1) {
+              kolaj::zrzut_pas(a, 16);
+            }
+          }

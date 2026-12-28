@@ -2091,7 +2091,7 @@ inline void odswiez_podlaczenia() {
 inline void bat_widok() {
   if (kui.otwarty == E_SIECWYK) wyk_widok.wczytaj(zasieg.w, kui.bat_okres, ZAS_ROZL);
   else wyk_widok.wczytaj(bateria.wykres, kui.bat_okres, 0);
-  if (pogoda::pokaz && wyk_widok.przyklad(kui.otwarty == E_SIECWYK)) pogoda::pokaz_przyklad = true;
+  if (pogoda::pokaz && wyk_widok.przyklad(kui.otwarty == E_SIECWYK, kui.bat_okres)) pogoda::pokaz_przyklad = true;
 }
 // punkt wykresu: % albo V baterii, na ekranie sieci dBm; NAN = brak
 inline float bat_punkt(int i) {

@@ -89,6 +89,7 @@ esphome:
     - oszcz.h
     - duzy.h
     - historia.h
+    - logo.h
     - info.h
     - czujniki.h
   build_flags:

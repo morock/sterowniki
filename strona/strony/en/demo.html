@@ -2,11 +2,44 @@
   <div class="wrap">
     <p class="eyebrow">Demo in your browser</p>
     <h1>Try Bociek</h1>
-    <p class="lead">This is how a module with a 2.8" screen works. Tap it like the real one: change fan speeds, enter a coal refill, pick a theme. Nothing to install.</p>
+    <p class="lead">Walk through the real screens of the 2.8" module, then run a pretend home below. Nothing to install.</p>
   </div>
 </section>
 
 <section class="wrap section-sm">
+  <h2>Real module screens</h2>
+  <p class="lead">These are not drawings but images from the very program that runs on the board. Tap the buttons with a mouse or finger and walk through menus, charts, games and settings.</p>
+  <div class="demo" id="klikany">
+    <div>
+      <div class="demo-obudowa"><div class="klikany-ekran" role="group" aria-label="Bociek module screen"><img src="{{root}}bociek.png" alt="Module screen" width="320" height="240"><div class="klikany-pola"></div></div></div>
+      <div class="klikany-ruch">
+        <button type="button" class="btn ghost" data-ruch="g">Up</button>
+        <button type="button" class="btn ghost" data-ruch="d">Down</button>
+        <button type="button" class="btn ghost" data-ruch="dom">Home screen</button>
+      </div>
+      <p class="demo-opis klikany-info" id="klikany-info" role="status"></p>
+    </div>
+    <div>
+      <p class="install-label">Jump to a screen</p>
+      <div class="choices demo-wybor" id="klikany-skroty">
+        <button type="button" class="choice" data-nr="26"><b>Weather</b></button>
+        <button type="button" class="choice" data-nr="30"><b>Battery</b></button>
+        <button type="button" class="choice" data-nr="36"><b>Games</b></button>
+        <button type="button" class="choice" data-nr="13"><b>Menu</b></button>
+        <button type="button" class="choice" data-nr="9"><b>Settings</b></button>
+        <button type="button" class="choice" data-nr="18"><b>Alarms</b></button>
+        <button type="button" class="choice" data-nr="41"><b>Family panel</b></button>
+        <button type="button" class="choice" data-nr="53"><b>GPS</b></button>
+      </div>
+      <p class="small">The data and the people are made up. Buttons that use the network, restart the module or read sensors only work on the board. Games and the clock stand still.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section-sm">
+  <p class="eyebrow">Pretend home</p>
+  <h2>Boiler and ventilation, live</h2>
+  <p>Nothing here is a picture: change fan speeds, enter a coal refill, pick a theme and watch what happens.</p>
   <div class="demo" id="demo">
     <div>
       <div class="demo-obudowa"><div class="demo-ramka"><div class="demo-ekran" id="demo-ekran" lang="pl" role="group" aria-label="Bociek module screen, demo"></div></div></div>
@@ -41,3 +74,4 @@
 <!-- SKRYPTY -->
 <script src="{{root}}demo-dane.js?v=dev"></script>
 <script src="{{root}}demo.js?v=dev"></script>
+<script src="{{root}}klikany.js?v=dev"></script>

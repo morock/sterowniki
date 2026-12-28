@@ -586,3 +586,16 @@ a.photo:hover img{filter:brightness(1.08)}
 .ekran figcaption { padding: 8px 4px 0; font-size: .92rem; color: var(--muted); }
 .module.szeroki { grid-column: 1 / -1; }
 @media (max-width: 860px) { .ekrany, .ekrany.cztery { grid-template-columns: 1fr 1fr; gap: 12px; } }
+
+/* prawdziwe ekrany z emulatora (klikany.js) */
+.klikany-ekran { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 3px; background: #000; touch-action: manipulation; }
+.klikany-ekran img { display: block; width: 100%; height: 100%; }
+.klikany-pola > * { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 4px; }
+.klikany-pola > span { cursor: default; }
+.klikany-pola button:hover { background: rgba(255, 255, 255, .08); }
+.klikany-pola button:active { background: rgba(255, 255, 255, .2); }
+.klikany-pola button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.klikany-ruch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.klikany-ruch button:disabled { opacity: .4; cursor: default; }
+.klikany-info { min-height: 1.6em; margin-top: 10px; }
+.demo-wybor .choice[hidden] { display: none; }

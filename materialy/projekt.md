@@ -222,6 +222,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Od 0.75 (`gps_wysylka.h`, `gps_siec.h`): miejsce auta w NVS `kolaj_gps`/`auto` (pierwszy postój 5 s po jeździe) oraz wysyłka tras na własny komputer, domyślnie wyłączona.
   Odbiornik: `python narzedzia/trasy_odbior.py [katalog]` (port 45029 UDP+TCP, tylko sieć lokalna); pokazuje kod, który wpisuje się w GPS -> Ustaw. Obie strony potwierdzają kod podpisem HMAC, trasa idzie nieszyfrowana. Wysłane pliki: `trasy/wyslane` na karcie.
 - **Próbny start w emulatorze (od 0.75):** `narzedzia/emulator.py` uruchamia w QEMU gotowy plik 28p ze znacznikiem NVS `kolaj_start`/`proba` (bez Wi-Fi i ADC, których emulator nie ma) i czeka, aż Pokaz przejdzie wszystkie ekrany. Robi to też GitHub przed publikacją 28p.
+- **Ekrany do klikania na stronie:** `narzedzia/pokaz_www/` – dodatek kompilowany tylko do emulatora (nigdy na moduł) i `zbierz.py`, który przechodzi klawisze i zapisuje obrazy oraz `ekrany.json` do `strona/klikany/{pl,en}`; odtwarza je `strona/klikany.js`. Dane zmyślone.
+- **Logo:** `narzedzia/logo.py LOGO.png` robi `strona/bociek.png` i `firmware/moduly/logo.h`; bocian w Pokazie: `narzedzia/pokaz_obrazy.py`.
   Program próbny `firmware/gps` korzysta z tego samego `gps.h`. Test: `narzedzia/test_gps.cpp`.
 - **RAM na 2,8" (pomiar z pliku programu 0.74, bez zmian w kodzie):** na stałe 81-82 kB z ok. 180 kB (biblioteki ESP-IDF i Wi-Fi ok. 31, stos pętli 8, encje ESPHome ok. 11, dane stałe w RAM ok. 19); reszta to sterta:
   Wi-Fi i jego bufory, ekran LVGL, połączenia z HA, https (jednorazowo ponad 16 kB w jednym kawałku). Osobno leży ok. 46 kB niewykorzystanej pamięci kodu (IRAM), dostępnej tylko całymi słowami; pomysły w `pomysly.md`, do uzgodnienia.

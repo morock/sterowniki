@@ -254,15 +254,15 @@ struct WykWidok {
     free(a);
     a = nullptr, b = nullptr, ile = 0;
   }
-  // pokaz.h: mniej niż doba danych = przykładowy tydzień (bateria: dzień pracy i ładowanie, sieć: słabiej wieczorem)
-  bool przyklad(bool siec) {
+  // pokaz.h: mniej niż doba danych = przykładowe dni (bateria: dzień pracy i ładowanie, sieć: słabiej wieczorem)
+  bool przyklad(bool siec, int okres) {
     int n = 0;
     for (int i = 0; b && i < ile; i++) n += b[i] != 0;
     if (n >= 144 || (!b && !(a = (int16_t *) malloc(MAKS * 3)))) return false;
     b = (uint8_t *) (a + MAKS);
-    z_ = nullptr, ile = ILE[2], krok = KROK[2];
+    z_ = nullptr, ile = ILE[okres], krok = KROK[okres];
     for (int i = 0; i < ile; i++) {
-      const int d = i % 72, szum = (i * 37 + i * i * 11) % 5;
+      const int d = i * krok / 2 % 72, szum = (i * 37 + i * i * 11) % 5;
       const int proc = d < 60 ? 96 - d : 36 + (d - 60) * 5;
       a[i] = siec ? 0 : 3500 + proc * 7;
       b[i] = siec ? (d > 48 && d < 66 ? 70 : 58) + szum : proc + 1;

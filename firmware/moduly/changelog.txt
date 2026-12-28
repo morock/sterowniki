@@ -31,6 +31,7 @@ v0.75 - 2026-12-28 (gdzie zaparkowałem)
   - GPS -> Auto: moduł sam zapamiętuje, gdzie stanęło auto, a potem pokazuje strzałkę i odległość. Miejsce można też zapisać ręcznie.
   - Trasy z karty SD mogą same trafić na Twój komputer, gdy moduł wróci do domowego Wi-Fi. Domyślnie wyłączone: trzeba wpisać kod z komputera.
   - Postój od razu zapisuje trasę na karcie, więc nic nie ginie, gdy auto odetnie prąd.
+  - Info: logo Boćka. Pokaz: przykładowe wykresy baterii i sieci pasują do wybranego okresu.
   - Każda nowa wersja przechodzi teraz próbny start i przegląd ekranów w emulatorze, zanim trafi na stronę.
 
 v0.74 - 2026-12-28 (testowa)
