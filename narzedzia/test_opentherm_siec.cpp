@@ -24,7 +24,7 @@ int main() {
   SPR(s.skrot(ms) == "bieg 1, 71 m3/h, 74/20 Pa");
   s.tick(ms, 497000, 5); l.d.dwor = 8; s.tick(ms, 497000, 5); s.tick(ms, 497002, 5);
   int8_t p0 = 0; daj(S_CHCE, &p0, 1); SPR(out.size() == 4 && typ(0) == S_REK && typ(1) == S_REKX && typ(2) == S_REKOT && typ(3) == S_HIST && !out[0].w);
-  RekOt e; wez(e, 2); SPR(e.dwor == 80 && e.dom == 243 && e.nawiew == 71 && e.wywiew == INT16_MIN && e.cisn_naw == 74 && e.cisn_wyw == 20 && e.kod == 0 && e.stan == 255 && e.moc == 255 && e.zadane == 39 && e.flagi == 1 && e.u[0] == INT16_MIN);
+  RekOt e; wez(e, 2); SPR(e.dwor == 80 && e.dom == 243 && e.nawiew == 71 && e.wywiew == INT16_MIN && e.cisn_naw == 74 && e.cisn_wyw == 20 && e.kod == 0 && e.stan == 255 && e.moc == 255 && e.zadane == 32 && e.flagi == 1 && e.u[0] == INT16_MIN);
   RekDane r; wez(r, 0); SPR(r.p[0].t == 8 && r.p[0].tmin == 6 && std::isnan(r.p[1].t) && r.u.tryb == 1 && r.u.przeplyw[0] == 71 && r.u.przeplyw[2] == 150 && r.u.harm_tryb[0] == -1);
   AkwHist h; wez(h, 3); SPR(h.ost == 497002 && h.t[167] == 800 && h.t[166] == AKW_BRAK && h.t[165] == 700 && h.t[0] == AKW_BRAK);
   uint32_t id = 1;

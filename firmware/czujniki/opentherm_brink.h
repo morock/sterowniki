@@ -130,9 +130,9 @@ inline const char *opor(const Dane &d) {
   return d.kod == 3 ? "duzy opor nawiewu" : d.kod == 6 ? "duzy opor wywiewu" : "";
 }
 
-// Biegi jak U1-U3 tego rekuperatora (70, 100, 150 m³/h) w % największego wydatku (180 m³/h); 0 = postój
+// Biegi jak U1-U3 tego rekuperatora (70, 100, 150 m³/h) w % największego wydatku: 100 % = ok. 220 m³/h (pomiar 28.12: 39 % -> 86, 56 % -> 123, 83 % -> 183); 0 = postój
 inline uint8_t procent(int bieg) {
-  static const uint8_t P[4] = {0, 39, 56, 83};
+  static const uint8_t P[4] = {0, 32, 45, 68};
   return P[bieg < 0 || bieg > 3 ? 1 : bieg];
 }
 inline uint32_t nz(uint32_t ms) { return ms ? ms : 1; }  // 0 = jeszcze nie; nie "ms | 1", bo wyprzedza zegar
