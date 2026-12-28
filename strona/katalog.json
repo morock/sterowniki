@@ -28,7 +28,8 @@
       "id": "jc4880p443",
       "pl": "ESP32-P4 z ekranem 4,3\"",
       "en": "ESP32-P4 with 4.3\" display",
-      "model": "JC4880P443C-I-W"
+      "model": "JC4880P443C-I-W",
+      "img": "img/ekran43-kociol.webp"
     },
     {
       "id": "8048s070",
@@ -88,6 +89,7 @@
       "pl": "Wemos D1 mini z OLED Shield",
       "en": "Wemos D1 mini with OLED Shield",
       "model": "ESP8266, OLED 0,66\" 64x48",
+      "img": "img/d1mini-oled.webp",
       "model_en": "ESP8266, 0.66\" 64x48 OLED"
     },
     {
