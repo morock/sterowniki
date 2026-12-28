@@ -266,11 +266,48 @@ struct Ekranik {
 };
 }  // namespace ot
 
+#ifdef USE_ESP32
+#include "driver/gpio.h"
+#include "esp_timer.h"
+namespace ot {
+inline Lacze lacze;
+inline gpio_num_t pin_we, pin_wy;
+inline uint32_t millis() { return (uint32_t) (esp_timer_get_time() / 1000); }
+inline void przerwanie(void *) { lacze.odb.zbocze(gpio_get_level(pin_we), (uint32_t) esp_timer_get_time()); }
+inline void start(int we, int wy) {
+  pin_we = (gpio_num_t) we, pin_wy = (gpio_num_t) wy;
+  gpio_reset_pin(pin_wy);
+  gpio_set_level(pin_wy, 1);  // spoczynek: linia nisko (U1 świeci)
+  gpio_set_direction(pin_wy, GPIO_MODE_OUTPUT);
+  gpio_reset_pin(pin_we);
+  gpio_set_direction(pin_we, GPIO_MODE_INPUT);
+  gpio_set_pull_mode(pin_we, GPIO_PULLDOWN_ONLY);  // bez adaptera pin nie łapie zakłóceń
+  gpio_set_intr_type(pin_we, GPIO_INTR_ANYEDGE);
+  gpio_install_isr_service(0);  // zwykle już zainstalowane przez ESPHome
+  gpio_isr_handler_add(pin_we, przerwanie, nullptr);
+  lacze.nastepne = millis() + 3000;
+}
+// zbocza liczone od początku ramki: chwilowe zajęcie procesora nie przesuwa następnych bitów
+inline void nadaj(uint32_t r) {  // 34 ms
+  int64_t t = esp_timer_get_time();
+  const auto pol = [&](bool aktywny) {
+    gpio_set_level(pin_wy, !aktywny);
+    t += 500;
+    while (esp_timer_get_time() < t) {}
+  };
+  const auto bit = [&](bool b) { pol(b), pol(!b); };
+  bit(true);
+  for (int i = 31; i >= 0; i--) bit(r >> i & 1);
+  bit(true);
+  gpio_set_level(pin_wy, 1);
+}
+}  // namespace ot
+#endif
+
 #ifdef USE_ESP8266
 #include <Arduino.h>
 namespace ot {
 inline Lacze lacze;
-inline Ekranik ekranik;
 inline uint8_t pin_we, pin_wy;
 inline void IRAM_ATTR przerwanie() { lacze.odb.zbocze(digitalRead(pin_we), micros()); }
 inline void start(uint8_t we, uint8_t wy) {
@@ -293,6 +330,12 @@ inline void nadaj(uint32_t r) {  // 34 ms
   nadaj_bit(true);
   digitalWrite(pin_wy, HIGH);
 }
+}  // namespace ot
+#endif
+
+#if defined(USE_ESP8266) || defined(USE_ESP32)
+namespace ot {
+inline Ekranik ekranik;
 // w interval 10 ms; true = nowy wynik
 inline bool obsluz() {
   const uint32_t ms = millis();

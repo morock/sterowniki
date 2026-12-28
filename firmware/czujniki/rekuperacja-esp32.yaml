@@ -734,6 +734,7 @@ esphome:
       - lambda: rek_siec::rek.zapisz_historie();
   includes:
     - ostrzezenia.h
+    - rek_protokol.h
     - rek_siec.h
 
 interval:

@@ -1,0 +1,138 @@
+# Odczyty rekuperatora przez OpenTherm (opentherm_brink.h), wspólne dla Wemosa i ESP32.
+switch:
+  # Pytanie o stan (ID 70) niesie też flagi strony nadrzędnej, dlatego włącza je człowiek, patrząc na rekuperator
+  - platform: template
+    name: "Pytaj też o stan i filtr"
+    icon: mdi:air-filter
+    restore_mode: ALWAYS_OFF
+    lambda: return ot::lacze.pytaj_o_stan;
+    turn_on_action:
+      - lambda: ot::lacze.pytaj_o_stan = true;
+    turn_off_action:
+      - lambda: |-
+          ot::lacze.pytaj_o_stan = false;
+          ot::lacze.d.stan = -1;
+
+button:
+  - platform: template
+    name: "Spis parametrów do dziennika (ok. 2 min)"
+    icon: mdi:format-list-numbered
+    on_press:
+      - lambda: ot::lacze.spisz();
+
+text_sensor:
+  - platform: template
+    name: "Połączenie z rekuperatorem"
+    icon: mdi:lan-connect
+    update_interval: 2s
+    lambda: return ot::lacze.stan(millis());
+
+binary_sensor:
+  - platform: template
+    name: "Rekuperator przyjmuje bieg"
+    icon: mdi:check-network
+    lambda: return ot::lacze.sterowany(millis());
+  - platform: template
+    name: "Brudny filtr"
+    device_class: problem
+    lambda: |-
+      if (ot::lacze.d.stan < 0) return {};
+      return (ot::lacze.d.stan & 0x20) != 0;
+  - platform: template
+    name: "Usterka"
+    device_class: problem
+    lambda: |-
+      if (ot::lacze.d.stan < 0) return {};
+      return (ot::lacze.d.stan & 0x01) != 0;
+
+sensor:
+  - platform: template
+    name: "Zadany wydatek"
+    unit_of_measurement: "%"
+    icon: mdi:fan-auto
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return ot::lacze.zadane(millis());
+  - platform: template
+    name: "Temperatura z dworu"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 15s
+    lambda: return ot::lacze.d.dwor;
+  - platform: template
+    name: "Temperatura z domu"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 15s
+    lambda: return ot::lacze.d.dom;
+  - platform: template
+    name: "Wydajność"
+    unit_of_measurement: "%"
+    icon: mdi:fan
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.wydajnosc;
+  # jednostka i skala do potwierdzenia z menu rekuperatora: surowa liczba z TSP 60-63
+  - platform: template
+    name: "Nawiew (TSP 60-61)"
+    icon: mdi:fan-chevron-down
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.nawiew;
+  - platform: template
+    name: "Wywiew (TSP 62-63)"
+    icon: mdi:fan-chevron-up
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.wywiew;
+  - platform: template
+    name: "Ciśnienie w kanale nawiewu"
+    unit_of_measurement: "Pa"
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.cisn_naw;
+  - platform: template
+    name: "Ciśnienie w kanale wywiewu"
+    unit_of_measurement: "Pa"
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: return ot::lacze.d.cisn_wyw;
+  - platform: template
+    name: "Kod usterki"
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: 'return ot::lacze.d.kod < 0 ? NAN : ot::lacze.d.kod;'
+  - platform: template
+    name: "Ochrona przed mrozem"
+    icon: mdi:snowflake-alert
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: 'return ot::lacze.d.mroz < 0 ? NAN : ot::lacze.d.mroz;'
+  - platform: template
+    name: "Dobre odpowiedzi"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.d.ok;
+  - platform: template
+    name: "Zakłócone odpowiedzi"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.d.bledow;
+  - platform: template
+    name: "Pytania bez odpowiedzi"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.d.cisz;
+  - platform: template
+    name: "Zmiany na linii odbioru"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return ot::lacze.odb.zbocza;

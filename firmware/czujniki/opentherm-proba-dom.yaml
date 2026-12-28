@@ -4,7 +4,12 @@
 # Adapter: D5 (GPIO14) -> R4 -> U1 nóżka 1, D6 (GPIO12) <- U2 nóżka 3, 3V3 -> U2 nóżka 4, G -> U1 nóżka 2 i R5.
 # Po próbie odczyt trafi do wspólnego programu (opentherm_brink.h), ten plik zniknie.
 substitutions:
-  wersja: "0.3.0"
+  wersja: "0.4.0"
+  # wspólny klucz modułów z ekranem (podpis poleceń)
+  klucz_synchro: !secret klucz_synchro
+
+packages:
+  odczyt: !include opentherm_odczyt.yaml
 
 esphome:
   name: bociek-opentherm
@@ -14,13 +19,22 @@ esphome:
     version: ${wersja}
   includes:
     - opentherm_brink.h
+    - rek_protokol.h
+    - opentherm_siec.h
   # I2C nie mieści się w 32 kB IRAM
   build_flags:
     - -DPIO_FRAMEWORK_ARDUINO_MMU_CACHE16_IRAM48
   on_boot:
     priority: -100
     then:
-      - lambda: ot::start(12, 14);  // odbiór D6, nadawanie D5;
+      - lambda: |-
+          ot::start(12, 14);  // odbiór D6, nadawanie D5
+          ot::siec_start(App.get_name(), "${klucz_synchro}");
+
+time:
+  - platform: sntp
+    id: czas
+    timezone: Europe/Warsaw
 
 esp8266:
   board: d1_mini
@@ -85,6 +99,16 @@ interval:
           id(ekran).update();
           if (!l.wiersz.empty()) ESP_LOGI("ot", "%s", l.wiersz.c_str());
           else if (l.wynik != ot::W_OK) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
+  # moduł "Rekuperacja" w sieci modułów z ekranem
+  - interval: 50ms
+    then:
+      - lambda: |-
+          if (wifi::global_wifi_component->is_connected()) ot::siec_petla(millis());
+  - interval: 1s
+    then:
+      - lambda: |-
+          const auto c = id(czas).now();
+          ot::siec.tick(millis(), c.is_valid() ? (c.timestamp + ESPTime::timezone_offset()) / 3600 : 0, c.day_of_year);
 
 switch:
   - platform: template
@@ -96,18 +120,6 @@ switch:
       - lambda: ot::lacze.stoj(true, millis());
     turn_off_action:
       - lambda: ot::lacze.stoj(false, millis());
-  # Pytanie o stan (ID 70) niesie też flagi strony nadrzędnej, dlatego włącza je człowiek, patrząc na rekuperator
-  - platform: template
-    name: "Pytaj też o stan i filtr"
-    icon: mdi:air-filter
-    restore_mode: ALWAYS_OFF
-    lambda: return ot::lacze.pytaj_o_stan;
-    turn_on_action:
-      - lambda: ot::lacze.pytaj_o_stan = true;
-    turn_off_action:
-      - lambda: |-
-          ot::lacze.pytaj_o_stan = false;
-          ot::lacze.d.stan = -1;
 
 select:
   - platform: template
@@ -120,134 +132,16 @@ select:
       - lambda: ot::lacze.ustaw(atoi(x.c_str()));
 
 button:
-  - platform: template
-    name: "Spis parametrów do dziennika (ok. 2 min)"
-    icon: mdi:format-list-numbered
-    on_press:
-      - lambda: ot::lacze.spisz();
   - platform: restart
     name: "Restart"
 
 text_sensor:
-  - platform: template
-    name: "Połączenie z rekuperatorem"
-    icon: mdi:lan-connect
-    update_interval: 2s
-    lambda: return ot::lacze.stan(millis());
   - platform: wifi_info
     ip_address:
       id: ip_tekst
       name: "Adres IP"
 
-binary_sensor:
-  - platform: template
-    name: "Rekuperator przyjmuje bieg"
-    icon: mdi:check-network
-    lambda: return ot::lacze.sterowany(millis());
-  - platform: template
-    name: "Brudny filtr"
-    device_class: problem
-    lambda: |-
-      if (ot::lacze.d.stan < 0) return {};
-      return (ot::lacze.d.stan & 0x20) != 0;
-  - platform: template
-    name: "Usterka"
-    device_class: problem
-    lambda: |-
-      if (ot::lacze.d.stan < 0) return {};
-      return (ot::lacze.d.stan & 0x01) != 0;
-
 sensor:
-  - platform: template
-    name: "Zadany wydatek"
-    unit_of_measurement: "%"
-    icon: mdi:fan-auto
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return ot::lacze.zadane(millis());
-  - platform: template
-    name: "Temperatura z dworu"
-    unit_of_measurement: "°C"
-    device_class: temperature
-    state_class: measurement
-    accuracy_decimals: 1
-    update_interval: 15s
-    lambda: return ot::lacze.d.dwor;
-  - platform: template
-    name: "Temperatura z domu"
-    unit_of_measurement: "°C"
-    device_class: temperature
-    state_class: measurement
-    accuracy_decimals: 1
-    update_interval: 15s
-    lambda: return ot::lacze.d.dom;
-  - platform: template
-    name: "Wydajność"
-    unit_of_measurement: "%"
-    icon: mdi:fan
-    accuracy_decimals: 0
-    update_interval: 15s
-    lambda: return ot::lacze.d.wydajnosc;
-  # jednostka i skala do potwierdzenia z menu rekuperatora: surowa liczba z TSP 60-63
-  - platform: template
-    name: "Nawiew (TSP 60-61)"
-    icon: mdi:fan-chevron-down
-    accuracy_decimals: 0
-    update_interval: 15s
-    lambda: return ot::lacze.d.nawiew;
-  - platform: template
-    name: "Wywiew (TSP 62-63)"
-    icon: mdi:fan-chevron-up
-    accuracy_decimals: 0
-    update_interval: 15s
-    lambda: return ot::lacze.d.wywiew;
-  - platform: template
-    name: "Ciśnienie w kanale nawiewu"
-    unit_of_measurement: "Pa"
-    accuracy_decimals: 0
-    update_interval: 15s
-    lambda: return ot::lacze.d.cisn_naw;
-  - platform: template
-    name: "Ciśnienie w kanale wywiewu"
-    unit_of_measurement: "Pa"
-    accuracy_decimals: 0
-    update_interval: 15s
-    lambda: return ot::lacze.d.cisn_wyw;
-  - platform: template
-    name: "Kod usterki"
-    accuracy_decimals: 0
-    update_interval: 15s
-    lambda: 'return ot::lacze.d.kod < 0 ? NAN : ot::lacze.d.kod;'
-  - platform: template
-    name: "Ochrona przed mrozem"
-    icon: mdi:snowflake-alert
-    accuracy_decimals: 0
-    update_interval: 15s
-    lambda: 'return ot::lacze.d.mroz < 0 ? NAN : ot::lacze.d.mroz;'
-  - platform: template
-    name: "Dobre odpowiedzi"
-    entity_category: diagnostic
-    accuracy_decimals: 0
-    update_interval: 10s
-    lambda: return ot::lacze.d.ok;
-  - platform: template
-    name: "Zakłócone odpowiedzi"
-    entity_category: diagnostic
-    accuracy_decimals: 0
-    update_interval: 10s
-    lambda: return ot::lacze.d.bledow;
-  - platform: template
-    name: "Pytania bez odpowiedzi"
-    entity_category: diagnostic
-    accuracy_decimals: 0
-    update_interval: 10s
-    lambda: return ot::lacze.d.cisz;
-  - platform: template
-    name: "Zmiany na linii D6"
-    entity_category: diagnostic
-    accuracy_decimals: 0
-    update_interval: 10s
-    lambda: return ot::lacze.odb.zbocza;
   - platform: wifi_signal
     name: "Zasięg Wi-Fi"
     update_interval: 60s

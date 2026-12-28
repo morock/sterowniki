@@ -1,0 +1,45 @@
+# OpenTherm do rekuperatora Brink na ESP32 (adapter: materialy/opentherm-adapter), obok przekaźników rekuperacja-esp32.yaml.
+# Adapter: żółty (nadawanie) GPIO22, pomarańczowy (odbiór) GPIO21, czerwony 3V3, brązowy GND.
+# Bieg wybiera ta sama logika co dla przekaźników (tryb, harmonogram, wietrzenie, boost). Auto = bieg 1.
+# Gdy steruje OpenTherm, przewody biegów z przekaźników do rekuperatora mają być odłączone (przełącznik ma pierwszeństwo).
+substitutions:
+  pin_ot_nadawanie: "22"
+  pin_ot_odbior: "21"
+
+packages:
+  odczyt: !include opentherm_odczyt.yaml
+
+esphome:
+  includes:
+    - opentherm_brink.h
+    - opentherm_siec.h
+  on_boot:
+    - priority: -110
+      then:
+        - lambda: |-
+            ot::start(${pin_ot_odbior}, ${pin_ot_nadawanie});
+            rek_siec::rek.ot_ostrzezenie = [] { return ot::siec.ostrzezenie(millis()); };
+            rek_siec::rek.ot_opis = [] {
+              const auto &d = ot::lacze.d;
+              return ot::lacze.polaczony(millis()) && !std::isnan(d.nawiew) ? ot::liczba(", %.0f m3/h", d.nawiew) : std::string();
+            };
+
+interval:
+  - interval: 10ms
+    then:
+      - lambda: |-
+          if (!ot::obsluz()) return;
+          auto &l = ot::lacze;
+          if (!l.wiersz.empty()) ESP_LOGI("ot", "%s", l.wiersz.c_str());
+          else if (l.wynik != ot::W_OK && l.odb.zbocza) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto &l = ot::lacze;
+          const uint32_t ms = millis();
+          ot::siec.tick(ms, 0, 0);
+          const int tryb = rek_siec::rek.d.u.tryb;
+          if (tryb == rek_siec::TRYB_OFF) {
+            if (!l.postoj(ms)) l.stoj(true, ms);
+            l.postoj_od = ms ? ms : 1;  // OFF wybrany przez użytkownika albo harmonogram trwa do zmiany
+          } else if (l.postoj(ms) || l.bieg != (tryb ? tryb : 1)) l.ustaw(tryb ? tryb : 1);
