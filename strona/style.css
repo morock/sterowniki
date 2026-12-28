@@ -371,10 +371,10 @@ td:nth-child(2) { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; w
   background: var(--accent); color: var(--on-accent); font-weight: 800; margin-bottom: 10px;
 }
 .story {
-  display: flex; gap: 22px; align-items: flex-start;
+  display: flex; gap: 22px; align-items: center;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px;
 }
-.story img { flex: none; border-radius: 50%; }
+.story img { flex: none; width: min(260px, 100%); height: auto; border-radius: 20px; }
 .story p { color: var(--muted); margin: 0; }
 
 /* płytki i aplikacje */
@@ -420,7 +420,7 @@ td:nth-child(2) { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; w
 .install-notes { margin-top: 20px; }
 
 @media (max-width: 860px) {
-  .story { flex-direction: column; }
+  .story { flex-direction: column; align-items: flex-start; }
   .lang { margin-left: 10px; }
 }
 .logo .logo-txt { color: var(--ink); }
