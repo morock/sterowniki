@@ -30,6 +30,7 @@ Program awaryjny 1.1 (Mobilna1)
 v0.80 - 2026-12-28 (testowa, 5 biegów rekuperatora)
   - Rekuperator przez OpenTherm (ESP32 0.6.0): 5 klawiszy biegów z przepływem, na początek 1: 40, 2: 70, 3: 100, 4: 130, 5: 160 m3/h.
     Obok OFF, wietrzenie na godzinę (bieg 4), harmonogram i boost. Przepływ każdego biegu zmienisz w ustawieniach rekuperacji.
+  - CO2 w pokoju na ekranie Rekuperacja (z czujnika w Home Assistancie): od 1000 ppm żółte, od 1400 czerwone. Dotknięcie otwiera Parametry.
   - Harmonogram zna biegi 4 i 5. Rekuperatory z trzema biegami działają i wyglądają jak dotąd.
 
 v0.79 - 2026-12-28 (testowa, parametry rekuperatora)

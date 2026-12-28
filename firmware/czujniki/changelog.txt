@@ -3,7 +3,8 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
-Rekuperator przez OpenTherm (Wemos 0.4.7, ESP32 0.6.0) - 2026-12-28
+Rekuperator przez OpenTherm (Wemos 0.4.7, ESP32 0.6.1) - 2026-12-28
+  - ESP32 w domu: CO2, hałas, ciśnienie, temperatura i wilgotność z pokoju (Home Assistant) obok biegu i przepływu. CO2 trafia też na moduły z ekranem (od 0.80).
   - ESP32: 5 biegów: 1 noc 40, 2 dzień 70, 3 średni 100, 4 wietrzenie 130, 5 MAX 160 m3/h. Każdy ma swój przycisk na stronie modułu i w Home Assistancie, a przepływ można zmienić (40-180 m3/h). Auto = bieg 2, boost i wietrzenie na godzinę = bieg 4.
   - ESP32: godziny harmonogramu jednym wierszem na stronie modułu i w Home Assistancie, np. "06:00 2, 16:00 3, 22:00 1".
   - ESP32 w domu: moc, prąd i napięcie rekuperatora z miernika w Home Assistancie, obok przepływu i ciśnień.

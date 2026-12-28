@@ -281,3 +281,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   raport dnia, ochrona baterii na 3,5" JC3248W535 (budzenie dotykiem IO3).
 - Kreator obudowy jest na stronie od 24.12.2026: dane `strona/obudowy.json`, pliki `strona/stl/` na `main`. Po przymiarce ustawić `sprawdzona: true`.
 - Zigbee odrzucone. Reszta: `pomysly.md`.
+
+## Rekuperator: 5 biegów (0.80 / czujniki 0.6.0)
+- Tryby w sieci: 0 Auto, 1-3 biegi, 4 OFF (tak znają to wszystkie moduły), 5 i 6 = biegi 4 i 5. ESP32 wysyła przy nich `tryb = 3` i prawdziwy numer w `ost_bieg`, żeby starsze moduły nie pokazały OFF.
+- Przepływy biegów 1-3 w `RekUst.przeplyw`, 4 i 5 w osobnym zapisie "REKB" i w `RekOt.rez2` / `m3h45`; 0 = rekuperator z trzema biegami. `biegow = 5` ustawia `opentherm-esp32.yaml` przed `rek.init`.
+- CO2 pokoju: `RekDod.co2` (2 bajty, młodszy pierwszy), 0 = brak.
+- Publiczna 2,8" nie zna biegów 4 i 5 (brak miejsca): pokazuje bieg 3.

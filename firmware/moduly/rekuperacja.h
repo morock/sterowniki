@@ -90,7 +90,8 @@ struct RekDod {
   float bmp_t, bmp_p;              // BMP180 / BMP280 przy rekuperatorze (NAN = brak)
   uint8_t zrodel;                  // ile źródeł ma rekuperator (0 = numery jak ZRODLO_TXT tego programu)
   uint8_t zr[REK_PUNKTOW];         // numer źródła każdego punktu (gdy zrodel > 0)
-  uint8_t rez[3];
+  uint8_t co2[2];                  // v0.80: CO2 w pokoju, ppm, młodszy bajt pierwszy; 0 = brak
+  uint8_t rez;
   char nazwy[REK_ZRODEL_MAX][10];  // nazwy źródeł do listy wyboru
 };
 static_assert(sizeof(RekDod) == 136, "RekDod - taki sam w esphome-czujniki/rek_siec.h");
@@ -154,6 +155,7 @@ class Rekuperator {
   uint32_t ot_kiedy = 0;  // 0 = pokazywany rekuperator nie ma OpenTherm
   bool ot_jest(uint32_t ms) const { return ot_kiedy && ms - ot_kiedy < 10000; }
   bool piec_biegow() const { return ot_kiedy && ot.m3h45[0]; }
+  int co2() const { return dod.co2[0] | dod.co2[1] << 8; }  // 0 = brak
   int m3h(int b) const { return b > 3 ? ot.m3h45[b - 4] : d.u.przeplyw[b - 1]; }  // bieg 1-5
 #else
   bool piec_biegow() const { return false; }

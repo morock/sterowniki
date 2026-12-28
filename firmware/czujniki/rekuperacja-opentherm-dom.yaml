@@ -1,7 +1,7 @@
 # Rekuperator ESP32 (.55) w domu z OpenTherm i 16 serwami PCA9685: rekuperacja-dom.yaml plus dwa pakiety.
 # Bez adaptera i bez PCA9685 działa jak dotąd; brak płytek niczego nie psuje.
 substitutions:
-  wersja: "0.6.0"
+  wersja: "0.6.1"
   wietrz_2: "Bieg 3"
   wietrz_3: "Bieg 4"
 
@@ -12,6 +12,13 @@ packages:
 
 esphome:
   build_path: .esphome/build/rekuperator-esp32-ot
+
+# CO2 idzie też na moduły z ekranem; bez połączenia z HA wartość byłaby stara, więc jej nie pokazujemy
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          rek_siec::rek.co2 = api::global_api_server->is_connected() ? id(co2_pokoj).state : NAN;
 
 # Pobór prądu rekuperatora z miernika w Home Assistancie (na mierniku jest tylko rekuperator).
 # Bez połączenia z HA albo bez miernika wartości są puste; niczym nie sterują.
@@ -38,5 +45,47 @@ sensor:
     entity_id: sensor.miernik_fr_napiecie
     unit_of_measurement: "V"
     device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 0
+  # powietrze w pokoju (czujnik z Home Assistanta): jak biegi wpływają na CO2; niczym nie steruje, zapis: narzedzia/zapis_powietrza.py
+  - platform: homeassistant
+    internal: false
+    id: co2_pokoj
+    name: "Pokój - CO2"
+    entity_id: sensor.modwew1_dwutlenek_wegla
+    unit_of_measurement: "ppm"
+    device_class: carbon_dioxide
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: homeassistant
+    internal: false
+    name: "Pokój - hałas"
+    entity_id: sensor.modwew1_noise
+    unit_of_measurement: "dB"
+    device_class: sound_pressure
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: homeassistant
+    internal: false
+    name: "Pokój - ciśnienie"
+    entity_id: sensor.modwew1_cisnienie_atmosferyczne
+    unit_of_measurement: "hPa"
+    device_class: atmospheric_pressure
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: homeassistant
+    internal: false
+    name: "Pokój - temperatura"
+    entity_id: sensor.modwew1_temperatura
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: homeassistant
+    internal: false
+    name: "Pokój - wilgotność"
+    entity_id: sensor.modwew1_wilgotnosc
+    unit_of_measurement: "%"
+    device_class: humidity
     state_class: measurement
     accuracy_decimals: 0

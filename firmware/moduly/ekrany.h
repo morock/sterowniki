@@ -881,6 +881,8 @@ inline const char *rek_ot_opor() {  // C3 i C6 z instrukcji: wentylator na stał
   if (o.stan != 255 && o.stan & 1) return "";
   return o.kod == 3 ? TL("Duzy opor nawiewu: sprawdz czerpnie i filtr") : o.kod == 6 ? TL("Duzy opor wywiewu: sprawdz filtr i wyrzutnie") : "";
 }
+// do 1000 ppm dobrze, od 1400 warto przewietrzyć
+inline uint32_t co2_kolor(int c) { return c >= 1400 ? 0xFF8060 : c >= 1000 ? 0xFFD166 : 0xFFFFFF; }
 // ekran "Parametry": 9 kafli i opis, wszystko zmierzone przez rekuperator
 inline void buduj_rek_ot(lv_obj_t *l) {
   static const char *const N[9] = {"Nawiew", "Wywiew", "Wentylatory", "Cisn. nawiewu", "Cisn. wywiewu", "Kod", "Z dworu", "Z domu", "Roznica"};
@@ -920,6 +922,7 @@ inline void odswiez_rek_ot() {
     t = *op ? std::string(op) : o.kod && o.kod != 255 ? esphome::str_sprintf("Usterka, kod %d: sprawdz wyswietlacz rekuperatora", o.kod) : std::string(TL("Pracuje bez usterek"));
     t += "\n" + std::string(TL("Filtr: ")) + (o.stan == 255 ? TL("nie sprawdzany") : o.stan & 0x20 ? TL("do wymiany") : TL("bez uwag"));
     t += "\n" + esphome::str_sprintf("Nastawy biegow: %s / %s / %s m3/h", rek_ot_liczba(o.u[0]).c_str(), rek_ot_liczba(o.u[1]).c_str(), rek_ot_liczba(o.u[2]).c_str());
+    if (rek.co2()) t += "\n" + esphome::str_sprintf("CO2 w pokoju: %d ppm", rek.co2());
     if (o.dobre + o.zle) t += "\n" + esphome::str_sprintf("Dobrych odpowiedzi: %.1f%% z %u", 100.0f * o.dobre / (o.dobre + o.zle), (unsigned) (o.dobre + o.zle));
   }
   u_txt(kui.wart[18], t);
@@ -1008,7 +1011,11 @@ inline void odswiez_rekuperacje() {
     st = s.stan;
     ks = s.ks;
   } else {
-    st = esphome::str_sprintf("%d m3/h, %.0f W", rek.przeplyw(), rek.moc());
+    int m3h = rek.przeplyw();
+    #ifdef Z_REK_OT
+    if (rek.ot_jest(esphome::millis()) && rek.ot.nawiew >= 0) m3h = rek.ot.nawiew;  // zmierzony zamiast ustawionego
+    #endif
+    st = esphome::str_sprintf("%d m3/h, %.0f W", m3h, rek.moc());
   }
   u_txt(kui.rk_o[4], st);
   u_kolor(kui.rk_o[4], ks);
@@ -1026,6 +1033,14 @@ inline void odswiez_rekuperacje() {
     u_txt(kui.rk_o[5], *rek_ot_opor() ? std::string(TL("duzy opor!")) : "m3/h, " + rek_ot_liczba(rek.ot.cisn_naw) + "/" + rek_ot_liczba(rek.ot.cisn_wyw) + " Pa");
   }
   u_kolor(kui.rk_o[5], ot && *rek_ot_opor() ? 0xFFD166 : 0xC8D0D8);
+  // CO2 w pokoju zamiast przepływu, który jest też obok, pod odzyskiem
+  const int co2 = ot ? rek.co2() : 0;
+  if (co2) {
+    u_txt(kui.rk_n[5], TL("CO2 w pokoju"));
+    u_txt(kui.rk_w[5], std::to_string(co2));
+    if (!*rek_ot_opor()) u_txt(kui.rk_o[5], "ppm, " + rek_ot_liczba(rek.ot.cisn_naw) + "/" + rek_ot_liczba(rek.ot.cisn_wyw) + " Pa");
+  }
+  u_kolor(kui.rk_w[5], co2_kolor(co2));
   #endif
 
   // przyciski

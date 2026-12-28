@@ -95,7 +95,8 @@ struct RekDod {
   float bmp_t, bmp_p;
   uint8_t zrodel;
   uint8_t zr[REK_PUNKTOW];
-  uint8_t rez[3];
+  uint8_t co2[2];  // 0.6.1: CO2 w pokoju, ppm, młodszy bajt pierwszy; 0 = brak
+  uint8_t rez;
   char nazwy[REK_ZRODEL_MAX][10];
 };
 static_assert(sizeof(RekDod) == 136, "RekDod");

@@ -427,6 +427,7 @@ class Rekuperator {
   }
   std::function<RekOt()> ot_pelne;                       // wszystkie odczyty na ekran Parametry
   std::function<std::string()> ot_opis, ot_ostrzezenie;  // OpenTherm: dopisek do stanu i ostrzeżenie z rekuperatora
+  float co2 = NAN;    // YAML: CO2 w pokoju (ppm) z Home Assistanta, tylko do pokazania na modułach
   float bmp_p = NAN;  // YAML: ciśnienie z BMP (temperatura BMP to źródło nr 9)
 
   bool alarm() const { return (ot_ostrzezenie && !ot_ostrzezenie().empty()) || d.obl || !d.ekspander || bez_czasu_ || zle_; }
@@ -774,6 +775,8 @@ class Rekuperator {
     y.bmp_t = bmp_t_;
     y.bmp_p = bmp_p;
     y.zrodel = ZRODEL;
+    const uint16_t c = co2 > 0 && co2 < 20000 ? (uint16_t) lroundf(co2) : 0;  // NAN = 0
+    y.co2[0] = c & 255, y.co2[1] = c >> 8;
     for (int i = 0; i < REK_PUNKTOW; i++) y.zr[i] = d.u.zrodlo[i];
     for (int i = 0; i < ZRODEL && i < REK_ZRODEL_MAX; i++) strncpy(y.nazwy[i], ZRODLO_TXT[i], sizeof(y.nazwy[i]) - 1);
     wyslij_(S_REKX, &y, sizeof(y), a);
