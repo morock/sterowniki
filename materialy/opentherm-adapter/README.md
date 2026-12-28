@@ -112,3 +112,6 @@ Moc z miernika w Home Assistancie (platform homeassistant; encje są domyślnie 
 | 3 | 127,0 W | 0,821 A | 150 / 147 m³/h | 233 / 322 Pa | 62-86 W, 60-150 Pa |
 
 Na biegach 2 i 3 opór i moc są wyraźnie ponad zakresem z instrukcji; powtórzyć po założeniu nowych filtrów. Próby I1 i 100 % wydatku odłożone.
+
+## Poniżej 70 m³/h (28.12, sterownik 0.6.1)
+Zadane 18 % (40 m³/h): rekuperator zgłasza wydajność 22 % (odpowiada to 50 m³/h), ale przepływ, ciśnienia i pobór mocy zostają jak przy 32 %: 69/69 m³/h, 34/36 Pa, 24,5 W, kod 0. Przypuszczenie, niesprawdzone: dolną granicą jest nastawa U1 (tu 70; instrukcja pozwala na 50).
