@@ -5,7 +5,7 @@
     python3 narzedzia/zmiany.py --sprawdz  tylko sprawdza, czy jest aktualny
 
 Bez polskich znaków (czcionki ekranu). Teksty są ściśnięte metodą par bajtów: kod 128..255 znaczy dwa inne kody.
-Rozpakowanie nie potrzebuje pamięci. Dwa zestawy: pełny i 10 ostatnich wersji (małe miejsce na program).
+Rozpakowanie nie potrzebuje pamięci. Dwa zestawy: pełny i 6 ostatnich wersji (małe miejsce na program).
 """
 import collections
 import pathlib
@@ -15,7 +15,7 @@ import sys
 MOD = pathlib.Path(__file__).resolve().parents[1] / "firmware" / "moduly"
 CEL = MOD / "zmiany_dane.h"
 OGONKI = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°–„”", "acelnoszzACELNOSZZ -\"\"")
-SKROT = 10
+SKROT = 6
 
 
 def wersje():

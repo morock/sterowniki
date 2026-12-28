@@ -36,6 +36,8 @@ interval:
             } else if (p == "G") {
               id(widok_domyslny).execute();
               id(wroc).execute();
+            } else if (sscanf(p.c_str(), "E %d", &a) == 1) {
+              id(koc_otworz).execute(a);
             } else if (p == "K") {
               pokaz_www::klawisze(id(ekran));
             } else if (p == "H") {

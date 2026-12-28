@@ -37,5 +37,8 @@ int main() {
   sprawdz(g.sprawdzic("0.67", "0.66", 1000) && !g.sprawdzic("0.67", "0.66", 1200), "ta sama wiadomosc drugi raz nic nie robi");
   sprawdz(!g.sprawdzic("0.68", "0.66", 60000) && g.sprawdzic("0.68", "0.66", 1802000), "najwyzej jedno sprawdzenie na pol godziny");
   sprawdz(!g.sprawdzic("0.66", "0.66", 9000000) && !g.sprawdzic("0.5", "0.66", 9000000) && !g.sprawdzic("abc", "0.66", 9000000), "starsza, taka sama i smieci");
+  sprawdz(!kiedy_pytac(0, true, 30000) && kiedy_pytac(0, true, 91000), "pierwsze sprawdzenie dopiero 90 s po starcie");
+  sprawdz(!kiedy_pytac(91000, false, 91000 + 3600000) && kiedy_pytac(91000, false, 91000 + 6 * 3600000 + 1), "potem co 6 godzin");
+  sprawdz(!kiedy_pytac(91000, true, 91000 + 600000) && kiedy_pytac(91000, true, 91000 + 900001), "po nieudanym co 15 minut");
   puts("Wszystko OK");
 }

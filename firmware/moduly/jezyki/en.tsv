@@ -1590,3 +1590,18 @@ przelozony na inne piny	moved to other pins
 brak odpowiedzi	no response
 (cisnienie)	(pressure)
 - drugi, nieuzywany	- second one, not used
+Dodano	Added
+Usunieto	Removed
+; nie odpowiada: 	; not responding: 
+nieznany uklad I2C	unknown I2C chip
+. Szukaj sprawdzi, czy wszystko odpowiada.	. Search checks that everything responds.
+Nic nie znaleziono.	Nothing found.
+Wszystko OK	All OK
+Nowe: %d, nie odpowiada: %d	New: %d, not responding: %d
+- nowe	- new
+Dodaj	Add
+- OK	- OK
+- odpowiada %d	- %d responding
+- nie odpowiada	- not responding
+Usun i Zapomnij: przytrzymaj. To, co milczy, zostaje na liscie, az je usuniesz.	Delete and Forget: hold. Silent devices stay on the list until you delete them.
+Zapisz, gdy wszystko jest podlaczone. Nastepne szukanie powie, co doszlo, a co milczy.	Save once everything is connected. The next search tells what is new and what is silent.

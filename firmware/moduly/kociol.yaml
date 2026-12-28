@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.77"
+  wersja: "0.78"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -142,6 +142,7 @@ esphome:
     - kopia.h
     - zamaz.h
     - pakiet.h
+    - lista_urz.h
     - urzadzenia.h
     - gry.h
     - wyniki.h
@@ -2059,6 +2060,12 @@ script:
               koc.log(K_INFO, TL("Urzadzenia: zapis usuniety, modul szuka sam"));
               otworz(E_URZ);
               return tytul(TL("Szuka sam"));
+            case A_URZ_DODAJ0 ... A_URZ_USUN_OST: {
+              const time_t t = id(czas).now().is_valid() ? id(czas).now().timestamp : 0;
+              const bool ok = a < A_URZ_USUN0 ? urzadzenia.dodaj(a - A_URZ_DODAJ0, t) : urzadzenia.usun(a - A_URZ_USUN0, t);
+              otworz(E_URZ);
+              return tytul(!ok ? TL("Blad zapisu") : a < A_URZ_USUN0 ? TL("Dodano") : TL("Usunieto"));
+            }
             case A_KOPIA_ZAPISZ: {
               const bool ok = kopia_zapisz();
               koc.log(ok ? K_OK : K_UWAGA, ok ? TL("Ustawienia zapisane na karcie SD") : TL("Kopia ustawien: blad zapisu"));

@@ -6,7 +6,7 @@
 //    - pary pinów I2C z IO23 / IO19 (linie karty SD, pożyczane na chwilę) i wolnymi pinami czujników:
 //      INA219 / INA3221 (bateria), BME280, BMP280, AHT, BH1750, ekspandery i inne - wg adresu.
 //  "Zapisz" zapamiętuje wynik: przy starcie moduł nie szuka, tylko korzysta z zapisanego
-//  (bez zapisu działa jak dawniej - szuka sam). Przekaźniki, głośnik, przyciski i wejścia kotła
+//  (bez zapisu działa jak dawniej - szuka sam). Od v0.78 następne szukanie porównuje wynik z zapisanym (lista_urz.h). Przekaźniki, głośnik, przyciski i wejścia kotła
 //  nic nie odpowiadają, więc wskazuje się je ręcznie. Skanowanie nigdy nie przełącza wyjść.
 //  IO16 / IO17 zajmuje sprzętowe I2C ekspandera wejść kotła - tylko pokazujemy, co tam jest.
 // =====================================================================
@@ -17,6 +17,7 @@
 #include "bateria.h"
 #include "czujnik_bme.h"
 #include "ekrany.h"
+#include "lista_urz.h"
 #include "wejscia.h"
 
 namespace kolaj {
@@ -28,32 +29,39 @@ struct UrzUst {
   uint8_t bat;     // 1 = jest miernik baterii
   uint8_t bat_sda, bat_scl, bat_adres, bat_trzy;
   uint32_t kiedy;
-  char opis[200];  // co znaleziono, do pokazania
+  char opis[200];  // dawniej tekst wyniku, od v0.78 pusty (lista w osobnym zapisie); zmiana rozmiaru skasowałaby zapis
 };
 
 class Urzadzenia {
  public:
-  UrzUst u{};      // zapisane
-  UrzUst w{};      // ostatnie szukanie (do zapisania)
+  UrzUst u{};      // zapisane, do startu: wynika z listy
+  ListaUrz l;      // zapisane i ostatnie szukanie
   bool szukano = false;
 
   void wczytaj() {
     nvs_handle_t h;
-    size_t rozm = sizeof(u);
-    bool ok = false;
+    size_t rozm = sizeof(u), r2 = sizeof(l.z);
+    bool ok = false, lista = false;
     if (pogoda::pamiec.otworz("kolaj_urz", NVS_READONLY, &h) == ESP_OK) {
       ok = nvs_get_blob(h, "ust", &u, &rozm) == ESP_OK && rozm == sizeof(u) && u.magic == MAGIC;
+      lista = nvs_get_blob(h, "lista", &l.z, &r2) == ESP_OK && r2 == sizeof(l.z) && l.z.wersja == 1 && l.z.ile <= ListaUrz::ILE;
       nvs_close(h);
     }
     if (!ok) memset(&u, 0, sizeof(u));
-    u.opis[sizeof(u.opis) - 1] = 0;
+    if (lista) return;
+    l.z = {};
+    if (!u.zapisane) return;
+    // zapis sprzed v0.78: czujniki na złączach i miernik; reszta wyjdzie przy szukaniu jako nowa
+    for (int p = 0; p < 2; p++)
+      if (u.pin[p]) l.z.w[l.z.ile++] = {(uint8_t) (u.pin[p] == 1 ? U_DHT : U_DS), (uint8_t) pogoda::czujniki.io(p), 0, (uint8_t) (u.pin[p] == 2)};
+    if (u.bat) l.z.w[l.z.ile++] = {(uint8_t) (u.bat_trzy ? U_INA3221 : U_INA219), u.bat_sda, u.bat_scl, u.bat_adres};
   }
   // przy starcie, po ustawieniu pinów czujników: true = jest zapis (bateria ustawiona wg niego)
   bool zastosuj() {
     if (!u.zapisane) return false;
-    for (int p = 0; p < 2; p++)
-      pogoda::czujniki.ustal(p, u.pin[p] == 1 ? pogoda::PIN_DHT : u.pin[p] == 2 ? pogoda::PIN_DS : pogoda::PIN_SZUKAM, u.pin[p] == 0);
+    for (int p = 0; p < 2; p++) piny_(p);
     if (bateria.adc) return false;  // bateria na ADC nie podlega szukaniu
+    if (u.bat && bateria.wl && bateria.jest() && bateria.sda == u.bat_sda && bateria.scl == u.bat_scl && bateria.adres == u.bat_adres) return true;  // już mierzy
     bateria.wl = u.bat;
     if (u.bat) {
       bateria.init();
@@ -61,30 +69,39 @@ class Urzadzenia {
     }
     return true;
   }
+  // pierwszy zapis: wszystko, co znaleziono
   bool zapisz(time_t teraz) {
     if (!szukano) return false;
-    w.magic = MAGIC;
-    w.zapisane = 1;
-    w.kiedy = (uint32_t) teraz;
-    u = w;
-    zastosuj();
-    return zapisz_();
+    l.zapisz_wszystko();
+    return zmiana_(teraz);
   }
+  bool dodaj(int i, time_t teraz) { return szukano && l.dodaj(i) && zmiana_(teraz); }
+  bool usun(int i, time_t teraz) { return l.usun(i) && zmiana_(teraz); }
   void zapomnij() {
     memset(&u, 0, sizeof(u));
+    l.z = {};
     zapisz_();
     pogoda::czujniki.odblokuj();
   }
 
-  // sprawdza wszystko teraz (ok. 0,5 s); wynik w w.opis
+  // sprawdza wszystko teraz (ok. 0,5 s, a gdy działający DHT22 nie zdążył odpowiedzieć, 2 s dłużej); wynik w l.teraz
   void szukaj() {
-    memset(&w, 0, sizeof(w));
-    std::string t;
+    w_ = {};
+    l.zacznij();
+    #ifdef POKAZ_WWW
+    // emulator: zmyślone urządzenia; po zapisaniu DHT22 milczy, a dochodzi BMP280
+    if (!u.zapisane) l.widze({U_DHT, 22});
+    l.widze({U_INA3221, 23, 19, 0x40});
+    if (u.zapisane) l.widze({U_BMP280, 23, 19, 0x76});
+    l.widze({U_SD});
+    szukano = true;
+    return;
+    #endif
     bool wolny[2] = {false, false};
     for (int p = 0; p < 2; p++) {
       const int io = pogoda::czujniki.io(p);
       if (pogoda::czujniki.gps(p)) {
-        t += esphome::str_sprintf("IO%d: GPS\n", io);
+        l.widze({U_GPS, (uint8_t) io});
         continue;
       }
       if (pogoda::czujniki.zajety(p) && bateria.jest() && (bateria.sda == io || bateria.scl == io)) {
@@ -95,10 +112,13 @@ class Urzadzenia {
       if (bme.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
       #endif
       pogoda::czujniki.odblokuj_pin(p);
-      const int n = pogoda::czujniki.wykryj(p);
-      w.pin[p] = n < 0 ? 1 : n > 0 ? 2 : 0;
-      if (n < 0) t += esphome::str_sprintf("IO%d: DHT22 (temperatura i wilgotnosc)\n", io);
-      else if (n > 0) t += esphome::str_sprintf("IO%d: DS18B20, sztuk: %d\n", io, n);
+      const bool dzialal = pogoda::dht_ok[p];
+      int n = pogoda::czujniki.wykryj(p);
+      if (!n && dzialal) {  // DHT22 odpowiada najwyżej co 2 sekundy
+        esphome::delay(2100);
+        n = pogoda::czujniki.wykryj(p);
+      }
+      if (n) l.widze({(uint8_t) (n < 0 ? U_DHT : U_DS), (uint8_t) io, 0, (uint8_t) (n > 0 ? n : 0)});
       else wolny[p] = true;
     }
     // pary pinów do I2C: linie karty SD i to, co zostało wolne
@@ -118,117 +138,172 @@ class Urzadzenia {
       for (int j = 0; j < ile; j++) {
         const int d = piny[i], c = piny[j];
         if (d == c || uzyty[d] || uzyty[c] || (d == 19 && c != 23) || (c == 19 && d != 23)) continue;
-        std::string s = skanuj_i2c_(d, c);
-        if (s.empty()) continue;
-        uzyty[d] = uzyty[c] = true;
-        t += esphome::str_sprintf("I2C SDA IO%d, SCL IO%d: ", d, c) + s + "\n";
+        if (skanuj_i2c_(d, c)) uzyty[d] = uzyty[c] = true;
       }
-    for (int p = 0; p < 2; p++)
-      if (wolny[p] && !uzyty[pogoda::czujniki.io(p)]) t += esphome::str_sprintf("IO%d: nic\n", pogoda::czujniki.io(p));
     // tylko własny ekspander (moduł z odczytem Kotła dostaje jego adres i stany wejść przez sieć)
-    if (wejscia.uruchomione() && wejscia.adres) t += esphome::str_sprintf("IO16/IO17: ekspander wejsc PCF8575 0x%02X\n", (unsigned) wejscia.adres);
-    if (!w.bat && !bateria.adc && bateria.jest() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) {
-      // miernik działa, ale nie odpowiedział w tej chwili - zostaje
-      w.bat = 1, w.bat_sda = bateria.sda, w.bat_scl = bateria.scl, w.bat_adres = bateria.adres, w.bat_trzy = bateria.trzy;
-      t += esphome::str_sprintf("I2C SDA IO%d, SCL IO%d: %s (bateria)\n", bateria.sda, bateria.scl, bateria.uklad());
-    }
-    if (pogoda::sd.ok()) t += TL("Karta SD: jest\n");
-    if (!t.empty() && t.back() == '\n') t.pop_back();
-    Uklad::ustaw(w.opis, sizeof(w.opis), t);
+    if (wejscia.uruchomione() && wejscia.adres) l.widze({U_EKSPANDER, 16, 17, (uint8_t) wejscia.adres});
+    if (!w_.bat && !bateria.adc && bateria.jest() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) miernik_();  // działa, ale nie odpowiedział w tej chwili - zostaje
+    if (pogoda::sd.ok()) l.widze({U_SD});
     szukano = true;
     // od razu korzystamy z tego, co znaleziono (zapis dopiero na przycisk)
-    if (w.bat && !bateria.adc && !(bateria.jest() && bateria.adres == w.bat_adres && bateria.sda == w.bat_sda)) {
+    if (w_.bat && !bateria.adc && !(bateria.jest() && bateria.adres == w_.adres && bateria.sda == w_.sda)) {
       if (!bateria.wl) bateria.init();
       bateria.wl = true;
-      bateria.ustal(w.bat_sda, w.bat_scl, w.bat_adres, w.bat_trzy);
+      bateria.ustal(w_.sda, w_.scl, w_.adres, w_.trzy);
     }
-    koc.log(K_INFO, TL("Szukanie urzadzen: ") + t);
+    // zapisany czujnik, który milczy: dalej o niego pytamy, więc po podłączeniu wróci sam
+    if (u.zapisane)
+      for (int p = 0; p < 2; p++) {
+        bool inny = false;
+        for (int i = 0; i < l.ile_teraz; i++) inny |= l.nowe(i) && l.teraz[i].na_pinie(pogoda::czujniki.io(p));
+        if (!inny) piny_(p);
+      }
+    std::string t;
+    for (int i = 0; i < l.ile_teraz; i++) t += (i ? ", " : "") + nazwa(l.teraz[i]);
+    if (u.zapisane && l.ile_brak()) {
+      t += TL("; nie odpowiada: ");
+      for (int i = 0, n = 0; i < l.z.ile; i++)
+        if (l.brak(i)) t += (n++ ? ", " : "") + nazwa(l.z.w[i]);
+    }
+    koc.log(K_INFO, TL("Szukanie urzadzen: ") + (t.empty() ? std::string(TL("nic")) : t));
   }
+
+  static std::string nazwa(const Urz &x) {
+    switch (x.rodzaj) {
+      case U_DHT: return "DHT22";
+      case U_DS: return x.x > 1 ? esphome::str_sprintf("DS18B20 x %d", (int) x.x) : std::string("DS18B20");
+      case U_GPS: return "GPS";
+      case U_INA219: return "INA219";
+      case U_INA3221: return "INA3221";
+      case U_BMP280: return "BMP280";
+      case U_BME280: return "BME280";
+      case U_BME680: return "BME680";
+      case U_EKSPANDER: return "PCF8575";
+      case U_SD: return TL("Karta SD");
+      default: return inny_(x.x);
+    }
+  }
+  static std::string gdzie(const Urz &x) {
+    if (x.rodzaj == U_SD) return "";
+    if (!x.b) return esphome::str_sprintf("IO%d", (int) x.a);
+    return esphome::str_sprintf("SDA IO%d, SCL IO%d, 0x%02X", (int) x.a, (int) x.b, (unsigned) x.x);
+  }
+  // układ znany, ale program jeszcze z niego nie korzysta
+  static bool obcy(const Urz &x) { return x.rodzaj == U_BME680 || x.rodzaj == U_INNE; }
 
  private:
   static const uint32_t MAGIC = 0x55525A31;  // "URZ1"
   bool zapisz_() {
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_urz", NVS_READWRITE, &h) != ESP_OK) return false;
-    const bool ok = nvs_set_blob(h, "ust", &u, sizeof(u)) == ESP_OK && nvs_commit(h) == ESP_OK;
+    const bool ok = nvs_set_blob(h, "lista", &l.z, sizeof(l.z)) == ESP_OK && nvs_set_blob(h, "ust", &u, sizeof(u)) == ESP_OK && nvs_commit(h) == ESP_OK;
     nvs_close(h);
     return ok;
   }
-  // co odpowiada na tej parze pinów; pusty tekst = nic
-  std::string skanuj_i2c_(int d, int c) {
-    std::string s;
-    if (!bateria.adc && bateria.jest() && bateria.sda == d && bateria.scl == c) {  // miernik pracuje - nie ruszamy go
-      w.bat = 1, w.bat_sda = d, w.bat_scl = c, w.bat_adres = bateria.adres, w.bat_trzy = bateria.trzy;
-      s = std::string(bateria.uklad()) + esphome::str_sprintf(" 0x%02X (bateria)", bateria.adres);
+  // ustawienia do startu z listy; przy sporze o pin wygrywa wpis dodany później
+  bool zmiana_(time_t teraz) {
+    memset(&u, 0, sizeof(u));
+    u.magic = MAGIC, u.zapisane = 1, u.kiedy = (uint32_t) teraz;
+    for (int i = 0; i < l.z.ile; i++) {
+      const Urz &x = l.z.w[i];
+      for (int p = 0; p < 2; p++)
+        if (x.na_pinie(pogoda::czujniki.io(p))) u.pin[p] = x.rodzaj == U_DHT ? 1 : x.rodzaj == U_DS ? 2 : 0;
+      if (x.rodzaj == U_INA219 || x.rodzaj == U_INA3221) u.bat = 1, u.bat_sda = x.a, u.bat_scl = x.b, u.bat_adres = x.x, u.bat_trzy = x.rodzaj == U_INA3221;
     }
+    zastosuj();
+    return zapisz_();
+  }
+  void piny_(int p) {
+    pogoda::czujniki.ustal(p, u.pin[p] == 1 ? pogoda::PIN_DHT : u.pin[p] == 2 ? pogoda::PIN_DS : pogoda::PIN_SZUKAM, u.pin[p] == 0);
+  }
+  void miernik_() {
+    w_ = {true, (uint8_t) bateria.sda, (uint8_t) bateria.scl, (uint8_t) bateria.adres, bateria.trzy};
+    l.widze({(uint8_t) (w_.trzy ? U_INA3221 : U_INA219), w_.sda, w_.scl, w_.adres});
+  }
+  // co odpowiada na tej parze pinów; false = nic
+  bool skanuj_i2c_(int d, int c) {
+    bool jest = false;
+    if (!bateria.adc && bateria.jest() && bateria.sda == d && bateria.scl == c) miernik_(), jest = true;  // miernik pracuje - nie ruszamy go
     MiekkieI2C m(d, c);
     for (uint8_t x = 0x08; x < 0x78; x++) {
-      if ((w.bat && w.bat_sda == d && x == w.bat_adres) || !m.jest(x)) continue;
-      std::string n = rozpoznaj_(m, d, c, x);
-      s += (s.empty() ? "" : ", ") + n;
+      if ((w_.bat && w_.sda == d && x == w_.adres) || !m.jest(x)) continue;
+      l.widze({rozpoznaj_(m, d, c, x), (uint8_t) d, (uint8_t) c, x});
+      jest = true;
     }
-    return s;
+    return jest;
   }
-  std::string rozpoznaj_(MiekkieI2C &m, int d, int c, uint8_t x) {
+  uint8_t rozpoznaj_(MiekkieI2C &m, int d, int c, uint8_t x) {
     uint16_t a = 0, b = 0;
-    if (x >= 0x40 && x <= 0x43 && m.czytaj(x, 0xFE, a) && m.czytaj(x, 0xFF, b) && a == 0x5449 && b == 0x3220) {
-      if (!w.bat) w.bat = 1, w.bat_sda = d, w.bat_scl = c, w.bat_adres = x, w.bat_trzy = 1;
-      return esphome::str_sprintf("INA3221 0x%02X (bateria)", x);
-    }
-    if ((x == 0x40 || x == 0x41 || x == 0x44 || x == 0x45) && m.pisz(x, 0, 0x8000) && m.czytaj(x, 0, a) && a == 0x399F) {
-      if (!w.bat) w.bat = 1, w.bat_sda = d, w.bat_scl = c, w.bat_adres = x, w.bat_trzy = 0;
-      return esphome::str_sprintf("INA219 0x%02X (bateria)", x);
+    const bool trzy = x >= 0x40 && x <= 0x43 && m.czytaj(x, 0xFE, a) && m.czytaj(x, 0xFF, b) && a == 0x5449 && b == 0x3220;
+    if (trzy || ((x == 0x40 || x == 0x41 || x == 0x44 || x == 0x45) && m.pisz(x, 0, 0x8000) && m.czytaj(x, 0, a) && a == 0x399F)) {
+      if (!w_.bat) w_ = {true, (uint8_t) d, (uint8_t) c, x, trzy};
+      return trzy ? U_INA3221 : U_INA219;
     }
     if ((x == 0x76 || x == 0x77) && m.czytaj(x, 0xD0, a)) {
       const uint8_t id = a >> 8;
       #ifdef Z_BME
-      if (id == 0x58 || id == 0x60) {
-        const bool ok = bme.przyjmij(m, d, c, x);
-        return esphome::str_sprintf("%s 0x%02X", id == 0x60 ? "BME280" : "BMP280", x) + (ok ? TL(" (cisnienie)") : TL(" - drugi, nieuzywany"));
-      }
+      if (id == 0x58 || id == 0x60) bme.przyjmij(m, d, c, x);
       #endif
-      return esphome::str_sprintf("%s 0x%02X", id == 0x60 ? "BME280" : id == 0x58 ? "BMP280" : id == 0x61 ? "BME680" : "BMP/BME?", x) +
-             TL(" - jeszcze nieobslugiwany");
+      if (id == 0x58 || id == 0x60 || id == 0x61) return id == 0x60 ? U_BME280 : id == 0x58 ? U_BMP280 : U_BME680;
     }
-    const char *n = x == 0x23             ? TL("ekspander PCF8574/8575 albo BH1750")
-                    : x >= 0x20 && x <= 0x27 ? TL("ekspander PCF8574/8575")
-                    : x == 0x38            ? TL("AHT10/AHT20 albo PCF8574A")
-                    : x >= 0x39 && x <= 0x3B ? TL("ekspander PCF8574A")
-                    : x == 0x3C || x == 0x3D ? TL("wyswietlacz OLED")
-                    : x == 0x5C              ? TL("BH1750 (swiatlo)")
-                    : x == 0x44 || x == 0x45 ? "SHT3x / SHT4x"
-                    : x >= 0x48 && x <= 0x4B ? TL("ADS1115 albo LM75")
-                    : x == 0x68             ? TL("zegar DS3231 albo MPU6050")
-                    : x == 0x57             ? TL("pamiec EEPROM")
-                                            : TL("nieznany");
-    return esphome::str_sprintf("%s 0x%02X", n, x) + (strcmp(n, TL("nieznany")) ? TL(" - jeszcze nieobslugiwany") : "");
+    return U_INNE;
   }
+  static const char *inny_(uint8_t x) {
+    return x == 0x23             ? TL("ekspander PCF8574/8575 albo BH1750")
+           : x >= 0x20 && x <= 0x27 ? TL("ekspander PCF8574/8575")
+           : x == 0x38            ? TL("AHT10/AHT20 albo PCF8574A")
+           : x >= 0x39 && x <= 0x3B ? TL("ekspander PCF8574A")
+           : x == 0x3C || x == 0x3D ? TL("wyswietlacz OLED")
+           : x == 0x5C              ? TL("BH1750 (swiatlo)")
+           : x == 0x44 || x == 0x45 ? "SHT3x / SHT4x"
+           : x >= 0x48 && x <= 0x4B ? TL("ADS1115 albo LM75")
+           : x == 0x68             ? TL("zegar DS3231 albo MPU6050")
+           : x == 0x57             ? TL("pamiec EEPROM")
+                                   : TL("nieznany uklad I2C");
+  }
+  struct { bool bat; uint8_t sda, scl, adres; bool trzy; } w_{};  // miernik baterii z ostatniego szukania
 };
 inline Urzadzenia urzadzenia;
 
+// wiersz listy: nazwa, pod nią piny i stan, po prawej klawisz
+inline void urz_wiersz_(lv_obj_t *l, const Urz &x, const char *stan, uint32_t kolor, const char *klawisz, int akcja, bool trzymaj) {
+  lv_obj_t *r = u_rzad(l, 38, &st_wiersz);
+  std::string t = Urzadzenia::nazwa(x), g = Urzadzenia::gdzie(x);
+  if (*stan) g += (g.empty() ? "" : "  ") + std::string(TL(stan));
+  lv_obj_t *n = u_napis(r, (t + (g.empty() ? "" : "\n") + g).c_str(), &lv_font_montserrat_12, kolor);
+  lv_obj_set_width(n, 10);
+  lv_obj_set_flex_grow(n, 1);
+  if (klawisz)
+    lv_obj_set_size(u_przycisk(r, klawisz, akcja_cb, trzymaj ? LV_EVENT_LONG_PRESSED : LV_EVENT_CLICKED, akcja, trzymaj ? 0xB23A3A : 0x2E7D32, &lv_font_montserrat_12), 60, 28);
+}
 inline void buduj_urzadzenia(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
-  const bool z = urzadzenia.u.zapisane;
-  if (urzadzenia.szukano) {
-    u_opis(l, "Znaleziono teraz:", 0xC8D0D8);
-    u_opis(l, urzadzenia.w.opis[0] ? urzadzenia.w.opis : "nic", 0xFFFFFF);
-  } else {
-    u_opis(l, "Stuknij Szukaj: modul sprawdzi wolne piny (ok. 1 s).", 0xC8D0D8);
-  }
+  const ListaUrz &s = urzadzenia.l;
+  const bool z = urzadzenia.u.zapisane, sz = urzadzenia.szukano;
+  const int nowe = s.ile_nowych(), brak = s.ile_brak();
+  if (!sz) u_opis(l, z ? (TL("Zapisane ") + koc_data(urzadzenia.u.kiedy) + TL(". Szukaj sprawdzi, czy wszystko odpowiada.")).c_str()
+                       : "Stuknij Szukaj: modul sprawdzi wolne piny (ok. 1 s).", 0xC8D0D8);
+  else if (!z) u_opis(l, s.ile_teraz ? "Znaleziono teraz:" : "Nic nie znaleziono.", 0xC8D0D8);
+  else if (!nowe && !brak) u_opis(l, LV_SYMBOL_OK " Wszystko OK", 0x81C995);
+  else u_opis(l, esphome::str_sprintf("Nowe: %d, nie odpowiada: %d", nowe, brak).c_str(), 0xFFD166);
+  if (sz)
+    for (int i = 0; i < s.ile_teraz; i++) {
+      if (z && !s.nowe(i)) continue;
+      urz_wiersz_(l, s.teraz[i], Urzadzenia::obcy(s.teraz[i]) ? "- jeszcze nieobslugiwany" : z ? "- nowe" : "", 0xFFFFFF, z ? "Dodaj" : nullptr, A_URZ_DODAJ0 + i, false);
+    }
+  if (z)
+    for (int i = 0; i < s.z.ile; i++) {
+      const bool b = sz && s.brak(i);
+      std::string st = !b ? (sz ? "- OK" : "") : s.odpowiada(i) ? esphome::str_sprintf("- odpowiada %d", s.odpowiada(i)) : std::string("- nie odpowiada");
+      urz_wiersz_(l, s.z.w[i], st.c_str(), b ? 0xFF8A80 : 0xE0E6EC, b ? "Usun" : nullptr, A_URZ_USUN0 + i, true);
+    }
   lv_obj_t *r = u_rzad(l, 34);
   lv_obj_set_style_pad_column(r, 6, 0);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_URZ_SZUKAJ, 0x1E88E5, F12), 96, 30);
-  if (urzadzenia.szukano)
-    lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SAVE " Zapisz", akcja_cb, LV_EVENT_CLICKED, A_URZ_ZAPISZ, 0x2E7D32, F12), 96, 30);
+  if (sz && !z && s.ile_teraz) lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SAVE " Zapisz", akcja_cb, LV_EVENT_CLICKED, A_URZ_ZAPISZ, 0x2E7D32, F12), 96, 30);
   if (z) lv_obj_set_size(u_przycisk(r, "Zapomnij", akcja_cb, LV_EVENT_LONG_PRESSED, A_URZ_ZAPOMNIJ, 0xB23A3A, F12), 96, 30);
-  if (z) {
-    u_opis(l, (TL("Zapisane ") + koc_data(urzadzenia.u.kiedy) + TL(" - przy starcie modul nie szuka:")).c_str(), 0xC8D0D8);
-    u_opis(l, urzadzenia.u.opis[0] ? urzadzenia.u.opis : "nic", 0xE0E6EC);
-  } else {
-    u_opis(l, "Nic nie zapisano: modul szuka czujnikow i baterii sam, przy kazdym starcie.");
-  }
-  u_opis(l, "Zapisz, gdy wszystko jest podlaczone. Przekazniki, glosnik, przyciski i wejscia kotla nie odpowiadaja - "
-            "te ustawia sie recznie. Zapomnij (przytrzymaj) wraca do szukania przy starcie.");
+  u_opis(l, z ? "Usun i Zapomnij: przytrzymaj. To, co milczy, zostaje na liscie, az je usuniesz."
+              : "Zapisz, gdy wszystko jest podlaczone. Nastepne szukanie powie, co doszlo, a co milczy.");
 }
 
 }  // namespace kolaj

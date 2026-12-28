@@ -221,6 +221,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Ok. 28 kB flash; bufor odbioru 2 kB tylko przy podłączonym GPS. Trasa: `trasy/RRRR-MM-DD_GG-MM.gpx` na SD, po każdym zapisie kompletna. Pozycji nie logować.
   Od 0.75 (`gps_wysylka.h`, `gps_siec.h`): miejsce auta w NVS `kolaj_gps`/`auto` (pierwszy postój 5 s po jeździe) oraz wysyłka tras na własny komputer, domyślnie wyłączona.
   Odbiornik: `python narzedzia/trasy_odbior.py [katalog]` (port 45029 UDP+TCP, tylko sieć lokalna); pokazuje kod, który wpisuje się w GPS -> Ustaw. Obie strony potwierdzają kod podpisem HMAC, trasa idzie nieszyfrowana. Wysłane pliki: `trasy/wyslane` na karcie.
+- **Lista urządzeń (od 0.78, `lista_urz.h`, `urzadzenia.h`):** NVS `kolaj_urz`/`lista` (numerów rodzajów nie zmieniać), z niej wynika dawny zapis `ust` używany przy starcie. Szukanie porównuje; „nie odpowiada” usuwa tylko użytkownik.
+  W emulatorze (`POKAZ_WWW`) szukanie zwraca zmyślone urządzenia.
+- **Sprawdzanie aktualizacji (od 0.78):** robi je `nowosci.h` (90 s po starcie, potem co 6 h, w spokojnej chwili), a encja ma `update_interval: never`. Lokalna budowa 28p do wgrania na płytkę musi mieć adres `beta/firmware`, bo w kanale stabilnym tej płytki nie ma.
 - **BMP280 / BME280 (od 0.77, `moduly/bme.yaml`, `czujnik_bme.h`, `bme280.h`):** tylko moduły 2,8" z podziałem awaryjnym, publiczna 2,8" nie ma na to flasha. Szuka co 30 s na IO23/IO19, na IO27/IO22 (gdy nie ma tam DHT, DS ani GPS)
   i na parze miernika baterii, w obu kolejnościach przewodów, adresy 0x76 i 0x77. Miejsce pamięta w NVS `kolaj_urz`/`bme`. Zajmuje piny przez `czujniki.zajmij(p)`, po 5 min bez odpowiedzi oddaje.
   Temperatura i wilgotność wchodzą na czujnik 0 albo 1 (tam, gdzie nie ma DHT22), więc `CZUJNIKI` się nie zmienia; ciśnienie: encja `bme_cisnienie`, `bme.w` (`WykDni`, hPa x 10), ekran `E_CISWYK` = 55 (54 zostaje dla Kota). Ciśnienie jest bezwzględne, nie na poziomie morza.
@@ -254,7 +257,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Lista ma 3 sieci: gdy jest pełna, sieć domowa się nie dopisze (komunikat „Nieprzeniesione”). Urządzenie nazywa się potem `bociek-modul28p-xxxxxx`,
   więc akcje w HA mają inny początek nazwy. W sieci modułów zostaje dawna nazwa (NVS `kolaj_ekr`/`siec`).
 - **Co nowego (v0.67, `moduly/co_nowego.h`):** po każdej zmianie `changelog.txt` uruchomić `python3 narzedzia/zmiany.py` (bez tego `generuj_moduly.py` kończy się błędem). Nagłówek wersji zawsze
-  `v0.67 - RRRR-MM-DD`, bo wersja bez daty nie trafia na ekran. Cała historia (24 kB) na modułach z podziałem awaryjnym i z 16 MB, na pozostałych 10 ostatnich wersji. Numer ekranu 50 zajęty.
+  `v0.67 - RRRR-MM-DD`, bo wersja bez daty nie trafia na ekran. Cała historia (24 kB) na modułach z podziałem awaryjnym i z 16 MB, na pozostałych 6 ostatnich wersji (od 0.78, z braku flasha w publicznej 2,8"). Numer ekranu 50 zajęty.
 - **Pokaz (v0.66, `moduly/pokaz.h`):** w czasie pokazu `pogoda::pokaz` = true i ekrany same podstawiają przykładowe osoby, ranking i wykresy; dziennik, historia i ustawienia bez zmian.
   Nowy ekran z danymi domowników, siecią albo adresem: sprawdzić, czy nie wejdzie do pokazu. Obrazki trybu awaryjnego robi `narzedzia/pokaz_obrazy.py`
   z ekranów testu (`pokaz_obrazy.h`, ok. 96 kB w programie); mają je tylko moduły z podziałem awaryjnym (`pokaz_obrazy.yaml`).

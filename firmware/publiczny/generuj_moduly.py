@@ -157,6 +157,8 @@ src = zamien(src, '        pogoda::loguj(pogoda::K_OK, TL("Wi-Fi polaczone"), t.
 a = src.index("    on_update_available:\n")
 b = src.index("            - update.perform: aktualizacja\n", a) + len("            - update.perform: aktualizacja\n")
 src = src[:a] + src[b:]
+# v0.78: pierwszego sprawdzenia nie robi ESPHome 10 s po starcie (wtedy RAM-u jest najmniej), tylko nowosci.h w spokojnej chwili
+src = zamien(src, "manifest.json\n    update_interval: 6h\n", "manifest.json\n    update_interval: never\n")
 if PLYTKA == "28p":
     # Jedno miejsce na program: nową wersję wgrywa program awaryjny. Tu trafia każda droga (ekran, automat, Home Assistant),
     # bo pobieranie zawsze zaczyna się od on_begin; moduł przechodzi tam, zanim cokolwiek skasuje.
@@ -181,6 +183,13 @@ src = zamien(src, "            kolaj::panel_www.wedlug_ustawien();\n", """      
             // aktualizacja ze strony projektu (nowosci.h)
             kolaj::nowosci.sprawdz = [] { id(aktualizacja).status_clear_error(); id(aktualizacja).update(); };
             kolaj::nowosci.instaluj = [] { id(aktualizacja).perform(true); };
+            kolaj::nowosci.chwila = []() -> int {
+              if (!network::is_connected()) return 0;
+              #ifndef BEZ_ZDALNEGO
+              if (kolaj::zdalny.zajety()) return 1;
+              #endif
+              return !kolaj::internet.zajety() && lv_display_get_inactive_time(nullptr) > 15000 ? 2 : 1;
+            };
             kolaj::nowosci.blad = []() -> bool { return id(aktualizacja).status_has_error(); };
             kolaj::nowosci.autom = []() -> bool { return id(auto_aktualizacja).state; };
             kolaj::nowosci.start("${wersja}");

@@ -71,6 +71,12 @@ struct Pogloski {
   }
 };
 
+// v0.78: czy pora zajrzeć na stronę; pytane = kiedy ostatnio (0 = jeszcze nie)
+inline bool kiedy_pytac(uint32_t pytane, bool nieznane, uint32_t ms) {
+  if (!pytane) return ms > 90000;
+  return ms - pytane > (nieznane ? 900000u : 6u * 3600000u);
+}
+
 #ifndef NOWOSCI_SAMA_LOGIKA
 class Nowosci {
  public:
@@ -82,6 +88,8 @@ class Nowosci {
   bool (*autom)() = nullptr;
   void (*powiedz)(const char *wersja) = nullptr;  // do innych modułów (synchro.h)
   void (*klik_zajete)() = nullptr;
+  // v0.78: 0 = nie ma sieci, 1 = jest, 2 = jest i nic innego się nie dzieje (szyfrowane połączenie zabiera na chwilę ok. 28 kB RAM)
+  int (*chwila)() = nullptr;
   bool (*zajete)() = nullptr;  // trwa zapis programu awaryjnego: główny aktualizuje się przez niego, więc czeka
 
   bool sa() const { return sprawdz != nullptr; }
@@ -99,16 +107,21 @@ class Nowosci {
   void stan(int s, const std::string &wersja) {
     stan_ = (Stan) s;
     zmiana_ = esphome::millis();
-    if (s != INSTALUJE) wersja_ = wersja, sprawdza_ = 0, nieudane_ = false;
+    if (s != INSTALUJE) wersja_ = wersja, koniec_(), nieudane_ = false;
     if (nowsza() && powiedziane_ != wersja_) powiem_ = 3;
   }
   void tick(uint32_t ms) {
     if (!sa() || ms - ost_ < 1000) return;
     ost_ = ms;
-    if (sprawdza_ && (blad() || ms - sprawdza_ > 60000)) sprawdza_ = 0, nieudane_ = true;
+    if (sprawdza_ && (blad() || ms - sprawdza_ > 60000)) koniec_(), nieudane_ = true;
     if (stan_ == INSTALUJE && ms - zmiana_ > 30000) stan_ = JEST;  // pobieranie zatrzymuje pętlę, więc tu wgrywania już nie ma
-    // po starcie nie było internetu albo strona nie odpowiedziała: co 15 minut, a nie dopiero za 6 godzin
-    if (stan_ == NIEZNANY && !sprawdza_ && ms - pytane_ > 900000) pytaj_(ms);
+    // v0.78: pierwszy raz 90 s po starcie, potem co 6 godzin (bez internetu albo odpowiedzi co 15 minut), w spokojnej chwili;
+    // gdy przez 10 minut takiej nie ma, to mimo wszystko
+    if (!sprawdza_ && stan_ != INSTALUJE && kiedy_pytac(pytane_, stan_ == NIEZNANY || nieudane_, ms) && chwila) {
+      if (!czeka_ms_) czeka_ms_ = ms | 1;
+      const int c = chwila();
+      if (c == 2 || (c == 1 && ms - czeka_ms_ > 600000)) pytaj_(ms);
+    }
     if (nowsza() && stan_ != INSTALUJE && !(powiem_ && pogl_.wl) && !zajete_() && autom() && !czeka_na_prad() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
     if (powiem_ && pogl_.wl && powiedz && ms - powiem_ms_ >= 5000) {  // trzy razy co 5 s, bo pakiet bez potwierdzenia może zginąć
       powiem_ms_ = ms;
@@ -173,10 +186,22 @@ class Nowosci {
   bool ostrzezony_(uint32_t ms) const { return ostrzegl_ && ms - ostrzegl_ < 20000; }
   bool nowsza() const { return (stan_ == JEST || stan_ == INSTALUJE) && wersja_nowsza(wersja_.c_str(), moja_); }
   void pytaj_(uint32_t ms) {
-    pytane_ = ms;
-    sprawdza_ = ms | 1;
+    pytane_ = sprawdza_ = ms | 1;
+    czeka_ms_ = 0;
     nieudane_ = false;
+    ram_ = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    heap_caps_monitor_local_minimum_free_size_start();
     sprawdz();
+  }
+  // ile RAM-u zabrało sprawdzanie: do logu, a zwykły licznik najmniejszego stanu wraca do siebie
+  void koniec_() {
+    if (sprawdza_ && ram_) {
+      const size_t m = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+      heap_caps_monitor_local_minimum_free_size_stop();
+      ESP_LOGI("nowosci", "Sprawdzanie strony: wolny RAM %u kB, najmniej %u kB", (unsigned) (ram_ / 1024), (unsigned) (m / 1024));
+      ram_ = 0;
+    }
+    sprawdza_ = 0;
   }
   void wgraj_(uint32_t ms, bool recznie) {
     proby_.proba(wersja_.c_str(), ms);
@@ -224,7 +249,8 @@ class Nowosci {
   uint8_t powiem_ = 0;
   uint32_t ostrzegl_ = 0;  // kiedy pokazaliśmy ostrzeżenie o słabej baterii
   uint32_t powiem_ms_ = 0;
-  uint32_t ost_ = 0, sprawdza_ = 0, pytane_ = 0, zmiana_ = 0;
+  uint32_t ost_ = 0, sprawdza_ = 0, pytane_ = 0, zmiana_ = 0, czeka_ms_ = 0;
+  size_t ram_ = 0;
   bool nieudane_ = false;
   lv_obj_t *opis_ = nullptr, *przycisk_ = nullptr;
 };
