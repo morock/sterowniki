@@ -1605,3 +1605,30 @@ Dodaj	Add
 - nie odpowiada	- not responding
 Usun i Zapomnij: przytrzymaj. To, co milczy, zostaje na liscie, az je usuniesz.	Delete and Forget: hold. Silent devices stay on the list until you delete them.
 Zapisz, gdy wszystko jest podlaczone. Nastepne szukanie powie, co doszlo, a co milczy.	Save once everything is connected. The next search tells what is new and what is silent.
+Parametry	Details
+duzy opor!	blocked!
+Duzy opor nawiewu: sprawdz czerpnie i filtr	High supply resistance: check the air intake and filter
+Duzy opor wywiewu: sprawdz filtr i wyrzutnie	High exhaust resistance: check the filter and outlet
+Wentylatory	Fans
+Cisn. nawiewu	Supply press.
+Cisn. wywiewu	Exhaust press.
+Kod	Code
+Roznica	Difference
+zadane 	target 
+bez usterki	no fault
+dom - dwor	home - outside
+Wykres cisnienia powietrza	Air pressure chart
+Brak danych z modulu przy rekuperatorze.	No data from the module at the recuperator.
+Rekuperator nie odpowiada przez OpenTherm.	The recuperator is not answering over OpenTherm.
+Usterka, kod %d: sprawdz wyswietlacz rekuperatora	Fault, code %d: check the recuperator display
+Pracuje bez usterek	Working without faults
+Filtr: 	Filter: 
+nie sprawdzany	not checked
+do wymiany	replace it
+bez uwag	OK
+Nastawy biegow: %s / %s / %s m3/h	Speed settings: %s / %s / %s m3/h
+Dobrych odpowiedzi: %.1f%% z %u	Good replies: %.1f%% of %u
+Parametry rekuperatora	Recuperator details
+Wywiew	Exhaust
+Z dworu	From outside
+Z domu	From home

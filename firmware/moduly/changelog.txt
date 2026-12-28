@@ -27,6 +27,10 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.79 - 2026-12-28 (testowa, parametry rekuperatora)
+  - Rekuperator przez OpenTherm: ekran Parametry (ostatni kafel na ekranie Rekuperacja). Przepływy, ciśnienia w kanałach, praca wentylatorów,
+    temperatury, kod, filtr i nastawy biegów. Duży opór nawiewu albo wywiewu jest zaznaczony na żółto.
+
 v0.78 - 2026-12-28 (testowa, lista czujników)
   - Szukaj urządzeń: moduł porównuje wynik z zapisaną listą. Bez zmian pokazuje "Wszystko OK", nowe czujniki czekają na Dodaj,
     a te, które milczą, zostają na liście jako "nie odpowiada". Usunąć je może tylko użytkownik.

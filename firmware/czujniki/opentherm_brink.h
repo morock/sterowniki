@@ -81,14 +81,17 @@ struct Odczyt {
   uint8_t id, tsp;
 };
 // kolejka: jedno pytanie na sekundę; stan (ID 70) pytany tylko po zgodzie, bo niesie flagi strony nadrzędnej
+// {89, 0} = nastawy U1-U3 (TSP 0-5), po jednym bajcie na obieg: prawie się nie zmieniają
 static const Odczyt KOLEJKA[] = {{80, 0}, {82, 0}, {77, 0}, {89, 60}, {89, 61}, {89, 62}, {89, 63}, {89, 64},
-                                 {89, 65}, {89, 66}, {89, 67}, {72, 0}, {89, 54}, {89, 68}, {70, 0}};
+                                 {89, 65}, {89, 66}, {89, 67}, {72, 0}, {89, 54}, {89, 68}, {89, 0}, {70, 0}};
 static const int ILE = sizeof(KOLEJKA) / sizeof(KOLEJKA[0]);
 
 struct Dane {
   float dwor = NAN, dom = NAN, wydajnosc = NAN, nawiew = NAN, wywiew = NAN, cisn_naw = NAN, cisn_wyw = NAN;
   int kod = -1, komunikat = -1, mroz = -1, stan = -1;
   uint32_t ok = 0, bledow = 0, cisz = 0;
+  int u_b[6] = {-1, -1, -1, -1, -1, -1};
+  float u(int i) const { return u_b[2 * i] < 0 || u_b[2 * i + 1] < 0 ? NAN : u_b[2 * i] | u_b[2 * i + 1] << 8; }  // nastawa U1-U3, m3/h
   int dolny_ = -1, dolny_tsp_ = -1;
 
   void przyjmij(const Odczyt &o, uint32_t r) {
@@ -103,6 +106,7 @@ struct Dane {
       default: return;
     }
     if (hb != o.tsp) return;  // odpowiedź na inny parametr
+    if (o.tsp < 6) u_b[o.tsp] = lb;
     if (o.tsp == 54) komunikat = lb;
     if (o.tsp == 68) mroz = lb;
     if (o.tsp < 60 || o.tsp > 67) return;
@@ -115,6 +119,7 @@ struct Dane {
   void brak() {  // po dłuższej ciszy nie pokazujemy starych liczb
     dwor = dom = wydajnosc = nawiew = wywiew = cisn_naw = cisn_wyw = NAN;
     kod = komunikat = mroz = stan = dolny_tsp_ = -1;
+    for (int &b : u_b) b = -1;
   }
 };
 
@@ -148,6 +153,7 @@ struct Lacze {
   Odbiornik odb;
   Dane d;
   bool pytaj_o_stan = false;
+  int nr_u = 0;
   int nr = 0, spis = -1;         // spis: -1 = nie trwa, 0-21 = ID 70-91, dalej TSP 0-79
   uint32_t pyt = 0, wyslane = 0, nastepne = 0, ostatnie_ok = 0;
   Odczyt teraz{0, 0};
@@ -171,6 +177,7 @@ struct Lacze {
     } else {
       teraz = KOLEJKA[nr];
       if (teraz.id == 70 && !pytaj_o_stan) teraz = KOLEJKA[nr = 0];
+      else if (teraz.id == 89 && !teraz.tsp) teraz.tsp = nr_u, nr_u = (nr_u + 1) % 6;
       nr = (nr + 1) % ILE;
     }
     // ID 70: górny bajt to flagi strony nadrzędnej, bit 0 = wentylacja włączona

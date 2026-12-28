@@ -52,7 +52,8 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_NOWOSC, S_KONIEC };  // S_KONIEC zawsze ostatni: dalsze typy odbiór pomija
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_NOWOSC, S_REKOT, S_KONIEC };
+static_assert(S_REKOT == 39, "S_REKOT - taki sam w czujniki/rek_protokol.h");  // S_KONIEC zawsze ostatni: dalsze typy odbiór pomija
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 // P_ZASYP, pole ts: co z tym, co pokazywał licznik (v0.72; starszy moduł kotła zawsze dodaje do reszty)
@@ -200,6 +201,9 @@ class Synchro {
   void zapomnij_dane() {  // po zmianie wybranego modułu
     ost_dane_ = ost_obce = 0;
     rek_dod_puste(rek.dod);
+#ifdef Z_REK_OT
+    rek.ot_kiedy = 0;
+#endif
   }
   std::function<void()> po_rek;  // podgląd: po odebraniu danych rekuperacji (np. ustawienia w trakcie wysyłania)
   // obecny moduł o danej roli: najpierw wybrany, potem pierwszy z listy
@@ -518,6 +522,12 @@ class Synchro {
       if (po_rek) po_rek();
       koc.zmiana = true;
       return;
+#ifdef Z_REK_OT
+    } else if (h.typ == S_REKOT && chce_rola == M_REKUPERACJA) {
+      if (wez_(rek.ot, ile)) rek.ot_kiedy = ms ? ms : 1;
+      koc.zmiana = true;
+      return;
+#endif
     } else {
       if (h.typ == S_HIST && chce_rola != M_ROL) wez_(akw.h, ile);
       koc.zmiana = true;

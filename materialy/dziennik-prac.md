@@ -256,3 +256,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
   0.4.0: Wemos widoczny w sieci modułów jako „Brink OpenTherm”, bez restartów; program dla ESP32 z DHT skompilowany, niewgrany. CYD pokazał kod 3: według instrukcji to najpewniej C3, duży opór nawiewu
   (ok. 87 Pa wobec 22 Pa na wywiewie); 0.4.1 nie nazywa tego usterką. Pomiar przed czyszczeniem filtra czerpni zlecony.
 - **28.12, 0.78 w kanale testowym** (decyzja właściciela). Na płytce niesprawdzona: przeszła testy logiki, kompilacje i start w emulatorze.
+- **28.12, 0.79 (gałąź, niewydane):** ekran Parametry rekuperatora i pakiet od Wemosa / ESP32 (0.4.2). Obejrzany w emulatorze po polsku i angielsku; na płytce niesprawdzony. Pomiar ciśnień z filtrem na czerpni zapisany (88 / 22 Pa przy 69 / 70 m³/h).

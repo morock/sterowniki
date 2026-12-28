@@ -4,7 +4,7 @@
 # Adapter: D5 (GPIO14) -> R4 -> U1 nóżka 1, D6 (GPIO12) <- U2 nóżka 3, 3V3 -> U2 nóżka 4, G -> U1 nóżka 2 i R5.
 # Po próbie odczyt trafi do wspólnego programu (opentherm_brink.h), ten plik zniknie.
 substitutions:
-  wersja: "0.4.1"
+  wersja: "0.4.2"
   # wspólny klucz modułów z ekranem (podpis poleceń)
   klucz_synchro: !secret klucz_synchro
 

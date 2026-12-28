@@ -11,7 +11,7 @@ static const uint16_t SYNC_PORT = 45028;
 static const uint32_t SYNC_MAGIC = 0x4B4F4332;  // "KOC2"
 static const uint8_t SYNC_WERSJA = 3;
 static const int16_t SYNC_BRAK = INT16_MIN;
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_REKOT = 39 };
 static const uint8_t M_REKUPERACJA = 3;
 
 struct SyncNaglowek {
@@ -99,6 +99,19 @@ struct RekDod {
   char nazwy[REK_ZRODEL_MAX][10];
 };
 static_assert(sizeof(RekDod) == 136, "RekDod");
+// v0.79: pełne odczyty rekuperatora przez OpenTherm (S_REKOT); -32768 i 255 = brak danych
+struct RekOt {
+  int16_t dwor, dom;                // x10 °C
+  int16_t nawiew, wywiew;           // m3/h
+  int16_t cisn_naw, cisn_wyw;       // Pa
+  int16_t u[3];                     // nastawy U1-U3, m3/h
+  uint8_t moc, zadane;              // %
+  uint8_t kod, komunikat, mroz, stan;  // ID 72, TSP 54, TSP 68, ID 70 (bit 0 usterka, bit 5 filtr)
+  uint8_t flagi, rez;               // bit 0 łączność, bit 1 rekuperator przyjmuje bieg
+  uint8_t rez2[2];
+  uint32_t dobre, zle;
+};
+static_assert(sizeof(RekOt) == 36, "RekOt");
 
 static_assert(sizeof(SyncNaglowek) == 32, "SyncNaglowek");
 static_assert(sizeof(SyncPolecenie) == 56, "SyncPolecenie");

@@ -19,6 +19,7 @@ esphome:
         - lambda: |-
             ot::start(${pin_ot_odbior}, ${pin_ot_nadawanie});
             rek_siec::rek.ot_ostrzezenie = [] { return ot::siec.ostrzezenie(millis()); };
+            rek_siec::rek.ot_pelne = [] { return ot::pelne(ot::lacze, millis()); };
             rek_siec::rek.ot_opis = [] {
               const auto &d = ot::lacze.d;
               if (!ot::lacze.polaczony(millis())) return std::string();

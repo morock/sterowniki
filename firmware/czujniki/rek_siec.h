@@ -336,6 +336,7 @@ class Rekuperator {
     }
     return false;
   }
+  std::function<RekOt()> ot_pelne;                       // wszystkie odczyty na ekran Parametry
   std::function<std::string()> ot_opis, ot_ostrzezenie;  // OpenTherm: dopisek do stanu i ostrzeżenie z rekuperatora
   float bmp_p = NAN;  // YAML: ciśnienie z BMP (temperatura BMP to źródło nr 9)
 
@@ -678,6 +679,10 @@ class Rekuperator {
     for (int i = 0; i < REK_PUNKTOW; i++) y.zr[i] = d.u.zrodlo[i];
     for (int i = 0; i < ZRODEL && i < REK_ZRODEL_MAX; i++) strncpy(y.nazwy[i], ZRODLO_TXT[i], sizeof(y.nazwy[i]) - 1);
     wyslij_(S_REKX, &y, sizeof(y), a);
+    if (ot_pelne) {
+      const RekOt o = ot_pelne();
+      wyslij_(S_REKOT, &o, sizeof(o), a);
+    }
   }
   void widz_(const sockaddr_in &a, uint32_t ms) {
     Widz *w = nullptr, *wolny = nullptr;

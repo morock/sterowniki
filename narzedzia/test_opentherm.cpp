@@ -48,6 +48,8 @@ int main() {
   SPR(l.stan(ms) == "Polaczony");
   for (int i = 0; i < 40; i++) { krok(4, -1, 7); SPR(l.teraz.id != 70); }  // bez zgody stan niepytany
   l.pytaj_o_stan = true; for (int i = 0; i < 16; i++) krok(4, 0, 0x21); SPR(l.d.stan == 0x21); l.pytaj_o_stan = false;
+  { Lacze q; for (int i = 0; i < 6; i++) q.d.przyjmij({89, (uint8_t) i}, 0x40000000u | i << 8 | (i % 2 ? 1 : 44)); SPR(q.d.u(0) == 300 && q.d.u(2) == 300 && std::isnan(q.d.nawiew)); q.d.brak(); SPR(std::isnan(q.d.u(1)));
+    int b = 0; uint32_t t = 0; for (int i = 0; i < 6 * ILE; i++) { q.polecono = nz(t += 1000); q.nastepne_pytanie(t); if (q.teraz.id == 89 && q.teraz.tsp < 6) b |= 1 << q.teraz.tsp; } SPR(b == 63); }
   krok(7, 0, 0); SPR(l.wynik == W_NIEZNANE && l.polaczony(ms));
   l.spisz(); int n = 0; while (l.spis >= 0) { krok(n % 2 ? 7 : 4, 1, 2); SPR(!l.wiersz.empty() && l.teraz.id != 70); n++; } SPR(n == Lacze::SPIS - 1);
   for (int i = 0; i < 25; i++) krok(0, 0, 0, true);

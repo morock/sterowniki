@@ -80,6 +80,23 @@ struct RekDod {
   char nazwy[REK_ZRODEL_MAX][10];  // nazwy źródeł do listy wyboru
 };
 static_assert(sizeof(RekDod) == 136, "RekDod - taki sam w esphome-czujniki/rek_siec.h");
+// v0.79: pełne odczyty rekuperatora przez OpenTherm (S_REKOT); -32768 i 255 = brak danych
+struct RekOt {
+  int16_t dwor, dom;                // x10 °C
+  int16_t nawiew, wywiew;           // m3/h
+  int16_t cisn_naw, cisn_wyw;       // Pa
+  int16_t u[3];                     // nastawy U1-U3, m3/h
+  uint8_t moc, zadane;              // %
+  uint8_t kod, komunikat, mroz, stan;  // ID 72, TSP 54, TSP 68, ID 70 (bit 0 usterka, bit 5 filtr)
+  uint8_t flagi, rez;               // bit 0 łączność, bit 1 rekuperator przyjmuje bieg
+  uint8_t rez2[2];
+  uint32_t dobre, zle;
+};
+static_assert(sizeof(RekOt) == 36, "RekOt");
+// ekran parametrów tam, gdzie jest na niego miejsce (zwykły program 2,8" ma już pełną pamięć)
+#if defined(Z_BME) || defined(PLYTKA35) || defined(PLYTKA35R) || defined(PLYTKA43) || defined(PLYTKA7)
+#define Z_REK_OT
+#endif
 inline void rek_dod_puste(RekDod &x) {
   memset(&x, 0, sizeof(x));
   x.bmp_t = x.bmp_p = NAN;
@@ -116,6 +133,11 @@ class Rekuperator {
  public:
   RekDane d{};
   RekDod dod = [] { RekDod x; rek_dod_puste(x); return x; }();  // podgląd: dodatki z rekuperatora w sieci
+#ifdef Z_REK_OT
+  RekOt ot{};
+  uint32_t ot_kiedy = 0;  // 0 = pokazywany rekuperator nie ma OpenTherm
+  bool ot_jest(uint32_t ms) const { return ot_kiedy && ms - ot_kiedy < 10000; }
+#endif
   std::function<void(Kat, const std::string &)> log;
   bool zmiana = false;
 

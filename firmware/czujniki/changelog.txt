@@ -3,6 +3,11 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
+Rekuperator przez OpenTherm (Wemos i ESP32): 0.4.2 - 2026-12-28
+  - Odczyt Brink HR Small bez błędów: przepływy, ciśnienia, temperatury, kod, filtr, nastawy U1-U3. Moduły z ekranem (od 0.79) pokazują wszystko naraz.
+  - Bieg można wybrać, ale rekuperator na razie tylko potwierdza polecenie: przepływ się nie zmienia. Trwają próby.
+  - Kody 3 i 6 to nie usterka, tylko duży opór nawiewu albo wywiewu.
+
 KinCony KC868-A6: 0.2.4 - 2026-12-27
   - Nowe strony na OLED: ciśnienie, DHT22, DS18B20, wejścia, przekaźniki, serwa, sterownik. Przycisk DOWNLOAD: następna strona.
   - Test z przycisku: przytrzymanie 1,5 s na stronie Przekaźniki albo Serwa, naciśnięcie przerywa. Test przekaźników klika

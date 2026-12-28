@@ -12,6 +12,24 @@
 namespace ot {
 using namespace rek_siec;
 
+// wszystko, co podaje rekuperator, dla ekranu "Parametry" (CYD od 0.79)
+inline RekOt pelne(const Lacze &l, uint32_t ms) {
+  const Dane &d = l.d;
+  auto i16 = [](float v, float razy) { return std::isnan(v) ? (int16_t) INT16_MIN : (int16_t) lroundf(v * razy); };
+  auto u8 = [](int v) { return (uint8_t) (v < 0 || v > 254 ? 255 : v); };
+  RekOt x{};
+  x.dwor = i16(d.dwor, 10), x.dom = i16(d.dom, 10);
+  x.nawiew = i16(d.nawiew, 1), x.wywiew = i16(d.wywiew, 1);
+  x.cisn_naw = i16(d.cisn_naw, 1), x.cisn_wyw = i16(d.cisn_wyw, 1);
+  for (int i = 0; i < 3; i++) x.u[i] = i16(d.u(i), 1);
+  x.moc = u8(std::isnan(d.wydajnosc) ? -1 : (int) d.wydajnosc);
+  x.zadane = procent(l.postoj_od && ms - l.postoj_od < Lacze::POSTOJ_MS ? 0 : l.bieg);
+  x.kod = u8(d.kod), x.komunikat = u8(d.komunikat), x.mroz = u8(d.mroz), x.stan = u8(d.stan);
+  x.flagi = (l.polaczony(ms) ? 1 : 0) | (l.sterowany(ms) ? 2 : 0);
+  x.dobre = d.ok, x.zle = d.bledow + d.cisz;
+  return x;
+}
+
 struct SiecRek {
   Lacze &l;
   explicit SiecRek(Lacze &x) : l(x) {}
@@ -107,7 +125,8 @@ struct SiecRek {
     x.p[PR_WYCIAG] = {l.d.dom, NAN, tmin_[1], tmax_[1]};
     x.u.magic = REK_MAGIC;
     x.u.zrodlo[PR_CZERPNIA] = 1, x.u.zrodlo[PR_WYCIAG] = 3;  // u modułów z ekranem: numer punktu + 1
-    x.u.przeplyw[0] = 70, x.u.przeplyw[1] = 100, x.u.przeplyw[2] = 150;
+    static const int16_t FABR[3] = {70, 100, 150};
+    for (int i = 0; i < 3; i++) x.u.przeplyw[i] = std::isnan(l.d.u(i)) ? FABR[i] : (int16_t) l.d.u(i);
     const bool stoi = l.postoj(ms);
     if (!stoi && l.d.nawiew > 0) x.u.przeplyw[l.bieg - 1] = (int16_t) lroundf(l.d.nawiew);  // przepływ zmierzony zamiast ustawionego
     x.u.prog_boost = 70, x.u.prog_obl = 1;
@@ -126,6 +145,8 @@ struct SiecRek {
     y.zr[PR_CZERPNIA] = 1, y.zr[PR_WYCIAG] = 2;
     kopiuj_(y.nazwy[0], "-"), kopiuj_(y.nazwy[1], "Z dworu"), kopiuj_(y.nazwy[2], "Z domu");
     pakiet_(S_REKX, &y, sizeof y, false);
+    const RekOt o = pelne(l, ms);
+    pakiet_(S_REKOT, &o, sizeof o, false);
   }
 
   // bez harmonogramu, boost i wyboru źródeł: te polecenia są odrzucane

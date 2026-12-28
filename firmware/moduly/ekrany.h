@@ -874,6 +874,63 @@ inline void utworz_uklad(lv_obj_t *s, const Strona &d) {
 // v0.27: 6 dużych kafli (4 punkty, odzysk, ciśnienie z BMP) i 2 rzędy po 5 przycisków na dole
 //   Auto  1  2  3  OFF
 //   Wietrz 2  Wietrz 3  Harmon.  Boost  Ustawienia
+#ifdef Z_REK_OT
+inline std::string rek_ot_liczba(int16_t x) { return x == INT16_MIN ? std::string("--") : esphome::str_sprintf("%d", x); }
+inline const char *rek_ot_opor() {  // C3 i C6 z instrukcji: wentylator na stałym ciśnieniu; przy fladze usterki to już nie opór
+  const RekOt &o = rek.ot;
+  if (o.stan != 255 && o.stan & 1) return "";
+  return o.kod == 3 ? TL("Duzy opor nawiewu: sprawdz czerpnie i filtr") : o.kod == 6 ? TL("Duzy opor wywiewu: sprawdz filtr i wyrzutnie") : "";
+}
+// ekran "Parametry": 9 kafli i opis, wszystko zmierzone przez rekuperator
+inline void buduj_rek_ot(lv_obj_t *l) {
+  static const char *const N[9] = {"Nawiew", "Wywiew", "Wentylatory", "Cisn. nawiewu", "Cisn. wywiewu", "Kod", "Z dworu", "Z domu", "Roznica"};
+  static const uint32_t K[9] = {0x8FD3FF, 0xFF9F80, 0x9BE38F, 0x8FD3FF, 0xFF9F80, 0xC8A2FF, 0x8FD3FF, 0xFF9F80, 0x9BE38F};
+  lv_obj_t *r = nullptr;
+  for (int i = 0; i < 9; i++) {
+    if (i % 3 == 0) r = u_rzad(l, 60);
+    lv_obj_t *k = u_kafel(r, 0, 0, 98, 58, A_NIC);
+    u_napis_xy(k, 0, -7, N[i], &lv_font_montserrat_12, K[i]);
+    kui.wart[i] = u_napis_xy(k, 0, 5, "--", &pogoda::cyfry_28, 0xFFFFFF);
+    kui.wart[9 + i] = u_napis_xy(k, 0, 33, "", &lv_font_montserrat_12, 0xC8D0D8);
+  }
+  lv_obj_t *k = u_karta(l, "Stan", 0xFFD166);
+  kui.wart[18] = u_opis(k, "", 0xE6EBF0);
+  if (!std::isnan(rek.dod.bmp_p)) u_przycisk_szer(l, "Wykres cisnienia powietrza", LV_EVENT_CLICKED, A_AKW0 + REK_CIS);
+}
+inline void odswiez_rek_ot() {
+  const RekOt &o = rek.ot;
+  const bool ok = rek.ot_jest(esphome::millis()), lacze = ok && o.flagi & 1;
+  auto st = [](int16_t x) { return x == INT16_MIN ? std::string("--") : esphome::str_sprintf("%.1f°", x / 10.0f); };
+  auto pr = [](uint8_t x) { return x == 255 ? std::string("--") : esphome::str_sprintf("%d%%", x); };
+  const bool temp = o.dwor != INT16_MIN && o.dom != INT16_MIN;
+  const std::string w[9] = {rek_ot_liczba(o.nawiew), rek_ot_liczba(o.wywiew), pr(o.moc), rek_ot_liczba(o.cisn_naw), rek_ot_liczba(o.cisn_wyw),
+                            o.kod == 255 ? std::string("--") : esphome::str_sprintf("%d", o.kod), st(o.dwor), st(o.dom), st(temp ? (int16_t) (o.dom - o.dwor) : INT16_MIN)};
+  const std::string d[9] = {"m3/h", "m3/h", TL("zadane ") + pr(o.zadane), "Pa", "Pa", o.kod == 0 ? TL("bez usterki") : "", "", "", TL("dom - dwor")};
+  for (int i = 0; i < 9; i++) {
+    u_txt(kui.wart[i], lacze ? w[i] : std::string("--"));
+    u_txt(kui.wart[9 + i], d[i]);
+  }
+  const char *op = rek_ot_opor();
+  u_kolor(kui.wart[3], lacze && o.kod == 3 ? 0xFFD166 : 0xFFFFFF);
+  u_kolor(kui.wart[4], lacze && o.kod == 6 ? 0xFFD166 : 0xFFFFFF);
+  std::string t;
+  if (!ok) t = TL("Brak danych z modulu przy rekuperatorze.");
+  else if (!lacze) t = TL("Rekuperator nie odpowiada przez OpenTherm.");
+  else {
+    t = *op ? std::string(op) : o.kod && o.kod != 255 ? esphome::str_sprintf("Usterka, kod %d: sprawdz wyswietlacz rekuperatora", o.kod) : std::string(TL("Pracuje bez usterek"));
+    t += "\n" + std::string(TL("Filtr: ")) + (o.stan == 255 ? TL("nie sprawdzany") : o.stan & 0x20 ? TL("do wymiany") : TL("bez uwag"));
+    t += "\n" + esphome::str_sprintf("Nastawy biegow: %s / %s / %s m3/h", rek_ot_liczba(o.u[0]).c_str(), rek_ot_liczba(o.u[1]).c_str(), rek_ot_liczba(o.u[2]).c_str());
+    if (o.dobre + o.zle) t += "\n" + esphome::str_sprintf("Dobrych odpowiedzi: %.1f%% z %u", 100.0f * o.dobre / (o.dobre + o.zle), (unsigned) (o.dobre + o.zle));
+  }
+  u_txt(kui.wart[18], t);
+}
+#endif
+inline void rek_kafel5_cb(lv_event_t *) {
+  #ifdef Z_REK_OT
+  if (rek.ot_jest(esphome::millis())) return kui.akcja(A_REK_OT);
+  #endif
+  kui.akcja(A_AKW0 + REK_CIS);
+}
 inline void utworz_rekuperacje(lv_obj_t *s) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
   kui.nl = kui.np = 0;
@@ -885,7 +942,8 @@ inline void utworz_rekuperacje(lv_obj_t *s) {
   static const int KOL[6] = {0, 1, 0, 1, 2, 2}, RZAD[6] = {0, 0, 1, 1, 0, 1};
   for (int i = 0; i < 6; i++) {
     const int akcja = i < REK_PUNKTOW ? A_AKW0 + i : i == 4 ? A_AKW_WYKRES : A_AKW0 + REK_CIS;
-    lv_obj_t *k = u_kafel(s, 4 + KOL[i] * 105, 31 + RZAD[i] * 67, 101, 63, akcja);
+    lv_obj_t *k = u_kafel(s, 4 + KOL[i] * 105, 31 + RZAD[i] * 67, 101, 63, i == 5 ? A_NIC : akcja);
+    if (i == 5) lv_obj_add_event_cb(k, rek_kafel5_cb, LV_EVENT_CLICKED, nullptr);
     kui.rk_n[i] = u_napis_xy(k, 0, -7, N[i], F12, K[i]);
     kui.rk_w[i] = u_napis_xy(k, 0, 6, "--", &pogoda::cyfry_28, 0xFFFFFF);
     kui.rk_o[i] = u_napis_xy(k, 0, 36, "", F12, 0xC8D0D8);
@@ -959,6 +1017,16 @@ inline void odswiez_rekuperacje() {
   u_txt(kui.rk_w[5], ok && !std::isnan(x.bmp_p) ? esphome::str_sprintf("%.0f", x.bmp_p) : std::string("--"));
   u_txt(kui.rk_o[5], ok && !std::isnan(x.bmp_p) ? "hPa" + (std::isnan(x.bmp_t) ? std::string("") : esphome::str_sprintf(",  %.1f°", x.bmp_t))
                                                  : std::string(TL("brak BMP")));
+  #ifdef Z_REK_OT
+  // OpenTherm: opór w kanałach jest ważniejszy niż ciśnienie powietrza (to zostaje na ekranie parametrów)
+  const bool ot = ok && rek.ot_jest(esphome::millis());
+  u_txt(kui.rk_n[5], ot ? TL("Parametry") : TL("Cisnienie"));
+  if (ot) {
+    u_txt(kui.rk_w[5], rek_ot_liczba(rek.ot.nawiew));
+    u_txt(kui.rk_o[5], *rek_ot_opor() ? std::string(TL("duzy opor!")) : "m3/h, " + rek_ot_liczba(rek.ot.cisn_naw) + "/" + rek_ot_liczba(rek.ot.cisn_wyw) + " Pa");
+  }
+  u_kolor(kui.rk_o[5], ot && *rek_ot_opor() ? 0xFFD166 : 0xC8D0D8);
+  #endif
 
   // przyciski
   for (int i = 0; i < 4; i++) u_przycisk_kolor(kui.rb[i], d.u.tryb == i ? 0x1E88E5 : 0x37474F);
@@ -2721,6 +2789,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     #ifdef Z_BME
     case E_CISWYK: buduj_batwykres(lista); return TL("Cisnienie");
     #endif
+    #ifdef Z_REK_OT
+    case E_REK_OT: buduj_rek_ot(lista); return TL("Parametry rekuperatora");
+    #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
@@ -2787,6 +2858,9 @@ inline void odswiez_podrzedna() {
     case E_SIECWYK: odswiez_siecwyk(); break;
     #ifdef Z_BME
     case E_CISWYK: odswiez_batwykres(); break;
+    #endif
+    #ifdef Z_REK_OT
+    case E_REK_OT: odswiez_rek_ot(); break;
     #endif
     case E_WPS: odswiez_wps(); break;
     case E_MONITOR: odswiez_monitor(); break;

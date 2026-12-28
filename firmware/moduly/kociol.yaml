@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.78"
+  wersja: "0.79"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -2094,6 +2094,7 @@ script:
             case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul(TL("Liczniki wyzerowane"));
             case A_BATUST: otworz(E_BATUST); return;
             case A_CISWYK: kui.skad = id(ekran); otworz(E_CISWYK); return;
+            case A_REK_OT: otworz(E_REK_OT); return;
             case A_SIECWYK: kui.skad = id(ekran); otworz(E_SIECWYK); return;
             case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;
             case A_BAT_VZERO: bateria.bez_poprawki(); odswiez_podrzedna(); return;
