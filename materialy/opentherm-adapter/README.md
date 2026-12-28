@@ -100,3 +100,15 @@ Z założoną rurą (filtry dalej zamienione): 31 / 37 Pa, kod 0. Po godzinie wy
 I1 (stała nierównowaga, -100..+100 m³/h) to TSP 11, wartość + 100; odczytane 100 = 0 zgadza się z ustawieniem fabrycznym, tak samo I2-I7 w TSP 12-17. Zapis: WRITE-DATA ID 89 (jak w brink_openhab dla dużego Renovent HR; **w HR Small jeszcze niesprawdzony**).
 I1 zostaje w rekuperatorze na stałe, także po zaniku prądu. Dlatego program zapisuje je tylko na próbę: bieg 3, najpierw 20 m³/h i odczyt, najwyżej 15 minut, potem samo wraca na 0 (także po usterce, zmianie biegu, utracie łączności i restarcie modułu).
 Podciśnienia nie robić, gdy w tej samej części domu jest otwarte palenisko albo urządzenie gazowe z ciągiem kominowym.
+
+## Pobór prądu (28.12, 0.4.9, stare filtry, filtry nawiewu i wywiewu zamienione)
+
+Moc z miernika w Home Assistancie (platform homeassistant; encje są domyślnie `internal`, stąd `internal: false`), średnia z ustalonej części etapu:
+
+| Bieg | Moc | Prąd | Nawiew / wywiew | Ciśnienie nawiew / wywiew | Wg instrukcji |
+|---|---|---|---|---|---|
+| 1 | 25,1 W | 0,172 A | 70 / 70 m³/h | 36 / 34 Pa | 24-26 W |
+| 2 | 55,3 W | 0,373 A | 99 / 99 m³/h | 111 / 156 Pa | 30-42 W, 30-68 Pa |
+| 3 | 127,0 W | 0,821 A | 150 / 147 m³/h | 233 / 322 Pa | 62-86 W, 60-150 Pa |
+
+Na biegach 2 i 3 opór i moc są wyraźnie ponad zakresem z instrukcji; powtórzyć po założeniu nowych filtrów. Próby I1 i 100 % wydatku odłożone.
