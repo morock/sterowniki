@@ -64,3 +64,16 @@ Właściciel: kanały czerpni, wyrzutu i wywiewu są bardzo krótkie, a nawiewne
 | odzysk z uwzględnieniem przepływów, % | ok. 75 | ok. 62 | ok. 74 |
 
 Odzysk z temperatury nawiewu jest zawyżony, gdy nawiew jest słabszy od wywiewu; trzeba go pomnożyć przez stosunek przepływów.
+
+**Po przedmuchaniu filtrów i przepięciu na ESP32 (28.12, 0.4.2, te same 39/56/83 %):**
+
+| | bieg 1 | bieg 2 | bieg 3 |
+|---|---|---|---|
+| nawiew / wywiew, m³/h | 86 / 86 | 123 / 123 | 183 / 183 |
+| ciśnienie nawiew / wywiew, Pa | 201 / 68 | 329 / 147 | 303 / 253 |
+| kod | 0 | 0 | 0 |
+| czerpnia → nawiew, °C | 2,8 → 22,0 | 2,7 → 22,3 | 2,7 → 23,6 |
+| odzysk (przepływy równe), % | ok. 87 | ok. 88 | ok. 93 |
+
+Równe przepływy i kod 0 były już przed czyszczeniem, po wyłączeniu i włączeniu rekuperatora (bieg 1: 210 / 73 Pa). Przyczyna zmiany nieustalona. Na biegu 1 ciśnienie nawiewu po czyszczeniu waha się 185-201 Pa.
+Instrukcja: 75 m³/h = 40 Pa, 100 = 80 Pa, 150 = 160 Pa. Nawiew ma więc na biegu 1 ok. 3 razy większy opór, niż powinien, wywiew jest w porządku.
