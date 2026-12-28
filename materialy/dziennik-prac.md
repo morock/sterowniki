@@ -252,3 +252,7 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
   Pierwsze sprawdzenie aktualizacji 90 s po starcie i w spokojnej chwili (`nowosci.h`, test 19/19), zużycie RAM-u trafia do logu. Decyzje właściciela: jeden rdzeń, encje HA i przebudowa ekranu głównego odłożone.
   Pomyłka: plik 0.77 wgrany w nocy kablem na Mobilna1 miał adres kanału stabilnego, więc sam by się nie aktualizował; lokalny skrypt budowy poprawiony.
   Strona: Bociek w przeglądarce (prawdziwe ekrany 0.77 do klikania, PL i EN) opublikowany. Próba 0.78 na Mobilna1 czeka: płytka była odłączona od USB. Publiczna 2,8" ma już tylko 400 B wolnego flasha.
+- **28.12, rekuperator na OpenTherm:** adapter i odczyt działają bez błędów (0.3.0 na Wemosie). Biegi 2 i 3 rekuperator przyjął, ale przepływ został 70 / 70 m³/h, więc sterowanie jest niepotwierdzone.
+  0.4.0: Wemos widoczny w sieci modułów jako „Brink OpenTherm”, bez restartów; program dla ESP32 z DHT skompilowany, niewgrany. CYD pokazał kod 3: według instrukcji to najpewniej C3, duży opór nawiewu
+  (ok. 87 Pa wobec 22 Pa na wywiewie); 0.4.1 nie nazywa tego usterką. Pomiar przed czyszczeniem filtra czerpni zlecony.
+- **28.12, 0.78 w kanale testowym** (decyzja właściciela). Na płytce niesprawdzona: przeszła testy logiki, kompilacje i start w emulatorze.
