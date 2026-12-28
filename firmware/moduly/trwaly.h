@@ -51,7 +51,11 @@ class WykDni {
     }
     ost_ = nr;
     zmian++;
+    #ifdef POKAZ_WWW
+    if (++nowych_ >= 144) zapisz();  // emulator: tydzień punktów naraz
+    #else
     if (++nowych_ >= 6) zapisz();
+    #endif
   }
   bool znany() const { return znany_; }
   // zegar już ustawiony: raz przenosi punkty zebrane bez niego i dawny zapis

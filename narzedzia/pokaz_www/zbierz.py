@@ -46,7 +46,14 @@ class Modul:
         for _ in range(20):
             if self.podpis(3):
                 break
-        time.sleep(1)
+        self.wyslij("G")
+        ost, rowne = None, 0
+        for _ in range(25):  # ekran główny jeszcze się układa: czekać, aż przez 2 s będzie taki sam
+            time.sleep(0.4)
+            b = self.podpis()
+            rowne, ost = rowne + 1 if b == ost else 0, b
+            if rowne >= 5:
+                break
 
     def stop(self):
         if self.p:
@@ -98,8 +105,12 @@ class Modul:
         return a, False
 
     def krok(self, k):
+        a = self.podpis()
         self.wyslij(k)
-        time.sleep(0.38 if k[0] == "D" else 0.15)
+        time.sleep(0.3 if k[0] == "D" else 0.15)
+        do = time.time() + 1.2  # wolny emulator: dotyk działa dopiero po chwili
+        while k[0] != "G" and time.time() < do and self.podpis() == a:
+            time.sleep(0.05)
 
     def klawisze(self):
         self.wyslij("K")
@@ -223,7 +234,7 @@ def main():
                     p, _ = idz(e["droga"])
                     if not ten_sam(p, ja):
                         zepsute[ja] += 1
-                        print("  nie da się wrócić:", e["nr"], e["droga"], flush=True)
+                        print("  nie da się wrócić:", e["nr"], e["droga"], "jest", p, "było", ja, flush=True)
                         if zepsute[ja] > 1:
                             break
                         continue
