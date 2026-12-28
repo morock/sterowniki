@@ -257,3 +257,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
   (ok. 87 Pa wobec 22 Pa na wywiewie); 0.4.1 nie nazywa tego usterką. Pomiar przed czyszczeniem filtra czerpni zlecony.
 - **28.12, 0.78 w kanale testowym** (decyzja właściciela). Na płytce niesprawdzona: przeszła testy logiki, kompilacje i start w emulatorze.
 - **28.12, 0.79 (gałąź, niewydane):** ekran Parametry rekuperatora i pakiet od Wemosa / ESP32 (0.4.2). Obejrzany w emulatorze po polsku i angielsku; na płytce niesprawdzony. Doszły wykresy ciśnień w kanałach i przepływu z 7 dni. Pomiar ciśnień z filtrem na czerpni zapisany (88 / 22 Pa przy 69 / 70 m³/h).
+- 28.12, po południu: 0.79 wydana do testów (tylko 28p). Emulator: start i cały Pokaz bez awarii; na płytce i z prawdziwymi danymi OpenTherm niesprawdzona.
