@@ -271,3 +271,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 28.12: Mobilna1 zaktualizowała się do 0.83, właściciel potwierdził działanie kafelków. Na gałęzi 0.84: zasobnik kotła 250 kg i nowe klawisze zasypu (kocioł jeszcze nie wgrany).
 - 28.12, noc: 0.84, uniwersalny licznik (impulsy, czas, wtrysk, godziny; dwa naraz, kalibracja, tankowanie, wykres, kafelek). Test logiki 45/45, ekrany obejrzane w emulatorze na zmyślonych impulsach. Prawdziwy sygnał na IO35 i na ekspanderze niesprawdzony.
 - 28.12, noc: na Mobilna1 (0.83) wklejony klucz się nie zapisał, a „Adres domu: brak” nic nie otwierał. W 0.84 formularz klucza na `/klucz` z potwierdzeniem i wyjaśnienie adresu domu. Strona sprawdzona w przeglądarce, zapis na płytce jeszcze nie.
+- 28.12, noc: 0.84 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: klucz przez /klucz, licznik na IO35, RAM.
