@@ -117,11 +117,12 @@ inline void info_pola(lv_obj_t *karta, std::initializer_list<InfoPara> pary) {
   lv_label_set_text(l, t.c_str());
   lv_obj_set_style_text_color(l, barwa(0x8A949E), 0);
   lv_obj_set_style_text_line_space(l, 3, 0);
+  lv_obj_add_flag(l, LV_OBJ_FLAG_IGNORE_LAYOUT);  // wartości mają całą szerokość, więc długa zajmuje też miejsce za krótkim opisem
   k.wart = lv_label_create(r);
   lv_label_set_recolor(k.wart, true);
   lv_label_set_text(k.wart, "");
   lv_label_set_long_mode(k.wart, LV_LABEL_LONG_CLIP);
-  lv_obj_set_flex_grow(k.wart, 1);
+  lv_obj_set_width(k.wart, lv_pct(100));
   lv_obj_set_style_text_align(k.wart, LV_TEXT_ALIGN_RIGHT, 0);
   lv_obj_set_style_text_color(k.wart, barwa(0xFFFFFF), 0);
   lv_obj_set_style_text_line_space(k.wart, 3, 0);

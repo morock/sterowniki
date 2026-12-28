@@ -221,6 +221,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Ok. 28 kB flash; bufor odbioru 2 kB tylko przy podłączonym GPS. Trasa: `trasy/RRRR-MM-DD_GG-MM.gpx` na SD, po każdym zapisie kompletna. Pozycji nie logować.
   Od 0.75 (`gps_wysylka.h`, `gps_siec.h`): miejsce auta w NVS `kolaj_gps`/`auto` (pierwszy postój 5 s po jeździe) oraz wysyłka tras na własny komputer, domyślnie wyłączona.
   Odbiornik: `python narzedzia/trasy_odbior.py [katalog]` (port 45029 UDP+TCP, tylko sieć lokalna); pokazuje kod, który wpisuje się w GPS -> Ustaw. Obie strony potwierdzają kod podpisem HMAC, trasa idzie nieszyfrowana. Wysłane pliki: `trasy/wyslane` na karcie.
+- **Spis ustawień (od 0.76):** `kui.poz` istnieje tylko przy otwartych ustawieniach. Przed czytaniem `kui.poz` wołać `kui.spis()`; nowe pozycje dopisywać w `kui.buduj_spis` (`kociol.yaml`) albo `piec_lista_ustawien`.
+- **Wskaźniki do elementów ekranu:** ekrany podrzędne są kasowane przy wyjściu. Kod, który odświeża je z zegara albo z zadania, musi zerować wskaźniki (`lv_obj_null_on_delete`).
 - **Próbny start w emulatorze (od 0.75):** `narzedzia/emulator.py` uruchamia w QEMU gotowy plik 28p ze znacznikiem NVS `kolaj_start`/`proba` (bez Wi-Fi i ADC, których emulator nie ma) i czeka, aż Pokaz przejdzie wszystkie ekrany. Robi to też GitHub przed publikacją 28p.
 - **Ekrany do klikania na stronie:** `narzedzia/pokaz_www/` – dodatek kompilowany tylko do emulatora (nigdy na moduł) i `zbierz.py`, który przechodzi klawisze i zapisuje obrazy oraz `ekrany.json` do `strona/klikany/{pl,en}`; odtwarza je `strona/klikany.js`. Dane zmyślone.
 - **Logo:** `narzedzia/logo.py LOGO.png` robi `strona/bociek.png` i `firmware/moduly/logo.h`; bocian w Pokazie: `narzedzia/pokaz_obrazy.py`.

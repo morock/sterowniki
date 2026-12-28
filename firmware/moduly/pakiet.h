@@ -91,7 +91,7 @@ inline bool pakiet_zapisz() {
 
   dzial("ustawienia");
   const char *g = "";
-  for (int i = 0; i < kui.ile_poz; i++) {
+  for (int i = 0; i < kui.spis(); i++) {
     const Pozycja &p = kui.poz[i];
     if (p.naglowek()) g = p.nazwa;
     else if (p.liczba) pisz(str_sprintf("%s/%s=%g", g, p.nazwa, p.liczba->state));

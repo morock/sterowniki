@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.75"
+  wersja: "0.76"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -473,7 +473,10 @@ esphome:
               id(komunikat).execute(wykres_na_karte(ok));
               return ok;
             };
-            // lista na ekranie "Ustawienia kotła"
+            // lista na ekranie "Ustawienia kotła" (KocUI::spis)
+            kui.buduj_spis = [] {
+            const auto rola = sync_modul.rola;
+            const bool podglad = sync_modul.podglad;
             kui.dodaj_poz({"EKRAN", nullptr, nullptr, nullptr, "Ekran"});
             kui.dodaj_poz({"Motyw", nullptr, id(motyw_wybor)});
             #ifdef JEZYK_EN
@@ -733,6 +736,7 @@ esphome:
                              "O smieciach przypomina dzien wczesniej.", nullptr, nullptr, nullptr, "?"});
             }
             if (!podglad) id(piec_lista_ustawien).execute();  // reszta ustawień jest w module pieca
+            };
             id(koc_gotowy) = true;
         - script.execute: koc_ustawienia
         - lambda: 'if (!kolaj::sync_modul.podglad || kolaj::sync_modul.rola == kolaj::M_REKUPERACJA) kolaj::wejscia.start(id(i2c_exp));'
@@ -908,7 +912,7 @@ api:
       then:
         - lambda: |-
             using namespace kolaj;
-            for (int i = 0; i < kui.ile_poz && id(ekran) == E_USTAWIENIA; i++)
+            for (int i = 0; i < kui.spis() && id(ekran) == E_USTAWIENIA; i++)
               if (kui.poz[i].naglowek() && nr-- == 0) kui.akcja(A_GRUPA0 + i);
     - action: przewin
       variables:
@@ -1019,6 +1023,7 @@ interval:
           using namespace kolaj;
           if (!id(koc_gotowy)) return;
           rek_http.tick();
+          if (kui.poz && id(ekran) != E_USTAWIENIA) kui.zwolnij_spis();
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
           bool ok = t.is_valid();
@@ -1464,7 +1469,7 @@ interval:
           sync_modul.chce_kociol = sync_modul.podglad && kui.co == V_KOCIOL;
           sync_modul.chce_rola = kui.co == V_KOCIOL ? (uint8_t) M_ROL : rola_widoku();
           // otwarte ustawienia rekuperatora w sieci: potrzebne świeże dane (podpis poleceń)
-          if (id(ekran) == E_USTAWIENIA && kui.grupa >= 0 && strcmp(kui.poz[kui.grupa].nazwa, "REKUPERATOR W SIECI") == 0)
+          if (id(ekran) == E_USTAWIENIA && kui.grupa >= 0 && kui.grupa < kui.spis() && strcmp(kui.poz[kui.grupa].nazwa, "REKUPERATOR W SIECI") == 0)
             sync_modul.chce_rola = M_REKUPERACJA;
           sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
 
@@ -1935,7 +1940,7 @@ script:
               kui.funkcja_z_ust = false;
               kui.dzial = kui.grupa = -1;
               if (!kui.tylko_funkcja)
-                for (int i = 0; i < kui.ile_poz; i++)
+                for (int i = 0; i < kui.spis(); i++)
                   if (kui.poz[i].naglowek() && strcmp(kui.poz[i].nazwa, "REKUPERATOR W SIECI") == 0) kui.grupa = i;
               otworz(E_USTAWIENIA);
               return;

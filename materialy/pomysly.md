@@ -324,7 +324,7 @@ Emulator nie ma Wi-Fi, więc wolny RAM wychodzi tam o kilkadziesiąt kB większy
 | encje na stronie modułu (`add_entity_config`) | 2,6 kB |
 
 Kolejność prac:
-1. Spis pozycji ustawień kotła zakładać dopiero przy otwarciu ustawień: ok. 5 kB, małe ryzyko.
+1. **Zrobione w 0.76:** spis pozycji ustawień powstaje dopiero przy otwarciu ustawień (`KocUI::spis()`), a stan rekuperatora (`rek_http.h`, zadanie z 4 kB stosu co 5 s) jest pobierany tylko przy otwartym ekranie.
 2. Mniej encji na modułach przenośnych, „Dom z daleka” rozłączany przy zgaszonym ekranie: do zmierzenia.
 3. Jeden rdzeń (`CONFIG_FREERTOS_UNICORE`): **+16 kB zwykłego RAM-u** (118 → 134 kB), najniższy stan 108 → 124 kB, największy blok 108 → 124 kB.
    Dodatkowo z `CONFIG_ESP32_IRAM_AS_8BIT_ACCESSIBLE_MEMORY` ok. 80 kB pamięci kodu na bufory https (`CONFIG_MBEDTLS_IRAM_8BIT_MEM_ALLOC`; z mapy pamięci, z siecią niesprawdzone).

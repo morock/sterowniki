@@ -124,7 +124,7 @@ struct KocUI {
   esphome::number::Number *porcja[2] = {};  // g/s i g na załączenie (piec.yaml); w module bez sterownika pieca puste
   bool porcja_zapisz = false;               // pytanie przy zasypie: czy zapisać porcję wyliczoną z poprzedniego
   static const int POZYCJI = 144;  // v0.39: kocioł ma ich ponad 100, przy 88 ostatnie grupy znikały z listy
-  Pozycja *poz = nullptr;          // rośnie w miarę dodawania
+  Pozycja *poz = nullptr;          // patrz spis()
   int ile_poz = 0;
   int dzial = -1;  // ustawienia: otwarty dział (v0.62), -1 = lista działów
   int grupa = -1;  // ustawienia: -1 = lista grup, inaczej numer nagłówka grupy
@@ -143,15 +143,26 @@ struct KocUI {
   uint32_t podpis = 0;   // skład listy modułów w chwili budowy
   lv_obj_t *lista = nullptr;
   const char *nazwa_dht = "DHT";
+  // v0.76: spis ustawień (4-5 kB) powstaje przy pierwszym użyciu, a po zamknięciu ustawień znika;
+  // kto czyta poz, najpierw woła spis(). Numery pozycji są za każdym razem te same.
+  void (*buduj_spis)() = nullptr;
+  int spis() {
+    if (!poz && buduj_spis && (poz = (Pozycja *) malloc(POZYCJI * sizeof(Pozycja)))) {
+      ile_poz = 0;
+      buduj_spis();
+      if (auto *n = (Pozycja *) realloc((void *) poz, (ile_poz + 1) * sizeof(Pozycja))) poz = n;
+    }
+    return ile_poz;
+  }
+  void zwolnij_spis() {
+    free((void *) poz);
+    poz = nullptr;
+    ile_poz = 0;
+  }
   void dodaj_poz(const Pozycja &p) {
     if (ile_poz >= POZYCJI) {
       ESP_LOGE("kociol", "Za duzo ustawien: %s", p.nazwa);
       return;
-    }
-    if (ile_poz % 16 == 0) {
-      auto *n = (Pozycja *) realloc((void *) poz, (ile_poz + 16) * sizeof(Pozycja));
-      if (!n) return;
-      poz = n;
     }
     poz[ile_poz++] = p;
   }
@@ -1219,6 +1230,7 @@ inline void buduj_porcje(lv_obj_t *l) {  // ile węgla daje jedno podanie (albo 
 }
 
 inline void poz_cb(lv_event_t *e) {  // dane = numer pozycji * 2 + (1 = w górę)
+  if (dane(e) / 2 >= kui.spis()) return;
   Pozycja &p = kui.poz[dane(e) / 2];
   if (p.przytrzymaj() && lv_event_get_code(e) != LV_EVENT_LONG_PRESSED) return;
   bool plus = dane(e) % 2;

@@ -27,6 +27,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.76 - 2026-12-28 (więcej wolnej pamięci)
+  - Poprawka: po zamknięciu ekranu Rekuperacja moduł potrafił się zawiesić i uruchomić od nowa.
+  - Więcej wolnej pamięci RAM: spis ustawień powstaje dopiero po otwarciu ustawień, a po ich zamknięciu znika.
+  - Stan rekuperatora jest pobierany tylko przy otwartym ekranie Rekuperacja, a nie co 5 sekund w tle.
+  - Info: każdy odczyt mieści się w całości, także wolny RAM.
+
 v0.75 - 2026-12-28 (gdzie zaparkowałem)
   - GPS -> Auto: moduł sam zapamiętuje, gdzie stanęło auto, a potem pokazuje strzałkę i odległość. Miejsce można też zapisać ręcznie.
   - Trasy z karty SD mogą same trafić na Twój komputer, gdy moduł wróci do domowego Wi-Fi. Domyślnie wyłączone: trzeba wpisać kod z komputera.

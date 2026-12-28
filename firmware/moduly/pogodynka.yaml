@@ -986,7 +986,7 @@ script:
           info_ustaw(I_NAZWA, bez_ogonkow("${friendly_name}") + "  (${device_name})");
           info_ustaw(I_PROGRAM, "EspTool ${program} v${wersja}");
           info_ustaw(I_KOMPILACJA, data_kompilacji());
-          info_ustaw(I_ESPHOME, id(esphome_wersja).state);
+          info_ustaw(I_ESPHOME, std::string(id(esphome_wersja).state).substr(0, std::string(id(esphome_wersja).state).find(" (")));
           info_ustaw(I_PLYTKA, "ESP32-2432S028 2.8\" 320x240");
           info_ustaw(I_EKRAN, wyswietlacz.opis());
           info_ustaw(I_UKLAD, opis_ukladu());

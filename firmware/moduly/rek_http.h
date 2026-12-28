@@ -38,11 +38,13 @@ class RekHttp {
       if (!wynik_.load()) blad = true;
       odswiez();
     }
-    if (stan_.load() == WOLNE && esphome::millis() - ostatnio_ > 5000) odczytaj();
+    // tylko gdy ekran jest otwarty: inaczej co 5 s szło na próżno zadanie z 4 kB stosu
+    if (status_ && stan_.load() == WOLNE && esphome::millis() - ostatnio_ > 5000) odczytaj();
   }
 
   void buduj(lv_obj_t *l) {
     status_ = u_napis(l, "", &lv_font_montserrat_16, 0xFFFFFF);
+    lv_obj_null_on_delete(&status_);  // po zamknięciu ekranu odswiez() pisało po zwolnionej pamięci
     static const char *const T[TRYBOW] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF"};
     for (int i = 0; i < TRYBOW; i++) {
       lv_obj_t *r = i % 3 == 0 ? u_rzad(l, 34) : nullptr;

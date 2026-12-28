@@ -1298,7 +1298,7 @@ inline void buduj_magistrale(lv_obj_t *l) {
   // przyciski do grup ustawień, które dotyczą podłączeń
   Przycisk p[4];
   int n = 0;
-  for (int i = 0; i < kui.ile_poz; i++)
+  for (int i = 0; i < kui.spis(); i++)
     if (kui.poz[i].naglowek() && kui.poz[i].format && strchr("PZ", kui.poz[i].nazwa[0]) && n < 4 &&
         (strcmp(kui.poz[i].nazwa, "PODAJNIK") == 0 || strcmp(kui.poz[i].nazwa, "POMPA CO") == 0 || strcmp(kui.poz[i].nazwa, "ZASILANIE PIECA") == 0 ||
          strcmp(kui.poz[i].nazwa, "PRZEKAZNIKI") == 0))
@@ -2474,7 +2474,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
         if (d % 2 == 0) r = u_rzad(l, 42);
         u_przycisk_kolor(u_kafel_opis(r, 149, 42, TL(DZIALY[d].nazwa), TL(DZIALY[d].opis), A_DZIAL0 + d, false), 0x37474F);  // jak klawisze w menu
       }
-      for (int i = 0; i < kui.ile_poz; i++)
+      for (int i = 0; i < kui.spis(); i++)
         if (kui.poz[i].naglowek() && kui.poz[i].format && kui.poz[i].format[0] == '*') {
           u_przycisk_szer(l, "Ustawienia funkcji modulu", LV_EVENT_CLICKED, A_UST_FUNKCJI);
           break;
@@ -2498,7 +2498,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     #ifdef Z_GPS
     if (kui.dzial == 4) dodaj("GPS", A_GPS);
     #endif
-    for (int i = 0; i < kui.ile_poz; i++) {
+    for (int i = 0; i < kui.spis(); i++) {
       const Pozycja &x = kui.poz[i];
       if (!x.naglowek() || (x.format && x.format[0] == '*')) continue;
       const char *t = x.format ? x.format : x.nazwa;
@@ -2515,7 +2515,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
   if (kui.grupa < 0) {  // ustawienia funkcji
     Przycisk p[26];
     int n = 0;
-    for (int i = 0; i < kui.ile_poz && n < 22; i++) {
+    for (int i = 0; i < kui.spis() && n < 22; i++) {
       const Pozycja &x = kui.poz[i];
       if (!x.naglowek()) continue;
       if (x.format && x.format[0] == '*') p[n++] = {x.format + 1, A_GRUPA0 + i, 0};
@@ -2524,7 +2524,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     else u_opis(l, "Ten modul nie ma funkcji - tylko mierzy i pokazuje. Funkcje wybiera sie w Menu -> Ustaw funkcje.");
     return;
   }
-  for (int i = kui.grupa + 1; i < kui.ile_poz && !kui.poz[i].naglowek(); i++) {
+  for (int i = kui.grupa + 1; i < kui.spis() && !kui.poz[i].naglowek(); i++) {
     Pozycja &p = kui.poz[i];
     if (p.opis()) {
       u_opis(l, p.nazwa);
@@ -2569,7 +2569,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       lv_obj_set_style_text_align(w, LV_TEXT_ALIGN_CENTER, 0);
     }
   }
-  if (strcmp(kui.poz[kui.grupa + 1].nazwa, "Wejscie") == 0) {
+  if (kui.grupa + 1 < kui.spis() && strcmp(kui.poz[kui.grupa + 1].nazwa, "Wejscie") == 0) {
     kui.a[0] = u_opis(l, "", 0xC8D0D8);
     u_opis(l, "P00-P17: ekspander. IO16 / IO17 / IO35: wprost do plytki; IO16 / IO17 po restarcie.");
   }
@@ -2584,7 +2584,7 @@ inline void odswiez_ustawienia() {
     u_txt(kui.a[0], wejscia.opis() + TL("\nPodajnik: ") + st(R_PODAJNIK, koc.aktywny) + TL("   Pompa: ") + st(R_POMPA, pompa.aktywny) +
                         TL("\nZasilanie pieca: ") + st(R_ZASILANIE, wejscia.praca[R_ZASILANIE]));
   }
-  for (int i = 0; i < kui.ile_poz; i++) {
+  for (int i = 0; i < kui.spis(); i++) {
     Pozycja &p = kui.poz[i];
     if (!kui.wart[i]) continue;
     if (p.tekst) u_txt(kui.wart[i], p.tekst());
@@ -2652,7 +2652,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     }
     default: break;
   }
-  const char *t = kui.grupa >= 0 ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : kui.dzial >= 0 ? TL(DZIALY[kui.dzial].nazwa) : TL("Ustawienia");
+  const char *t = kui.grupa >= 0 && kui.grupa < kui.spis() ? kui.poz[kui.grupa].nazwa : kui.tylko_funkcja ? TL("Ustawienia funkcji") : kui.dzial >= 0 ? TL(DZIALY[kui.dzial].nazwa) : TL("Ustawienia");
   buduj_ustawienia(lista);
   return t;
 }

@@ -74,13 +74,20 @@ inline void podpis(int ekran) {
   skrot(lv_layer_top(), h);
   ESP_LOGI("www", "H %d %08x", ekran, (unsigned) h);
 }
-// pierwsza przewijana lista, którą widać na wierzchu
+// największa przewijana lista, którą widać (na ekranie bywa też mały, przewijany o kilka punktów element)
+inline void lista(lv_obj_t *o, lv_obj_t *&naj, int32_t &pole) {
+  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
+  for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) lista(lv_obj_get_child(o, i), naj, pole);
+  if (!lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLLABLE) || lv_obj_get_scroll_dir(o) == LV_DIR_HOR) return;
+  if (lv_obj_get_scroll_bottom(o) <= 4 && lv_obj_get_scroll_top(o) <= 4) return;
+  const int32_t p = lv_obj_get_width(o) * lv_obj_get_height(o);
+  if (p >= pole) naj = o, pole = p;
+}
 inline lv_obj_t *lista(lv_obj_t *o) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return nullptr;
-  for (int i = (int) lv_obj_get_child_count(o) - 1; i >= 0; i--)
-    if (auto *l = lista(lv_obj_get_child(o, i))) return l;
-  if (!lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLLABLE) || lv_obj_get_scroll_dir(o) == LV_DIR_HOR) return nullptr;
-  return lv_obj_get_scroll_bottom(o) > 4 || lv_obj_get_scroll_top(o) > 4 ? o : nullptr;
+  lv_obj_t *naj = nullptr;
+  int32_t pole = 0;
+  lista(o, naj, pole);
+  return naj;
 }
 inline void przewin(int ile) {
   lv_obj_t *l = lista(lv_layer_top());

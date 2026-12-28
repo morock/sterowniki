@@ -36,7 +36,7 @@ inline bool kopia_zapisz() {
   const EkrUst &u = uklad.u;
   fprintf(f, "# EspTool %s, modul %s (%s)\n", kui.wersja, u.nazwa, FUNKCJA_TXT[sync_modul.rola % M_ROL]);
   const char *g = "";
-  for (int i = 0; i < kui.ile_poz; i++) {
+  for (int i = 0; i < kui.spis(); i++) {
     const Pozycja &p = kui.poz[i];
     if (p.naglowek()) g = p.nazwa;
     else if (p.liczba) fprintf(f, "%s/%s=%g\n", g, p.nazwa, p.liczba->state);
@@ -89,7 +89,7 @@ inline bool kopia_wiersz(const char *klucz, const char *w, bool wszystko) {
     return false;
   }
   const char *g = "";
-  for (int i = 0; i < kui.ile_poz; i++) {
+  for (int i = 0; i < kui.spis(); i++) {
     Pozycja &p = kui.poz[i];
     if (p.naglowek()) {
       g = p.nazwa;
