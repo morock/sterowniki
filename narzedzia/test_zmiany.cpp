@@ -15,7 +15,7 @@ int main(int n, char **) {
 #ifdef ZMIANY_WSZYSTKIE
   ma(zm_szukaj("0.01") == ZM_ILE - 1 && ZM_ILE >= 80, "cala historia do 0.01");
 #else
-  ma(ZM_ILE == 6 && zm_szukaj("0.01") == -1, "tylko 6 ostatnich");
+  ma(ZM_ILE == 5 && zm_szukaj("0.01") == -1, "tylko 5 ostatnich");
 #endif
   ma(zm_szukaj(ZM_WERSJE[0][0]) == 0 && zm_szukaj((std::string(ZM_WERSJE[1][0]) + "-43.01").c_str()) == 1, "wersja, takze z dopiskiem plytki");
   ma(zm_szukaj("0.6") == -1 && zm_szukaj("") == -1 && zm_szukaj("9.99") == -1, "nieznana wersja");

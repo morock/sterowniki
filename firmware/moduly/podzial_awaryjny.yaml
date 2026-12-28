@@ -27,6 +27,12 @@ safe_mode:
   num_attempts: 5
 
 interval:
+  # ostatnia godzina zasięgu i napięcia dla programu awaryjnego (zapis tylko przy przejściu do niego)
+  - interval: 1s
+    then:
+      - lambda: |-
+          const float r = wifi::global_wifi_component->is_connected() ? id(wifi_rssi).state : NAN;
+          kolaj::aw_minuty.sekunda(std::isnan(r) ? 0 : (int) r, kolaj::bateria.jest() ? (int) (kolaj::bateria.v * 1000) : 0);
   - interval: 5s
     then:
       - lambda: |-

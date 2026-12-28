@@ -40,5 +40,12 @@ int main() {
   sprawdz(!kiedy_pytac(0, true, 30000) && kiedy_pytac(0, true, 91000), "pierwsze sprawdzenie dopiero 90 s po starcie");
   sprawdz(!kiedy_pytac(91000, false, 91000 + 3600000) && kiedy_pytac(91000, false, 91000 + 6 * 3600000 + 1), "potem co 6 godzin");
   sprawdz(!kiedy_pytac(91000, true, 91000 + 600000) && kiedy_pytac(91000, true, 91000 + 900001), "po nieudanym co 15 minut");
+  PytanieAkt y;
+  sprawdz(!y.czeka(1000, 0), "bez pytania automat dziala jak dotad");
+  y.zadaj(1000);
+  sprawdz(y.czeka(1500, 100) && y.czeka(1000 + 3600000, 5000), "pytanie zostaje, gdy ktos uzywa ekranu");
+  sprawdz(y.czeka(500000, 900000) && !y.czeka(700000, 650000), "bez odpowiedzi wraca automat po 10 minutach");
+  y.zadaj(1000), y.pozniej(2000);
+  sprawdz(!y.pyta && y.czeka(2000 + 5 * 3600000, 9000000) && !y.czeka(2002 + 6 * 3600000, 0), "pozniej = 6 godzin");
   puts("Wszystko OK");
 }

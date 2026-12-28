@@ -77,7 +77,8 @@ enum Akcja {
   A_MIASTO0 = A_GRUPA0 + 128,       // + wynik wyszukiwania
   A_KOP_WSP0 = A_MIASTO0 + 5, A_KOP_WSZ0 = A_KOP_WSP0 + 8,  // + kopia ustawień na karcie
   A_AKW0 = A_KOP_WSZ0 + 8, A_MODUL0 = A_AKW0 + 8,  // A_AKW0 + czujnik, A_MODUL0 + miejsce na liście (0 = ten moduł)
-  A_KLUCZ = A_MODUL0 + 100  // klucz_www.h
+  A_KLUCZ = A_MODUL0 + 100,  // klucz_www.h
+  A_NOWOSCI_POZNIEJ  // nowosci.h
 };
 
 // zwykłe ustawienie trzymane w strukturze programu (bez encji Home Assistanta - oszczędność RAM)

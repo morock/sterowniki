@@ -27,6 +27,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.82 - 2026-12-28 (testowa, pytanie przed aktualizacją)
+  - Sprawdź aktualizację: gdy jest nowa wersja, moduł pyta "Aktualizować?" i czeka na Aktualizuj albo Później, także przy włączonej automatycznej aktualizacji.
+    Później odkłada ją o 6 godzin. Bez odpowiedzi automat wraca po 10 minutach bez dotykania ekranu.
+  - Program awaryjny 1.6: na każdym ekranie (oprócz testu kolorów) zasięg i bateria z małymi wykresami z ostatniej godziny. Wykres zaczyna się od danych programu głównego.
+  - Klucz synchronizacji: wklejony ze spacją albo pustą linią też działa; strona z kluczem przypomina o naciśnięciu Enter.
+
 v0.81 - 2026-12-28 (testowa, klucz synchronizacji)
   - Klucz synchronizacji skopiujesz w przeglądarce: Ustawienia, Sieć i pogoda, Pokaż klucz synchronizacji na stronie. Widać go 2 minuty.
   - Gdy modułowi brakuje klucza, klawisze rekuperatora i kotła mówią o tym, zamiast milczeć.

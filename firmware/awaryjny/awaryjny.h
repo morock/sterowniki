@@ -178,11 +178,20 @@ inline bool aw_manifest(const std::string &j, const std::string &adres_manifestu
   return true;
 }
 
+// v1.6: to samo płótno niżej o pasek zasięgu i baterii
+template<typename D> struct AwNizej {
+  D &d;
+  int o;
+  void prostokat(int x, int y, int w, int h, uint32_t c) { d.prostokat(x, y + o, w, h, c); }
+  void napis(int x, int y, bool duzy, uint32_t c, const std::string &t, bool srodek) { d.napis(x, y + o, duzy, c, t, srodek); }
+  int szerokosc(const std::string &t, bool duzy) { return d.szerokosc(t, duzy); }
+};
 class Awaryjny {
  public:
   AwBateria bat;
   AwWykres w_siec, w_bat, w_stary;  // co sekundę z 5 minut; z pamięci modułu
   int okres = 0;                    // 0 = teraz, 1 = 24 h, 2 = 7 dni, 3 = 30 dni
+  AwMinuty godz;                    // zasięg i napięcie z ostatniej godziny (pasek u góry)
   std::string stary_do;             // do kiedy jest stary wykres
   int zaniki = 0;                   // rozłączenia od startu
   bool kopia = false;               // w miejscu programu głównego jest nowsza wersja awaryjnego
@@ -349,24 +358,28 @@ class Awaryjny {
       return;
     }
     d.prostokat(0, 0, 320, 240, AK_TLO);
-    d.prostokat(0, 0, 320, 28, AK_PASEK);
-    d.napis(8, 3, true, AK_BIALY, "TRYB AWARYJNY", false);
-    d.napis(312 - d.szerokosc(modul.substr(0, 16), false), 6, false, AK_BIALY, modul.substr(0, 16), false);
+    if (strona == AS_HASLO) return pasek_(d, 0, 28), haslo_(d);  // klawiatura zajmuje cały ekran, więc bez nagłówka
+    d.prostokat(0, 0, 320, 18, AK_PASEK);
+    d.napis(6, 1, false, AK_BIALY, "TRYB AWARYJNY", false);
+    d.napis(314 - d.szerokosc(modul.substr(0, 24), false), 1, false, AK_BIALY, modul.substr(0, 24), false);
+    pasek_(d, 18, 23);
     if (strona == AS_WGRYWANIE) return wgrywanie_(d);
     if (strona == AS_DOTYK) return dotyk_(d);
-    if (strona == AS_HASLO) return haslo_(d);
+    AwNizej<D> n{d, NIZEJ};
+    dol_ = NIZEJ;
     switch (strona) {
-      case AS_NAPRAWA: naprawa_(d); break;
-      case AS_DIAG: diag_(d); break;
-      case AS_SIEC: siec_(d); break;
-      case AS_SIECI: sieci_(d); break;
-      case AS_BATERIA: bateria_(d); break;
-      case AS_LISTA: d.napis(8, 34, true, AK_BIALY, lista_tytul, false), linie_(d, 60, AK_SZARY, lista, 17); break;
-      case AS_TESTY: testy_(d); break;
-      default: powod_(d); break;
+      case AS_NAPRAWA: naprawa_(n); break;
+      case AS_DIAG: diag_(n); break;
+      case AS_SIEC: siec_(n); break;
+      case AS_SIECI: sieci_(n); break;
+      case AS_BATERIA: bateria_(n); break;
+      case AS_LISTA: n.napis(8, 34, true, AK_BIALY, lista_tytul, false), linie_(n, 60, AK_SZARY, lista, 17); break;
+      case AS_TESTY: testy_(n); break;
+      default: powod_(n); break;
     }
+    dol_ = 0;
     static const char *const Z[5] = {"Powód", "Naprawa", "Stan", "Sieć", "Testy"};
-    for (int i = 0; i < 5; i++) przycisk_(d, 4 + i * 63, 204, 60, 32, Z[i], strona == i || (i == 3 && strona == AS_SIECI) ? AK_NIEB : AK_KARTA, (AwAkcja) (AA_POWOD + i));
+    for (int i = 0; i < 5; i++) przycisk_(d, 4 + i * 63, 213, 60, 26, Z[i], strona == i || (i == 3 && strona == AS_SIECI) ? AK_NIEB : AK_KARTA, (AwAkcja) (AA_POWOD + i));
   }
   int trafiony_nr = 0;
   AwAkcja trafiony(int x, int y) {
@@ -384,8 +397,40 @@ class Awaryjny {
   static constexpr int WIERSZY = 5, PRZYCISKOW = 48;
   AwPrzycisk przyciski_[PRZYCISKOW];
   int ile_ = 0;
+  static constexpr int NIZEJ = 12;
+  int dol_ = 0;  // przesunięcie przycisków razem z treścią (AwNizej)
+  // v1.6: zasięg i bateria na każdym ekranie; wykresy 60 kolumn = ostatnia godzina
+  template<typename D, typename T> void maly_(D &d, int x, int y, int h, const T *w, int lo, int hi, uint32_t (*kolor)(int)) {
+    d.prostokat(x, y, AwGodzina::ILE, h, 0x0B0F13);
+    for (int i = 0; i < AwGodzina::ILE; i++) {
+      if (!w[i]) continue;
+      const int s = 2 + (std::max(lo, std::min(hi, (int) w[i])) - lo) * (h - 2) / (hi - lo);
+      d.prostokat(x + i, y + h - s, 1, s, kolor(w[i]));
+    }
+  }
+  template<typename D> void pasek_(D &d, int y, int h) {
+    static const auto FALA = [](int v) -> uint32_t { return v >= -67 ? 0x60C060 : v >= -75 ? 0xFFD166 : 0xFF7A59; };
+    char t[40];
+    const int n = y + h / 2 - 8;
+    d.prostokat(0, y, 320, h, 0x24303C);
+    if (ip.empty()) snprintf(t, sizeof(t), "brak Wi-Fi");
+    else snprintf(t, sizeof(t), "%d dBm", rssi);
+    d.napis(4, n, false, ip.empty() ? AK_ZOLTY : AK_BIALY, t, false);
+    maly_(d, 74, y + 2, h - 4, godz.g.rssi, -95, -40, FALA);
+    if (!bat.jest) return d.napis(140, n, false, AK_SZARY, "bez miernika baterii", false);
+    // na plusie = ładowanie
+    const float ma = bat.ma < 0 ? -bat.ma : bat.ma;
+    snprintf(t, sizeof(t), ma < 1000 ? "%.2fV %d%% %s%.0fmA" : "%.2fV %d%% %s%.1fA", bat.v, bat.proc(), bat.ma < -5 ? "+" : "", ma < 1000 ? ma : ma / 1000);
+    d.napis(138, n, false, bat.slaba() ? 0xFF8A70 : bat.ma < -5 ? 0x7FD69A : AK_BIALY, t, false);
+    int lo = 32767, hi = 0;
+    for (int16_t v : godz.g.mv)
+      if (v) lo = std::min(lo, (int) v), hi = std::max(hi, (int) v);
+    if (lo > hi) lo = 3000, hi = 4200;
+    if (hi - lo < 100) lo = (lo + hi) / 2 - 50, hi = lo + 100;  // bez udawania dużych zmian
+    maly_(d, 258, y + 2, h - 4, godz.g.mv, lo, hi, [](int v) -> uint32_t { return v >= 3700 ? 0x60C060 : v >= 3500 ? 0xFFD166 : 0xFF7A59; });
+  }
   void dodaj_(int x, int y, int w, int h, AwAkcja a, int nr = 0) {
-    if (a != AA_NIC && ile_ < PRZYCISKOW) przyciski_[ile_++] = {(int16_t) x, (int16_t) y, (int16_t) w, (int16_t) h, a, (uint8_t) nr};
+    if (a != AA_NIC && ile_ < PRZYCISKOW) przyciski_[ile_++] = {(int16_t) x, (int16_t) (y + dol_), (int16_t) w, (int16_t) h, a, (uint8_t) nr};
   }
   template<typename D> void przycisk_(D &d, int x, int y, int w, int h, const char *t, uint32_t kolor, AwAkcja a, int nr = 0) {
     d.prostokat(x, y, w, h, kolor);
@@ -566,13 +611,13 @@ class Awaryjny {
     linie_(d, 164, AK_ZOLTY, wynik.empty() ? "Testy nie zmieniają ustawień." : wynik);
   }
   template<typename D> void dotyk_(D &d) {
-    d.napis(8, 34, false, AK_SZARY, "Dotykaj: krzyżyk ma być pod palcem.", false);
+    d.napis(8, 46, false, AK_SZARY, "Dotykaj: krzyżyk ma być pod palcem.", false);
     if (dx >= 0) {
       d.prostokat(dx - 12, dy, 25, 1, AK_ZOLTY);
       d.prostokat(dx, dy - 12, 1, 25, AK_ZOLTY);
       char t[32];
       snprintf(t, sizeof(t), "%d, %d", dx, dy);
-      d.napis(8, 54, false, AK_BIALY, t, false);
+      d.napis(8, 66, false, AK_BIALY, t, false);
     }
     przycisk_(d, 100, 204, 120, 32, "Koniec", AK_NIEB, AA_WYJDZ);
   }

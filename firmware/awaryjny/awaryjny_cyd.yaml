@@ -58,8 +58,11 @@ esphome:
             if (!awaryjny.nota.ekran) awaryjny.nota.dotyk = ${dotyk_tryb};
             sprzet.start(awaryjny.nota.ekran, awaryjny.nota.obrot);
             aw_przerysuj = [] { sprzet.rysuj(awaryjny); awaryjny.brudny = false; };
+            AwGodzina g;
+            if (aw_godzina_wez(g)) awaryjny.godz.przejmij(g);
             aw_przerysuj();
             aw_miernik.start();
+            aw_probka = [] { aw_miernik.sekunda(awaryjny.bat, 0); };
 
 esp32:
   board: esp32dev
@@ -128,7 +131,9 @@ interval:
           aw_miernik.sekunda(awaryjny.bat, id(sekundy));
           awaryjny.w_bat.dodaj(awaryjny.bat.jest ? (int16_t) (awaryjny.bat.v * 1000) : AwWykres::BRAK);
           aw_test_lacza_odbierz();
-          if (awaryjny.strona == AS_SIEC || awaryjny.strona == AS_BATERIA) awaryjny.brudny = true;
+          awaryjny.godz.sekunda(awaryjny.ip.empty() ? 0 : awaryjny.rssi, awaryjny.bat.jest ? (int) (awaryjny.bat.v * 1000) : 0);
+          // pasek jest na każdym ekranie oprócz testu kolorów; przy pisaniu hasła rzadziej, żeby nie gubić dotknięć
+          if (awaryjny.strona != AS_KOLORY && (awaryjny.strona != AS_HASLO || id(sekundy) % 5 == 0)) awaryjny.brudny = true;
   - interval: 40ms
     then:
       - lambda: |-

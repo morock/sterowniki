@@ -24,7 +24,7 @@ inline std::string klucz_strona(const char *klucz) {  // nullptr = ukryty
   }
   return t + "'><p><button style='font-size:18px;padding:.5em 1em' onclick=\"k.select();k.setSelectionRange(0,999);"
              "this.textContent=document.execCommand('copy')?'Skopiowano':'Zaznaczono, skopiuj ręcznie'\">Kopiuj</button>"
-             "<p>Wklej go na stronie drugiego modułu w pole „Klucz synchronizacji”. To hasło: nie wysyłaj go nikomu.";
+             "<p>Wklej go na stronie drugiego modułu w pole „Klucz synchronizacji” i naciśnij Enter. Bez Entera klucz się nie zapisze. To hasło: nie wysyłaj go nikomu.";
 }
 
 }  // namespace kolaj

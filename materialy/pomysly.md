@@ -2,9 +2,22 @@
 
 Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione przenoś na koniec.
 
+## Kolejność (28.12.2026, zatwierdzona przez użytkownika)
+1. Moduły 0.82 (pytanie przed aktualizacją) razem z programem awaryjnym 1.6 (pasek zasięgu i baterii).
+2. Rekuperator: podpowiedź „czas wyczyścić filtr” i bieg według CO2.
+3. W wolnej chwili: T-Display 1,14" (wykres baterii i nauka pojemności, pilot, połączenie z Miernikiem) oraz moduły z ekranem:
+   układanie i nazywanie kafelków, raport z pracy czujników.
+
+Program awaryjny: ekrany „Sieć” i „Bateria”, WPS, wpisywanie hasła i własna sieć modułu sprawdzone przez użytkownika (28.12.2026).
+
+## Propozycja na 0.83: łączenie modułów bez przeglądarki (28.12.2026, czeka na decyzję)
+Wklejanie klucza synchronizacji ze strony sprawia kłopot (28.12.2026: 7" steruje, Mobilna1 nadal nie). Zamiast tego „Połącz moduły” na obu ekranach:
+moduły uzgadniają w sieci jednorazowy klucz, oba pokazują tę samą liczbę z 6 cyfr, a użytkownik potwierdza ją na module, który ma klucz synchronizacji.
+Dopiero wtedy klucz idzie zaszyfrowany. Bez zgody na ekranie nic nie wychodzi. Przed pisaniem sprawdzić miejsce (zwykła 2,8" ma ok. 200 B, więc bez niej).
+
 ## Moduły z ekranem
 
-### Plan na 0.82: pytanie przed aktualizacją (28.12.2026, użytkownik chce)
+### Plan na 0.82: pytanie przed aktualizacją (28.12.2026, użytkownik chce; napisane, na płytce niesprawdzone)
 - Po dotknięciu „Sprawdź aktualizację” moduł ma zostać na „Jest wersja X. Aktualizować?” i czekać na odpowiedź.
 - Teraz przy włączonym „Aktualizuj automatycznie” zaraz po znalezieniu wersji zaczyna wgrywać (`nowosci.h`, `tick`: warunek `autom()` nie odróżnia sprawdzenia z ręki od własnego).
 - Propozycja: klawisze „Aktualizuj” i „Później”. Bez odpowiedzi automat wraca do pracy dopiero po dłuższej chwili bez dotykania ekranu.
@@ -371,7 +384,7 @@ Kolejność prac:
 - **Pomysły:** Bociek w przeglądarce do wypróbowania; przycisk obecności „kto w domu”; ekran budzony radarem LD2410 (pin); lista zakupów; tanie godziny prądu; „gdzie zaparkowałem”;
   wymiana ustawień i układów między użytkownikami; start w emulatorze przed publikacją; breloczek RFID zamiast PIN-u.
 
-### Program awaryjny 1.6: stały pasek zasięgu i baterii (28.12.2026, użytkownik chce)
+### Program awaryjny 1.6: stały pasek zasięgu i baterii (28.12.2026, użytkownik chce; napisane, na płytce niesprawdzone)
 - Przez cały czas w trybie awaryjnym, na każdym ekranie, widoczne: zasięg (dBm) i bateria (V, %, mA, ładowanie) oraz małe wykresy obu z ostatniej godziny.
 - Jest już: odczyty zasięgu i baterii (INA219 / INA3221) oraz duże wykresy na ekranach Sieć i Bateria. Brakuje wspólnego paska i małego wykresu.
 - Do ustalenia: miejsce na ekranie 320x240 (przyciski Naprawy) i czy pasek ma być też podczas wgrywania. Rysowanie nie może opóźniać wgrywania.

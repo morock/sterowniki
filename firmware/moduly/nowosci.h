@@ -77,6 +77,23 @@ inline bool kiedy_pytac(uint32_t pytane, bool nieznane, uint32_t ms) {
   return ms - pytane > (nieznane ? 900000u : 6u * 3600000u);
 }
 
+// v0.82: gdy ktoś sam sprawdził stronę, moduł pyta "Aktualizowac?" i nie zaczyna bez odpowiedzi. "Pozniej" = automat za 6 godzin;
+// bez odpowiedzi automat wraca po 10 minutach bez dotykania ekranu.
+struct PytanieAkt {
+  static const uint32_t CISZA = 600000, POZNIEJ = 6 * 3600000u;
+  bool pyta = false;
+  uint32_t od = 0, odlozone = 0;  // millis; 0 = nie
+  void zadaj(uint32_t ms) { pyta = true, od = ms, odlozone = 0; }
+  void pozniej(uint32_t ms) { pyta = false, odlozone = ms | 1; }
+  void koniec() { pyta = false, odlozone = 0; }
+  // czy automat ma czekać; cisza = od ilu ms nikt nie dotyka ekranu
+  bool czeka(uint32_t ms, uint32_t cisza) {
+    if (pyta && ms - od >= CISZA && cisza >= CISZA) pyta = false;
+    if (odlozone && ms - odlozone >= POZNIEJ) odlozone = 0;
+    return pyta || odlozone;
+  }
+};
+
 #ifndef NOWOSCI_SAMA_LOGIKA
 class Nowosci {
  public:
@@ -108,12 +125,14 @@ class Nowosci {
     stan_ = (Stan) s;
     zmiana_ = esphome::millis();
     if (s != INSTALUJE) wersja_ = wersja, koniec_(), nieudane_ = false;
+    if (s != INSTALUJE && z_reki_ && nowsza()) pyt_.zadaj(zmiana_);
+    if (s != INSTALUJE) z_reki_ = false;
     if (nowsza() && powiedziane_ != wersja_) powiem_ = 3;
   }
   void tick(uint32_t ms) {
     if (!sa() || ms - ost_ < 1000) return;
     ost_ = ms;
-    if (sprawdza_ && (blad() || ms - sprawdza_ > 60000)) koniec_(), nieudane_ = true;
+    if (sprawdza_ && (blad() || ms - sprawdza_ > 60000)) koniec_(), nieudane_ = true, z_reki_ = false;
     if (stan_ == INSTALUJE && ms - zmiana_ > 30000) stan_ = JEST;  // pobieranie zatrzymuje pętlę, więc tu wgrywania już nie ma
     // v0.78: pierwszy raz 90 s po starcie, potem co 6 godzin (bez internetu albo odpowiedzi co 15 minut), w spokojnej chwili;
     // gdy przez 10 minut takiej nie ma, to mimo wszystko
@@ -122,7 +141,8 @@ class Nowosci {
       const int c = chwila();
       if (c == 2 || (c == 1 && ms - czeka_ms_ > 600000)) pytaj_(ms);
     }
-    if (nowsza() && stan_ != INSTALUJE && !(powiem_ && pogl_.wl) && !zajete_() && autom() && !czeka_na_prad() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
+    const bool czeka = pyt_.czeka(ms, lv_display_get_inactive_time(nullptr));
+    if (nowsza() && stan_ != INSTALUJE && !czeka && !(powiem_ && pogl_.wl) && !zajete_() && autom() && !czeka_na_prad() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
     if (powiem_ && pogl_.wl && powiedz && ms - powiem_ms_ >= 5000) {  // trzy razy co 5 s, bo pakiet bez potwierdzenia może zginąć
       powiem_ms_ = ms;
       powiem_--;
@@ -162,9 +182,16 @@ class Nowosci {
       return;
     }
     if (nowsza()) return wgraj_(ms, true);
+    z_reki_ = true;
     pytaj_(ms);
     odswiez_(ms);
   }
+#ifdef Z_REK_OT
+  void pozniej(uint32_t ms) {
+    pyt_.pozniej(ms);
+    odswiez_(ms);
+  }
+#endif
   // u góry ekranu Info i w Ustawienia -> Siec i pogoda
   void buduj(lv_obj_t *l) {
     if (!sa()) return;
@@ -174,6 +201,14 @@ class Nowosci {
       auto *n = (Nowosci *) lv_event_get_user_data(e);
       if (n->opis_ == lv_event_get_target_obj(e)) n->opis_ = n->przycisk_ = nullptr;
     }, LV_EVENT_DELETE, this);
+#ifdef Z_REK_OT  // na zwykłej 2,8" nie ma miejsca; tam wystarczy, że automat czeka
+    pozniej_ = u_przycisk_szer(l, "Pozniej", LV_EVENT_CLICKED, A_NOWOSCI_POZNIEJ);
+    lv_obj_add_flag(pozniej_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_event_cb(pozniej_, [](lv_event_t *e) {
+      auto *n = (Nowosci *) lv_event_get_user_data(e);
+      if (n->pozniej_ == lv_event_get_target_obj(e)) n->pozniej_ = nullptr;
+    }, LV_EVENT_DELETE, this);
+#endif
     odswiez_(esphome::millis());
   }
 
@@ -204,6 +239,7 @@ class Nowosci {
     sprawdza_ = 0;
   }
   void wgraj_(uint32_t ms, bool recznie) {
+    pyt_.koniec();
     proby_.proba(wersja_.c_str(), ms);
     nvs_handle_t h;
     if (nvs_open("nowosci", NVS_READWRITE, &h) == ESP_OK) {
@@ -224,6 +260,10 @@ class Nowosci {
     std::string t = std::string(TL("Jest nowa wersja ")) + wersja_ + TL(", masz ") + moja_ + ". ";
     if (malo_pradu() && ostrzezony_(ms))
       return esphome::str_sprintf(TL("Bateria %.2f V: modul moze zgasnac w trakcie. Najlepiej podlacz ladowarke albo dotknij jeszcze raz, zeby wgrac mimo to."), bateria.na_ogniwo());
+#ifdef Z_REK_OT
+    if (pyt_.pyta) return t + TL("Aktualizowac?");
+    if (pyt_.odlozone && autom()) return t + TL("Odlozone: sama wgra sie za kilka godzin.");
+#endif
     if (!autom()) return t + TL("Automatyczne aktualizacje sa wylaczone.");
     if (malo_pradu()) return t + TL("Bateria slaba: sama wgra sie po podlaczeniu ladowarki.");
     const int n = proby_.ile(wersja_.c_str());
@@ -235,9 +275,12 @@ class Nowosci {
   void odswiez_(uint32_t ms) {
     if (!opis_) return;
     const std::string t = tekst_(ms), p = nowsza() && malo_pradu() && ostrzezony_(ms) ? std::string(TL("Wgraj mimo to"))
-                                               : nowsza() ? std::string(TL("Zainstaluj ")) + wersja_ : std::string(TL("Sprawdz aktualizacje"));
+                                               : nowsza() ? std::string(TL("Aktualizuj do ")) + wersja_ : std::string(TL("Sprawdz aktualizacje"));
     if (t != lv_label_get_text(opis_)) lv_label_set_text(opis_, t.c_str());
     if (p != lv_label_get_text(przycisk_)) lv_label_set_text(przycisk_, p.c_str());
+#ifdef Z_REK_OT
+    if (pozniej_) lv_obj_set_flag(pozniej_, LV_OBJ_FLAG_HIDDEN, !(pyt_.pyta && nowsza()));
+#endif
   }
 
   const char *moja_ = "";
@@ -245,6 +288,8 @@ class Nowosci {
   Stan stan_ = NIEZNANY;
   ProbyAktualizacji proby_;
   Pogloski pogl_;
+  PytanieAkt pyt_;
+  bool z_reki_ = false;  // sprawdzanie zlecił człowiek
   std::string powiedziane_;
   uint8_t powiem_ = 0;
   uint32_t ostrzegl_ = 0;  // kiedy pokazaliśmy ostrzeżenie o słabej baterii
@@ -253,6 +298,9 @@ class Nowosci {
   size_t ram_ = 0;
   bool nieudane_ = false;
   lv_obj_t *opis_ = nullptr, *przycisk_ = nullptr;
+#ifdef Z_REK_OT
+  lv_obj_t *pozniej_ = nullptr;
+#endif
 };
 inline Nowosci nowosci;
 #endif

@@ -221,6 +221,11 @@ class Synchro {
   std::string nazwa;     // nazwa tego modułu
   std::string program;
   std::string klucz;
+  void wklejony_klucz(const std::string &x) {  // v0.82: ze strony modułu; spacja albo enter z kopiowania psuły podpis
+    klucz.clear();
+    for (char c : x)
+      if ((uint8_t) c > 32 && c != 127) klucz += c;
+  }
   // piec: wykonanie polecenia (YAML), podgląd: co pokazać użytkownikowi
   std::function<bool(const char *kto, int co, float wartosc, uint32_t ts)> wykonaj;
   std::function<void(WynikPolecenia)> wynik;

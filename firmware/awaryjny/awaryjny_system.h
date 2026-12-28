@@ -14,6 +14,7 @@
 namespace kolaj {
 
 inline void (*aw_przerysuj)() = nullptr;  // ustawia je warstwa sprzętu
+inline void (*aw_probka)() = nullptr;    // świeży pomiar baterii podczas wgrywania (pętla programu wtedy stoi)
 inline bool aw_wgrano = false;
 
 // miejsce programu głównego; przy starym podziale jest to po prostu drugie miejsce
@@ -118,6 +119,10 @@ inline void aw_wgrywanie(int proc) {
   }
   awaryjny.strona = AS_WGRYWANIE;
   awaryjny.brudny = true;
+#ifdef USE_WIFI
+  if (!awaryjny.ip.empty()) awaryjny.rssi = esphome::wifi::global_wifi_component->wifi_rssi();
+#endif
+  if (aw_probka) aw_probka();
   if (aw_przerysuj) aw_przerysuj();  // pętla programu stoi przez całe wgrywanie
 }
 // wzory w całej wolnej pamięci, kawałek po kawałku; niczego trwałego nie zmienia

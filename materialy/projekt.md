@@ -293,3 +293,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - Wklejanie: pole „Klucz synchronizacji” na stronie drugiego modułu (wersje publiczne i ESP32 rekuperatora), działa od razu.
 - Moduł bez klucza zgłasza `W_BRAK_KLUCZA` zamiast milczeć. Publiczna 2,8" tego nie ma (brak miejsca).
 - Numer `A_KLUCZ` jest większy niż `A_MODUL0`, więc obsługuje się go przed zakresem wyboru modułu.
+
+## Pytanie przed aktualizacją (0.82) i pasek w programie awaryjnym (1.6)
+- `nowosci.h`, `PytanieAkt`: gdy stronę sprawdził człowiek, automat czeka na odpowiedź. „Później” = 6 godzin, bez odpowiedzi 10 minut bez dotykania ekranu. Sprawdzenie z automatu działa jak dawniej. Zwykła 2,8" ma tylko czekanie, bez klawisza „Później”.
+- `awaryjny_wspolny.h`, `AwMinuty`: 60 średnich minutowych zasięgu i napięcia. Program główny zbiera je w RAM i zapisuje (`kolaj_awar`/`godzina`) tylko przy przejściu do awaryjnego. Awaryjny czyta raz i kasuje, więc po awarii wykres zaczyna się od zera, a nie od starych danych.
+- `awaryjny.h`: pasek w `pasek_`; treść stron jest rysowana 12 punktów niżej (`AwNizej`, `dol_` dla przycisków), dolne przyciski y=213, h=26. Podczas wgrywania pasek pokazuje bieżące wartości, ale wykres stoi, bo stoi pętla programu.
+

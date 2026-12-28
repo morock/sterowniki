@@ -136,7 +136,7 @@ text:
     min_length: 0
     max_length: 128
     on_value:
-      - lambda: 'kolaj::sync_modul.klucz = x;'
+      - lambda: 'kolaj::sync_modul.wklejony_klucz(x);'
 """)
 # v0.57: sieć podana telefonem (strona sieci "Bociek") albo z przeglądarki przez USB trafia też na listę modułu;
 # inaczej przestawała działać po dodaniu drugiej na ekranie i nie znał jej program awaryjny
@@ -220,7 +220,7 @@ src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')
 src = zamien(src, '  koc_razem_imp: "24092"', '  koc_razem_imp: "0"')
 src = zamien(src, "    name: esptool.kociol28\n", f"    name: {PROJEKT}\n")
 src = zamien(src, '            sync_modul.klucz = "${klucz_synchro}";\n',
-             "            sync_modul.klucz = id(klucz_synchro_txt).state;\n")
+             "            sync_modul.wklejony_klucz(id(klucz_synchro_txt).state);\n")
 # v0.69: moduły z tym samym programem ze strony muszą mieć w sieci modułów różne nazwy
 src = zamien(src, '            sync_modul.nazwa = "${device_name}";\n',
              "            sync_modul.nazwa = Uklad::nazwa_w_sieci(std::string(App.get_name().c_str()));\n")

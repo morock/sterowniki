@@ -84,6 +84,34 @@ inline bool aw_minuta(AwNota &n) {
   return zmiana;
 }
 
+// Program awaryjny 1.6: zasięg i napięcie z ostatniej godziny, kolumna = średnia z minuty, ostatnia = bieżąca minuta.
+// Program główny zbiera to samo i zostawia przy przejściu, więc wykres nie zaczyna się od zera. 0 = brak pomiaru.
+struct AwGodzina {
+  static constexpr int ILE = 60;
+  static constexpr uint32_t MAGIC = 0x41574731;
+  uint32_t magic = MAGIC;
+  int16_t mv[ILE] = {};
+  int8_t rssi[ILE] = {};
+};
+struct AwMinuty {
+  AwGodzina g;
+  void sekunda(int rssi, int mv) {
+    if (++s_ > 60) {
+      memmove(g.mv, g.mv + 1, sizeof(g.mv) - sizeof(g.mv[0]));
+      memmove(g.rssi, g.rssi + 1, sizeof(g.rssi) - 1);
+      g.mv[AwGodzina::ILE - 1] = g.rssi[AwGodzina::ILE - 1] = 0;
+      s_ = 1, sr_ = sv_ = 0, ir_ = iv_ = 0;
+    }
+    if (rssi < 0) g.rssi[AwGodzina::ILE - 1] = (sr_ += rssi < -120 ? -120 : rssi) / ++ir_;
+    if (mv > 0) g.mv[AwGodzina::ILE - 1] = (sv_ += mv) / ++iv_;
+  }
+  void przejmij(const AwGodzina &x) { g = x, s_ = 60; }  // następna sekunda zaczyna nową minutę
+
+ private:
+  int s_ = 0, ir_ = 0, iv_ = 0;
+  int32_t sr_ = 0, sv_ = 0;
+};
+
 }  // namespace kolaj
 
 #ifdef ESP_PLATFORM
@@ -150,7 +178,26 @@ inline std::string aw_wersja() {
   }
   return strncmp(b, s.c_str(), 16) == 0 && b[16] == ' ' ? std::string("v") + (b + 17) : std::string("nieznany");  // jest, ale jeszcze nie startował i ma inną sumę niż na stronie
 }
+// ostatnia godzina dla paska programu awaryjnego: zapisana przy przejściu, przeczytana raz (po awarii byłaby nieaktualna)
+inline void aw_godzina_zapisz(const AwGodzina &g) {
+  nvs_handle_t h;
+  if (nvs_open("kolaj_awar", NVS_READWRITE, &h) != ESP_OK) return;
+  if (nvs_set_blob(h, "godzina", &g, sizeof(g)) == ESP_OK) nvs_commit(h);
+  nvs_close(h);
+}
+inline bool aw_godzina_wez(AwGodzina &g) {
+  nvs_handle_t h;
+  size_t r = sizeof(g);
+  if (nvs_open("kolaj_awar", NVS_READWRITE, &h) != ESP_OK) return false;
+  AwGodzina x;
+  const bool ok = nvs_get_blob(h, "godzina", &x, &r) == ESP_OK && r == sizeof(x) && x.magic == AwGodzina::MAGIC;
+  if (ok) g = x;
+  if (nvs_erase_key(h, "godzina") == ESP_OK) nvs_commit(h);
+  nvs_close(h);
+  return ok;
+}
 // ---- program główny ----
+inline AwMinuty aw_minuty;
 inline AwNota aw_nota{};
 inline bool aw_nota_nowy_ekran = false;
 // false = nie ma programu awaryjnego (zwykły podział pamięci albo pusta partycja)
@@ -166,6 +213,7 @@ inline bool aw_przejdz(AwPowod powod) {
     aw_zapisz(aw_nota);
     return false;
   }
+  aw_godzina_zapisz(aw_minuty.g);
   esphome::App.safe_reboot();
   return true;
 }

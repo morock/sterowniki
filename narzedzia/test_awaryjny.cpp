@@ -94,6 +94,16 @@ int main(int, char **v) {
   a.nota.magic = AwNota::MAGIC, a.nota.ile = 4;
   for (int i = 0; i < 4; i++) a.nota.starty[i] = 9 | 0x80;
   a.ustal();
+  {  // pasek z ostatniej godziny
+    AwMinuty m;
+    for (int i = 0; i < 90; i++) m.sekunda(i < 60 ? -60 : -70, i < 60 ? 4000 : 0);
+    sprawdz(m.g.rssi[59] == -70 && m.g.rssi[58] == -60 && !m.g.rssi[57] && m.g.mv[58] == 4000 && !m.g.mv[59], "godzina: kolumna = srednia z minuty, brak pomiaru zostaje pusty");
+    for (int i = 0; i < 7200; i++) m.sekunda(-50 - i / 240, 4100 - i / 12);
+    sprawdz(m.g.rssi[0] < -60 && m.g.mv[0] > m.g.mv[59] && m.g.mv[59] > 3400, "godzina: najstarsze wypadaja");
+    a.godz.przejmij(m.g);
+    a.godz.sekunda(-55, 0);
+    sprawdz(a.godz.g.rssi[58] == m.g.rssi[59] && a.godz.g.rssi[59] == -55 && !a.godz.g.mv[59], "godzina z programu glownego trwa dalej");
+  }
   rysuj(a, kat, "prosba");
   sprawdz(a.trafiony(100, 170) == AA_START && a.trafiony(260, 170) == AA_STOP && a.trafiony(120, 220) == AA_NAPRAWA && a.trafiony(5, 5) == AA_NIC, "przyciski na stronie glownej");
   a.wstrzymaj();
@@ -130,6 +140,7 @@ int main(int, char **v) {
   a.strona = AS_DIAG, rysuj(a, kat, "stan_bateria");
   a.bat.v = 3.3f, a.strona = AS_NAPRAWA, rysuj(a, kat, "naprawa_slaba");
   sprawdz(a.bat.slaba(), "slaba bateria: ostrzezenie");
+  a.bat.v = 4.2f, a.bat.ma = -1480, rysuj(a, kat, "pasek_pelna"), a.bat.v = 3.3f;
   a.bat.ma = -500;
   sprawdz(!a.bat.slaba() && a.bat.prad() == "ładowanie, 500 mA", "przy ladowaniu bez ostrzezenia");
   std::vector<AwFala> f = {{"Sasiad", 6, -50}, {"DomowaSiecWiFi", 6, -61}, {"Sasiad2", 5, -58}, {"", 7, -80}, {"Bardzo dluga nazwa sieci sasiada", 11, -85}, {"x", 1, -90}, {"y", 1, -91}};
@@ -138,7 +149,7 @@ int main(int, char **v) {
   a.sa_sieci(f), rysuj(a, kat, "sieci");
   sprawdz(a.sieci_opis.find("zatłoczony, lepszy 1.") != std::string::npos, "rada: wolniejszy kanal");
   sprawdz(a.sieci.size() == 7 && a.sieci[0].nazwa == "Sasiad" && a.sieci[0].dbm == -50, "lista: bez ukrytych i powtorek, od najsilniejszej");
-  sprawdz(a.trafiony(100, 60) == AA_WYBIERZ && a.trafiony_nr == 0 && a.trafiony(100, 155) == AA_WYBIERZ && a.trafiony_nr == 4 && a.trafiony(110, 180) == AA_DALEJ, "wiersze i przyciski listy");
+  sprawdz(a.trafiony(100, 72) == AA_WYBIERZ && a.trafiony_nr == 0 && a.trafiony(100, 167) == AA_WYBIERZ && a.trafiony_nr == 4 && a.trafiony(110, 192) == AA_DALEJ, "wiersze i przyciski listy");
   sprawdz(a.klik_sieci(AA_WYBIERZ, 3) == AA_POLACZ && a.wybrana == "Kawiarnia" && a.wpis.empty(), "siec bez hasla laczy od razu");
   a.klik_sieci(AA_DALEJ, 0), rysuj(a, kat, "sieci2");
   sprawdz(a.sieci_od == 5 && a.klik_sieci(AA_WYBIERZ, 4) == AA_NIC && a.strona == AS_SIECI, "druga strona, puste miejsce nic nie robi");

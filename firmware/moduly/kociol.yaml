@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.81"
+  wersja: "0.82"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -1798,6 +1798,7 @@ script:
             return;
           }
           #ifdef Z_REK_OT
+          if (a == A_NOWOSCI_POZNIEJ) return nowosci.pozniej(millis());
           if (a == A_KLUCZ) {
             klucz_www.klik(millis());
             lv_async_call(przebuduj, nullptr);
