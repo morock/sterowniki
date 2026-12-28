@@ -4,6 +4,11 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 
 ## Moduły z ekranem
 
+### Plan na 0.82: pytanie przed aktualizacją (28.12.2026, użytkownik chce)
+- Po dotknięciu „Sprawdź aktualizację” moduł ma zostać na „Jest wersja X. Aktualizować?” i czekać na odpowiedź.
+- Teraz przy włączonym „Aktualizuj automatycznie” zaraz po znalezieniu wersji zaczyna wgrywać (`nowosci.h`, `tick`: warunek `autom()` nie odróżnia sprawdzenia z ręki od własnego).
+- Propozycja: klawisze „Aktualizuj” i „Później”. Bez odpowiedzi automat wraca do pracy dopiero po dłuższej chwili bez dotykania ekranu.
+
 ### Wiadomości na ekranach modułów (23.12.2026, bez mikrofonów; zrobione w v0.31, do sprawdzenia)
 - [x] Wiadomości na ekranie, np. „Kompilacja gotowa”, „Kliknij reset limitów”, „Kończy się węgiel”;
       na 4,3" także z dźwiękiem.
