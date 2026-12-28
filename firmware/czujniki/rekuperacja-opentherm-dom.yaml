@@ -1,7 +1,7 @@
 # Rekuperator ESP32 (.55) w domu z OpenTherm i 16 serwami PCA9685: rekuperacja-dom.yaml plus dwa pakiety.
 # Bez adaptera i bez PCA9685 działa jak dotąd; brak płytek niczego nie psuje.
 substitutions:
-  wersja: "0.4.7"
+  wersja: "0.4.8"
 
 packages:
   dom: !include rekuperacja-dom.yaml
@@ -10,3 +10,28 @@ packages:
 
 esphome:
   build_path: .esphome/build/rekuperator-esp32-ot
+
+# Pobór prądu rekuperatora z miernika w Home Assistancie (na mierniku jest tylko rekuperator).
+# Bez połączenia z HA albo bez miernika wartości są puste; niczym nie sterują.
+sensor:
+  - platform: homeassistant
+    name: "Pobór mocy rekuperatora"
+    entity_id: sensor.miernik_fr_moc
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: homeassistant
+    name: "Prąd rekuperatora"
+    entity_id: sensor.miernik_fr_natezenie_pradu
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 3
+  - platform: homeassistant
+    name: "Napięcie sieci"
+    entity_id: sensor.miernik_fr_napiecie
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 0
