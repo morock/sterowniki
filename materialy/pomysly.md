@@ -342,11 +342,13 @@ najmniej 20 kB około 14. sekundy, w chwili sprawdzania aktualizacji przez https
 
 Kolejność prac:
 1. **Zrobione w 0.76:** spis pozycji ustawień powstaje dopiero przy otwarciu ustawień (`KocUI::spis()`), a stan rekuperatora (`rek_http.h`, zadanie z 4 kB stosu co 5 s) jest pobierany tylko przy otwartym ekranie.
-2. Mniej encji na modułach przenośnych, „Dom z daleka” rozłączany przy zgaszonym ekranie: do zmierzenia.
-3. Jeden rdzeń (`CONFIG_FREERTOS_UNICORE`): **+16 kB zwykłego RAM-u** (118 → 134 kB), najniższy stan 108 → 124 kB, największy blok 108 → 124 kB.
+2. **Do 0.78 (decyzja właściciela 28.12):** płytszy spadek RAM-u przy sprawdzaniu aktualizacji (61 → 20 kB w 14. sekundzie po starcie). Sprawdzać później, w spokojnej chwili, i nie razem z innymi połączeniami https.
+   Dynamiczne bufory mbedTLS już są włączone (IN 16384, OUT 4096); mniejszy IN tylko po sprawdzeniu, jakie rekordy TLS wysyła GitHub. Zmierzyć na płytce przed i po.
+   „Dom z daleka” rozłączany przy zgaszonym ekranie: do zmierzenia. Mniej encji w HA (jest ich 84, zysk szacowany na 3–6 kB): odłożone, mało daje.
+3. Odłożone (właściciel: „niezbyt”). Jeden rdzeń (`CONFIG_FREERTOS_UNICORE`): **+16 kB zwykłego RAM-u** (118 → 134 kB), najniższy stan 108 → 124 kB, największy blok 108 → 124 kB.
    Dodatkowo z `CONFIG_ESP32_IRAM_AS_8BIT_ACCESSIBLE_MEMORY` ok. 80 kB pamięci kodu na bufory https (`CONFIG_MBEDTLS_IRAM_8BIT_MEM_ALLOC`; z mapy pamięci, z siecią niesprawdzone).
    Program startuje i przechodzi ekrany w emulatorze. Do sprawdzenia na płytce: płynność, radio, Wi-Fi. `pobor_praca.h` uruchamia zadanie na rdzeniu 1 – przed próbą poprawić.
-4. Ekran główny budowany tylko w wybranym układzie zamiast wszystkich naraz: do ok. 15 kB, dużo pracy.
+4. Odłożone, wymaga dobrego planu, bo z układów korzysta wiele funkcji. Ekran główny budowany tylko w wybranym układzie zamiast wszystkich naraz: do ok. 15 kB, dużo pracy.
 
 **Odrzucone: `sram1_as_iram`** (+40 kB na kod). Zysku w zwykłym RAM-ie nie da, a płytka ze starym bootloaderem po aktualizacji przez sieć nie wstanie (opis opcji w ESP-IDF).
 
