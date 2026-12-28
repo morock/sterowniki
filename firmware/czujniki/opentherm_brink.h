@@ -145,6 +145,16 @@ inline uint8_t procent(int bieg) {
   static const uint8_t P[4] = {0, 32, 45, 68};
   return P[bieg < 0 || bieg > 3 ? 1 : bieg];
 }
+// Cicha noc (0.5.0): w wybranych godzinach bieg 1 (i Auto) pracuje z mniejszym wydatkiem. Biegi 2 i 3, wietrzenie, boost,
+// OFF i wydatek ręczny zostają bez zmian, bo wybrał je człowiek albo wilgoć. Bez pewnej godziny (m < 0) jak w dzień.
+struct Noc {
+  uint8_t wl = 0, m3h = 55;           // m³/h: 50 (najmniej w U1) - 70
+  int16_t od = 22 * 60, do_ = 6 * 60;  // minuty od północy; okno może przechodzić przez północ, od == do = nigdy
+  bool dobra() const { return wl < 2 && m3h >= 50 && m3h <= 70 && od >= 0 && od < 1440 && do_ >= 0 && do_ < 1440; }
+  bool trwa(int m) const { return wl && m >= 0 && (od <= do_ ? m >= od && m < do_ : m >= od || m < do_); }
+  uint8_t proc() const { return (m3h * 100 + 110) / 220; }  // 100 % = 220 m³/h
+};
+inline Noc noc;
 inline uint32_t nz(uint32_t ms) { return ms ? ms : 1; }  // 0 = jeszcze nie; nie "ms | 1", bo wyprzedza zegar
 
 // Próba nad- i podciśnienia: I1 zapisuje się w rekuperatorze na stałe, dlatego krótko, tylko na biegu 3 i zawsze z powrotem na 0.
@@ -214,9 +224,13 @@ struct Lacze {
   }
   void stoj(bool tak, uint32_t ms) { postoj_od = tak ? nz(ms) : 0, polecono = 0; }
   void ustaw(int b) { if (b >= 1 && b <= 3) bieg = b, postoj_od = 0, polecono = 0, reczny = 0; }
+  uint8_t cichy = 0;             // % zamiast biegu 1 w czasie cichej nocy; 0 = dzień
+  void ustaw_cichy(uint8_t p) { if (p != cichy) cichy = p, polecono = 0; }
+  bool cicho() const { return cichy && bieg == 1; }
+  uint8_t wydatek() const { return cicho() ? cichy : procent(bieg); }
   uint8_t zadane(uint32_t ms) {
     if (reczny && !reczny_teraz(ms)) reczny = 0;
-    return postoj(ms) ? 0 : reczny ? reczny : procent(bieg);
+    return postoj(ms) ? 0 : reczny ? reczny : wydatek();
   }
   bool sterowany(uint32_t ms) const { return przyjeto && minelo(ms, przyjeto) < 30000; }
   Odbiornik odb;

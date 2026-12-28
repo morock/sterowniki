@@ -1,7 +1,7 @@
 # Rekuperator ESP32 (.55) w domu z OpenTherm i 16 serwami PCA9685: rekuperacja-dom.yaml plus dwa pakiety.
 # Bez adaptera i bez PCA9685 działa jak dotąd; brak płytek niczego nie psuje.
 substitutions:
-  wersja: "0.4.9"
+  wersja: "0.5.0"
 
 packages:
   dom: !include rekuperacja-dom.yaml

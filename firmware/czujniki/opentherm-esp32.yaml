@@ -1,6 +1,6 @@
 # OpenTherm do rekuperatora Brink na ESP32 (adapter: materialy/opentherm-adapter), obok przekaźników rekuperacja-esp32.yaml.
 # Adapter: żółty (nadawanie) GPIO22, pomarańczowy (odbiór) GPIO21, czerwony 3V3, brązowy GND.
-# Bieg wybiera ta sama logika co dla przekaźników (tryb, harmonogram, wietrzenie, boost). Auto = bieg 1.
+# Bieg wybiera ta sama logika co dla przekaźników (tryb, harmonogram, wietrzenie, boost). Auto = bieg 1. Cicha noc: w wybranych godzinach bieg 1 z mniejszym wydatkiem.
 # Gdy steruje OpenTherm, przewody biegów z przekaźników do rekuperatora mają być odłączone (przełącznik ma pierwszeństwo).
 substitutions:
   pin_ot_nadawanie: "22"
@@ -25,6 +25,8 @@ esphome:
               i1_pref.save(&v);
               global_preferences->sync();
             };
+            ot::Noc zapisana;
+            if (global_preferences->make_preference<ot::Noc>(0x4F544E43u).load(&zapisana) && zapisana.dobra()) ot::noc = zapisana;  // "OTNC"
             uint8_t nasza = 0;
             if (i1_pref.load(&nasza) && nasza) ot::lacze.i1.wracaj("restart modulu w czasie proby", millis());
             rek_siec::rek.ot_ostrzezenie = [] { return ot::siec.ostrzezenie(millis()); };
@@ -33,8 +35,74 @@ esphome:
               const auto &d = ot::lacze.d;
               if (!ot::lacze.polaczony(millis())) return std::string();
               std::string t = std::isnan(d.nawiew) ? "" : ot::liczba(", %.0f m3/h", d.nawiew);
+              if (ot::lacze.cicho()) t += ", cicho";
               return *ot::opor(d) ? t + ", " + ot::opor(d) : t;
             };
+
+script:
+  - id: noc_zapisz
+    mode: restart
+    then:
+      - delay: 3s  # kilka zmian po kolei = jeden zapis
+      - lambda: |-
+          global_preferences->make_preference<ot::Noc>(0x4F544E43u).save(&ot::noc);
+          global_preferences->sync();
+
+switch:
+  - platform: template
+    name: "Cicha noc"
+    icon: mdi:weather-night
+    restore_mode: DISABLED
+    lambda: return ot::noc.wl != 0;
+    turn_on_action:
+      - lambda: ot::noc.wl = 1;
+      - script.execute: noc_zapisz
+    turn_off_action:
+      - lambda: ot::noc.wl = 0;
+      - script.execute: noc_zapisz
+
+datetime:
+  - platform: template
+    type: time
+    name: "Cicha noc - od"
+    icon: mdi:clock-start
+    entity_category: config
+    update_interval: 5s
+    lambda: |-
+      ESPTime t{};
+      t.hour = ot::noc.od / 60;
+      t.minute = ot::noc.od % 60;
+      return t;
+    set_action:
+      - lambda: ot::noc.od = x.hour * 60 + x.minute;
+      - script.execute: noc_zapisz
+  - platform: template
+    type: time
+    name: "Cicha noc - do"
+    icon: mdi:clock-end
+    entity_category: config
+    update_interval: 5s
+    lambda: |-
+      ESPTime t{};
+      t.hour = ot::noc.do_ / 60;
+      t.minute = ot::noc.do_ % 60;
+      return t;
+    set_action:
+      - lambda: ot::noc.do_ = x.hour * 60 + x.minute;
+      - script.execute: noc_zapisz
+
+# do 6 pozycji: "06:30 1, 16:00 2, 22:00 1"; A = Auto, OFF = postój, "-" = pusty. Włącznik: "Rekuperacja - harmonogram"
+text:
+  - platform: template
+    name: "Rekuperacja - godziny harmonogramu"
+    icon: mdi:calendar-edit
+    entity_category: config
+    mode: text
+    max_length: 80
+    update_interval: 5s
+    lambda: return rek_siec::harm_tekst(rek_siec::rek.d.u);
+    set_action:
+      - lambda: rek_siec::rek.ustaw_harmonogram(x, "panel WWW / Home Assistant");
 
 interval:
   - interval: 10ms
@@ -50,6 +118,10 @@ interval:
           auto &l = ot::lacze;
           const uint32_t ms = millis();
           ot::siec.tick(ms, 0, 0);
+          auto teraz = id(czas).now();
+          const bool cicho = ot::noc.trwa(teraz.is_valid() ? teraz.hour * 60 + teraz.minute : -1);
+          if (cicho != (l.cichy != 0)) ESP_LOGI("ot", "Cicha noc: %s", cicho ? "start" : "koniec");
+          l.ustaw_cichy(cicho ? ot::noc.proc() : 0);
           const int tryb = rek_siec::rek.d.u.tryb;
           if (tryb == rek_siec::TRYB_OFF) {
             if (!l.postoj(ms)) l.stoj(true, ms);
@@ -57,6 +129,20 @@ interval:
           } else if (l.postoj(ms) || l.bieg != (tryb ? tryb : 1)) l.ustaw(tryb ? tryb : 1);
 
 number:
+  - platform: template
+    name: "Cicha noc - wydatek"
+    icon: mdi:fan-chevron-down
+    min_value: 50
+    max_value: 70
+    step: 5
+    unit_of_measurement: "m³/h"
+    mode: box
+    entity_category: config
+    update_interval: 5s
+    lambda: return ot::noc.m3h;
+    set_action:
+      - lambda: ot::noc.m3h = (uint8_t) x;
+      - script.execute: noc_zapisz
   - platform: template
     name: "Wydatek ręczny (próby)"
     icon: mdi:fan

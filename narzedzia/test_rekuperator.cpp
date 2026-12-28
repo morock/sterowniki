@@ -129,5 +129,22 @@ int main() {
   for (const char *x : {"ekspander przekaznikow nie odpowiada", "brak godziny, harmonogram stoi", "nie dziala czujnik: Czerpnia"})
     krotkie &= strlen(x) <= 41;
   sprawdz(krotkie, "teksty mieszcza sie w ogloszeniu");
+  {
+    using namespace rek_siec;
+    RekUst u{};
+    memset(u.harm_tryb, -1, sizeof(u.harm_tryb));
+    sprawdz(harm_tekst(u) == "-", "pusty harmonogram");
+    sprawdz(harm_z_tekstu("22:00 1, 6:30 2;16:05 off , 8:00 Auto", u) && harm_tekst(u) == "06:30 2, 08:00 A, 16:05 OFF, 22:00 1", "harmonogram z tekstu");
+    int od, n, nt;
+    sprawdz(harm_teraz(u, 100, od, n, nt) == 1 && harm_teraz(u, 400, od, n, nt) == 2 && harm_teraz(u, 970, od, n, nt) == 4, "harmonogram dziala przez polnoc");
+    const std::string byl = harm_tekst(u);
+    bool odrzucone = true;
+    for (const char *z : {"", "24:00 1", "12:60 1", "12:00", "12:00 4", "12:00 11", "12 1", "abc", "8:00 1, 8:00 2", "8:00 1 x", "123:00 1", "8:00 offx",
+                          "1:00 1,2:00 1,3:00 1,4:00 1,5:00 1,6:00 1,7:00 1"})
+      if (harm_z_tekstu(z, u) || harm_tekst(u) != byl) odrzucone = false, printf("przyjete: '%s'\n", z);
+    sprawdz(odrzucone, "zle wpisy odrzucone, stary zostaje");
+    sprawdz(harm_z_tekstu(byl, u) && harm_tekst(u) == byl, "odczyt = zapis");
+    sprawdz(harm_z_tekstu("-", u) && harm_tekst(u) == "-", "kasowanie");
+  }
   puts("Wszystko OK");
 }

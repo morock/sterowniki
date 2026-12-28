@@ -79,6 +79,58 @@ inline int harm_teraz(const RekUst &u, int m, int &od, int &nast, int &nast_tryb
   return u.harm_tryb[best];
 }
 
+// Harmonogram jednym wierszem (panel WWW / HA): "06:30 1, 16:00 2, 22:00 1"; tryby A (Auto), 1-3, OFF; "-" = pusty.
+inline std::string harm_tekst(const RekUst &u) {
+  std::string s;
+  int byl = -1;
+  for (int k = 0; k < HARM_N; k++) {  // po kolei według godzin
+    int i = -1;
+    for (int j = 0; j < HARM_N; j++)
+      if (u.harm_tryb[j] >= 0 && u.harm_godz[j] > byl && (i < 0 || u.harm_godz[j] < u.harm_godz[i])) i = j;
+    if (i < 0) break;
+    byl = u.harm_godz[i];
+    const int t = u.harm_tryb[i];
+    s += (s.empty() ? "" : ", ") + hhmm(byl) + " " + (t == 0 ? "A" : t == TRYB_OFF ? "OFF" : std::string(1, '0' + t));
+  }
+  return s.empty() ? "-" : s;
+}
+// false = coś niezrozumiałego, wtedy niczego nie zmienia
+inline bool harm_z_tekstu(const std::string &s, RekUst &u) {
+  int16_t g[HARM_N] = {};
+  int8_t t[HARM_N];
+  memset(t, -1, sizeof(t));
+  int n = 0;
+  const char *p = s.c_str();
+  auto odstep = [&] { while (*p == ' ' || *p == ',' || *p == ';') p++; };
+  auto liczba = [&](int &x) {
+    int c = 0;
+    for (x = 0; *p >= '0' && *p <= '9' && c < 2; c++) x = x * 10 + *p++ - '0';
+    return c > 0;
+  };
+  odstep();
+  if (*p == '-') p++, odstep();
+  else if (!*p) return false;
+  while (*p) {
+    int h, m, tr;
+    if (n >= HARM_N || !liczba(h) || *p++ != ':' || !liczba(m) || h > 23 || m > 59 || *p++ != ' ') return false;
+    while (*p == ' ') p++;
+    if (*p >= '1' && *p <= '3') tr = *p++ - '0';
+    else if (!strncasecmp(p, "off", 3)) tr = TRYB_OFF, p += 3;
+    else if (!strncasecmp(p, "auto", 4)) tr = 0, p += 4;
+    else if (*p == 'A' || *p == 'a') tr = 0, p++;
+    else return false;
+    if (*p && *p != ' ' && *p != ',' && *p != ';') return false;
+    for (int i = 0; i < n; i++)
+      if (g[i] == h * 60 + m) return false;
+    g[n] = h * 60 + m;
+    t[n++] = tr;
+    odstep();
+  }
+  memcpy(u.harm_godz, g, sizeof(g));
+  memcpy(u.harm_tryb, t, sizeof(t));
+  return true;
+}
+
 // ---- praca awaryjna (v0.2.0) ----
 static const int AWAR_BEZ_ZMIAN = 9;
 static const int AWAR_CZUJNIK_S = 300;  // tyle sekund bez pomiaru = czujnik nie działa
@@ -195,6 +247,16 @@ class Rekuperator {
     if (bieg < 0 || bieg > 2) return;
     d.u.przeplyw[bieg] = (int16_t) lroundf(v);
     zmien();
+  }
+  bool ustaw_harmonogram(const std::string &s, const char *kto) {
+    if (!harm_z_tekstu(s, d.u)) {
+      loguj_("Harmonogram: niezrozumialy wpis, zostaje poprzedni");
+      return false;
+    }
+    harm_ost_ = -2;
+    loguj_("Harmonogram: " + harm_tekst(d.u) + " (" + kto + ")");
+    zmien();
+    return true;
   }
   void ustaw_awaryjny(int bieg) { aw.bieg = bieg; zmien(); }
   void ustaw_boost(bool wl) { d.u.boost_wl = wl; zmien(); }

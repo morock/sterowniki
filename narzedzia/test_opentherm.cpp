@@ -91,6 +91,13 @@ int main() {
     { Lacze q; Rek k; k.i1 = 115, zapisow = 0, zapamietane = 0; nowy(q, k, 100); sek(q, k, 30); SPR(k.i1 == 115 && !zapisow && !zapamietane); }  // ustawione przez człowieka
     { Lacze q; Rek k; zapisow = 0; nowy(q, k, 100); q.ustaw(1); sek(q, k, 30); SPR(!zapisow); q.proba(100, t); sek(q, k, 10); SPR(!zapisow && q.i1.tekst() == "tylko na biegu 3"); }
   }
+  { Noc n; SPR(n.dobra() && !n.trwa(1380) && n.proc() == 25); n.wl = 1;
+    SPR(n.trwa(1320) && n.trwa(1439) && n.trwa(0) && n.trwa(359) && !n.trwa(360) && !n.trwa(1319) && !n.trwa(-1));
+    n.od = 60, n.do_ = 120; SPR(n.trwa(60) && !n.trwa(120) && !n.trwa(59)); n.do_ = 60; SPR(!n.trwa(60) && !n.trwa(0));
+    n.m3h = 50; SPR(n.proc() == 23); n.m3h = 70; SPR(n.proc() == procent(1)); n.m3h = 40; SPR(!n.dobra());
+    Lacze r; r.nastepne_pytanie(1000); r.ustaw_cichy(25); SPR(r.cicho() && r.nastepne_pytanie(2000) == polecenie(25));  // od razu, nie po 8 s
+    r.ustaw_cichy(25); SPR(r.polecono == 2000); r.ustaw(3); SPR(!r.cicho() && r.zadane(3000) == 68); r.ustaw_reczny(90, 3000); SPR(r.zadane(3000) == 90);
+    r.ustaw(1); SPR(r.zadane(4000) == 25); r.stoj(true, 4000); SPR(r.zadane(4000) == 0); r.stoj(false, 0); r.ustaw_cichy(0); SPR(r.zadane(4000) == 32); }
   auto p = pytanie(80); SPR(ocen(p, odp(p, 4, 0, 0) ^ 1) == W_PARZYSTOSC && ocen(p, odp(pytanie(81), 4, 0, 0)) == W_INNE);
   printf("%d/%d\n", ile_t - zle, ile_t); return zle != 0;
 }

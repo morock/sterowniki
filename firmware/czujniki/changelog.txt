@@ -3,7 +3,9 @@ Wersja osobno dla każdej płytki (substitution "wersja" w pliku płytki),
 widoczna w panelu WWW i w Home Assistancie ("Oprogramowanie").
 ==========================================================================
 
-Rekuperator przez OpenTherm (Wemos 0.4.7, ESP32 0.4.9) - 2026-12-28
+Rekuperator przez OpenTherm (Wemos 0.4.7, ESP32 0.5.0) - 2026-12-28
+  - ESP32: cicha noc. W wybranych godzinach (na początek 22:00-6:00) bieg 1 pracuje z mniejszym wydatkiem, 50-70 m3/h (na początek 55). Biegi 2 i 3, wietrzenie i boost działają jak dotąd. Wyłączona, dopóki się jej nie włączy.
+  - ESP32: godziny harmonogramu jednym wierszem na stronie modułu i w Home Assistancie, np. "06:30 1, 16:00 2, 22:00 1".
   - ESP32 w domu: moc, prąd i napięcie rekuperatora z miernika w Home Assistancie, obok przepływu i ciśnień.
   - ESP32: przyciski próby nadciśnienia i podciśnienia (parametr I1, różnica 100 m3/h). Tylko na biegu 3, najpierw próbne 20 m3/h, najwyżej 15 minut; potem, przy usterce, zmianie biegu i po restarcie modułu I1 samo wraca na 0.
   - Odczyt Brink HR Small bez błędów: przepływy, ciśnienia, temperatury, kod, filtr, nastawy U1-U3. Moduły z ekranem (od 0.79) pokazują wszystko naraz.
