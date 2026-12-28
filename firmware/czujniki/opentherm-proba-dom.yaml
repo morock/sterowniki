@@ -98,7 +98,7 @@ interval:
           ot::ekranik.nastepna(l, millis(), wifi::global_wifi_component->is_connected() ? id(ip_tekst).state : std::string());
           id(ekran).update();
           if (!l.wiersz.empty()) ESP_LOGI("ot", "%s", l.wiersz.c_str());
-          else if (l.wynik != ot::W_OK) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
+          else if (l.wynik != ot::W_DOBRZE) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
   # moduł "Rekuperacja" w sieci modułów z ekranem
   - interval: 50ms
     then:

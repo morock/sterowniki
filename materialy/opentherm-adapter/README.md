@@ -26,3 +26,9 @@ Przepływ (60-63), ciśnienia (64-67) i wydajność (ID 77) były zerowe, bo wen
 
 **Pułapka:** po wykryciu OpenTherm HR Small staje na 0, dopóki nie dostanie wydatku (WRITE-DATA ID 71, 0-100 %). Sam podgląd zatrzymuje wentylację. Program 0.3.0 po starcie zawsze zadaje bieg 1 i powtarza polecenie co 8 s;
 biegi 39 / 56 / 83 % to 70 / 100 / 150 z 180 m³/h (przelicznik do potwierdzenia przepływem). Przełącznik ścienny na 2 i 3 ma pierwszeństwo. Nie sprawdzono jeszcze, co się dzieje po utracie Wemosa.
+
+**Próba biegów 28.12 (0.3.0):** rekuperator przyjął polecenia 56 % i 83 % (WRITE-ACK), ale przez 2 x 90 s nic się nie zmieniło: przepływ 70 / 70, ID 77 = 31 %.
+Czyli przyjęcie polecenia nie znaczy, że steruje. Bieg 1 też pewnie pochodzi z samego rekuperatora: 70 m³/h było już 8 s po starcie Wemosa, a wcześniej gniazdko odłączyło prąd.
+Różnica wobec działającego projektu brink_openhab: tam stale czytany jest też stan (ID 70), u nas ta prośba jest wyłączona przełącznikiem. Do sprawdzenia: włączyć ją i powtórzyć bieg 2.
+
+**ESP32:** `rekuperacja-opentherm-dom.yaml`, adapter na GPIO22 (nadawanie, żółty) i GPIO21 (odbiór, pomarańczowy), obok przekaźników. Skompilowane, na płytce niesprawdzone.

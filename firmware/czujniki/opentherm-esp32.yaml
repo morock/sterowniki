@@ -31,7 +31,7 @@ interval:
           if (!ot::obsluz()) return;
           auto &l = ot::lacze;
           if (!l.wiersz.empty()) ESP_LOGI("ot", "%s", l.wiersz.c_str());
-          else if (l.wynik != ot::W_OK && l.odb.zbocza) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
+          else if (l.wynik != ot::W_DOBRZE && l.odb.zbocza) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
   - interval: 1s
     then:
       - lambda: |-

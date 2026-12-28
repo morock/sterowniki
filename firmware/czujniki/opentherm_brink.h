@@ -27,7 +27,7 @@ inline uint32_t polecenie(uint8_t proc) {
   const uint32_t r = 0x10000000u | (uint32_t) ID_WYDATEK << 16 | (proc > 100 ? 100 : proc);
   return nieparzyste(r) ? r | 0x80000000u : r;
 }
-enum Wynik : uint8_t { W_OK, W_NIEZNANE, W_ZLE_DANE, W_PARZYSTOSC, W_INNE, W_ZAKLOCENIE, W_CISZA };
+enum Wynik : uint8_t { W_DOBRZE, W_NIEZNANE, W_ZLE_DANE, W_PARZYSTOSC, W_INNE, W_ZAKLOCENIE, W_CISZA };
 inline const char *opis(Wynik w) {
   static const char *const O[] = {"OK", "rekuperator nie zna tego parametru", "zle dane", "blad parzystosci",
                                   "odpowiedz na co innego", "zaklocenie", "brak odpowiedzi"};
@@ -38,8 +38,8 @@ inline Wynik ocen(uint32_t pyt, uint32_t odp) {
   if (((odp ^ pyt) >> 16 & 0xFF) != 0) return W_INNE;
   const bool zapis = (pyt >> 28 & 7) == 1;
   switch (odp >> 28 & 7) {
-    case 4: return zapis ? W_INNE : W_OK;  // READ-ACK
-    case 5: return zapis ? W_OK : W_INNE;  // WRITE-ACK
+    case 4: return zapis ? W_INNE : W_DOBRZE;  // READ-ACK
+    case 5: return zapis ? W_DOBRZE : W_INNE;  // WRITE-ACK
     case 6: return W_ZLE_DANE;   // DATA-INVALID
     case 7: return W_NIEZNANE;   // UNKNOWN-DATAID
     default: return W_INNE;
@@ -181,8 +181,8 @@ struct Lacze {
     odb.stan = Odbiornik::SPI;
     if ((int32_t) (nastepne - ms) < 150) nastepne = ms + 150;  // co najmniej 100 ms przerwy po odpowiedzi
     if (wynik <= W_ZLE_DANE) ostatnie_ok = ms;                 // rekuperator się odezwał
-    if (wynik == W_OK && pisze) d.ok++, przyjeto = nz(ms);
-    else if (wynik == W_OK) d.ok++, d.przyjmij(teraz, r);
+    if (wynik == W_DOBRZE && pisze) d.ok++, przyjeto = nz(ms);
+    else if (wynik == W_DOBRZE) d.ok++, d.przyjmij(teraz, r);
     else if (wynik == W_CISZA) d.cisz++;
     else if (wynik > W_ZLE_DANE) d.bledow++;
     if (!polaczony(ms)) d.brak();
@@ -190,7 +190,7 @@ struct Lacze {
     if (spis >= 0 && !pisze) {
       char b[96];
       const int k = snprintf(b, sizeof b, teraz.id == 89 ? "SPIS ID 89 TSP %u: " : "SPIS ID %u: ", teraz.id == 89 ? teraz.tsp : teraz.id);
-      if (wynik == W_OK) snprintf(b + k, sizeof b - k, "HB %u LB %u (%.2f)", (unsigned) (r >> 8 & 255), (unsigned) (r & 255), f88(r));
+      if (wynik == W_DOBRZE) snprintf(b + k, sizeof b - k, "HB %u LB %u (%.2f)", (unsigned) (r >> 8 & 255), (unsigned) (r & 255), f88(r));
       else snprintf(b + k, sizeof b - k, "%s", opis(wynik));
       wiersz = b;
       if (++spis >= SPIS) spis = -1;
