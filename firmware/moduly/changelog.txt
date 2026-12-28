@@ -31,6 +31,7 @@ v0.78 - 2026-12-28 (testowa, lista czujników)
   - Szukaj urządzeń: moduł porównuje wynik z zapisaną listą. Bez zmian pokazuje "Wszystko OK", nowe czujniki czekają na Dodaj,
     a te, które milczą, zostają na liście jako "nie odpowiada". Usunąć je może tylko użytkownik.
   - Czujnik przełożony na inne piny zastępuje dawny wpis. Zapisany DHT22 albo DS18B20 wraca sam, gdy znów się go podłączy.
+  - Poprawki: ciśnienie w wysokim kaflu nie nachodzi na napis, a długa nazwa modułu w Info nie zasłania podpisu.
   - Nowej wersji programu moduł szuka 90 sekund po starcie, gdy nikt nie dotyka ekranu i nie trwa inne połączenie, żeby zostawało więcej wolnej pamięci.
 
 v0.77 - 2026-12-28 (testowa, ciśnienie)

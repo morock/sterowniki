@@ -251,3 +251,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - **28.12, 0.77 w kanale testowym; 0.78 (gałąź, niewydane):** ponowne szukanie porównuje wynik z zapisaną listą (`lista_urz.h`, test 14/14): „Wszystko OK”, nowe czekają na Dodaj, milczące zostają jako „nie odpowiada”.
   Pierwsze sprawdzenie aktualizacji 90 s po starcie i w spokojnej chwili (`nowosci.h`, test 19/19), zużycie RAM-u trafia do logu. Decyzje właściciela: jeden rdzeń, encje HA i przebudowa ekranu głównego odłożone.
   Pomyłka: plik 0.77 wgrany w nocy kablem na Mobilna1 miał adres kanału stabilnego, więc sam by się nie aktualizował; lokalny skrypt budowy poprawiony.
+  Strona: Bociek w przeglądarce (prawdziwe ekrany 0.77 do klikania, PL i EN) opublikowany. Próba 0.78 na Mobilna1 czeka: płytka była odłączona od USB. Publiczna 2,8" ma już tylko 400 B wolnego flasha.

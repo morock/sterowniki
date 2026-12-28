@@ -814,6 +814,8 @@ inline void odswiez_kafel(KafUI &k, const Karta &d, int nr) {
   // dwa wiersze małą czcionką; długie słowa nie mieszczą się w dużych cyfrach
   const lv_font_t *f = d.w.find('\n') != std::string::npos ? &lv_font_montserrat_12
                        : k.fw == &pogoda::cyfry_28 && d.w.find_first_of("abcdefghijklmnoprstuwyz") != std::string::npos ? &lv_font_montserrat_20 : k.fw;
+  // np. "1004 hPa" obok "Cisnienie" w kaflu szerokości 150
+  if (f == &lv_font_montserrat_20 && !k.waski && szer_tekstu(&lv_font_montserrat_12, d.n) + szer_tekstu(f, d.w) > lv_obj_get_style_width(lv_obj_get_parent(k.w), LV_PART_MAIN) - 16) f = &lv_font_montserrat_16;
   if (lv_obj_get_style_text_font(k.w, LV_PART_MAIN) != f) lv_obj_set_style_text_font(k.w, f, 0);
   u_txt(k.w, d.w);
   u_kolor(k.n, d.kn);

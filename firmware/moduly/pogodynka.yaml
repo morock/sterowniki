@@ -983,7 +983,7 @@ script:
           info_ustaw(I_DOTYK, id(dotyk_txt));
           info_ustaw(I_DOTYK_TRYB, opis_dotyku((int) id(dotyk_tryb).active_index().value_or(1)));
 
-          info_ustaw(I_NAZWA, bez_ogonkow("${friendly_name}") + "  (${device_name})");
+          info_ustaw(I_NAZWA, bez_ogonkow("${friendly_name}") + (sizeof("${friendly_name}${device_name}") > 28 ? "" : "  (${device_name})"));  // dłuższe zasłania podpis
           info_ustaw(I_PROGRAM, "EspTool ${program} v${wersja}");
           info_ustaw(I_KOMPILACJA, data_kompilacji());
           info_ustaw(I_ESPHOME, std::string(id(esphome_wersja).state).substr(0, std::string(id(esphome_wersja).state).find(" (")));
