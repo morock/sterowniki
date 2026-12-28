@@ -36,3 +36,14 @@ na stałym ciśnieniu (duży opór), C6 = to samo dla wywiewu. Najpewniej więc 
 Samo włączenie pytania o stan (ID 70) nic nie zmieniło w pracy na biegu 1.
 
 **ESP32:** `rekuperacja-opentherm-dom.yaml`, adapter na GPIO22 (nadawanie, żółty) i GPIO21 (odbiór, pomarańczowy), obok przekaźników. Skompilowane, na płytce niesprawdzone.
+
+**Sterowanie działa (28.12, po odłączeniu sterownika ściennego):** z podłączonym sterownikiem rekuperator tylko potwierdzał polecenia, bez niego zmienia wydatek po ok. 10-20 s. Średnie z ostatnich 30 s, filtr na czerpni założony:
+
+| Bieg (zadane) | ID 77 | Nawiew / wywiew m³/h | Ciśnienie nawiew / wywiew Pa |
+|---|---|---|---|
+| 1 (39 %) | 38 % | 69 / 86 | 90 / 64 |
+| 2 (56 %) | 55 % | 81 / 123 | 188 / 149 |
+| 3 (83 %) | 82 % | 132 / 183 (nawiew jeszcze rósł) | 354 / 249 |
+
+Wywiew pokazuje przelicznik: 100 % to ok. 220 m³/h, a nie 180. Biegi 70 / 100 / 150 m³/h to więc ok. 32 / 45 / 68 %; poprawić po pomiarze bez filtra (żeby porównanie było przy tych samych %).
+Nawiew nie dochodzi do zadanego przepływu (kod 3 na każdym biegu): duży opór od strony czerpni albo kanałów nawiewu.
