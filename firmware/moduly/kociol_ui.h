@@ -603,9 +603,9 @@ inline void buduj_zasyp(lv_obj_t *l) {  // ekran "Wegiel"
   static const char *const T1[4] = {"-5", "-1", "+1", "+5"};
   kui.a[2] = u_wpis(k, wpis_cb, 1, 5, T1);
   lv_obj_t *r = u_rzad(k, 32);
-  static const char *const T2[3] = {"25 kg", "500 kg", "Do pelna"};
-  static const int V2[3] = {25, 500, 0};
-  for (int i = 0; i < 3; i++) lv_obj_set_flex_grow(u_przycisk(r, T2[i], wpis_ustaw_cb, LV_EVENT_CLICKED, V2[i]), 1);
+  static const char *const T2[4] = {"25 kg", "50 kg", "100 kg", "Do pelna"};
+  static const int V2[4] = {25, 50, 100, 0};
+  for (int i = 0; i < 4; i++) lv_obj_set_flex_grow(u_przycisk(r, T2[i], wpis_ustaw_cb, LV_EVENT_CLICKED, V2[i]), 1);
   u_przycisk_szer(k, LV_SYMBOL_OK " Dodaj zaladunek", LV_EVENT_CLICKED, A_DODAJ_PYTAJ, 0x2E7D32);
   u_przycisk_szer(k, "Ustaw jako stan zasobnika (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_USTAW_STAN, 0, F12);
   u_opis(k, "Dodaj = dosypany wegiel. Ustaw jako stan = korekta, gdy wiesz, ile wegla jest.");

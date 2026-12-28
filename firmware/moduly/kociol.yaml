@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.83"
+  wersja: "0.84"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -77,7 +77,7 @@ substitutions:
   akw_ds4: "DS4"
   # --- wartości przejęte ze starego programu EspminiA v0.45 (działają przy pierwszym starcie) ---
   koc_gramy: "21"             # gramy na jedno załączenie / impuls podajnika
-  koc_zasobnik: "600"         # pojemność zasobnika, kg (ostatni zasyp: 585 kg)
+  koc_zasobnik: "250"         # pojemność zasobnika, kg
   koc_tona: "1450"            # cena węgla, zł za tonę
   koc_razem_kg: "505.9"       # licznik "od początku"
   koc_razem_imp: "24092"

@@ -8,6 +8,9 @@ Notatnik pomysłów. Nowe dopisuj na dole właściwej listy, z datą. Zrobione p
 3. W wolnej chwili: T-Display 1,14" (wykres baterii i nauka pojemności, pilot, połączenie z Miernikiem) oraz moduły z ekranem:
    układanie i nazywanie kafelków, raport z pracy czujników. **Zrobione w 0.83 (na płytce niesprawdzone).**
 
+**Przy następnym wgraniu na kocioł (prośba użytkownika, 28.12.2026):** pojemność zasobnika 250 kg i klawisze 25 / 50 / 100 kg / Do pełna (w kodzie od 0.84).
+Domyślna wartość działa tylko, gdy moduł nie ma zapisanej własnej: po wgraniu sprawdzić „Pojemność zasobnika” i w razie potrzeby ustawić 250.
+
 Program awaryjny: ekrany „Sieć” i „Bateria”, WPS, wpisywanie hasła i własna sieć modułu sprawdzone przez użytkownika (28.12.2026).
 
 ## Propozycja na wersję po 0.83: łączenie modułów bez przeglądarki (28.12.2026, czeka na decyzję)
