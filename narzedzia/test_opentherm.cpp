@@ -89,15 +89,14 @@ int main() {
     { Lacze q; Rek k; k.i1 = 200, zapamietane = 1; q.i1.zapamietaj = [](bool b) { zapamietane = b; }; q.i1.wracaj("restart", t); sek(q, k, 15); SPR(k.i1 == 100 && !zapamietane); }
     { Lacze q; Rek k; k.przyjmuje = false, zapamietane = 0, zapisow = 0; nowy(q, k, 100); sek(q, k, 60); SPR(k.i1 == 100 && k.najw == 100 && !zapamietane && zapisow == 5 && q.i1.tekst() == "rekuperator nie przyjal"); }
     { Lacze q; Rek k; k.i1 = 115, zapisow = 0, zapamietane = 0; nowy(q, k, 100); sek(q, k, 30); SPR(k.i1 == 115 && !zapisow && !zapamietane); }  // ustawione przez człowieka
-    { Lacze q; Rek k; zapisow = 0; nowy(q, k, 100); q.ustaw(1); sek(q, k, 30); SPR(!zapisow); q.proba(100, t); sek(q, k, 10); SPR(!zapisow && q.i1.tekst() == "tylko na biegu 3"); }
+    { Lacze q; Rek k; zapisow = 0; nowy(q, k, 100); q.ustaw(1); sek(q, k, 30); SPR(!zapisow); q.proba(100, t); sek(q, k, 10); SPR(!zapisow && q.i1.tekst() == "potrzebne 150 m3/h"); }
   }
-  { Noc n; SPR(n.dobra() && !n.trwa(1380) && n.proc() == 25); n.wl = 1;
-    SPR(n.trwa(1320) && n.trwa(1439) && n.trwa(0) && n.trwa(359) && !n.trwa(360) && !n.trwa(1319) && !n.trwa(-1));
-    n.od = 60, n.do_ = 120; SPR(n.trwa(60) && !n.trwa(120) && !n.trwa(59)); n.do_ = 60; SPR(!n.trwa(60) && !n.trwa(0));
-    n.m3h = 50; SPR(n.proc() == 23); n.m3h = 70; SPR(n.proc() == procent(1)); n.m3h = 40; SPR(!n.dobra());
-    Lacze r; r.nastepne_pytanie(1000); r.ustaw_cichy(25); SPR(r.cicho() && r.nastepne_pytanie(2000) == polecenie(25));  // od razu, nie po 8 s
-    r.ustaw_cichy(25); SPR(r.polecono == 2000); r.ustaw(3); SPR(!r.cicho() && r.zadane(3000) == 68); r.ustaw_reczny(90, 3000); SPR(r.zadane(3000) == 90);
-    r.ustaw(1); SPR(r.zadane(4000) == 25); r.stoj(true, 4000); SPR(r.zadane(4000) == 0); r.stoj(false, 0); r.ustaw_cichy(0); SPR(r.zadane(4000) == 32); }
+  { SPR(procent_m3h(40) == 18 && procent_m3h(70) == procent(1) && procent_m3h(100) == procent(2) && procent_m3h(150) == procent(3) && procent_m3h(130) == 59 && procent_m3h(160) == 73 && procent_m3h(0) == 18 && procent_m3h(999) == 82);
+    Lacze r; r.ustaw(4); SPR(r.bieg == 1);  // bez tabeli tylko 3 biegi
+    const int P[5] = {40, 70, 100, 130, 160}; r.nastepne_pytanie(1000); for (int b = 1; b <= 5; b++) r.ustaw_proc(b, procent_m3h(P[b - 1]));
+    SPR(r.nastepne_pytanie(2000) == polecenie(18)); r.ustaw_proc(1, 18); SPR(r.polecono == 2000);
+    for (int b = 1; b <= 5; b++) { r.ustaw(b); SPR(r.bieg == b && r.nastepne_pytanie(3000) == polecenie(procent_m3h(P[b - 1]))); }
+    r.ustaw(6); r.ustaw(0); SPR(r.bieg == 5); r.d.nawiew = r.d.wywiew = 160; r.ostatnie_ok = 3000; r.d.ok = 1; SPR(!r.polaczony(3000) || !r.przeszkoda(3000)); r.ustaw(4); SPR(r.przeszkoda(3000)); }
   auto p = pytanie(80); SPR(ocen(p, odp(p, 4, 0, 0) ^ 1) == W_PARZYSTOSC && ocen(p, odp(pytanie(81), 4, 0, 0)) == W_INNE);
   printf("%d/%d\n", ile_t - zle, ile_t); return zle != 0;
 }

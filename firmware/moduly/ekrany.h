@@ -972,7 +972,7 @@ inline void odswiez_rekuperacje() {
   podpisz(s, M_REKUPERACJA, TL("Rekuperacja"));
   // nagłówek: co robi teraz i co dalej
   std::string h = harm_opis();
-  s.tryb = !ok ? std::string(TL("brak danych")) : d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : d.boost ? std::string("boost") : std::string(TL(tryb_txt(d.u.tryb)));
+  s.tryb = !ok ? std::string(TL("brak danych")) : d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz + rek.piec_biegow()) : d.boost ? std::string("boost") : std::string(TL(tryb_txt(d.u.tryb)));
   if (ok && !h.empty()) s.tryb += ", " + h;
   podpisz_naglowek(s);
 
@@ -1029,6 +1029,24 @@ inline void odswiez_rekuperacje() {
   #endif
 
   // przyciski
+  u_przycisk_kolor(kui.rb[7], d.u.harm_wl ? 0x1E88E5 : 0x37474F);
+  u_przycisk_kolor(kui.rb[8], d.boost ? 0xE09000 : d.u.boost_wl ? 0x1E88E5 : 0x37474F);
+  #ifdef Z_REK_OT
+  if (rek.piec_biegow()) {  // "1: 40" .. "5: 160", OFF, wietrzenie na godzinę (rek_cb)
+    for (int i = 0; i < 5; i++) {
+      u_txt(lv_obj_get_child(kui.rb[i], 0), std::to_string(i + 1) + ": " + std::to_string(rek.m3h(i + 1)));
+      u_przycisk_kolor(kui.rb[i], d.u.tryb == (i < 3 ? i + 1 : i + 2) || (i == 1 && !d.u.tryb) ? 0x1E88E5 : 0x37474F);
+    }
+    u_przycisk_kolor(kui.rb[5], d.u.tryb == TRYB_OFF ? 0xB23A3A : 0x37474F);
+    u_txt(lv_obj_get_child(kui.rb[5], 0), d.u.tryb == TRYB_OFF ? TL("Wlacz") : "OFF");
+    u_przycisk_kolor(kui.rb[6], d.wietrz ? 0x1E88E5 : 0x37474F);
+    u_txt(lv_obj_get_child(kui.rb[6], 0), d.wietrz ? esphome::str_sprintf("%u:%02u", (unsigned) (d.wietrz_s / 60), (unsigned) (d.wietrz_s % 60))
+                                                   : esphome::str_sprintf("Wietrz %d", 4));
+    return;
+  }
+  static const char *const T[4] = {"Auto", "1", "2", "3"};
+  for (int i = 0; i < 4; i++) u_txt(lv_obj_get_child(kui.rb[i], 0), T[i]);
+  #endif
   for (int i = 0; i < 4; i++) u_przycisk_kolor(kui.rb[i], d.u.tryb == i ? 0x1E88E5 : 0x37474F);
   u_przycisk_kolor(kui.rb[4], d.u.tryb == TRYB_OFF ? 0xB23A3A : 0x37474F);
   u_txt(lv_obj_get_child(kui.rb[4], 0), d.u.tryb == TRYB_OFF ? TL("Wlacz") : "OFF");
@@ -1037,8 +1055,6 @@ inline void odswiez_rekuperacje() {
     u_txt(lv_obj_get_child(kui.rb[3 + i], 0), d.wietrz == i ? esphome::str_sprintf("%u:%02u", (unsigned) (d.wietrz_s / 60), (unsigned) (d.wietrz_s % 60))
                                                               : esphome::str_sprintf("Wietrz %d", i));
   }
-  u_przycisk_kolor(kui.rb[7], d.u.harm_wl ? 0x1E88E5 : 0x37474F);
-  u_przycisk_kolor(kui.rb[8], d.boost ? 0xE09000 : d.u.boost_wl ? 0x1E88E5 : 0x37474F);
 }
 
 inline void dane_widoku(Strona &s) {

@@ -38,10 +38,24 @@ static const char *const PUNKT_TXT[REK_PUNKTOW] = {"Czerpnia", "Nawiew", "Wyciag
 static const int ZRODEL = 7;
 static const char *const ZRODLO_TXT[ZRODEL] = {"-", "DHT IO22", "DHT IO27", "DS1", "DS2", "DS3", "DS4"};
 
+// ekran parametrów tam, gdzie jest na niego miejsce (zwykły program 2,8" ma już pełną pamięć)
+#if defined(Z_BME) || defined(PLYTKA35) || defined(PLYTKA35R) || defined(PLYTKA43) || defined(PLYTKA7)
+#define Z_REK_OT
+#endif
+#ifdef Z_REK_OT
+// v0.80: rekuperator z OpenTherm ma 5 biegów; tryb 5 i 6 = biegi 4 i 5 (4 to od początku OFF)
+static const int TRYB_MAX = 6;
+inline const char *tryb_txt(int t) {
+  static const char *const T[7] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF", "Bieg 4", "Bieg 5"};
+  return t < 0 ? "-- wyl --" : t <= TRYB_MAX ? T[t] : "?";
+}
+#else
+static const int TRYB_MAX = TRYB_OFF;
 inline const char *tryb_txt(int t) {
   static const char *const T[5] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF"};
   return t < 0 ? "-- wyl --" : t <= 4 ? T[t] : "?";
 }
+#endif
 inline std::string hhmm(int m) { return esphome::str_sprintf("%02d:%02d", (m / 60) % 24, m % 60); }
 
 struct RekUst {
@@ -89,17 +103,13 @@ struct RekOt {
   uint8_t moc, zadane;              // %
   uint8_t kod, komunikat, mroz, stan;  // ID 72, TSP 54, TSP 68, ID 70 (bit 0 usterka, bit 5 filtr)
   uint8_t flagi, rez;               // bit 0 łączność, bit 1 rekuperator przyjmuje bieg
-  uint8_t rez2[2];
+  uint8_t m3h45[2];                 // v0.80: przepływy biegów 4 i 5, m3/h; 0 = tylko 3 biegi
   uint32_t dobre, zle;
 };
 static_assert(sizeof(RekOt) == 36, "RekOt");
 // punkty wykresu z OpenTherm (0.79 / 0.4.4): ciśnienie nawiewu, wywiewu (Pa) i przepływ nawiewu (m3/h), wartości x10 jak ciśnienie powietrza
 static const int REK_OT0 = REK_PUNKTOW + 1, REK_OT_ILE = 3;
 inline int16_t rek_ot_punkt(const RekOt &o, int i) { return i == 0 ? o.cisn_naw : i == 1 ? o.cisn_wyw : o.nawiew; }
-// ekran parametrów tam, gdzie jest na niego miejsce (zwykły program 2,8" ma już pełną pamięć)
-#if defined(Z_BME) || defined(PLYTKA35) || defined(PLYTKA35R) || defined(PLYTKA43) || defined(PLYTKA7)
-#define Z_REK_OT
-#endif
 inline void rek_dod_puste(RekDod &x) {
   memset(&x, 0, sizeof(x));
   x.bmp_t = x.bmp_p = NAN;
@@ -124,7 +134,10 @@ inline int harm_teraz(const RekUst &u, int m, int &od, int &nast, int &nast_tryb
   nast_tryb = u.harm_tryb[n];
   return u.harm_tryb[best];
 }
-inline int nastepny_tryb(int t) { return t == -1 ? TRYB_OFF : t == TRYB_OFF ? 0 : t == 3 ? -1 : t + 1; }
+inline int nastepny_tryb(int t, bool piec = false) {  // piec = 5 biegów
+  if (t == 3 && piec) return TRYB_OFF + 1;
+  return t == -1 ? TRYB_OFF : t == TRYB_OFF ? 0 : t == 3 || t == TRYB_MAX ? -1 : t + 1;
+}
 
 // polecenia (ekran tego modułu, Home Assistant, inne moduły)
 // v0.27+: ustawienia z innego modułu: P_REK_ZRODLO (ts = punkt), P_REK_PRZEPLYW (ts = bieg 0..2),
@@ -140,6 +153,10 @@ class Rekuperator {
   RekOt ot{};
   uint32_t ot_kiedy = 0;  // 0 = pokazywany rekuperator nie ma OpenTherm
   bool ot_jest(uint32_t ms) const { return ot_kiedy && ms - ot_kiedy < 10000; }
+  bool piec_biegow() const { return ot_kiedy && ot.m3h45[0]; }
+  int m3h(int b) const { return b > 3 ? ot.m3h45[b - 4] : d.u.przeplyw[b - 1]; }  // bieg 1-5
+#else
+  bool piec_biegow() const { return false; }
 #endif
   std::function<void(Kat, const std::string &)> log;
   bool zmiana = false;
@@ -189,7 +206,10 @@ class Rekuperator {
 
   int przeplyw() const {  // Auto: sterownik rekuperatora bez sygnału = bieg 1
     if (d.u.tryb == TRYB_OFF) return 0;
-    return d.u.przeplyw[d.u.tryb ? d.u.tryb - 1 : 0];
+    #ifdef Z_REK_OT
+    if (piec_biegow()) return m3h(d.u.tryb > TRYB_OFF ? d.u.tryb - 1 : d.u.tryb ? d.u.tryb : 2);
+    #endif
+    return d.u.przeplyw[d.u.tryb && d.u.tryb < TRYB_OFF ? d.u.tryb - 1 : 0];
   }
   // szacunek z pomiarów Renovent HR Small 180: 80 m3/h ~36 W, 105 ~52 W, 150 ~80 W
   float moc() const { return przeplyw() <= 0 ? 0 : std::max(5.0f, 0.63f * przeplyw() - 14.0f); }

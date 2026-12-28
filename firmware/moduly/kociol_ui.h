@@ -397,8 +397,15 @@ inline void rek_polec(int co, float v, uint32_t ts = 0) {
 }
 inline void rek_cb(lv_event_t *e) {  // 0..4 tryb, 5 / 6 wietrzenie 2 / 3, 7 boost
   int n = (int) (intptr_t) lv_event_get_user_data(e);
-  if (n == 7) rek_polec(P_REK_BOOST_WL, !rek.d.u.boost_wl);
-  else if (n == TRYB_OFF && rek.d.u.tryb == TRYB_OFF) rek_polec(P_REK_ON, 0);
+  if (n == 7) return rek_polec(P_REK_BOOST_WL, !rek.d.u.boost_wl);
+  #ifdef Z_REK_OT
+  if (rek.piec_biegow()) {  // górny rząd: biegi 1-5, dolny: OFF i wietrzenie
+    if (n < 5) return rek_polec(P_REK_TRYB, n < 3 ? n + 1 : n + 2);
+    if (n == 6) return rek_polec(P_REK_WIETRZ, 3);
+    n = TRYB_OFF;
+  }
+  #endif
+  if (n == TRYB_OFF && rek.d.u.tryb == TRYB_OFF) rek_polec(P_REK_ON, 0);
   else if (n <= TRYB_OFF) rek_polec(P_REK_TRYB, n);
   else rek_polec(P_REK_WIETRZ, n - 3);
 }
@@ -438,7 +445,15 @@ struct RekZdalne {
         if (rek.dod.zrodel) rek.dod.zr[x.ts] = (uint8_t) x.v;
         else u.zrodlo[x.ts] = (uint8_t) x.v;
         break;
-      case P_REK_PRZEPLYW: u.przeplyw[x.ts] = (int16_t) x.v; break;
+      case P_REK_PRZEPLYW:
+        #ifdef Z_REK_OT
+        if (x.ts > 2) {
+          rek.ot.m3h45[(x.ts - 3) & 1] = (uint8_t) x.v;
+          break;
+        }
+        #endif
+        u.przeplyw[x.ts] = (int16_t) x.v;
+        break;
       case P_REK_BOOST_WL: u.boost_wl = x.v != 0; break;
       case P_REK_PROG_BOOST: u.prog_boost = x.v; break;
       case P_REK_PROG_OBL: u.prog_obl = x.v; break;
@@ -1190,7 +1205,7 @@ inline void harm_cb(lv_event_t *e) {  // nr * 4 + 0 godzina -30 min, 1 +30 min, 
   if (n == 100) return rek_polec(P_REK_HARM_WL, !rek.d.u.harm_wl);
   int g = rek.d.u.harm_godz[i], t = rek.d.u.harm_tryb[i];
   if (co < 2) g = (g + (co ? 30 : -30) + 1440) % 1440;
-  else t = nastepny_tryb(t);
+  else t = nastepny_tryb(t, rek.piec_biegow());
   rek_polec(P_REK_HARM, t, (uint32_t) i << 16 | g);
 }
 inline void buduj_harm(lv_obj_t *l) {
@@ -1599,14 +1614,13 @@ inline void odswiez_harm() {
   if (kui.a[0]) u_przycisk_kolor(lv_obj_get_parent(kui.a[0]), u.harm_wl ? 0x1E88E5 : 0x37474F);
   std::string h = harm_opis();
   u_txt(kui.a[1], std::string(TL("Teraz ")) + TL(tryb_txt(rek.d.u.tryb)) + (h.empty() ? "" : ",  " + h));
-  static const uint32_t K[5] = {0x1E88E5, 0x37474F, 0x37474F, 0x37474F, 0xB23A3A};
   for (int i = 0; i < HARM_N; i++) {
     if (!kui.zal[i]) return;
     int t = u.harm_tryb[i];
     u_txt(kui.zal[i], hhmm(u.harm_godz[i]));
     u_kolor(kui.zal[i], t < 0 ? 0x56606B : 0xFFFFFF);
     u_txt(kui.wart[i], tryb_txt(t));
-    u_przycisk_kolor(lv_obj_get_parent(kui.wart[i]), t < 0 ? 0x2C3846 : K[t]);
+    u_przycisk_kolor(lv_obj_get_parent(kui.wart[i]), t < 0 ? 0x2C3846 : t == TRYB_OFF ? 0xB23A3A : t ? 0x37474F : 0x1E88E5);
   }
 }
 

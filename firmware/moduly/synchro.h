@@ -508,7 +508,10 @@ class Synchro {
     } else if (h.typ == S_REK && chce_rola == M_REKUPERACJA) {
       if (!wez_(rek.d, ile)) return;
       rek.d.u.tryb = std::min<uint8_t>(rek.d.u.tryb, TRYB_OFF);
-      for (auto &x : rek.d.u.harm_tryb) x = std::max<int>(-1, std::min<int>(x, TRYB_OFF));
+      #ifdef Z_REK_OT
+      if (rek.d.u.tryb == 3 && rek.d.u.ost_bieg > TRYB_OFF && rek.d.u.ost_bieg <= TRYB_MAX) rek.d.u.tryb = rek.d.u.ost_bieg;  // biegi 4 i 5
+      #endif
+      for (auto &x : rek.d.u.harm_tryb) x = std::max<int>(-1, std::min<int>(x, TRYB_MAX));
       potwierdzenie_(true, rek.d.ost_polecenie, rek.d.ost_wynik);
       if (!ost_dane_ || dane_rola_ != M_REKUPERACJA) ESP_LOGI(TAG_S, "Rekuperator: dane z %s, tryb %u", h.nazwa, rek.d.u.tryb);
       if (po_rek) po_rek();

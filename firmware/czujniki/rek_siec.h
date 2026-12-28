@@ -42,8 +42,11 @@ static const char *const ZRODLO_TXT[ZRODEL] = {"-", "DHT 1", "DHT 2", "DHT 3", "
 static const char *const PUNKT_TXT[REK_OT0 + REK_OT_ILE] = {"Czerpnia", "Nawiew", "Wyciag", "Wyrzut", "Cisnienie", "Cisn. nawiewu", "Cisn. wywiewu", "Przeplyw"};
 // v0.2.2: ciśnienie z BMP ma własny wykres: punkt REK_PUNKTOW, wiersz ZRODEL w historii, hPa x10 (temperatury x100)
 static const int WIERSZY = ZRODEL + 1 + REK_OT_ILE;  // dalej odczyty OpenTherm (REK_OT0...), też x10
-static const char *const TRYB_TXT[5] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF"};
-inline const char *tryb_txt(int t) { return t < 0 ? "-- wyl --" : t <= 4 ? TRYB_TXT[t] : "?"; }
+static const char *const TRYB_TXT[7] = {"Auto", "Bieg 1", "Bieg 2", "Bieg 3", "OFF", "Bieg 4", "Bieg 5"};
+// tryb 5 i 6 = biegi 4 i 5 (0.6.0, tylko z OpenTherm); 4 to od początku OFF i tak musi zostać, bo zna go sieć modułów
+inline int bieg_trybu(int t) { return t > TRYB_OFF ? t - 1 : t == TRYB_OFF ? 0 : t; }
+inline int tryb_biegu(int b) { return b > 3 ? b + 1 : b; }
+inline const char *tryb_txt(int t) { return t < 0 ? "-- wyl --" : t <= 6 ? TRYB_TXT[t] : "?"; }
 inline std::string hhmm(int m) { return esphome::str_sprintf("%02d:%02d", (m / 60) % 24, m % 60); }
 
 inline int32_t dni_od_1970(int y, unsigned m, unsigned d) {
@@ -79,7 +82,7 @@ inline int harm_teraz(const RekUst &u, int m, int &od, int &nast, int &nast_tryb
   return u.harm_tryb[best];
 }
 
-// Harmonogram jednym wierszem (panel WWW / HA): "06:30 1, 16:00 2, 22:00 1"; tryby A (Auto), 1-3, OFF; "-" = pusty.
+// Harmonogram jednym wierszem (panel WWW / HA): "06:30 1, 16:00 2, 22:00 1"; tryby A (Auto), 1-3 (z OpenTherm 1-5), OFF; "-" = pusty.
 inline std::string harm_tekst(const RekUst &u) {
   std::string s;
   int byl = -1;
@@ -90,12 +93,12 @@ inline std::string harm_tekst(const RekUst &u) {
     if (i < 0) break;
     byl = u.harm_godz[i];
     const int t = u.harm_tryb[i];
-    s += (s.empty() ? "" : ", ") + hhmm(byl) + " " + (t == 0 ? "A" : t == TRYB_OFF ? "OFF" : std::string(1, '0' + t));
+    s += (s.empty() ? "" : ", ") + hhmm(byl) + " " + (t == 0 ? "A" : t == TRYB_OFF ? "OFF" : std::string(1, '0' + bieg_trybu(t)));
   }
   return s.empty() ? "-" : s;
 }
 // false = coś niezrozumiałego, wtedy niczego nie zmienia
-inline bool harm_z_tekstu(const std::string &s, RekUst &u) {
+inline bool harm_z_tekstu(const std::string &s, RekUst &u, int biegow = 3) {
   int16_t g[HARM_N] = {};
   int8_t t[HARM_N];
   memset(t, -1, sizeof(t));
@@ -114,7 +117,7 @@ inline bool harm_z_tekstu(const std::string &s, RekUst &u) {
     int h, m, tr;
     if (n >= HARM_N || !liczba(h) || *p++ != ':' || !liczba(m) || h > 23 || m > 59 || *p++ != ' ') return false;
     while (*p == ' ') p++;
-    if (*p >= '1' && *p <= '3') tr = *p++ - '0';
+    if (*p >= '1' && *p <= '0' + biegow) tr = tryb_biegu(*p++ - '0');
     else if (!strncasecmp(p, "off", 3)) tr = TRYB_OFF, p += 3;
     else if (!strncasecmp(p, "auto", 4)) tr = 0, p += 4;
     else if (*p == 'A' || *p == 'a') tr = 0, p++;
@@ -165,6 +168,15 @@ class Rekuperator {
   std::function<void(int)> zastosuj;  // YAML: ustaw wybór trybu (przekaźniki)
   std::string ostatnie;       // ostatnie zdarzenie (do panelu / HA)
   AwarUst aw{};
+  // 0.6.0, OpenTherm: 5 biegów; YAML ustawia przed init(). Przepływy biegów 4 i 5 osobno, bo RekUst ma stały rozmiar.
+  int biegow = 3;
+  struct Biegi45 {
+    uint32_t magic;
+    int16_t m3h[2];
+  } b45{0, {130, 160}};
+  int m3h_biegu(int b) const { return b > 3 ? b45.m3h[b - 4] : d.u.przeplyw[b > 0 ? b - 1 : 0]; }
+  int tryb_max() const { return biegow > 3 ? biegow + 1 : TRYB_OFF; }
+  int bieg_teraz() const { return d.u.tryb ? bieg_trybu(d.u.tryb) : biegow > 3 ? 2 : 1; }  // Auto = zwykła praca w dzień
   uint32_t wstrzymaj_do = 0;  // test przekaźników biegów: do tej chwili (millis) bez przypominania co 10 s
   std::function<bool()> przekazniki_ok;  // YAML: przekaźniki na ekspanderze odpowiadają (puste = na GPIO)
 
@@ -190,11 +202,25 @@ class Rekuperator {
       d.u.ost_bieg = d.u.tryb && d.u.tryb != TRYB_OFF ? d.u.tryb : 1;
       zmien();
     }
+    if (biegow > 3) {
+      pref45_ = esphome::global_preferences->make_preference<Biegi45>(0x52454B42u);  // "REKB"
+      if (!pref45_.load(&b45) || b45.magic != REK_MAGIC) {  // pierwszy start z 5 biegami: przepływy od nowa
+        b45 = {REK_MAGIC, {130, 160}};
+        const int16_t P[3] = {40, 70, 100};
+        memcpy(d.u.przeplyw, P, sizeof(P));
+        // fabryczna lista miała postój od 20:00; nietkniętą zastępuje dzień i noc
+        if (harm_tekst(d.u) == "08:00 1, 14:00 2, 18:00 1, 20:00 OFF") harm_z_tekstu("06:00 2, 22:00 1", d.u);
+        else
+          for (auto &x : d.u.harm_tryb)  // własna lista: te same przepływy pod nowymi numerami (70, 100, MAX)
+            if (x > 0 && x < TRYB_OFF) x = x == 3 ? tryb_biegu(5) : x + 1;
+        zmien();
+      }
+    }
     pref_aw_ = esphome::global_preferences->make_preference<AwarUst>(0x52454B41u);  // "REKA"
     if (!pref_aw_.load(&aw) || aw.magic != AWAR_MAGIC) aw = {AWAR_MAGIC, 0, 0, 0};
     d.u.przekazniki = 1;  // przekaźniki na GPIO modułu, zawsze podłączone
     d.ekspander = 1;      // brak ekspandera - nie zgłaszać "ekspander nie odpowiada"
-    if (d.u.tryb > TRYB_OFF) d.u.tryb = 0;
+    if (d.u.tryb > tryb_max()) d.u.tryb = 0;
     for (auto &z : d.u.zrodlo)
       if (z >= ZRODEL) z = 0;
     for (auto &p : d.p) p.t = p.h = p.tmin = p.tmax = NAN;
@@ -220,6 +246,7 @@ class Rekuperator {
     if (d.wietrz) k.tryb = przed_;
     else if (d.boost) k.tryb = przed_boost_;
     pref_.save(&k);
+    if (biegow > 3) pref45_.save(&b45);
     pref_aw_.save(&aw);
   }
   // co godzinę i przy wyłączaniu (YAML: on_shutdown): po restarcie i aktualizacji wykresy zostają
@@ -244,12 +271,12 @@ class Rekuperator {
     zmien();
   }
   void ustaw_przeplyw(int bieg, float v) {
-    if (bieg < 0 || bieg > 2) return;
-    d.u.przeplyw[bieg] = (int16_t) lroundf(v);
+    if (bieg < 0 || bieg >= biegow) return;
+    (bieg > 2 ? b45.m3h[bieg - 3] : d.u.przeplyw[bieg]) = (int16_t) lroundf(v);
     zmien();
   }
   bool ustaw_harmonogram(const std::string &s, const char *kto) {
-    if (!harm_z_tekstu(s, d.u)) {
+    if (!harm_z_tekstu(s, d.u, biegow)) {
       loguj_("Harmonogram: niezrozumialy wpis, zostaje poprzedni");
       return false;
     }
@@ -264,13 +291,13 @@ class Rekuperator {
   void ustaw_prog_obl(float v) { d.u.prog_obl = v; zmien(); }
   // zmiana wyboru trybu w panelu / HA (także echo zmiany z tego modułu)
   void z_panelu(int tryb, const char *kto) {
-    if (!gotowe_ || !aktywny || tryb == d.u.tryb || tryb < 0 || tryb > TRYB_OFF) return;
+    if (!gotowe_ || !aktywny || tryb == d.u.tryb || tryb < 0 || tryb > tryb_max()) return;
     wykonaj(P_REK_TRYB, tryb, 0, kto);
   }
 
   int przeplyw() const {
     if (d.u.tryb == TRYB_OFF) return 0;
-    return d.u.przeplyw[d.u.tryb ? d.u.tryb - 1 : 0];
+    return m3h_biegu(bieg_teraz());
   }
 
   // ---------- co sekundę: pomiary ze źródeł (t, h: ZRODEL wartości, NAN = brak) ----------
@@ -316,11 +343,11 @@ class Rekuperator {
     int n = (int) lroundf(v);
     switch (co) {
       case P_REK_TRYB:
-        if (n < 0 || n > TRYB_OFF) return false;
+        if (n < 0 || n > tryb_max()) return false;
         d.boost = d.wietrz = 0;
         d.wietrz_s = 0;
-        loguj_((n == 0 ? std::string("Auto - sterownik rekuperatora") : n == TRYB_OFF ? std::string("Rekuperator OFF")
-                       : esphome::str_sprintf("Bieg %d - %d m3/h", n, d.u.przeplyw[n - 1])) + " (" + kto + ")");
+        loguj_((n == 0 ? std::string(biegow > 3 ? "Auto - bieg 2" : "Auto - sterownik rekuperatora") : n == TRYB_OFF ? std::string("Rekuperator OFF")
+                       : esphome::str_sprintf("Bieg %d - %d m3/h", bieg_trybu(n), m3h_biegu(bieg_trybu(n)))) + " (" + kto + ")");
         ustaw_(n);
         return true;
       case P_REK_ON:
@@ -338,8 +365,8 @@ class Rekuperator {
         d.boost = 0;
         d.wietrz = n;
         d.wietrz_s = 3600;
-        loguj_(esphome::str_sprintf("Wietrzenie: bieg %d na 1 h (", n) + kto + ")");
-        ustaw_(n);
+        loguj_(esphome::str_sprintf("Wietrzenie: bieg %d na 1 h (", bieg_trybu(tryb_wietrz_(n))) + kto + ")");
+        ustaw_(tryb_wietrz_(n));
         return true;
       case P_REK_HARM_WL:
         d.u.harm_wl = n ? 1 : 0;
@@ -349,7 +376,7 @@ class Rekuperator {
         return true;
       case P_REK_HARM: {
         int i = ts >> 16, g = ts & 0xFFFF;
-        if (i >= HARM_N || g >= 1440 || n < -1 || n > TRYB_OFF) return false;
+        if (i >= HARM_N || g >= 1440 || n < -1 || n > tryb_max()) return false;
         d.u.harm_godz[i] = g;
         d.u.harm_tryb[i] = n;
         harm_ost_ = -2;
@@ -364,7 +391,7 @@ class Rekuperator {
         loguj_(std::string(PUNKT_TXT[ts]) + ": " + ZRODLO_TXT[n] + " (" + kto + ")");
         return true;
       case P_REK_PRZEPLYW:
-        if (ts > 2 || n < 30 || n > 400) return false;
+        if (ts >= (uint32_t) biegow || n < (biegow > 3 ? 40 : 30) || n > (biegow > 3 ? 180 : 400)) return false;
         ustaw_przeplyw(ts, n);
         zmiana_ = true;
         return true;
@@ -418,7 +445,7 @@ class Rekuperator {
   }
   std::string skrot() const {
     if (alarm()) return ostrzezenie();
-    std::string t = d.wietrz ? esphome::str_sprintf("wietrzenie %d", d.wietrz) : std::string(tryb_txt(d.u.tryb));
+    std::string t = d.wietrz ? esphome::str_sprintf("wietrzenie %d", bieg_trybu(tryb_wietrz_(d.wietrz))) : std::string(tryb_txt(d.u.tryb));
     if (d.boost) t = "boost";
     if (ot_opis) t += ot_opis();
     if (!std::isnan(d.sprawnosc)) t += esphome::str_sprintf(", odzysk %.0f%%", d.sprawnosc);
@@ -491,6 +518,9 @@ class Rekuperator {
   static const int WIDZOW = 8;
   static const int BUF = 1200;
 
+  // przyciski modułów znają wietrzenie 2 i 3; przy 5 biegach to 3 (100 m3/h) i 4 (130 m3/h)
+  int tryb_wietrz_(int n) const { return biegow > 3 ? tryb_biegu(n + 1) : n; }
+  int tryb_boost_() const { return biegow > 3 ? tryb_biegu(4) : 3; }
   void loguj_(const std::string &t) {
     ESP_LOGI(TAG, "%s", t.c_str());
     ostatnie = t;
@@ -594,12 +624,12 @@ class Rekuperator {
     boost_brak_ = 0;
     if (std::isnan(h) || d.u.tryb == TRYB_OFF || d.wietrz) return;
     if (!d.boost) {
-      if (h < d.u.prog_boost || d.u.tryb == 3) return;
+      if (h < d.u.prog_boost || m3h_biegu(bieg_teraz()) >= m3h_biegu(bieg_trybu(tryb_boost_()))) return;
       przed_boost_ = d.u.tryb;
       d.boost = 1;
       boost_n_ = 0;
-      loguj_(esphome::str_sprintf("Boost: wilgotnosc %.0f%% - bieg 3", h));
-      ustaw_(3);
+      loguj_(esphome::str_sprintf("Boost: wilgotnosc %.0f%% - bieg %d", h, bieg_trybu(tryb_boost_())));
+      ustaw_(tryb_boost_());
     } else if (h >= d.u.prog_boost - 5) {
       boost_n_ = 0;
     } else if (++boost_n_ >= 10) {
@@ -735,6 +765,9 @@ class Rekuperator {
     x.ost_wynik = ost_wynik_;
     // u modułów z ekranem zrodlo 1..6 = punkt ma czujnik; numer źródła jest tylko tutaj
     for (int i = 0; i < REK_PUNKTOW; i++) x.u.zrodlo[i] = d.u.zrodlo[i] ? i + 1 : 0;
+    // biegi 4 i 5: starsze moduły widzą bieg 3 (inaczej pokazałyby OFF), nowe (od 0.80) czytają prawdziwy tryb z ost_bieg
+    x.u.ost_bieg = d.u.tryb > TRYB_OFF ? d.u.tryb : 0;
+    if (d.u.tryb > TRYB_OFF) x.u.tryb = 3;
     wyslij_(S_REK, &x, sizeof(x), a);
     // v0.27: dodatki - BMP i prawdziwe numery źródeł z nazwami (do ustawień na modułach 2,8")
     RekDod y{};
@@ -745,7 +778,8 @@ class Rekuperator {
     for (int i = 0; i < ZRODEL && i < REK_ZRODEL_MAX; i++) strncpy(y.nazwy[i], ZRODLO_TXT[i], sizeof(y.nazwy[i]) - 1);
     wyslij_(S_REKX, &y, sizeof(y), a);
     if (ot_pelne) {
-      const RekOt o = ot_pelne();
+      RekOt o = ot_pelne();
+      if (biegow > 3) o.rez2[0] = b45.m3h[0], o.rez2[1] = b45.m3h[1];
       wyslij_(S_REKOT, &o, sizeof(o), a);
     }
   }
@@ -857,6 +891,7 @@ class Rekuperator {
   }
 
   esphome::ESPPreferenceObject pref_;
+  esphome::ESPPreferenceObject pref45_;
   bool gotowe_ = false, czas_ok_ = false, zmiana_ = false, bez_czasu_ = false;
   esphome::ESPPreferenceObject pref_aw_;
   uint8_t potwierdzony_ = 0, zle_ = 0;  // rodzaj potwierdzonego ostrzeżenia; punkty bez czujnika (bity)

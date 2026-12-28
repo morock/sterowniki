@@ -1,6 +1,7 @@
 # OpenTherm do rekuperatora Brink na ESP32 (adapter: materialy/opentherm-adapter), obok przekaźników rekuperacja-esp32.yaml.
 # Adapter: żółty (nadawanie) GPIO22, pomarańczowy (odbiór) GPIO21, czerwony 3V3, brązowy GND.
-# Bieg wybiera ta sama logika co dla przekaźników (tryb, harmonogram, wietrzenie, boost). Auto = bieg 1. Cicha noc: w wybranych godzinach bieg 1 z mniejszym wydatkiem.
+# Bieg wybiera ta sama logika co dla przekaźników (tryb, harmonogram, wietrzenie, boost). Auto = bieg 2.
+# 5 biegów (0.6.0): 1 noc 40, 2 dzień 70, 3 średni 100, 4 wietrzenie 130, 5 MAX 160 m³/h; każdy przepływ do zmiany.
 # Gdy steruje OpenTherm, przewody biegów z przekaźników do rekuperatora mają być odłączone (przełącznik ma pierwszeństwo).
 substitutions:
   pin_ot_nadawanie: "22"
@@ -14,6 +15,9 @@ esphome:
     - opentherm_brink.h
     - opentherm_siec.h
   on_boot:
+    - priority: -55  # przed rek.init (-60)
+      then:
+        - lambda: rek_siec::rek.biegow = 5;
     - priority: -110
       then:
         - lambda: |-
@@ -25,8 +29,6 @@ esphome:
               i1_pref.save(&v);
               global_preferences->sync();
             };
-            ot::Noc zapisana;
-            if (global_preferences->make_preference<ot::Noc>(0x4F544E43u).load(&zapisana) && zapisana.dobra()) ot::noc = zapisana;  // "OTNC"
             uint8_t nasza = 0;
             if (i1_pref.load(&nasza) && nasza) ot::lacze.i1.wracaj("restart modulu w czasie proby", millis());
             rek_siec::rek.ot_ostrzezenie = [] { return ot::siec.ostrzezenie(millis()); };
@@ -35,63 +37,17 @@ esphome:
               const auto &d = ot::lacze.d;
               if (!ot::lacze.polaczony(millis())) return std::string();
               std::string t = std::isnan(d.nawiew) ? "" : ot::liczba(", %.0f m3/h", d.nawiew);
-              if (ot::lacze.cicho()) t += ", cicho";
               return *ot::opor(d) ? t + ", " + ot::opor(d) : t;
             };
 
-script:
-  - id: noc_zapisz
-    mode: restart
-    then:
-      - delay: 3s  # kilka zmian po kolei = jeden zapis
-      - lambda: |-
-          global_preferences->make_preference<ot::Noc>(0x4F544E43u).save(&ot::noc);
-          global_preferences->sync();
+# kolejność jak numery trybów: po OFF, bo 4 to od początku OFF
+select:
+  - id: !extend rek_tryb
+    options:
+      - "Bieg 4"
+      - "Bieg 5"
 
-switch:
-  - platform: template
-    name: "Cicha noc"
-    icon: mdi:weather-night
-    restore_mode: DISABLED
-    lambda: return ot::noc.wl != 0;
-    turn_on_action:
-      - lambda: ot::noc.wl = 1;
-      - script.execute: noc_zapisz
-    turn_off_action:
-      - lambda: ot::noc.wl = 0;
-      - script.execute: noc_zapisz
-
-datetime:
-  - platform: template
-    type: time
-    name: "Cicha noc - od"
-    icon: mdi:clock-start
-    entity_category: config
-    update_interval: 5s
-    lambda: |-
-      ESPTime t{};
-      t.hour = ot::noc.od / 60;
-      t.minute = ot::noc.od % 60;
-      return t;
-    set_action:
-      - lambda: ot::noc.od = x.hour * 60 + x.minute;
-      - script.execute: noc_zapisz
-  - platform: template
-    type: time
-    name: "Cicha noc - do"
-    icon: mdi:clock-end
-    entity_category: config
-    update_interval: 5s
-    lambda: |-
-      ESPTime t{};
-      t.hour = ot::noc.do_ / 60;
-      t.minute = ot::noc.do_ % 60;
-      return t;
-    set_action:
-      - lambda: ot::noc.do_ = x.hour * 60 + x.minute;
-      - script.execute: noc_zapisz
-
-# do 6 pozycji: "06:30 1, 16:00 2, 22:00 1"; A = Auto, OFF = postój, "-" = pusty. Włącznik: "Rekuperacja - harmonogram"
+# do 6 pozycji: "06:00 2, 16:00 3, 22:00 1"; A = Auto, OFF = postój, "-" = pusty. Włącznik: "Rekuperacja - harmonogram"
 text:
   - platform: template
     name: "Rekuperacja - godziny harmonogramu"
@@ -118,31 +74,41 @@ interval:
           auto &l = ot::lacze;
           const uint32_t ms = millis();
           ot::siec.tick(ms, 0, 0);
-          auto teraz = id(czas).now();
-          const bool cicho = ot::noc.trwa(teraz.is_valid() ? teraz.hour * 60 + teraz.minute : -1);
-          if (cicho != (l.cichy != 0)) ESP_LOGI("ot", "Cicha noc: %s", cicho ? "start" : "koniec");
-          l.ustaw_cichy(cicho ? ot::noc.proc() : 0);
           const int tryb = rek_siec::rek.d.u.tryb;
           if (tryb == rek_siec::TRYB_OFF) {
             if (!l.postoj(ms)) l.stoj(true, ms);
             l.postoj_od = ms ? ms : 1;  // OFF wybrany przez użytkownika albo harmonogram trwa do zmiany
-          } else if (l.postoj(ms) || l.bieg != (tryb ? tryb : 1)) l.ustaw(tryb ? tryb : 1);
+          } else {
+            auto &r = rek_siec::rek;
+            for (int b = 1; b <= r.biegow; b++) l.ustaw_proc(b, ot::procent_m3h(r.m3h_biegu(b)));
+            if (l.postoj(ms) || l.bieg != r.bieg_teraz()) l.ustaw(r.bieg_teraz());
+          }
 
 number:
   - platform: template
-    name: "Cicha noc - wydatek"
-    icon: mdi:fan-chevron-down
-    min_value: 50
-    max_value: 70
-    step: 5
-    unit_of_measurement: "m³/h"
-    mode: box
+    name: "Rekuperacja - przepływ bieg 4"
+    icon: mdi:fan-plus
     entity_category: config
-    update_interval: 5s
-    lambda: return ot::noc.m3h;
+    unit_of_measurement: "m³/h"
+    min_value: 40
+    max_value: 180
+    step: 5
+    update_interval: 10s
+    lambda: return rek_siec::rek.m3h_biegu(4);
     set_action:
-      - lambda: ot::noc.m3h = (uint8_t) x;
-      - script.execute: noc_zapisz
+      - lambda: rek_siec::rek.ustaw_przeplyw(3, x);
+  - platform: template
+    name: "Rekuperacja - przepływ bieg 5"
+    icon: mdi:fan-plus
+    entity_category: config
+    unit_of_measurement: "m³/h"
+    min_value: 40
+    max_value: 180
+    step: 5
+    update_interval: 10s
+    lambda: return rek_siec::rek.m3h_biegu(5);
+    set_action:
+      - lambda: rek_siec::rek.ustaw_przeplyw(4, x);
   - platform: template
     name: "Wydatek ręczny (próby)"
     icon: mdi:fan
@@ -157,8 +123,33 @@ number:
     set_action:
       - lambda: ot::lacze.ustaw_reczny((int) x, millis());
 
-# Próba nad- i podciśnienia (ProbaI1 w opentherm_brink.h): tylko na biegu 3, najwyżej 15 minut, potem I1 samo wraca na 0
+# Próba nad- i podciśnienia (ProbaI1 w opentherm_brink.h): tylko na biegu 5 (co najmniej 150 m³/h), najwyżej 15 minut, potem I1 samo wraca na 0
 button:
+  - platform: template
+    name: "Bieg 1: noc"
+    icon: mdi:weather-night
+    on_press:
+      - lambda: rek_siec::rek.wykonaj(rek_siec::P_REK_TRYB, 1, 0, "panel WWW / Home Assistant");
+  - platform: template
+    name: "Bieg 2: dzień"
+    icon: mdi:weather-sunny
+    on_press:
+      - lambda: rek_siec::rek.wykonaj(rek_siec::P_REK_TRYB, 2, 0, "panel WWW / Home Assistant");
+  - platform: template
+    name: "Bieg 3: średni"
+    icon: mdi:fan
+    on_press:
+      - lambda: rek_siec::rek.wykonaj(rek_siec::P_REK_TRYB, 3, 0, "panel WWW / Home Assistant");
+  - platform: template
+    name: "Bieg 4: wietrzenie"
+    icon: mdi:weather-windy
+    on_press:
+      - lambda: rek_siec::rek.wykonaj(rek_siec::P_REK_TRYB, 5, 0, "panel WWW / Home Assistant");
+  - platform: template
+    name: "Bieg 5: MAX"
+    icon: mdi:fan-alert
+    on_press:
+      - lambda: rek_siec::rek.wykonaj(rek_siec::P_REK_TRYB, 6, 0, "panel WWW / Home Assistant");
   - platform: template
     name: "Próba: nadciśnienie"
     icon: mdi:arrow-expand-all

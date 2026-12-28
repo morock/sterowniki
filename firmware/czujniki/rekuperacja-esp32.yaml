@@ -3,6 +3,11 @@
 # Wszystkie 4 przekaźniki: logiczne "włączony" = stan niski (moduł aktywny
 # stanem niskim). Moduł aktywny stanem wysokim: włącz "Rekuperacja - odwróć
 # sygnały". Jedynym źródłem prawdy jest wybór "Rekuperacja - tryb".
+substitutions:
+  # nazwy biegów wietrzenia (przy 5 biegach z OpenTherm: 3 i 4)
+  wietrz_2: "Bieg 2"
+  wietrz_3: "Bieg 3"
+
 output:
   - platform: gpio
     id: relay2_output
@@ -351,19 +356,19 @@ select:
     id: rek_wietrzenie
     name: "Rekuperacja - wietrzenie 1 h"
     icon: mdi:weather-windy
-    options: ["Nie", "Bieg 2", "Bieg 3"]
+    options: ["Nie", "${wietrz_2}", "${wietrz_3}"]
     update_interval: 5s
     lambda: |-
 
       const int w = rek_siec::rek.d.wietrz;
-      return std::string(w == 2 ? "Bieg 2" : w == 3 ? "Bieg 3" : "Nie");
+      return std::string(w == 2 ? "${wietrz_2}" : w == 3 ? "${wietrz_3}" : "Nie");
     set_action:
       - lambda: |-
           auto &r = rek_siec::rek;
           if (x == "Nie") {
             if (r.d.wietrz) r.wykonaj(rek_siec::P_REK_WIETRZ, r.d.wietrz, 0, "panel WWW / Home Assistant");
           } else {
-            const int n = x == "Bieg 2" ? 2 : 3;
+            const int n = x == "${wietrz_2}" ? 2 : 3;
             if (r.d.wietrz != n) r.wykonaj(rek_siec::P_REK_WIETRZ, n, 0, "panel WWW / Home Assistant");
           }
   # gdy po starcie przez 15 minut nie ma godziny (brak sieci), a harmonogram jest włączony

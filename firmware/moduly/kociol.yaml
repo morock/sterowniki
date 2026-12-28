@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.79"
+  wersja: "0.80"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -697,6 +697,13 @@ esphome:
               kui.dodaj_poz({"Bieg 1", nullptr, nullptr, nullptr, "%.0f m3/h", &P[0]});
               kui.dodaj_poz({"Bieg 2", nullptr, nullptr, nullptr, "%.0f m3/h", &P[1]});
               kui.dodaj_poz({"Bieg 3", nullptr, nullptr, nullptr, "%.0f m3/h", &P[2]});
+              #ifdef Z_REK_OT
+              static const UstProste P45[2] = {
+                  {[] { return (float) rek.ot.m3h45[0]; }, [](float v) { if (rek.piec_biegow()) rek_zdalne.ustaw(P_REK_PRZEPLYW, 3, v); }, 40, 180, 5},
+                  {[] { return (float) rek.ot.m3h45[1]; }, [](float v) { if (rek.piec_biegow()) rek_zdalne.ustaw(P_REK_PRZEPLYW, 4, v); }, 40, 180, 5}};
+              kui.dodaj_poz({"Bieg 4", nullptr, nullptr, nullptr, "%.0f m3/h", &P45[0]});
+              kui.dodaj_poz({"Bieg 5", nullptr, nullptr, nullptr, "%.0f m3/h", &P45[1]});
+              #endif
               kui.dodaj_poz({"Boost od wilgotnosci", nullptr, nullptr, nullptr, nullptr, &BW});
               kui.dodaj_poz({"Wilgotnosc wyciagu od", nullptr, nullptr, nullptr, "%.0f %%", &BP});
               kui.dodaj_poz({"Oblodzenie: wyrzut pon.", nullptr, nullptr, nullptr, "%.1f st.", &OP});

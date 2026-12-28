@@ -145,16 +145,8 @@ inline uint8_t procent(int bieg) {
   static const uint8_t P[4] = {0, 32, 45, 68};
   return P[bieg < 0 || bieg > 3 ? 1 : bieg];
 }
-// Cicha noc (0.5.0): w wybranych godzinach bieg 1 (i Auto) pracuje z mniejszym wydatkiem. Biegi 2 i 3, wietrzenie, boost,
-// OFF i wydatek ręczny zostają bez zmian, bo wybrał je człowiek albo wilgoć. Bez pewnej godziny (m < 0) jak w dzień.
-struct Noc {
-  uint8_t wl = 0, m3h = 55;           // m³/h: 50 (najmniej w U1) - 70
-  int16_t od = 22 * 60, do_ = 6 * 60;  // minuty od północy; okno może przechodzić przez północ, od == do = nigdy
-  bool dobra() const { return wl < 2 && m3h >= 50 && m3h <= 70 && od >= 0 && od < 1440 && do_ >= 0 && do_ < 1440; }
-  bool trwa(int m) const { return wl && m >= 0 && (od <= do_ ? m >= od && m < do_ : m >= od || m < do_); }
-  uint8_t proc() const { return (m3h * 100 + 110) / 220; }  // 100 % = 220 m³/h
-};
-inline Noc noc;
+// ESP32 (0.6.0) ma 5 biegów o dowolnym przepływie; 40 m³/h to mniej niż najmniejsza nastawa U1 (50), a 180 to największa U3
+inline uint8_t procent_m3h(int m3h) { return ((m3h < 40 ? 40 : m3h > 180 ? 180 : m3h) * 100 + 110) / 220; }
 inline uint32_t nz(uint32_t ms) { return ms ? ms : 1; }  // 0 = jeszcze nie; nie "ms | 1", bo wyprzedza zegar
 
 // Próba nad- i podciśnienia: I1 zapisuje się w rekuperatorze na stałe, dlatego krótko, tylko na biegu 3 i zawsze z powrotem na 0.
@@ -223,11 +215,10 @@ struct Lacze {
     return postoj_od != 0;
   }
   void stoj(bool tak, uint32_t ms) { postoj_od = tak ? nz(ms) : 0, polecono = 0; }
-  void ustaw(int b) { if (b >= 1 && b <= 3) bieg = b, postoj_od = 0, polecono = 0, reczny = 0; }
-  uint8_t cichy = 0;             // % zamiast biegu 1 w czasie cichej nocy; 0 = dzień
-  void ustaw_cichy(uint8_t p) { if (p != cichy) cichy = p, polecono = 0; }
-  bool cicho() const { return cichy && bieg == 1; }
-  uint8_t wydatek() const { return cicho() ? cichy : procent(bieg); }
+  void ustaw(int b) { if (b >= 1 && b <= 5 && proc[b]) bieg = b, postoj_od = 0, polecono = 0, reczny = 0; }
+  uint8_t proc[6] = {0, procent(1), procent(2), procent(3), 0, 0};  // % dla biegów 1-5; 0 = nie ma takiego biegu
+  void ustaw_proc(int b, uint8_t p) { if (b >= 1 && b <= 5 && proc[b] != p) proc[b] = p, polecono = 0; }
+  uint8_t wydatek() const { return proc[bieg]; }
   uint8_t zadane(uint32_t ms) {
     if (reczny && !reczny_teraz(ms)) reczny = 0;
     return postoj(ms) ? 0 : reczny ? reczny : wydatek();
@@ -239,7 +230,7 @@ struct Lacze {
   bool i1_teraz = false;
   const char *przeszkoda(uint32_t ms) {  // czemu próba I1 nie może trwać
     if (!polaczony(ms)) return "brak lacznosci";
-    if (bieg != 3 || postoj(ms) || reczny_teraz(ms)) return "tylko na biegu 3";
+    if (wydatek() < 65 || postoj(ms) || reczny_teraz(ms)) return "potrzebne 150 m3/h";  // inaczej zabraknie przepływu na różnicę
     if (d.kod > 0 && d.kod != 3 && d.kod != 6) return "kod usterki";
     if (d.stan >= 0 && d.stan & 1) return "usterka";
     if (d.nawiew < 10 || d.wywiew < 10) return "przeplyw bliski 0";

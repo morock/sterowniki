@@ -146,5 +146,39 @@ int main() {
     sprawdz(harm_z_tekstu(byl, u) && harm_tekst(u) == byl, "odczyt = zapis");
     sprawdz(harm_z_tekstu("-", u) && harm_tekst(u) == "-", "kasowanie");
   }
+  {
+    // 5 biegów z OpenTherm; własna lista zachowuje przepływy pod nowymi numerami
+    r->wykonaj(P_REK_HARM_WL, 0, 0, "test");
+    r->wykonaj(P_REK_TRYB, 1, 0, "test");
+    r->ustaw_boost(false);
+    r->ustaw_harmonogram("08:00 1, 14:00 2, 17:30 3, 20:00 OFF", "test");
+    r->zapisz();
+    auto start5 = [&] { r.reset(new Rekuperator()); r->biegow = 5; r->init(0); };
+    start5();
+    sprawdz(tryb() == 1 && r->przeplyw() == 40, "bieg 1 zostaje i ma 40 m3/h");
+    sprawdz(harm_tekst(r->d.u) == "08:00 2, 14:00 3, 17:30 5, 20:00 OFF", "harmonogram: te same przeplywy pod nowymi numerami");
+    const int P[7] = {70, 40, 70, 100, 0, 130, 160};
+    bool dobre = true;
+    for (int i = 0; i < 7; i++) dobre &= r->wykonaj(P_REK_TRYB, i, 0, "test") && r->przeplyw() == P[i] && tryb() == i;
+    sprawdz(dobre && !r->wykonaj(P_REK_TRYB, 7, 0, "test"), "tryby 0-6 i ich przeplywy");
+    r->wykonaj(P_REK_TRYB, 2, 0, "test");
+    r->wykonaj(P_REK_WIETRZ, 3, 0, "test");
+    sprawdz(r->przeplyw() == 130 && r->skrot().rfind("wietrzenie 4", 0) == 0, "wietrzenie: bieg 4");
+    r->wykonaj(P_REK_WIETRZ, 3, 0, "test");
+    sprawdz(tryb() == 2, "po wietrzeniu poprzedni bieg");
+    r->ustaw_boost(true);
+    t[1] = 21; h[1] = 90;
+    sek(60);
+    sprawdz(r->d.boost && r->przeplyw() == 130, "boost: bieg 4");
+    r->ustaw_boost(false);
+    sek(60);
+    r->wykonaj(P_REK_PRZEPLYW, 150, 4, "test");
+    sprawdz(!r->wykonaj(P_REK_PRZEPLYW, 30, 0, "test") && !r->wykonaj(P_REK_PRZEPLYW, 200, 0, "test") && r->m3h_biegu(5) == 150, "przeplyw biegu 5 z sieci, zakres 40-180");
+    r->wykonaj(P_REK_TRYB, 6, 0, "test");
+    r->zapisz();
+    start5();
+    sprawdz(tryb() == 6 && r->przeplyw() == 150 && harm_tekst(r->d.u) == "08:00 2, 14:00 3, 17:30 5, 20:00 OFF", "po restarcie wszystko zostaje");
+    sprawdz(!harm_z_tekstu("8:00 4", r->d.u) && harm_z_tekstu("8:00 4", r->d.u, 5), "biegi 4 i 5 tylko z OpenTherm");
+  }
   puts("Wszystko OK");
 }

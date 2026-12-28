@@ -108,7 +108,7 @@ struct RekOt {
   uint8_t moc, zadane;              // %
   uint8_t kod, komunikat, mroz, stan;  // ID 72, TSP 54, TSP 68, ID 70 (bit 0 usterka, bit 5 filtr)
   uint8_t flagi, rez;               // bit 0 łączność, bit 1 rekuperator przyjmuje bieg
-  uint8_t rez2[2];
+  uint8_t rez2[2];                  // przepływy biegów 4 i 5, m3/h (0.6.0); 0 = tylko 3 biegi
   uint32_t dobre, zle;
 };
 static_assert(sizeof(RekOt) == 36, "RekOt");
