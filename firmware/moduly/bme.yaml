@@ -1,0 +1,36 @@
+# BMP280 / BME280 (v0.77): czujnik_bme.h. Na płytkach 2,8" z programem awaryjnym; zwykły program 2,8" nie ma na to miejsca.
+# Temperatura i wilgotność wchodzą na wolne miejsce po DHT22 (te same encje), ciśnienie ma swoją.
+esphome:
+  build_flags:
+    - -DZ_BME
+  on_boot:
+    - priority: -90
+      then:
+        - lambda: |-
+            using namespace kolaj;
+            bme.podaj = [](int s, float t, float h) {
+              (s ? id(t2) : id(t1))->publish_state(t);
+              if (!std::isnan(h)) (s ? id(h2) : id(h1))->publish_state(h);
+            };
+            bme.podaj_cis = [](float p) { id(bme_cisnienie).publish_state(p); };
+            bme.start();
+  on_shutdown:
+    - lambda: 'kolaj::bme.w.zapisz();'
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (id(koc_gotowy)) bme.tick(koc.czas_ok ? koc.teraz : 0, koc.czas_ok, millis());
+
+sensor:
+  - platform: template
+    id: bme_cisnienie
+    name: "Ciśnienie"
+    unit_of_measurement: "hPa"
+    device_class: atmospheric_pressure
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 15 }

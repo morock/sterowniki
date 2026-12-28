@@ -1,7 +1,7 @@
 // =====================================================================
 //  BMP280 / BME280: odczyt przez I2C i przeliczenia z karty katalogowej Bosch.
 //  Sama logika (magistrala jako parametr, np. MiekkieI2C). Test: narzedzia/test_bme280.cpp
-//  Jeszcze nigdzie nie dolaczony do programu i niesprawdzony na plytce.
+//  Uzywa go czujnik_bme.h.
 // =====================================================================
 #pragma once
 #include <cmath>

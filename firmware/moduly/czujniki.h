@@ -44,11 +44,14 @@ class Czujniki {
   int io(int p) const { return pin_[p].io; }
   bool jest_ds() const { return pin_[0].tryb == PIN_DS || pin_[1].tryb == PIN_DS; }
   // który DHT pokazać na lewym kafelku (gdy DS są na IO22, to DHT z IO27)
-  int lewy() const { return pin_[0].tryb == PIN_DS && pin_[1].tryb != PIN_DS ? 1 : 0; }
+  int lewy() const {
+    if (bme >= 0 && jest_ds() && pin_[1 - bme].tryb != PIN_DHT) return bme;
+    return pin_[0].tryb == PIN_DS && pin_[1].tryb != PIN_DS ? 1 : 0;
+  }
   bool ds_wykryty(int i) const { return ds_[i].adres != 0; }
   int ds_pin(int i) const { return ds_[i].pin; }
   // czy dany czujnik (0..5) jest używany - do dziennika, CSV i diody
-  bool uzywany(int s) const { return s < DS_PIERWSZY ? pin_[s].tryb != PIN_DS : ds_wykryty(s - DS_PIERWSZY); }
+  bool uzywany(int s) const { return s < DS_PIERWSZY ? pin_[s].tryb != PIN_DS || s == bme : ds_wykryty(s - DS_PIERWSZY); }
 
   // pin oddany innemu układowi (np. INA219) - przestajemy na nim szukać czujników
   void zajmij(int p) {
@@ -57,6 +60,8 @@ class Czujniki {
     dht_ok[p] = false;
   }
   bool zajety(int p) const { return pin_[p].zajety; }
+  void oddaj(int p) { pin_[p].zajety = false, pin_[p].po_ds = true; }
+  int bme = -1;  // v0.77: miejsce (0 albo 1) z temperaturą z BMP280 / BME280, czujnik_bme.h; -1 = nie ma
   // v0.74: na pinie nadaje moduł GPS - niczego tam nie szukamy ani nie wysyłamy
   void zajmij_gps(int p) { zajmij(p), pin_[p].gps = true; }
   void oddaj_gps(int p) { pin_[p].gps = pin_[p].zajety = false, pin_[p].po_ds = true, odblokuj_pin(p); }

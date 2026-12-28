@@ -315,7 +315,7 @@ Ustalone z właścicielem:
 - Szukanie po instalacji i na przycisk, nie przy każdym starcie. Tylko bezpieczne piny, wyjść nie przełącza. Drobne lutowanie dopuszczone, karta SD zostaje, dioda RGB niepotrzebna.
 - Znalezione układają się i podpisują same, nazwy do zmiany. Po ponownym szukaniu: bez zmian = „Wszystko OK”, nowe = pytanie o dodanie, brakujące zostaje jako „brak” (usuwa tylko użytkownik).
 - Raport z pracy: braki odczytu, dziwne skoki, zamrożona wartość, stan modułów.
-- **Pierwsze: pełna obsługa BMP280/BME280** (odczyt, kafelek, HA, wykres). `bme280.h` z testem już jest, jeszcze niepodłączony. Potem: porównanie ze znanymi, raport, układanie i nazwy, wykrywanie fotorezystora („zakryj”, „odsłoń”).
+- **Zrobione w 0.77 (na płytce jeszcze niesprawdzone): BMP280/BME280** (samodzielne wykrywanie, kafelek, HA, wykres, SD). Pomysł: przeliczenie ciśnienia na poziom morza z wysokości miejscowości z Open-Meteo. Potem: porównanie ze znanymi, raport, układanie i nazwy, wykrywanie fotorezystora („zakryj”, „odsłoń”).
 
 Piny I2C: polecane IO23 + IO19 (linie karty SD, razem z INA; lutowanie) albo CN1 IO27 + IO22 (bez lutowania, ale wtedy bez DHT i DS18B20).
 

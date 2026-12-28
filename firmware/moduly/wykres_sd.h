@@ -97,6 +97,20 @@ inline bool wykres_csv_punkty(std::string &plik, int &wierszy) {  // bateria i z
   const bool siec = kui.otwarty == E_SIECWYK;
   bat_widok();
   if (!wyk_widok.ile) return true;
+  #ifdef Z_BME
+  if (wyk_cis()) {
+    WykresCsv c("cisnienie", "czas;cisnienie_hPa");
+    for (int i = 0; i < wyk_widok.ile; i++) {
+      if (!wyk_widok.b[i]) continue;
+      c.tekst(WykresCsv::czas(koc.teraz - (time_t) (wyk_widok.ile - 1 - i) * wyk_widok.krok * 600)).liczba(wyk_widok.a[i] / 10.0f, 1);
+      c.wiersz();
+    }
+    plik = c.plik;
+    const bool ok = c.koniec();
+    wierszy = c.wierszy;
+    return ok;
+  }
+  #endif
   WykresCsv c(siec ? "wifi" : "bateria", siec ? "czas;zasieg_dBm;rozlaczenie" : "czas;napiecie_V;procent");
   for (int i = 0; i < wyk_widok.ile; i++) {
     const uint8_t b = wyk_widok.b[i];
@@ -137,7 +151,7 @@ inline std::string wykres_na_karte(bool &udane) {
   if (!pogoda::sd.zamontuj()) return TL("Brak karty SD");
   std::string plik;
   int n = 0;
-  const bool ok = pogoda::sz.chart ? wykres_csv_historia(plik, n) : kui.otwarty == E_BATWYKRES || kui.otwarty == E_SIECWYK ? wykres_csv_punkty(plik, n) : wykres_csv_slupki(plik, n);
+  const bool ok = pogoda::sz.chart ? wykres_csv_historia(plik, n) : kui.otwarty == E_BATWYKRES || kui.otwarty == E_SIECWYK || wyk_cis() ? wykres_csv_punkty(plik, n) : wykres_csv_slupki(plik, n);
   if (!ok) return TL("Nie udalo sie zapisac na karcie");
   if (!n) return TL("Brak danych w tym okresie");
   udane = true;

@@ -15,6 +15,7 @@
 #include <string>
 #include "jezyk.h"
 #include "bateria.h"
+#include "czujnik_bme.h"
 #include "ekrany.h"
 #include "wejscia.h"
 
@@ -90,6 +91,9 @@ class Urzadzenia {
         wolny[p] = false;
         continue;  // tu siedzi miernik baterii - znajdzie go szukanie I2C
       }
+      #ifdef Z_BME
+      if (bme.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
+      #endif
       pogoda::czujniki.odblokuj_pin(p);
       const int n = pogoda::czujniki.wykryj(p);
       w.pin[p] = n < 0 ? 1 : n > 0 ? 2 : 0;
@@ -103,6 +107,12 @@ class Urzadzenia {
     piny[ile++] = 19;
     for (int p = 0; p < 2; p++)
       if (!pogoda::czujniki.nasluch(p) && (wolny[p] || (pogoda::czujniki.zajety(p) && bateria.jest()))) piny[ile++] = pogoda::czujniki.io(p);
+    #ifdef Z_BME
+    for (int p = 0; p < 2; p++) {
+      const int io = pogoda::czujniki.io(p);
+      if (bme.na_pinie(io) && std::find(piny, piny + ile, io) == piny + ile) piny[ile++] = io;
+    }
+    #endif
     bool uzyty[40] = {};
     for (int i = 0; i < ile; i++)
       for (int j = 0; j < ile; j++) {
@@ -171,6 +181,12 @@ class Urzadzenia {
     }
     if ((x == 0x76 || x == 0x77) && m.czytaj(x, 0xD0, a)) {
       const uint8_t id = a >> 8;
+      #ifdef Z_BME
+      if (id == 0x58 || id == 0x60) {
+        const bool ok = bme.przyjmij(m, d, c, x);
+        return esphome::str_sprintf("%s 0x%02X", id == 0x60 ? "BME280" : "BMP280", x) + (ok ? TL(" (cisnienie)") : TL(" - drugi, nieuzywany"));
+      }
+      #endif
       return esphome::str_sprintf("%s 0x%02X", id == 0x60 ? "BME280" : id == 0x58 ? "BMP280" : id == 0x61 ? "BME680" : "BMP/BME?", x) +
              TL(" - jeszcze nieobslugiwany");
     }

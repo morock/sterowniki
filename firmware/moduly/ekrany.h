@@ -143,6 +143,17 @@ inline void karta_czujnika(Karta &k, int i) {
   k.akcja = A_SZCZ0 + i;
 }
 
+#ifdef Z_BME
+inline std::string cis_zmiana() {  // przez ostatnie 3 godziny
+  const float z = bme.zmiana3h();
+  return std::isnan(z) ? std::string("") : std::string(TL(z >= 1 ? "rosnie" : z <= -1 ? "spada" : "bez zmian")) + (fabsf(z) >= 1 ? esphome::str_sprintf(" %+.1f", z) : std::string(""));
+}
+inline void karta_cisnienia(Karta &k) {
+  k = {TL("Cisnienie"), cis_zmiana(), esphome::str_sprintf("%.0f hPa", bme.o.hpa)};
+  k.akcja = A_CISWYK;
+}
+#endif
+
 // --- inne moduły ---
 // krótki opis do paska: po jednym module z własną pracą w wierszu
 inline std::string inne_tekst(int wierszy, uint8_t bez, uint32_t &kolor) {
@@ -478,12 +489,15 @@ inline void dane_czujniki(Strona &s) {
   }
   for (int i = 0; i < pogoda::CZUJNIKI && s.np < 5; i++)
     if (i != g && cz_jest(i)) karta_czujnika(s.prawa(), i);
+  #ifdef Z_BME
+  if (bme.jest() && s.np < 5) karta_cisnienia(s.prawa());
+  #endif
   if (s.np < 3 && !std::isnan(kui.wh[g])) {
     s.prawa() = {TL("Wilgotnosc"), w.h_ok ? esphome::str_sprintf("%.0f - %.0f%%", w.hmin, w.hmax) : std::string(""), esphome::str_sprintf("%.0f%%", kui.wh[g])};
     s.prawa() = {TL("Punkt rosy"), "", stopnie(pogoda::punkt_rosy(kui.wt[g], kui.wh[g]))};
   }
   for (int p = 0; p < 2 && s.np < 2; p++)  // wolne złącza
-    if (pogoda::czujniki.tryb(p) == pogoda::PIN_SZUKAM) karta_pusta(s.prawa(), p ? "IO27" : pogoda::io1_txt, TL("wolne zlacze")), s.p[s.np - 1].w = "";
+    if (pogoda::czujniki.tryb(p) == pogoda::PIN_SZUKAM && !pogoda::czujniki.zajety(p)) karta_pusta(s.prawa(), p ? "IO27" : pogoda::io1_txt, TL("wolne zlacze")), s.p[s.np - 1].w = "";
 }
 
 // ---------------------------------------------------------------------
@@ -650,7 +664,10 @@ inline void dane_zegar(Strona &s) {
   // prawa strona: czujniki, moduły albo budziki; "auto" = to, co jest
   const int co = uklad.u.prawa;
   if (co == Z_AUTO || co == Z_CZUJNIKI) {
-    int ile = 0, j = -1;
+    int ile = 0, j = -1, kart = 4;
+    #ifdef Z_BME
+    kart -= bme.jest();  // ostatnia karta dla ciśnienia
+    #endif
     for (int i = 0; i < pogoda::CZUJNIKI; i++)
       if (cz_jest(i)) {
         karta_czujnika(s.prawa(), i);
@@ -658,13 +675,16 @@ inline void dane_zegar(Strona &s) {
         ile++;
       }
     if (co == Z_AUTO && internet.jest() && ile && ile < 3) {  // mało czujników: obok pogoda
-      for (int i = 0; i < (ile == 1 ? 3 : 1); i++) karta_pogody(s.prawa(), i);
+      for (int i = 0; i < (ile == 1 ? 3 : 1) && s.np < kart; i++) karta_pogody(s.prawa(), i);
     } else if (ile == 1 && !std::isnan(kui.wh[j])) {
       auto w = cz_dzis(j);
       s.p[0].o = cz_zakres(j);
       s.prawa() = {TL("Wilgotnosc"), w.h_ok ? esphome::str_sprintf("%.0f - %.0f%%", w.hmin, w.hmax) : std::string(""), esphome::str_sprintf("%.0f%%", kui.wh[j])};
       s.p[1].akcja = A_SZCZ0 + j;
     }
+    #ifdef Z_BME
+    if (kart < 4 && ile && s.np < 4) karta_cisnienia(s.prawa());
+    #endif
   }
   if ((co == Z_POGODA || (co == Z_AUTO && !s.np)) && internet.jest())
     for (int i = 0; i < (co == Z_POGODA ? 4 : 3); i++) karta_pogody(s.prawa(), i);
@@ -1279,15 +1299,38 @@ inline void buduj_czujniki(lv_obj_t *l) {
     lv_obj_set_size(u_przycisk(r, "Nazwa", akcja_cb, LV_EVENT_CLICKED, A_NAZWA_CZ0 + i, 0, &lv_font_montserrat_12), 56, 24);
     lv_obj_set_size(u_przycisk(r, "Glowny", akcja_cb, LV_EVENT_CLICKED, A_GLOWNY_CZ0 + i, cz_glowny() == i ? 0x1E88E5 : 0, &lv_font_montserrat_12), 60, 24);
   }
+  #ifdef Z_BME
+  if (bme.wykryty()) {
+    lv_obj_t *r = u_rzad(l, 28, &st_wiersz);
+    kui.wart[pogoda::CZUJNIKI] = u_napis(r, "", &lv_font_montserrat_12, 0xFFFFFF);
+    lv_obj_set_width(kui.wart[pogoda::CZUJNIKI], 10);
+    lv_obj_set_flex_grow(kui.wart[pogoda::CZUJNIKI], 1);
+    lv_obj_set_size(u_przycisk(r, "Wykres", akcja_cb, LV_EVENT_CLICKED, A_CISWYK, 0, &lv_font_montserrat_12), 60, 24);
+  }
+  #endif
   if (!n) u_opis(l, "Nie wykryto czujnikow. DHT22 albo DS18B20 podlacza sie do IO22 i IO27; modul szuka ich sam co 10 sekund.");
+  #ifdef Z_BME
+  if (!bme.wykryty()) u_opis(l, "BMP280 / BME280 (I2C, 3.3V): SDA do IO27, SCL do IO22 albo SDA do IO23, SCL do IO19. Modul znajdzie go sam w pol minuty.");
+  else u_opis(l, "Cisnienie jest zmierzone w miejscu czujnika. W prognozach pogody jest przeliczone na poziom morza, czyli wyzsze.");
+  #endif
 }
 inline void odswiez_czujniki() {
   for (int i = 0; i < pogoda::CZUJNIKI; i++) {
     std::string t = std::string(pogoda::NAZWY[i]) + "   " + stopnie(kui.wt[i]);
     if (!std::isnan(kui.wh[i])) t += esphome::str_sprintf("  %.0f%%", kui.wh[i]);
+    #ifdef Z_BME
+    if (i == bme.miejsce()) {
+      u_txt(kui.wart[i], t + "   " + bme.uklad());
+      continue;
+    }
+    #endif
     const int p = i < pogoda::DS_PIERWSZY ? i : pogoda::czujniki.ds_pin(i - pogoda::DS_PIERWSZY);
     u_txt(kui.wart[i], t + esphome::str_sprintf("   IO%d", pogoda::czujniki.io(p)));
   }
+  #ifdef Z_BME
+  if (bme.wykryty())
+    u_txt(kui.wart[pogoda::CZUJNIKI], std::string(TL("Cisnienie")) + (bme.jest() ? esphome::str_sprintf("   %.1f hPa   ", bme.o.hpa) + cis_zmiana() : std::string("   --")));
+  #endif
 }
 
 inline void buduj_magistrale(lv_obj_t *l) {
@@ -2045,6 +2088,13 @@ inline void odswiez_podlaczenia() {
       u_kolor(kui.wart[p], 0x9BE38F);
       continue;
     }
+    #ifdef Z_BME
+    if (bme.na_pinie(pogoda::czujniki.io(p)) && !(bateria.jest() && !bateria.adc && (bateria.sda == pogoda::czujniki.io(p) || bateria.scl == pogoda::czujniki.io(p)))) {
+      u_txt(kui.wart[p], esphome::str_sprintf("%s (%s)", bme.uklad(), pogoda::czujniki.io(p) == bme.sda() ? "SDA" : "SCL") + (bme.jest() ? esphome::str_sprintf("\n%.1f hPa", bme.o.hpa) : std::string("")));
+      u_kolor(kui.wart[p], 0x9BE38F);
+      continue;
+    }
+    #endif
     if (pogoda::czujniki.zajety(p)) {
       u_txt(kui.wart[p], std::string(TL("bateria: ")) + bateria.uklad() + TL(" (razem z IO23)\n") + stopnie_bat());
       u_kolor(kui.wart[p], 0x9BE38F);
@@ -2088,7 +2138,17 @@ inline void odswiez_podlaczenia() {
 // ---------------------------------------------------------------------
 //  Bateria: wszystkie pomiary, napięcie z 24 h, liczniki i ustawienia
 // ---------------------------------------------------------------------
+inline bool wyk_cis() {
+  #ifdef Z_BME
+  return kui.otwarty == E_CISWYK;
+  #else
+  return false;
+  #endif
+}
 inline void bat_widok() {
+  #ifdef Z_BME
+  if (wyk_cis()) return wyk_widok.wczytaj(bme.w, kui.bat_okres, 0);
+  #endif
   if (kui.otwarty == E_SIECWYK) wyk_widok.wczytaj(zasieg.w, kui.bat_okres, ZAS_ROZL);
   else wyk_widok.wczytaj(bateria.wykres, kui.bat_okres, 0);
   if (pogoda::pokaz && wyk_widok.przyklad(kui.otwarty == E_SIECWYK, kui.bat_okres)) pogoda::pokaz_przyklad = true;
@@ -2096,18 +2156,20 @@ inline void bat_widok() {
 // punkt wykresu: % albo V baterii, na ekranie sieci dBm; NAN = brak
 inline float bat_punkt(int i) {
   if (kui.otwarty == E_SIECWYK) return Zasieg::dbm(wyk_widok.b[i]);
+  if (wyk_cis()) return wyk_widok.b[i] ? wyk_widok.a[i] / 10.0f : NAN;
   const int x = kui.bat_volty ? wyk_widok.a[i] : wyk_widok.b[i];
   return !x ? NAN : kui.bat_volty ? x / 1000.0f : x - 1;
 }
 inline uint32_t bat_kolor_punktu(int i) {
+  if (wyk_cis()) return 0xC8A2FF;
   if (kui.otwarty == E_SIECWYK) return bat_punkt(i) >= -67 ? 0x60C060 : bat_punkt(i) >= -75 ? 0xFFD166 : 0xFF7A59;
   return bateria_kolor_proc(wyk_widok.b[i] ? wyk_widok.b[i] - 1 : NAN);
 }
 // jedna linia pod wykresem: zakres z wybranego okresu
 inline void bat_podpis() {
-  if ((kui.otwarty != E_BATWYKRES && kui.otwarty != E_SIECWYK) || !kui.a[0]) return;
+  if ((kui.otwarty != E_BATWYKRES && kui.otwarty != E_SIECWYK && !wyk_cis()) || !kui.a[0]) return;
   const bool siec = kui.otwarty == E_SIECWYK;
-  if (!siec && !bateria.jest() && !pogoda::pokaz) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
+  if (!siec && !wyk_cis() && !bateria.jest() && !pogoda::pokaz) return u_txt(kui.a[0], TL("miernik nie odpowiada"));
   float lo = 1e9f, hi = siec ? -1e9f : -1;
   bat_widok();
   for (int i = 0; i < wyk_widok.ile; i++) {
@@ -2116,6 +2178,14 @@ inline void bat_podpis() {
     lo = std::min(lo, w);
     hi = std::max(hi, w);
   }
+  #ifdef Z_BME
+  if (wyk_cis()) {
+    std::string s = bme.jest() ? esphome::str_sprintf("%.1f hPa  ", bme.o.hpa) + cis_zmiana() : std::string("--");
+    if (hi >= 0) s += esphome::str_sprintf("     najmniej %.0f, najwiecej %.0f", lo, hi);
+    u_txt(kui.a[0], s);
+    return duzy.odswiez();
+  }
+  #endif
   if (siec) {
     u_txt(kui.a[0], hi > -200 && lo < 0 ? esphome::str_sprintf("najslabszy %.0f, najlepszy %.0f dBm", lo, hi) : std::string(TL("Zasieg Wi-Fi: pierwszy punkt za chwile")));
     return duzy.odswiez();
@@ -2140,18 +2210,24 @@ inline void bat_rysuj(lv_event_t *e) {
   lv_layer_t *l = lv_event_get_layer(e);
   lv_area_t a;
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
-  const bool siec = kui.otwarty == E_SIECWYK, volty = !siec && kui.bat_volty;
+  const bool siec = kui.otwarty == E_SIECWYK, cis = wyk_cis(), volty = !siec && !cis && kui.bat_volty;
   const int x0 = a.x1 + 34, x1 = a.x2 - 6, y0 = a.y1 + 10, y1 = a.y2 - 20;
   bat_widok();
   const int ile = wyk_widok.ile;
   float lo = siec ? -100 : 0, hi = siec ? -20 : 100;
-  if (volty) {
+  if (volty || cis) {
     lo = 1e9f, hi = 0;
     for (int i = 0; i < ile; i++)
       if (const float v = bat_punkt(i); !std::isnan(v)) lo = std::min(lo, v), hi = std::max(hi, v);
-    if (hi <= 0) lo = 3, hi = 4.2f;
-    lo -= 0.02f;
-    hi += 0.02f;
+    if (hi <= 0) lo = cis ? 1000 : 3, hi = cis ? 1000 : 4.2f;
+    if (cis) {  // pełne hPa, co najmniej 8 na całą wysokość
+      const int r = std::max(8, ((int) ceilf(hi) - (int) floorf(lo) + 3) / 4 * 4);
+      lo = lroundf((lo + hi - r) / 2);
+      hi = lo + r;
+    } else {
+      lo -= 0.02f;
+      hi += 0.02f;
+    }
   }
   // linie poziome
   const int linii = 4;
@@ -2159,7 +2235,7 @@ inline void bat_rysuj(lv_event_t *e) {
     const int y = y1 - (y1 - y0) * i / linii;
     wyk_prost(l, x0, y, x1, y, i ? 0x2C3642 : 0x56606B);
     const float w = lo + (hi - lo) * i / linii;
-    wyk_napis(l, a.x1, y - 7, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf(volty ? "%.2f" : siec ? "%.0f" : "%.0f%%", w).c_str(), 0x8A949E);
+    wyk_napis(l, a.x1, y - 7, 30, LV_TEXT_ALIGN_RIGHT, esphome::str_sprintf(volty ? "%.2f" : siec || cis ? "%.0f" : "%.0f%%", w).c_str(), 0x8A949E);
   }
   const float sx = (float) (x1 - x0) / std::max(1, ile - 1), sy = (y1 - y0) / (hi - lo);
   if (koc.czas_ok) {  // godziny co 6 h (24 h), przy 3 i 7 dniach granice dni, przy 30 poniedziałki
@@ -2330,7 +2406,7 @@ inline void buduj_batwykres(lv_obj_t *l) {
   lv_obj_t *r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_LEFT " Wroc", akcja_cb, LV_EVENT_CLICKED, A_WSTECZ, 0x1E88E5, F12), 62, 28);
   static const char *const T[5] = {"24 h", "3 dni", "7 dni", "30 dni", "Volty"};
-  for (int i = 0; i < (kui.otwarty == E_SIECWYK ? 4 : 5); i++) {
+  for (int i = 0; i < (kui.otwarty == E_SIECWYK || wyk_cis() ? 4 : 5); i++) {
     kui.okres[i] = u_przycisk(r, T[i], bat_okres_cb, LV_EVENT_CLICKED, i, 0, F12);
     lv_obj_set_size(kui.okres[i], 44, 28);
   }
@@ -2346,7 +2422,10 @@ inline void buduj_batwykres(lv_obj_t *l) {
 inline void odswiez_batwykres() {
   bat_podpis();
   static uint32_t ost = 0;
-  const uint32_t n = bateria.wykres.zmian + zasieg.w.zmian;
+  uint32_t n = bateria.wykres.zmian + zasieg.w.zmian;
+  #ifdef Z_BME
+  n += bme.w.zmian;
+  #endif
   if (!kui.wykres || n == ost) return;
   ost = n;
   lv_obj_invalidate(kui.wykres);
@@ -2637,6 +2716,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_BATCYKLE: buduj_batcykle(lista); return TL("Bateria - cykle");
     case E_BATWYKRES: buduj_batwykres(lista); return TL("Bateria - wykres");
     case E_SIECWYK: buduj_siecwyk(lista); return TL("Zasieg Wi-Fi");
+    #ifdef Z_BME
+    case E_CISWYK: buduj_batwykres(lista); return TL("Cisnienie");
+    #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
@@ -2701,6 +2783,9 @@ inline void odswiez_podrzedna() {
     case E_BATCYKLE: odswiez_batcykle(); break;
     case E_BATWYKRES: odswiez_batwykres(); break;
     case E_SIECWYK: odswiez_siecwyk(); break;
+    #ifdef Z_BME
+    case E_CISWYK: odswiez_batwykres(); break;
+    #endif
     case E_WPS: odswiez_wps(); break;
     case E_MONITOR: odswiez_monitor(); break;
     #ifdef Z_GPS
@@ -2738,6 +2823,7 @@ inline int poprzedni_() {
     case E_GPS: return kui.skad == E_USTAWIENIA ? E_USTAWIENIA : E_MENU;
     case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
     case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
+    case E_CISWYK: return kui.skad == E_CZUJNIKI ? E_CZUJNIKI : 0;
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;

@@ -27,6 +27,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.77 - 2026-12-28 (testowa, ciśnienie)
+  - BMP280 i BME280 (moduły 2,8" z trybem awaryjnym): moduł sam znajduje czujnik na I2C. SDA do IO27 i SCL do IO22
+    albo SDA do IO23 i SCL do IO19, zasilanie 3,3 V. Zamienione przewody SDA i SCL też działają.
+  - Temperatura, a z BME280 także wilgotność, trafia na wolne miejsce po DHT22: kafelek, wykres i Home Assistant działają jak dotąd.
+  - Ciśnienie: kafelek z kierunkiem zmian z 3 godzin, wykres 24 h, 3, 7 i 30 dni, zapis na kartę SD i odczyt w Home Assistant.
+
 v0.76 - 2026-12-28 (więcej wolnej pamięci)
   - Poprawka: po zamknięciu ekranu Rekuperacja moduł potrafił się zawiesić i uruchomić od nowa.
   - Więcej wolnej pamięci RAM: spis ustawień powstaje dopiero po otwarciu ustawień, a po ich zamknięciu znika.
