@@ -81,3 +81,14 @@ Instrukcja: 75 m³/h = 40 Pa, 100 = 80 Pa, 150 = 160 Pa. Nawiew ma więc na bieg
 **Gdzie jest opór nawiewu (28.12, bieg 1, 86 m³/h):** anemostaty nawiewne otwarte na maksimum: 210-217 Pa, bez poprawy. Zdjęty przewód nawiewny z króćca rekuperatora: 159 Pa.
 Kanały w domu biorą więc ok. 50-55 Pa, zgodnie z instrukcją, a ok. 160 Pa zostaje w rekuperatorze albo od strony czerpni. Następne próby: bez filtra nawiewu, potem bez rury czerpni.
 Odczyty odświeżają się po kolei, więc po zmianie biegu trzeba odczekać ok. 1,5 minuty.
+
+**Próba filtrów (28.12, program 0.4.6, bieg 1 = 32 % = 70 m³/h, przewód nawiewny zdjęty z króćca, wywiew bez zmian):**
+
+| Układ | Nawiew, Pa | Wywiew, Pa | Kod |
+|---|---|---|---|
+| wszystkie filtry na swoich miejscach | 78 | 20 | 3 |
+| bez filtra w czerpni i bez filtra nawiewu | 0 | 14 | 0 |
+| tylko filtr wstępny w czerpni | 0 | 13-14 | 0 |
+| filtr w czerpni, filtry nawiewu i wywiewu w rekuperatorze zamienione miejscami | 16-17 | 36 | 0 |
+
+Opór dawał filtr nawiewu w rekuperatorze (zabrudzony mimo przedmuchania albo źle osadzony), nie kanały, czerpnia ani wymiennik. Rekuperator nie pokazuje mniej niż 0 Pa.
