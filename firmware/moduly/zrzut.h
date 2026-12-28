@@ -8,6 +8,7 @@
 // =====================================================================
 #pragma once
 #include <cstdio>
+#include "esphome/core/application.h"
 #include "esphome/core/log.h"
 #include "lvgl.h"
 
@@ -35,6 +36,9 @@ inline void zrzut_flush(lv_event_t *e) {
       p += snprintf(t + p, sizeof(t) - p, "%04X%02X", c, ile);
       i += ile;
     }
+#ifdef PLYTKA7
+    esphome::App.feed_wdt();  // 800x480: samo wypisywanie trwa dłużej niż pozwala strażnik (restart w 0.80)
+#endif
     ESP_LOGI("zrzut", "Z %d %d %d %d %s", (int) a->x1, (int) a->y1, w, od, t);
   }
 }

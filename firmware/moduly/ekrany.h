@@ -2904,6 +2904,9 @@ inline void odswiez_podrzedna() {
 }
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
+#ifdef Z_REK_OT
+  if (kui.otwarty != E_USTAWIENIA)  // klucz_www.h: adres strony ma zostać na widoku
+#endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
   const int32_t y = lv_obj_get_scroll_y(kui.lista);

@@ -27,6 +27,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.81 - 2026-12-28 (testowa, klucz synchronizacji)
+  - Klucz synchronizacji skopiujesz w przeglądarce: Ustawienia, Sieć i pogoda, Pokaż klucz synchronizacji na stronie. Widać go 2 minuty.
+  - Gdy modułowi brakuje klucza, klawisze rekuperatora i kotła mówią o tym, zamiast milczeć.
+  - 7": zdalny zrzut ekranu nie powinien już restartować modułu.
+
 v0.80 - 2026-12-28 (testowa, 5 biegów rekuperatora)
   - Rekuperator przez OpenTherm (ESP32 0.6.0): 5 klawiszy biegów z przepływem, na początek 1: 40, 2: 70, 3: 100, 4: 130, 5: 160 m3/h.
     Obok OFF, wietrzenie na godzinę (bieg 4), harmonogram i boost. Przepływ każdego biegu zmienisz w ustawieniach rekuperacji.

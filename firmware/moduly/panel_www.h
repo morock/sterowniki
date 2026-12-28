@@ -27,6 +27,12 @@ class PanelWww {
     od_ = esphome::millis();
     wlacz_(na_czas_);
   }
+  void na_chwile() {  // klucz_www.h: strona ma działać, nawet gdy jest wyłączona dla oszczędności
+    if (dziala_ && !na_czas_) return;
+    na_czas_ = true;
+    od_ = esphome::millis();
+    wlacz_(true);
+  }
   void tick() {
     if (na_czas_ && esphome::millis() - od_ >= CZAS_MS) wedlug_ustawien();
   }

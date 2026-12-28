@@ -58,7 +58,7 @@ enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
 // P_ZASYP, pole ts: co z tym, co pokazywał licznik (v0.72; starszy moduł kotła zawsze dodaje do reszty)
 enum Zasyp : uint32_t { Z_RESZTA = 0, Z_PUSTY, Z_PUSTY_PORCJA, Z_MINUS };
-enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA };
+enum WynikPolecenia { W_WYSYLAM, W_ZROBIONE, W_ODRZUCONE, W_BRAK_ODPOWIEDZI, W_ZAJETY, W_BRAK_PIECA, W_BRAK_KLUCZA };
 
 struct SyncNaglowek {
   uint32_t magic;
@@ -229,6 +229,9 @@ class Synchro {
   void polec(int co, float wartosc, uint32_t ts = 0) {
     const bool do_rek = co >= P_REK_TRYB;
     if (do_rek ? !swieze(M_REKUPERACJA) || !znajdz(M_REKUPERACJA) : !polaczony() || !komplet()) return zglos_(W_BRAK_PIECA);
+    #ifdef Z_REK_OT
+    if (klucz.size() < 32) return zglos_(W_BRAK_KLUCZA);  // bez podpisu nie ma czego wysyłać
+    #endif
     if (pol_.id) return zglos_(W_ZAJETY);
     memset(&pol_, 0, sizeof(pol_));
     do pol_.id = esp_random(); while (!pol_.id);

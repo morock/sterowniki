@@ -786,6 +786,11 @@ Bieg 1	Speed 1
 Bieg 2	Speed 2
 Bieg 3	Speed 3
 Bieg 4	Speed 4
+Brak klucza synchronizacji	No sync key
+Pokaz klucz synchronizacji na stronie	Show sync key on web page
+Przez 2 minuty otworz w przegladarce: 	For 2 minutes open in a browser: 
+Potrzebny drugiemu modulowi do sterowania rekuperatorem i kotlem. To haslo: nie wysylaj go nikomu.	Needed by another module to control the heat recovery unit and boiler. It is a password: do not send it to anyone.
+Klucz synchronizacji: brak, modul tylko odczytuje. Skopiuj klucz z innego modulu i wklej go na stronie 	Sync key: none, this module only reads. Copy the key from another module and paste it on the web page 
 CO2 w pokoju	Room CO2
 CO2 w pokoju: %d ppm	Room CO2: %d ppm
 Bieg 5	Speed 5

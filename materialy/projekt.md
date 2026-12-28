@@ -287,3 +287,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - Przepływy biegów 1-3 w `RekUst.przeplyw`, 4 i 5 w osobnym zapisie "REKB" i w `RekOt.rez2` / `m3h45`; 0 = rekuperator z trzema biegami. `biegow = 5` ustawia `opentherm-esp32.yaml` przed `rek.init`.
 - CO2 pokoju: `RekDod.co2` (2 bajty, młodszy pierwszy), 0 = brak.
 - Publiczna 2,8" nie zna biegów 4 i 5 (brak miejsca): pokazuje bieg 3.
+
+## Klucz synchronizacji w przeglądarce (0.81)
+- `klucz_www.h`: strona `http://<adres>/klucz` pokazuje klucz tylko przez 2 minuty po dotknięciu przycisku na ekranie modułu (Ustawienia -> Sieć i pogoda). Hasło strony WWW nadal obowiązuje. Klucza nie dawać jako encji (trafiłby do historii w HA) ani do logu.
+- Wklejanie: pole „Klucz synchronizacji” na stronie drugiego modułu (wersje publiczne i ESP32 rekuperatora), działa od razu.
+- Moduł bez klucza zgłasza `W_BRAK_KLUCZA` zamiast milczeć. Publiczna 2,8" tego nie ma (brak miejsca).
+- Numer `A_KLUCZ` jest większy niż `A_MODUL0`, więc obsługuje się go przed zakresem wyboru modułu.

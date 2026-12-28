@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.80"
+  wersja: "0.81"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -150,6 +150,8 @@ esphome:
     - dolek.h
     - webasto.h
     - panel_www.h
+    - klucz_strona.h
+    - klucz_www.h
     - rek_http.h
     - zrzut.h
   build_flags:
@@ -207,7 +209,15 @@ esphome:
             pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK); };
             kolaj::dzial_modul = [](lv_obj_t *l) { kolaj::nowosci.buduj(l); };
             kolaj::co_nowego.start("${wersja}");
-            kolaj::dzial_siec = [](lv_obj_t *l) { kolaj::nowosci.buduj_siec(l); };
+            kolaj::dzial_siec = [](lv_obj_t *l) {
+              kolaj::nowosci.buduj_siec(l);
+              #ifdef Z_REK_OT
+              kolaj::klucz_www.buduj(l, id(wifi_ip).state);
+              #endif
+            };
+            #ifdef Z_REK_OT
+            kolaj::klucz_www.start();
+            #endif
             kolaj::nowosci.powiedz = [](const char *w) { kolaj::sync_modul.nowosc_wyslij(w); };
             kolaj::sync_modul.nowosc = [](const char *w) { kolaj::nowosci.slysze(w, millis()); };
             // pokaz.h
@@ -287,8 +297,12 @@ esphome:
             };
             // podgląd: wynik polecenia w tytule ekranu i w Dzienniku
             sync_modul.wynik = [](WynikPolecenia w) {
-              static const char *const T[6] = {"Wysylam...", LV_SYMBOL_OK " Zapisane w module", "Modul odrzucil polecenie",
-                                               "Brak potwierdzenia - sprawdz", "Czekaj, wysylam...", "Brak polaczenia z modulem"};
+              static const char *const T[] = {"Wysylam...", LV_SYMBOL_OK " Zapisane w module", "Modul odrzucil polecenie",
+                                               "Brak potwierdzenia - sprawdz", "Czekaj, wysylam...", "Brak polaczenia z modulem",
+                                               #ifdef Z_REK_OT
+                                               "Brak klucza synchronizacji",
+                                               #endif
+                                               };
               kui.komunikat = T[w];
               kui.komunikat_do = millis() + (w == W_ZROBIONE ? 2000 : 6000);
               koc.zmiana = true;
@@ -1783,6 +1797,13 @@ script:
             rek_http.ustaw(a - A_REK_HTTP0);
             return;
           }
+          #ifdef Z_REK_OT
+          if (a == A_KLUCZ) {
+            klucz_www.klik(millis());
+            lv_async_call(przebuduj, nullptr);
+            return;
+          }
+          #endif
           if (a >= A_MODUL0) {  // wybór modułu do odczytu: zostaje na stałe
             const int i = a - A_MODUL0 - 1;
             if (i < 0 || i >= Synchro::MODULOW || !do_wyboru(sync_modul.moduly[i])) return;
