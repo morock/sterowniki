@@ -2181,7 +2181,7 @@ inline void bat_podpis() {
   #ifdef Z_BME
   if (wyk_cis()) {
     std::string s = bme.jest() ? esphome::str_sprintf("%.1f hPa  ", bme.o.hpa) + cis_zmiana() : std::string("--");
-    if (hi >= 0) s += esphome::str_sprintf("     najmniej %.0f, najwiecej %.0f", lo, hi);
+    if (hi >= 0) s += esphome::str_sprintf("    min %.0f  max %.0f", lo, hi);
     u_txt(kui.a[0], s);
     return duzy.odswiez();
   }

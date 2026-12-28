@@ -3,10 +3,6 @@
 esphome:
   includes:
     - pokaz_www.h
-  on_boot:
-    - priority: 900
-      then:
-        - lambda: 'if (kolaj::uklad.z_instalacji("proba") == "en") kolaj::jezyk_ = 1;'
 logger:
   baud_rate: 2000000
 interval:

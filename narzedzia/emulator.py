@@ -18,7 +18,7 @@ def crc(b):
 
 
 def ustawienia(proba="1"):
-    """Jedna strona NVS: kolaj_start/proba (układ jak w strona/nvs.js)"""
+    """Jedna strona NVS: kolaj_start/proba, a przy "en" także język ekranu kolaj_jez/jezyk (układ jak w strona/nvs.js)"""
     b = bytearray(b"\xff" * 4096)
     struct.pack_into("<II", b, 0, 0xFFFFFFFE, 0)
     b[8] = 0xFE
@@ -35,6 +35,9 @@ def ustawienia(proba="1"):
     wpis(0, 0, 0x01, 1, "kolaj_start", b"\x01" + b"\xff" * 7)
     t = proba.encode() + b"\0"
     wpis(1, 1, 0x21, 2, "proba", struct.pack("<HHI", len(t), 0xFFFF, crc(t)), t)
+    if proba == "en":
+        wpis(3, 0, 0x01, 1, "kolaj_jez", b"\x02" + b"\xff" * 7)
+        wpis(4, 2, 0x01, 1, "jezyk", b"\x01" + b"\xff" * 7)
     return b
 
 

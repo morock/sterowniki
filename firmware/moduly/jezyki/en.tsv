@@ -1583,7 +1583,6 @@ Sam: modul rozpoznaje, czy na pinie jest GPS, czy czujnik temperatury. Na jednym
 rosnie	rising
 spada	falling
 bez zmian	steady
-najmniej %.0f, najwiecej %.0f	min %.0f, max %.0f
 BMP280 / BME280 (I2C, 3.3V): SDA do IO27, SCL do IO22 albo SDA do IO23, SCL do IO19. Modul znajdzie go sam w pol minuty.	BMP280 / BME280 (I2C, 3.3V): SDA to IO27, SCL to IO22 or SDA to IO23, SCL to IO19. The module finds it within half a minute.
 Cisnienie jest zmierzone w miejscu czujnika. W prognozach pogody jest przeliczone na poziom morza, czyli wyzsze.	This is the pressure at the sensor. Weather forecasts convert it to sea level, so their value is higher.
 pin zajal GPS	GPS took the pin
