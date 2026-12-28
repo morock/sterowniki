@@ -7,7 +7,7 @@ R5 może mieć 1,2-4,7 kΩ. Sprawdzony na żywo 28.12.2026 na HR Small.
 Próba bez rekuperatora i Wemosa: 24 V przez dwa 2,2 kΩ równolegle na miejsca śrubek rekuperatora. VB+ do VB-: ok. 15-16 V,
 a po podaniu 3,3 V na R4 (minus na nóżkę 2 w U1) ok. 5-6 V. Masy Wemosa nie łączyć z VB-.
 
-Program: `firmware/czujniki/opentherm-proba-dom.yaml` + `opentherm_brink.h` (tylko odczyt, D5 nadaje, D6 odbiera; OLED Shield na D1 i D2 pokazuje kolejne wartości co 2 s),
+Program: `firmware/czujniki/opentherm-proba-dom.yaml` + `opentherm_brink.h` (odczyt i od 0.3.0 wybór biegu, D5 nadaje, D6 odbiera; OLED Shield na D1 i D2 pokazuje kolejne wartości co 2 s),
 test `narzedzia/test_opentherm.cpp`. Pierwszy krok na rekuperatorze: przycisk „Spis parametrów do dziennika”
 i porównanie liczb z menu rekuperatora.
 
@@ -22,4 +22,7 @@ TSP po kolei: 0-9: 70 0 100 0 150 0 20 44 0 1; 10-19: 0 100 1 2 1 2 3 1 0 2; 20-
 50-59: 50 0 0 0 0 109 122 1 0 0; 60-68: same zera; 69-72: 180 180 180 1.
 
 Znaczenie (do potwierdzenia z menu rekuperatora): 0/2/4 = U1-U3, czyli 70/100/150 m³/h; 6 i 7 = U4, U5 w połówkach stopnia (10 i 22 °C); 55 i 56 = temperatury + 100 (9 i 22 °C, zgodne z ID 80 i 82); 69-71 = 180 m³/h, największy wydatek.
-Przepływ (60-63), ciśnienia (64-67) i wydajność (ID 77) były zerowe: trzeba sprawdzić, czy wentylatory wtedy pracowały.
+Przepływ (60-63), ciśnienia (64-67) i wydajność (ID 77) były zerowe, bo wentylatory stały.
+
+**Pułapka:** po wykryciu OpenTherm HR Small staje na 0, dopóki nie dostanie wydatku (WRITE-DATA ID 71, 0-100 %). Sam podgląd zatrzymuje wentylację. Program 0.3.0 po starcie zawsze zadaje bieg 1 i powtarza polecenie co 8 s;
+biegi 39 / 56 / 83 % to 70 / 100 / 150 z 180 m³/h (przelicznik do potwierdzenia przepływem). Przełącznik ścienny na 2 i 3 ma pierwszeństwo. Nie sprawdzono jeszcze, co się dzieje po utracie Wemosa.

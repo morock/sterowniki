@@ -1,9 +1,10 @@
-# Próba: odczyt rekuperatora Brink Renovent HR przez OpenTherm na Wemos D1 mini (ESP8266). Tylko odczyt.
+# Próba: odczyt rekuperatora Brink Renovent HR i wybór biegu przez OpenTherm na Wemos D1 mini (ESP8266).
+# Po starcie zawsze bieg 1. Do sprawdzenia: czy po wyłączeniu Wemosa rekuperator sam wraca do przełącznika ściennego.
 # OLED Shield 64x48 na D1 (SCL) i D2 (SDA).
 # Adapter: D5 (GPIO14) -> R4 -> U1 nóżka 1, D6 (GPIO12) <- U2 nóżka 3, 3V3 -> U2 nóżka 4, G -> U1 nóżka 2 i R5.
 # Po próbie odczyt trafi do wspólnego programu (opentherm_brink.h), ten plik zniknie.
 substitutions:
-  wersja: "0.2.0"
+  wersja: "0.3.0"
 
 esphome:
   name: bociek-opentherm
@@ -86,6 +87,15 @@ interval:
           else if (l.wynik != ot::W_OK) ESP_LOGD("ot", "ID %u TSP %u: %s", l.teraz.id, l.teraz.tsp, ot::opis(l.wynik));
 
 switch:
+  - platform: template
+    name: "Postój wentylacji (sam wraca po godzinie)"
+    icon: mdi:fan-off
+    restore_mode: ALWAYS_OFF
+    lambda: return ot::lacze.postoj(millis());
+    turn_on_action:
+      - lambda: ot::lacze.stoj(true, millis());
+    turn_off_action:
+      - lambda: ot::lacze.stoj(false, millis());
   # Pytanie o stan (ID 70) niesie też flagi strony nadrzędnej, dlatego włącza je człowiek, patrząc na rekuperator
   - platform: template
     name: "Pytaj też o stan i filtr"
@@ -98,6 +108,16 @@ switch:
       - lambda: |-
           ot::lacze.pytaj_o_stan = false;
           ot::lacze.d.stan = -1;
+
+select:
+  - platform: template
+    name: "Bieg"
+    icon: mdi:fan
+    options: ["1", "2", "3"]
+    update_interval: 1s
+    lambda: 'return std::to_string(ot::lacze.bieg);'
+    set_action:
+      - lambda: ot::lacze.ustaw(atoi(x.c_str()));
 
 button:
   - platform: template
@@ -121,6 +141,10 @@ text_sensor:
 
 binary_sensor:
   - platform: template
+    name: "Rekuperator przyjmuje bieg"
+    icon: mdi:check-network
+    lambda: return ot::lacze.sterowany(millis());
+  - platform: template
     name: "Brudny filtr"
     device_class: problem
     lambda: |-
@@ -134,6 +158,13 @@ binary_sensor:
       return (ot::lacze.d.stan & 0x01) != 0;
 
 sensor:
+  - platform: template
+    name: "Zadany wydatek"
+    unit_of_measurement: "%"
+    icon: mdi:fan-auto
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return ot::lacze.zadane(millis());
   - platform: template
     name: "Temperatura z dworu"
     unit_of_measurement: "°C"

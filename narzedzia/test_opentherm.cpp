@@ -19,6 +19,16 @@ static uint32_t odp(uint32_t p, int typ, int hb, int lb) {
 }
 int main() {
   for (int id = 0; id < 256; id++) { auto p = pytanie(id, id * 7, id * 3); SPR(!nieparzyste(p) && (p >> 28 & 7) == 0); }  // zawsze odczyt
+  SPR(polecenie(50) == 0x10470032u && (polecenie(200) & 0xFF) == 100);  // jak w brink_openhab
+  for (int i = 0; i < 256; i++) SPR(!nieparzyste(polecenie(i)) && (polecenie(i) >> 28 & 7) == 1 && (polecenie(i) >> 16 & 255) == 71);
+  SPR(procent(1) == 39 && procent(0) == 0 && procent(7) == 39);
+  { Lacze b; uint32_t t = 5000, u = 0; int pol = 0, odc = 0;  // pierwsza ramka = bieg 1, potem co 8 s, także w czasie spisu
+    auto k = [&](bool cisza) { auto r = b.nastepne_pytanie(t); b.odb.czekaj(); b.wyslano(t); if (!cisza) graj(b.odb, odp(r, b.pisze ? 5 : 4, r >> 8 & 255, r & 255), u += 1000000); SPR(b.sprawdz(t + (cisza ? 901 : 60))); t += 1000; return r; };
+    SPR((k(false) & 0x7FFFFFFF) == (polecenie(39) & 0x7FFFFFFF) && b.sterowany(t) && !b.d.wydajnosc == false);
+    b.spisz(); for (int i = 0; i < 40; i++) { k(false); b.pisze ? pol++ : odc++; } SPR(pol == 5 && odc == 35 && b.spis == 36);
+    b.ustaw(3); SPR((k(false) & 0xFF) == 83 && b.pisze); b.ustaw(9); SPR(b.bieg == 3);
+    b.stoj(true, t); SPR((k(false) & 0xFF) == 0 && b.pisze); t += Lacze::POSTOJ_MS; SPR(b.zadane(t) == 83 && !b.postoj(t));  // sam wraca
+    for (int i = 0; i < 35; i++) { k(true); } SPR(!b.sterowany(t) && b.bieg == 3); }
   Odbiornik o;
   int dobrych = 0;
   for (int i = 0; i < 2000; i++) { uint32_t r = rand() * 2654435761u ^ rand(); o.czekaj(); graj(o, r, 4294960000u + i * 50000u, 90); dobrych += o.stan == Odbiornik::GOTOWE && o.ramka == r; }
@@ -26,6 +36,7 @@ int main() {
   o.czekaj(); o.zbocze(true, 100); o.zbocze(false, 130); SPR(o.stan == Odbiornik::BLAD);  // szpilka
   Lacze l; uint32_t ms = 5000, us = 0;
   auto krok = [&](int typ, int hb, int lb, bool cisza = false) {
+    l.polecono = ms;  // tu tylko pytania
     auto p = l.nastepne_pytanie(ms); l.odb.czekaj(); l.wyslano(ms);
     if (!cisza) graj(l.odb, odp(p, typ, hb < 0 ? l.teraz.tsp : hb, lb), us += 1000000);
     else SPR(!l.sprawdz(ms + 500));

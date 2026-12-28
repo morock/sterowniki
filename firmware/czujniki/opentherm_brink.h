@@ -1,4 +1,6 @@
-// OpenTherm (strona nadrzędna) dla rekuperatorów Brink Renovent HR. TYLKO ODCZYT: jedyny typ ramki to READ-DATA.
+// OpenTherm (strona nadrzędna) dla rekuperatorów Brink Renovent HR. 
+// Jedyny zapis (od 0.3.0) to ID 71 = żądany wydatek 0-100 %. Jest konieczny: rekuperator, który widzi OpenTherm, a nie dostał wydatku, stoi na 0.
+// Przełącznik ścienny na biegu 2 albo 3 ma pierwszeństwo przed OpenTherm (instrukcja Brinka).
 // Adapter: materialy/opentherm-adapter (U1 nadaje, U2 odbiera). Numery ID 70-91 wg OpenTherm 2.x (wentylacja),
 // znaczenie TSP Brinka wg otwartych projektów (README w pomysly.md); w HR Small jeszcze niepotwierdzone.
 #pragma once
@@ -19,6 +21,12 @@ inline uint32_t pytanie(uint8_t id, uint8_t hb = 0, uint8_t lb = 0) {
   uint32_t r = (uint32_t) id << 16 | (uint32_t) hb << 8 | lb;
   return nieparzyste(r) ? r | 0x80000000u : r;
 }
+// ramka WRITE-DATA ID 71: żądany wydatek w % największego
+static const uint8_t ID_WYDATEK = 71;
+inline uint32_t polecenie(uint8_t proc) {
+  const uint32_t r = 0x10000000u | (uint32_t) ID_WYDATEK << 16 | (proc > 100 ? 100 : proc);
+  return nieparzyste(r) ? r | 0x80000000u : r;
+}
 enum Wynik : uint8_t { W_OK, W_NIEZNANE, W_ZLE_DANE, W_PARZYSTOSC, W_INNE, W_ZAKLOCENIE, W_CISZA };
 inline const char *opis(Wynik w) {
   static const char *const O[] = {"OK", "rekuperator nie zna tego parametru", "zle dane", "blad parzystosci",
@@ -28,8 +36,10 @@ inline const char *opis(Wynik w) {
 inline Wynik ocen(uint32_t pyt, uint32_t odp) {
   if (nieparzyste(odp)) return W_PARZYSTOSC;
   if (((odp ^ pyt) >> 16 & 0xFF) != 0) return W_INNE;
+  const bool zapis = (pyt >> 28 & 7) == 1;
   switch (odp >> 28 & 7) {
-    case 4: return W_OK;         // READ-ACK
+    case 4: return zapis ? W_INNE : W_OK;  // READ-ACK
+    case 5: return zapis ? W_OK : W_INNE;  // WRITE-ACK
     case 6: return W_ZLE_DANE;   // DATA-INVALID
     case 7: return W_NIEZNANE;   // UNKNOWN-DATAID
     default: return W_INNE;
@@ -108,7 +118,26 @@ struct Dane {
   }
 };
 
+// Biegi jak U1-U3 tego rekuperatora (70, 100, 150 m³/h) w % największego wydatku (180 m³/h); 0 = postój
+inline uint8_t procent(int bieg) {
+  static const uint8_t P[4] = {0, 39, 56, 83};
+  return P[bieg < 0 || bieg > 3 ? 1 : bieg];
+}
+inline uint32_t nz(uint32_t ms) { return ms ? ms : 1; }  // 0 = jeszcze nie; nie "ms | 1", bo wyprzedza zegar
 struct Lacze {
+  // na starcie zawsze bieg 1; postój tylko na czas, potem wraca wybrany bieg
+  int bieg = 1;
+  uint32_t postoj_od = 0, polecono = 0, przyjeto = 0;
+  bool pisze = false;
+  static const uint32_t POSTOJ_MS = 3600000, CO_MS = 8000;
+  bool postoj(uint32_t ms) {
+    if (postoj_od && ms - postoj_od >= POSTOJ_MS) postoj_od = 0;
+    return postoj_od != 0;
+  }
+  void stoj(bool tak, uint32_t ms) { postoj_od = tak ? nz(ms) : 0, polecono = 0; }
+  void ustaw(int b) { if (b >= 1 && b <= 3) bieg = b, postoj_od = 0, polecono = 0; }
+  uint8_t zadane(uint32_t ms) { return procent(postoj(ms) ? 0 : bieg); }
+  bool sterowany(uint32_t ms) const { return przyjeto && ms - przyjeto < 30000; }
   Odbiornik odb;
   Dane d;
   bool pytaj_o_stan = false;
@@ -123,6 +152,12 @@ struct Lacze {
   void spisz() { if (spis < 0) spis = 0; }
   bool pora(uint32_t ms) const { return !czeka && (int32_t) (ms - nastepne) >= 0; }
   uint32_t nastepne_pytanie(uint32_t ms) {
+    pisze = !polecono || ms - polecono >= CO_MS;  // polecenie przed pytaniami, powtarzane także w czasie spisu
+    if (pisze) {
+      polecono = nz(ms);
+      teraz = {ID_WYDATEK, 0};
+      return pyt = polecenie(zadane(ms));
+    }
     if (spis >= 0) {
       if (spis == 0 && !pytaj_o_stan) spis = 1;
       teraz = spis < 22 ? Odczyt{(uint8_t) (70 + spis), 0} : Odczyt{89, (uint8_t) (spis - 22)};
@@ -131,7 +166,8 @@ struct Lacze {
       if (teraz.id == 70 && !pytaj_o_stan) teraz = KOLEJKA[nr = 0];
       nr = (nr + 1) % ILE;
     }
-    return pyt = pytanie(teraz.id, teraz.tsp);
+    // ID 70: górny bajt to flagi strony nadrzędnej, bit 0 = wentylacja włączona
+    return pyt = pytanie(teraz.id, teraz.id == 70 ? 1 : teraz.tsp);
   }
   void wyslano(uint32_t ms) { czeka = true, wyslane = ms, nastepne = ms + 1000; }
   // true = jest wynik (dobry albo zły)
@@ -145,12 +181,13 @@ struct Lacze {
     odb.stan = Odbiornik::SPI;
     if ((int32_t) (nastepne - ms) < 150) nastepne = ms + 150;  // co najmniej 100 ms przerwy po odpowiedzi
     if (wynik <= W_ZLE_DANE) ostatnie_ok = ms;                 // rekuperator się odezwał
-    if (wynik == W_OK) d.ok++, d.przyjmij(teraz, r);
+    if (wynik == W_OK && pisze) d.ok++, przyjeto = nz(ms);
+    else if (wynik == W_OK) d.ok++, d.przyjmij(teraz, r);
     else if (wynik == W_CISZA) d.cisz++;
     else if (wynik > W_ZLE_DANE) d.bledow++;
     if (!polaczony(ms)) d.brak();
     wiersz.clear();
-    if (spis >= 0) {
+    if (spis >= 0 && !pisze) {
       char b[96];
       const int k = snprintf(b, sizeof b, teraz.id == 89 ? "SPIS ID 89 TSP %u: " : "SPIS ID %u: ", teraz.id == 89 ? teraz.tsp : teraz.id);
       if (wynik == W_OK) snprintf(b + k, sizeof b - k, "HB %u LB %u (%.2f)", (unsigned) (r >> 8 & 255), (unsigned) (r & 255), f88(r));
@@ -177,7 +214,7 @@ inline std::string liczba(const char *f, float v) {
   snprintf(b, sizeof b, f, v);
   return b;
 }
-inline bool kartka(const Lacze &l, int nr, uint32_t ms, const std::string &ip, Kartka &k) {
+inline bool kartka(Lacze &l, int nr, uint32_t ms, const std::string &ip, Kartka &k) {
   const Dane &d = l.d;
   const auto jest = [](float v) { return !std::isnan(v); };
   if (l.spis >= 0) {  // spis trwa ok. 2 min: tylko postęp
@@ -194,7 +231,9 @@ inline bool kartka(const Lacze &l, int nr, uint32_t ms, const std::string &ip, K
       return true;
     case 1: k = {"Z dworu", liczba("%.1f°", d.dwor), "temperatura"}; return jest(d.dwor);
     case 2: k = {"Z domu", liczba("%.1f°", d.dom), "temperatura"}; return jest(d.dom);
-    case 3: k = {"Wydajność", liczba("%.0f%%", d.wydajnosc), ""}; return jest(d.wydajnosc);
+    case 3:
+      k = {l.postoj(ms) ? "POSTÓJ" : "Bieg " + std::to_string(l.bieg), liczba("%.0f%%", jest(d.wydajnosc) ? d.wydajnosc : l.zadane(ms)), l.sterowany(ms) ? "zadane " + std::to_string(l.zadane(ms)) : "nieprzyjęty"};
+      return l.polaczony(ms);
     case 4: k = {"Nawiew", liczba("%.0f", d.nawiew), jest(d.wywiew) ? "wywiew " + liczba("%.0f", d.wywiew) : ""}; return jest(d.nawiew);
     case 5: k = {"Ciśn. naw.", liczba("%.0f", d.cisn_naw), jest(d.cisn_wyw) ? "wyw. " + liczba("%.0f Pa", d.cisn_wyw) : "Pa"}; return jest(d.cisn_naw);
     case 6:
@@ -215,7 +254,7 @@ struct Ekranik {
   int nr = KARTEK - 1;
   uint32_t kiedy = 0;
   Kartka k;
-  void nastepna(const Lacze &l, uint32_t ms, const std::string &ip) {
+  void nastepna(Lacze &l, uint32_t ms, const std::string &ip) {
     const bool zmiana = !kiedy || ms - kiedy >= 1900;
     if (!zmiana && kartka(l, nr, ms, ip, k)) return;  // ta sama strona, świeża wartość
     kiedy = ms ? ms : 1;
