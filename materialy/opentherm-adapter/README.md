@@ -2,13 +2,24 @@
 
 Schemat `opentherm-schemat.png`, nóżki i lista połączeń `opentherm-lutowanie.png`. Układ wg
 https://github.com/agasy18/esp32-opentherm-perfboard, z zamiennikami: mostek = 4 × 1N4007, Z5 = 4V3 + 0V8 w szereg (0V8 odwrotnie), Z7 = 4V3,
-R5 może mieć 1,2-4,7 kΩ. Jeszcze niesprawdzony na żywo.
+R5 może mieć 1,2-4,7 kΩ. Sprawdzony na żywo 28.12.2026 na HR Small.
 
 Próba bez rekuperatora i Wemosa: 24 V przez dwa 2,2 kΩ równolegle na miejsca śrubek rekuperatora. VB+ do VB-: ok. 15-16 V,
 a po podaniu 3,3 V na R4 (minus na nóżkę 2 w U1) ok. 5-6 V. Masy Wemosa nie łączyć z VB-.
 
 Program: `firmware/czujniki/opentherm-proba-dom.yaml` + `opentherm_brink.h` (tylko odczyt, D5 nadaje, D6 odbiera; OLED Shield na D1 i D2 pokazuje kolejne wartości co 2 s),
 test `narzedzia/test_opentherm.cpp`. Pierwszy krok na rekuperatorze: przycisk „Spis parametrów do dziennika”
-i porównanie liczb z menu rekuperatora. HR Small nie jest jeszcze nigdzie potwierdzony.
+i porównanie liczb z menu rekuperatora.
 
 **Uwaga przy montażu U1:** na schemacie U1 ma nóżki 4 i 3 po lewej, a 1 i 2 po prawej, w tej samej kolejności z góry na dół. Prawdziwy PC817 widziany z góry tak nie wygląda (to odbicie lustrzane). Przy układzie płytki jak na schemacie U1 trzeba wlutować od spodu albo skrzyżować przewody po jednej stronie. U2 wchodzi normalnie, kropką do strony rekuperatora.
+
+## Pierwszy odczyt HR Small (28.12.2026, program 0.2.0)
+
+Odpowiada: ID 72 = 0, 74 = 5/0, 75 = 2.76 (OpenTherm 2.3), 77 = 0, 80 = 8,9 °C, 81 = 80,0, 82 = 23,1 °C, 83 = 80,0, 86 = 0, 88 = 73 (liczba TSP). Nie zna: 71, 73, 76, 78, 79, 84, 85, 87, 90, 91.
+81 i 83 = 80,0 to najpewniej brak czujnika. W czasie spisu ani jednego błędu.
+
+TSP po kolei: 0-9: 70 0 100 0 150 0 20 44 0 1; 10-19: 0 100 1 2 1 2 3 1 0 2; 20-29: 0 0 61 1 0 0 1 3 60 0; 30-39: 0 0 0 80 80 0 0 1 0 0; 40-49: 1 8 10 0 4 10 0 0 221 0;
+50-59: 50 0 0 0 0 109 122 1 0 0; 60-68: same zera; 69-72: 180 180 180 1.
+
+Znaczenie (do potwierdzenia z menu rekuperatora): 0/2/4 = U1-U3, czyli 70/100/150 m³/h; 6 i 7 = U4, U5 w połówkach stopnia (10 i 22 °C); 55 i 56 = temperatury + 100 (9 i 22 °C, zgodne z ID 80 i 82); 69-71 = 180 m³/h, największy wydatek.
+Przepływ (60-63), ciśnienia (64-67) i wydajność (ID 77) były zerowe: trzeba sprawdzić, czy wentylatory wtedy pracowały.
