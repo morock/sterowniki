@@ -309,6 +309,20 @@ Po „Rozumiem” na jednym module okno nie zawsze znika albo wraca na innych. Z
 - **Napisy w zegarach zamiast RDS:** trójprzewodowa szyna FIS (ENA, CLK, DATA, 5 V), dwie linijki po 8 znaków; konwerter poziomów, moduł między radiem a licznikiem.
   Do podejrzenia: VAGFISReader, VAGFISWriter (sprawdzić licencję). Piny potwierdzić na schemacie auta.
 
+## Samodzielne wykrywanie czujników i modułów, CYD 2,8" (28.12.2026, z wątku „Wolne piny”)
+
+Ustalone z właścicielem:
+- Szukanie po instalacji i na przycisk, nie przy każdym starcie. Tylko bezpieczne piny, wyjść nie przełącza. Drobne lutowanie dopuszczone, karta SD zostaje, dioda RGB niepotrzebna.
+- Znalezione układają się i podpisują same, nazwy do zmiany. Po ponownym szukaniu: bez zmian = „Wszystko OK”, nowe = pytanie o dodanie, brakujące zostaje jako „brak” (usuwa tylko użytkownik).
+- Raport z pracy: braki odczytu, dziwne skoki, zamrożona wartość, stan modułów.
+- **Pierwsze: pełna obsługa BMP280/BME280** (odczyt, kafelek, HA, wykres). `bme280.h` z testem już jest, jeszcze niepodłączony. Potem: porównanie ze znanymi, raport, układanie i nazwy, wykrywanie fotorezystora („zakryj”, „odsłoń”).
+
+Piny I2C: polecane IO23 + IO19 (linie karty SD, razem z INA; lutowanie) albo CN1 IO27 + IO22 (bez lutowania, ale wtedy bez DHT i DS18B20).
+
+Uwagi do wdrożenia: publiczna 28 nie ma miejsca we flashu, więc najpierw tylko 28p; `UrzUst.opis` (200 znaków) się ucina, ale zmiana rozmiaru kasuje zapis szukania, więc lista modułów pod osobnym kluczem NVS; historię pomiarów liczyć z RAM-em.
+
+Niezatwierdzone: mapa pinów na ekranie, rada „co gdzie włożyć”, ostrzeżenie o konflikcie adresów (np. PCA9685 i INA na 0x40), czerwona kropka przy czujniku z problemem, przejęcie nazwy i historii po wymianie czujnika.
+
 ## Pamięć RAM: pomiary (28.12.2026, program 28p 0.75 w emulatorze, bez Wi-Fi)
 
 Emulator nie ma Wi-Fi, więc wolny RAM wychodzi tam o kilkadziesiąt kB większy niż na płytce; porównywać tylko różnice.

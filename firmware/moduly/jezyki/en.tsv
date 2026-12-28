@@ -1124,6 +1124,7 @@ INA3221 0x%02X (bateria)	INA3221 0x%02X (battery)
 INA219 0x%02X (bateria)	INA219 0x%02X (battery)
 - jeszcze nieobslugiwany	- not supported yet
 ekspander PCF8574/8575	PCF8574/8575 expander
+ekspander PCF8574/8575 albo BH1750	PCF8574/8575 expander or BH1750
 AHT10/AHT20 albo PCF8574A	AHT10/AHT20 or PCF8574A
 ekspander PCF8574A	PCF8574A expander
 wyswietlacz OLED	OLED display

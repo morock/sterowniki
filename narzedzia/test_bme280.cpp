@@ -1,0 +1,50 @@
+// Test odczytu BMP280 / BME280 (firmware/moduly/bme280.h), na komputerze:
+//   g++ -std=c++17 -Wall -o test_bme280 narzedzia/test_bme280.cpp && ./test_bme280
+#include <cstdio>
+#include <cstdlib>
+#include "../firmware/moduly/bme280.h"
+using namespace kolaj;
+static int nr = 0;
+static void sprawdz(bool ok, const char *co) {
+  printf("%2d %s %s\n", ++nr, ok ? "OK  " : "BLAD", co);
+  if (!ok) exit(1);
+}
+// udawany uklad: rejestry w pamieci
+struct Szyna {
+  uint8_t r[256] = {};
+  bool jest = true;
+  bool czytaj(uint8_t, uint8_t a, uint16_t &v) {
+    v = (uint16_t) (r[a] << 8 | r[(uint8_t) (a + 1)]);
+    return jest;
+  }
+  bool pisz(uint8_t, uint8_t a, uint16_t v) {
+    r[a] = v >> 8;
+    return jest;
+  }
+  void le(uint8_t a, int v) { r[a] = v & 0xFF, r[a + 1] = (v >> 8) & 0xFF; }
+};
+int main() {
+  // przyklad z karty katalogowej BMP280: 25,08 st. i 1006,53 hPa
+  Szyna s;
+  const int kal[12] = {27504, 26435, -1000, 36477, -10685, 3024, 2855, 140, -7, 15500, -14600, 6000};
+  for (int i = 0; i < 12; i++) s.le(0x88 + 2 * i, kal[i]);
+  s.r[0xD0] = 0x58;
+  Bme280<Szyna> b;
+  sprawdz(b.start(s, 0x76) && !b.bme, "rozpoznaje BMP280");
+  sprawdz(b.mierz(s) && s.r[0xF4] == 0x25, "zleca pomiar");
+  const int32_t ap = 415148, at = 519888;
+  s.r[0xF7] = (uint8_t) (ap >> 12), s.r[0xF8] = (uint8_t) (ap >> 4), s.r[0xF9] = (uint8_t) (ap << 4);
+  s.r[0xFA] = (uint8_t) (at >> 12), s.r[0xFB] = (uint8_t) (at >> 4), s.r[0xFC] = (uint8_t) (at << 4);
+  BmeOdczyt o;
+  sprawdz(b.odczytaj(s, o), "odczyt");
+  sprawdz(fabsf(o.temp - 25.08f) < 0.01f, "temperatura 25,08");
+  sprawdz(fabsf(o.hpa - 1006.53f) < 0.02f, "cisnienie 1006,53");
+  sprawdz(std::isnan(o.wilg), "BMP280 bez wilgotnosci");
+  s.r[0xD0] = 0x60;
+  sprawdz(b.start(s, 0x76) && b.bme, "rozpoznaje BME280");
+  s.r[0xD0] = 0x61;
+  sprawdz(!b.start(s, 0x76), "inny uklad odrzucony");
+  s.jest = false;
+  sprawdz(!b.odczytaj(s, o), "brak odpowiedzi = blad");
+  return 0;
+}

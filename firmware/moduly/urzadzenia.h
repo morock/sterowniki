@@ -174,11 +174,12 @@ class Urzadzenia {
       return esphome::str_sprintf("%s 0x%02X", id == 0x60 ? "BME280" : id == 0x58 ? "BMP280" : id == 0x61 ? "BME680" : "BMP/BME?", x) +
              TL(" - jeszcze nieobslugiwany");
     }
-    const char *n = x >= 0x20 && x <= 0x27 ? TL("ekspander PCF8574/8575")
+    const char *n = x == 0x23             ? TL("ekspander PCF8574/8575 albo BH1750")
+                    : x >= 0x20 && x <= 0x27 ? TL("ekspander PCF8574/8575")
                     : x == 0x38            ? TL("AHT10/AHT20 albo PCF8574A")
                     : x >= 0x39 && x <= 0x3B ? TL("ekspander PCF8574A")
                     : x == 0x3C || x == 0x3D ? TL("wyswietlacz OLED")
-                    : x == 0x23 || x == 0x5C ? TL("BH1750 (swiatlo)")
+                    : x == 0x5C              ? TL("BH1750 (swiatlo)")
                     : x == 0x44 || x == 0x45 ? "SHT3x / SHT4x"
                     : x >= 0x48 && x <= 0x4B ? TL("ADS1115 albo LM75")
                     : x == 0x68             ? TL("zegar DS3231 albo MPU6050")
