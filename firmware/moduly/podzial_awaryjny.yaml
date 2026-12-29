@@ -1,5 +1,5 @@
 # Podział z programem awaryjnym (v0.50): 2,5 MB na program główny, 1 MB na awaryjny (../awaryjny/README.md).
-# Moduł musi mieć najpierw wgrany program awaryjny i zmieniony podział. Nie dla modułu kotła.
+# Moduł musi mieć najpierw wgrany program awaryjny i zmieniony podział.
 esphome:
   build_flags:
     - -DZ_AWARYJNYM

@@ -16,7 +16,7 @@ i **Testy** (kolory, dotyk, dźwięk, dioda, RAM, pamięć flash, jasność). Pr
 | ustawienia i historia (NVS) | 448 kB | 448 kB, to samo miejsce |
 | nieudana wersja | cofa się do poprzedniej | staje w trybie awaryjnym, trzeba wgrać dobrą |
 
-**Nie dla modułu kotła:** tam samoczynny powrót do poprzedniej wersji jest ważniejszy niż miejsce.
+Moduł kotła też go dostaje (decyzja właściciela 29.12.2026): traci samoczynny powrót do poprzedniej wersji, zyskuje miejsce na wszystkie dodatki.
 
 ## Kiedy sam wraca do programu głównego
 
@@ -33,6 +33,8 @@ Moduł musi mieć podział „dwa jednakowe miejsca" z `nvs` pod 0x390000. **Spr
 nie zmienia podziału, więc moduł zainstalowany kiedyś innym programem może mieć go nadal po staremu. W programie głównym
 Info → EEPROM musi pokazywać ok. 450 kB; wyraźnie mniej = pamięć ustawień leży gdzie indziej i po kroku 3 będzie pusta.
 Wtedy najpierw kopia ustawień na kartę SD albo spisanie ich (dwa moduły straciły tak ustawienia i historię 27.12.2026).
+Prawdziwy podział pokazuje strona programu awaryjnego (od 1.7, `http://ADRES`, na dole „Pamięć”) po kroku 1, zanim cokolwiek zostanie zmienione.
+Jeżeli `nvs` leży gdzie indziej, moduł potrzebuje własnego pliku podziału z danymi na dotychczasowych adresach.
  Plik `<moduł>.yaml` w tym katalogu
 ma tę samą nazwę urządzenia co w `../moduly`. Potrzebny jest pewny zasilacz albo bateria: brak prądu
 w chwili zapisu nowego podziału (krok 3, ułamek sekundy) oznacza naprawę kablem USB.

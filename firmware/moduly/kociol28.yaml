@@ -1,8 +1,17 @@
-# Moduł przy kotle (CYD 2,8"): cały program jest w kociol.yaml, tu tylko ustawienie konsolidatora dla dużego programu.
-#   esphome run kociol28.yaml --device ADRES_MODULU
+# Moduł przy kotle (CYD 2,8"): cały program jest w kociol.yaml, sterownik kotła wchodzi domyślnie (piec.yaml).
+# Te same dodatki co w Mobilna1; włącza się je w ustawieniach modułu.
+#   Od 0.84 podział pamięci z programem awaryjnym: ../awaryjny/kociol28.yaml, kolejność w ../awaryjny/README.md
 substitutions:
+  podzial_plik: podzial_awaryjny.yaml
+  jezyki_plik: jezyk_en.yaml
+  zdalny_plik: zdalny.yaml
   device_name: kociol28
 
 packages:
   duzy: !include duzy_program.yaml
   program: !include kociol.yaml
+  bme: !include bme.yaml       # układ kafelków, parametry rekuperatora i czujnik ciśnienia
+  licznik: !include licznik.yaml
+  gps: !include gps.yaml
+  pilot: !include pilot.yaml
+  pokaz_obrazy: !include pokaz_obrazy.yaml

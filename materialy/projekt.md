@@ -268,11 +268,11 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Nowości między modułami (v0.66, `nowosci.h` / `synchro.h` `S_NOWOSC`):** wiadomość bez podpisu, bo znaczy tylko „sprawdź stronę”: najwyżej jedno sprawdzenie na 30 min, plik dalej tylko ze strony z sumą kontrolną.
 - **Kolory klawiszy:** 0 (motyw) = zwykły, 0x1E88E5 = wybrane, 0x2E7D32 = główna akcja, czerwony = kasuje albo przerywa. Gry zostają kolorowe.
 - **Numer programu awaryjnego:** `wersja_awaryjna` w `awaryjny/awaryjny.yaml`; w NVS `kolaj_awar`/`wersja` razem z początkiem sumy programu, więc nieaktualny wpis się nie pokaże.
-- **Przejście 2,8" na podział awaryjny (użytkownik, 26.12: wszędzie, gdzie go brakuje, poza kotłem):** pliki `moduly/<moduł>.yaml` i `awaryjny/<moduł>.yaml` gotowe dla PogPraca, Turkus,
+- **Przejście 2,8" na podział awaryjny (użytkownik, 26.12: wszędzie, gdzie go brakuje; od 29.12 także kocioł):** pliki `moduly/<moduł>.yaml` i `awaryjny/<moduł>.yaml` gotowe dla PogPraca, Turkus,
   PogPiwnica, Webasto, Samochod, pog-st7789, Rybki, Czarny i MiniW. Każdy moduł raz kablem jednym plikiem (`awaryjny/README.md`). Kolejność: PogPraca, sprawdzenie, dopiero potem reszta.
   Do tego czasu nie wgrywać na nie programu z tego pliku przez Wi-Fi: zwykły podział go nie pomieści.
 - **Tryb awaryjny, dokąd (ustalone 25.12):** moduły z ekranem i 4 MB, gdzie program ledwo się mieści: 2,8" (PogPraca, Turkus i kolejne) i 3,5" rezyst.
-  (`plytki/35r/panel35r_awaryjny.yaml` + `awaryjny/panel35r.yaml`, od 0.60, z kotłem, angielskim i pilotem radia). Nie: kocioł (przy złej wersji sam wraca do poprzedniej; na nim testujemy zwykłą wersję, bez awaryjnej), płytki z 16 MB, małe płytki bez ekranu
+  (`plytki/35r/panel35r_awaryjny.yaml` + `awaryjny/panel35r.yaml`, od 0.60, z kotłem, angielskim i pilotem radia). Nie: płytki z 16 MB, małe płytki bez ekranu
   (program jest mały, dwie kopie się mieszczą). Zmiana podziału na istniejącym module wymaga osobnego kroku, zwykła aktualizacja jej nie zrobi.
 
 - v0.31 na wszystkich dostępnych modułach 2,8" i 7". Do zrobienia: tag stabilny, potem v0.32 zbiorczo na resztę.
@@ -309,7 +309,9 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - Ekspander: próbka co ok. 13 ms z zadania `wejscia.h` (`po_odczycie`); licznik sam uruchamia to zadanie, gdy moduł nie jest kotłem ani rekuperatorem.
 - Zapis stanu: co 5 min pracy, do minuty po jej zakończeniu i przy restarcie. Nagły zanik zasilania może zabrać do 5 min liczenia.
 - Układ kafelków ma od 0.84 14 pozycji (`Kafle::Zapis` wersja 2); zapis z 0.83 jest przenoszony.
-- **Kocioł (decyzja właściciela 28.12.2026):** gdy 0.84 przejdzie testy, kocioł dostaje najnowszą wersję razem z programem awaryjnym. Wcześniej tego nie wgrywać.
+- **Kocioł (decyzja właściciela 28.12.2026):** gdy 0.84 przejdzie testy, kocioł dostaje najnowszą wersję razem z programem awaryjnym.
+  29.12.2026 właściciel zdecydował: od razu, z tymi samymi dodatkami co Mobilna1 (jeden program, włączany w ustawieniach). Na kotle Info → EEPROM
+  pokazuje 322560 B zamiast 451584 B, więc `nvs` leży tam inaczej: najpierw odczytać podział ze strony programu awaryjnego 1.7, potem własny plik podziału.
 
 ## Układ kafelków i praca czujników (0.83, tam, gdzie jest `Z_REK_OT`)
 - `kafelki.h` (logika), `praca_czujnikow.h` (logika), `kafelki_ekran.h` (ekrany 57-60, dołączany w środku `ekrany.h`). Test: `narzedzia/test_kafelki.cpp`. Zwykła 2,8" ze strony ich nie ma: zostało tam ok. 200 B.

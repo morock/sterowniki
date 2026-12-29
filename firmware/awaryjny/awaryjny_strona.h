@@ -3,6 +3,8 @@
 #include "esphome/components/web_server_base/web_server_base.h"
 #include "awaryjny.h"
 #include "awaryjny_wifi.h"
+#include "esp_ota_ops.h"
+#include "esp_partition.h"
 
 namespace kolaj {
 class StronaAwaryjna : public AsyncWebHandler {
@@ -34,6 +36,18 @@ class StronaAwaryjna : public AsyncWebHandler {
     s->print("<form method=post action=/update enctype=multipart/form-data><p><input type=file name=update accept=.bin required>"
              "<p><button>Wyślij</button></form><p>Potrzebny jest plik firmware.ota.bin dla tego modułu. Wgrywanie trwa do 2 minut, nie odłączaj w tym czasie prądu. "
              "Ustawienia i historia zostają.");
+    // v1.7: podział pamięci widać bez kabla; potrzebny przed pierwszą zmianą podziału (README.md)
+    s->print("<details><summary>Pamięć</summary><pre>");
+    if (awaryjny.fakty.stary_podzial) s->print(awaryjny.fakty.na_miejscu ? "STARY PODZIAL, NA MIEJSCU\n" : "STARY PODZIAL, NIE NA MIEJSCU\n");
+    const esp_partition_t *ja = esp_ota_get_running_partition();
+    for (auto it = esp_partition_find(ESP_PARTITION_TYPE_ANY, ESP_PARTITION_SUBTYPE_ANY, nullptr); it; it = esp_partition_next(it)) {
+      const esp_partition_t *p = esp_partition_get(it);
+      char w[96];
+      snprintf(w, sizeof(w), "%s typ=%u/0x%02x 0x%06x +0x%06x%s\n", p->label, (unsigned) p->type, (unsigned) p->subtype,
+               (unsigned) p->address, (unsigned) p->size, p == ja ? " dziala" : "");
+      s->print(w);
+    }
+    s->print("</pre></details>");
     r->send(s);
   }
 };
