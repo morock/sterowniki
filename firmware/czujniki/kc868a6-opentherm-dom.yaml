@@ -1,0 +1,12 @@
+# KC868-A6 w domu z rekuperatorem przez OpenTherm: kc868a6-dom.yaml plus dwa pakiety.
+# Naraz steruje tylko jeden moduł: adapter przepina się z ESP32 na A6, a „widoczny dla modułów z ekranem” włącza dopiero potem.
+substitutions:
+  wersja: "0.3.0"
+
+packages:
+  dom: !include kc868a6-dom.yaml
+  opentherm: !include kc868a6_opentherm.yaml
+  z_ha: !include rekuperacja_z_ha.yaml
+
+esphome:
+  build_path: .esphome/build/rekuperator-kc868-ot

@@ -17,6 +17,12 @@ Rekuperator przez OpenTherm (Wemos 0.4.7, ESP32 0.6.1) - 2026-12-28
   - ESP32: wydatek ręczny w % na czas prób (strona modułu i Home Assistant); sam wraca do biegu po 2 godzinach albo po zmianie biegu.
   - Kody 3 i 6 to nie usterka, tylko duży opór nawiewu albo wywiewu.
 
+KinCony KC868-A6: 0.3.0 - 2026-12-29 (wersja domowa, na płytce jeszcze niesprawdzona)
+  - Rekuperator Brink przez OpenTherm jak na ESP32: 5 biegów, przepływy, ciśnienia, kod. Cały adapter w gnieździe Serial:
+    żółty = IO12, pomarańczowy = IO13 (nie zamieniać), czerwony = 3V, brązowy = GND.
+  - Przekaźniki biegów i zasilania zostają wtedy w spoczynku; 4 i 5 są wolne.
+  - Nowa strona OLED: OpenTherm. Moc rekuperatora i CO2 z Home Assistanta.
+
 KinCony KC868-A6: 0.2.4 - 2026-12-27
   - Nowe strony na OLED: ciśnienie, DHT22, DS18B20, wejścia, przekaźniki, serwa, sterownik. Przycisk DOWNLOAD: następna strona.
   - Test z przycisku: przytrzymanie 1,5 s na stronie Przekaźniki albo Serwa, naciśnięcie przerywa. Test przekaźników klika

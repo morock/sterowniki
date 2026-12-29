@@ -93,7 +93,8 @@ Nazwa modułu i sieć przed instalacją (od 0.73): `strona/nvs.js` buduje w prze
 - **OLED i testy KC868-A6 (od 0.2.4, `oled_a6.h`):** przycisk DOWNLOAD krótko = następna strona, 1,5 s na stronie Przekaźniki/Serwa = test, naciśnięcie = stop.
   Test klika 4 i 5; biegi 1-3 tylko po włączeniu „Test przekaźników - także biegi 1-3” i w trybie Auto (wyłącza się po 10 min), 6 nigdy. Test logiki: `narzedzia/test_oled_a6.cpp`.
 - **Złącza KC868-A6 (ze schematu producenta, 2022; na V1.4SP porównać z napisami):** IIC (P4) = 3V, GND, SCL, SDA. IO-1 = GPIO32, IO-2 = GPIO33
-  (obie linie mają już 4,7 kΩ do 3 V i 100 Ω w szeregu). Serial (P17) = GND, 3V, IO12, IO13; do IO12 nic nie podłączać (pin startowy).
+  (obie linie mają już 4,7 kΩ do 3 V i 100 Ω w szeregu). Serial (P17) = GND, 3V, IO12, IO13. IO12 = pin startowy (na płytce 10 kΩ do masy):
+  przy starcie musi być nisko, więc wolno tam dać tylko żółty z adaptera OpenTherm (0.3.0, `kc868a6_opentherm.yaml`: żółty IO12, pomarańczowy IO13). Pomarańczowy podaje 3,3 V i na IO12 zablokowałby start. Na płytce niesprawdzone.
   nRF24L01 (P2): 1 GND, 2 3V, 3 CE, 4 CS (5), 5 CLK (18), 6 MOSI (23), 7 MISO (19), 8 wolny.
 - **A16 daje na wyjściach +12 V, to nie są styki.** Biegi tylko przez osobne przekaźniki z cewką 12 V.
 - Serwa: PCA9685 na I2C, osobne zasilanie 5 V, wspólna masa.

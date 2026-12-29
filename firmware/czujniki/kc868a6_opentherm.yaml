@@ -1,0 +1,27 @@
+# KC868-A6: rekuperator Brink przez OpenTherm (adapter: materialy/opentherm-adapter), cały adapter w gnieździe Serial (P17):
+#   brązowy = GND, czerwony = 3V, żółty (nadawanie) = IO12, pomarańczowy (odbiór) = IO13.
+# IO12 musi być przy starcie nisko. Żółty idzie przez 330 Ω do diody transoptora i masy, więc niczego nie podaje;
+# pomarańczowy podaje 3,3 V, dlatego nigdy nie może trafić na IO12 (płytka by nie wystartowała).
+# Bieg podaje tylko OpenTherm: przekaźniki 1-3 i 6 zostają w spoczynku, ich przewodów do rekuperatora nie podłączać.
+substitutions:
+  pin_ot_nadawanie: "12"
+  pin_ot_odbior: "13"
+  przekazniki_biegow: "false"
+  wietrz_2: "Bieg 3"
+  wietrz_3: "Bieg 4"
+
+packages:
+  opentherm: !include opentherm-esp32.yaml
+
+esphome:
+  on_boot:
+    - priority: 590  # po a6::dane (600)
+      then:
+        - lambda: |-
+            a6::ekrany.opentherm = true;
+            a6::dopisz = [](a6::Dane &d) {
+              const auto &o = ot::lacze.d;
+              const uint32_t ms = millis();
+              d.ot_jest = ot::lacze.polaczony(ms), d.ot_stan = ot::lacze.stan(ms);
+              d.ot_naw = o.nawiew, d.ot_wyw = o.wywiew, d.ot_pnaw = o.cisn_naw, d.ot_pwyw = o.cisn_wyw, d.ot_kod = o.kod;
+            };

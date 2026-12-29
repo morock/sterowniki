@@ -40,8 +40,12 @@ int main(int argc, char **argv) {
   ok(!widziane[S_BMP] && !widziane[S_DHT] && !widziane[S_DS], "puste czujniki się nie pokazują same");
   ok(!widziane[S_WE] && !widziane[S_PRZEK] && !widziane[S_SERWA], "strony testów nie pokazują się same");
   e.strona = S_REK;
-  for (int i = 0; i < STRON; i++) { ok(e.strona == i, "kolejna strona"); klik(200); }
-  ok(e.strona == S_REK, "po ostatniej pierwsza");
+  for (int i = 0; i < STRON; i++) if (i != S_OT) { ok(e.strona == i, "kolejna strona"); klik(200); }
+  ok(e.strona == S_REK, "po ostatniej pierwsza, bez OpenTherm nie ma jego strony");
+  e.opentherm = true;
+  klik(200), ok(e.strona == S_OT, "z OpenTherm jest druga");
+  klik(200), ok(e.strona == S_TEMP, "potem temperatury");
+  e.opentherm = false, e.strona = S_REK;
   while (e.strona != S_PRZEK) klik(200);
   czekaj(119000);
   ok(e.strona == S_PRZEK, "wybrana strona zostaje 2 minuty");
@@ -107,6 +111,8 @@ int main(int argc, char **argv) {
     for (int s = 0; s < STRON; s++) strona(s);
     d.ostrzezenie = "przekaźniki: brak odpowiedzi", strona(S_REK), d.serwo_nr = 16, d.serwo_krok = 1, strona(S_SERWA);
     w.przekazniki.start(0), w.przekazniki.tick(500), d.przek[1] = false, d.przek[3] = true, strona(S_PRZEK);
+    d.ot_stan = "Cisza na linii: sprawdz przewody i adapter", strona(S_OT);
+    d.ot_jest = true, d.ot_naw = 69, d.ot_wyw = 70, d.ot_pnaw = 36, d.ot_pwyw = 34, d.ot_kod = 0, strona(S_OT), d.ot_kod = 6, strona(S_OT);
     fclose(o.f);
   }
   printf(zle ? "BLEDOW: %d\n" : "wszystko dobrze\n", zle);

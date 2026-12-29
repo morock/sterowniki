@@ -11,7 +11,7 @@
 #include <string>
 
 namespace a6 {
-enum Strona { S_REK = 0, S_TEMP, S_BMP, S_DHT, S_DS, S_WE, S_PRZEK, S_SERWA, S_SYSTEM, STRON };
+enum Strona { S_REK = 0, S_OT, S_TEMP, S_BMP, S_DHT, S_DS, S_WE, S_PRZEK, S_SERWA, S_SYSTEM, STRON };
 
 struct Dane {
   std::string godzina, ip, tryb, ostrzezenie, bmp_typ, wersja;
@@ -24,6 +24,11 @@ struct Dane {
   bool serwa = false;
   int serwo_nr = 0, serwo_krok = 0;  // trwający test serw: nr 1-16, krok 0-2; 0 = bez testu
   uint32_t praca_min = 0;
+  // OpenTherm (kc868a6_opentherm.yaml)
+  bool ot_jest = false;
+  std::string ot_stan;
+  float ot_naw = NAN, ot_wyw = NAN, ot_pnaw = NAN, ot_pwyw = NAN;
+  int ot_kod = -1;
 };
 
 // przekaźniki po kolei: 1 s włączony, 0,5 s przerwy; na końcu stan sprzed testu
@@ -83,6 +88,7 @@ class Ekrany {
   std::function<void()> serwa_start, serwa_stop;
   std::function<bool()> serwa_test;  // trwa test serw
   int strona = S_REK;
+  bool opentherm = false;  // bez OpenTherm jego strony nie ma
   bool testuje() const { return przekazniki.trwa() || (serwa_test && serwa_test()); }
   // stan przycisku; true = narysuj od razu
   bool przycisk(bool wcisniety, uint32_t ms) {
@@ -98,7 +104,7 @@ class Ekrany {
     const bool krotko = trzyma_ && !zuzyty_;
     trzyma_ = false;
     if (!krotko) return false;
-    strona = (strona + 1) % STRON, od_ = ms, reczna_ = true;
+    strona = nast_(strona), od_ = ms, reczna_ = true;
     return true;
   }
   // co 100 ms; true = narysuj od razu
@@ -120,7 +126,7 @@ class Ekrany {
       od_ = ms, rysuj = true;
       if (reczna_) strona = S_REK, reczna_ = false;
       else
-        do strona = (strona + 1) % STRON;
+        do strona = nast_(strona);
         while (!sama_(strona, d));
     }
     return rysuj;
@@ -132,7 +138,7 @@ class Ekrany {
 
   // Ekran: print / prostokat / wypelnij (cienka nakładka na display::Display w YAML)
   template<class E> void rysuj(E &e, const Dane &d) const {
-    static const char *const T[STRON] = {"Rekuperacja", "Temperatury", "Ciśnienie", "DHT22", "DS18B20",
+    static const char *const T[STRON] = {"Rekuperacja", "OpenTherm", "Temperatury", "Ciśnienie", "DHT22", "DS18B20",
                                          "Wejścia", "Przekaźniki", "Serwa", "Sterownik"};
     e.lewo(0, 0, d.godzina), e.prawo(127, 0, T[strona]);
     switch (strona) {
@@ -141,6 +147,12 @@ class Ekrany {
         if (!d.ostrzezenie.empty()) return dwie_(e, d.ostrzezenie);
         e.lewo(0, 44, f_("%d m3/h", d.przeplyw));
         return e.prawo(127, 44, d.serwa ? "serwa: OK" : "serwa: brak");
+      case S_OT:
+        if (!d.ot_jest) return e.lewo(0, 20, "brak połączenia"), dwie_(e, d.ot_stan.rfind("Cisza", 0) == 0 ? "cisza na linii, sprawdź przewody" : d.ot_stan);
+        e.lewo(0, 14, "nawiew"), e.prawo(127, 14, para_(d.ot_naw, d.ot_pnaw));
+        e.lewo(0, 26, "wywiew"), e.prawo(127, 26, para_(d.ot_wyw, d.ot_pwyw));
+        e.lewo(0, 38, "m3/h / Pa");
+        return e.lewo(0, 50, d.ot_kod < 0 ? "kod: -" : d.ot_kod == 3 ? "kod 3: opór nawiewu" : d.ot_kod == 6 ? "kod 6: opór wywiewu" : f_("kod: %d", d.ot_kod));
       case S_TEMP: {
         static const char *const N[4] = {"czerpnia", "nawiew", "wyciąg", "wyrzut"};
         for (int i = 0; i < 4; i++) e.lewo(0, 14 + i * 12, N[i]), e.prawo(127, 14 + i * 12, st_(d.punkt[i]));
@@ -185,6 +197,11 @@ class Ekrany {
   }
 
  private:
+  int nast_(int s) const {
+    s = (s + 1) % STRON;
+    return s == S_OT && !opentherm ? s + 1 : s;
+  }
+  static std::string para_(float a, float b) { return (std::isnan(a) ? "-" : f_("%.0f", a)) + " / " + (std::isnan(b) ? "-" : f_("%.0f", b)); }
   template<class... A> static std::string f_(const char *wzor, A... a) {
     char t[48];
     snprintf(t, sizeof(t), wzor, a...);
@@ -217,4 +234,5 @@ class Ekrany {
 };
 inline Ekrany ekrany;
 inline std::function<Dane()> dane = [] { return Dane(); };  // wypełnia YAML
+inline std::function<void(Dane &)> dopisz;  // kc868a6_opentherm.yaml
 }  // namespace a6

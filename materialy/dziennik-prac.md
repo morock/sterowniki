@@ -272,3 +272,5 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 28.12, noc: 0.84, uniwersalny licznik (impulsy, czas, wtrysk, godziny; dwa naraz, kalibracja, tankowanie, wykres, kafelek). Test logiki 45/45, ekrany obejrzane w emulatorze na zmyślonych impulsach. Prawdziwy sygnał na IO35 i na ekspanderze niesprawdzony.
 - 28.12, noc: na Mobilna1 (0.83) wklejony klucz się nie zapisał, a „Adres domu: brak” nic nie otwierał. W 0.84 formularz klucza na `/klucz` z potwierdzeniem i wyjaśnienie adresu domu. Strona sprawdzona w przeglądarce, zapis na płytce jeszcze nie.
 - 28.12, noc: 0.84 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: klucz przez /klucz, licznik na IO35, RAM.
+- 29.12, rano: rekuperator od 28.12 20:15 nie odsyła odpowiedzi OpenTherm do ESP32 (pewnie przewód odbioru), ale biegi przyjmuje; właściciel włączył bieg 2 z Home Assistanta. Od 21:11 do rana stał (wyłączony na 7"), CO2 rano ok. 2200 ppm.
+- 29.12: przygotowany program KC868-A6 0.3.0 z OpenTherm w gnieździe Serial (IO12 nadawanie, IO13 odbiór). Kompilacja i test ekranów, na płytce niesprawdzony.

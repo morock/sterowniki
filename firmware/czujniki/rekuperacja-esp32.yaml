@@ -7,6 +7,8 @@ substitutions:
   # nazwy biegów wietrzenia (przy 5 biegach z OpenTherm: 3 i 4)
   wietrz_2: "Bieg 2"
   wietrz_3: "Bieg 3"
+  # "false": przekaźniki biegów i zasilania zostają w spoczynku, bieg podaje tylko OpenTherm (kc868a6_opentherm.yaml)
+  przekazniki_biegow: "true"
 
 output:
   - platform: gpio
@@ -486,13 +488,13 @@ script:
       - lambda: |-
           const bool odwroc = rek_siec::rek.aktywny && id(rek_odwroc).state;
           if (!rek_siec::rek.aktywny) tryb = 0;
-          const bool zasilanie = tryb != 4;
-          id(przekaznik1_output).set_state((tryb == 1) != odwroc);
-          id(relay2_output).set_state((tryb == 2) != odwroc);
-          id(relay3_output).set_state((tryb == 3) != odwroc);
+          const bool zasilanie = tryb != 4, biegi = ${przekazniki_biegow};
+          id(przekaznik1_output).set_state((biegi && tryb == 1) != odwroc);
+          id(relay2_output).set_state((biegi && tryb == 2) != odwroc);
+          id(relay3_output).set_state((biegi && tryb == 3) != odwroc);
           // zasilanie_nc: rekuperator zasilany przez styk NC, przekaźnik włącza się tylko na OFF
           const bool nc = ${zasilanie_nc};
-          id(relay4_output).set_state((zasilanie != nc) != odwroc);
+          id(relay4_output).set_state(((zasilanie || !biegi) != nc) != odwroc);
           id(przekaznik1).publish_state(tryb == 1);
           id(przekaznik2).publish_state(tryb == 2);
           id(przekaznik3).publish_state(tryb == 3);
@@ -750,7 +752,7 @@ interval:
           if (id(rek_ustaw).is_running()) return;  // trwa zmiana biegu
           if ((int32_t) (rek_siec::rek.wstrzymaj_do - millis()) > 0) return;  // test przekaźników (najwyżej 3 s)
           const bool akt = rek_siec::rek.aktywny;
-          const int tryb = akt ? (int) id(rek_tryb).active_index().value_or(0) : 0;
+          const int tryb = akt && ${przekazniki_biegow} ? (int) id(rek_tryb).active_index().value_or(0) : 0;
           const bool odwroc = akt && id(rek_odwroc).state, nc = ${zasilanie_nc};
           id(przekaznik1_output).set_state((tryb == 1) != odwroc);
           id(relay2_output).set_state((tryb == 2) != odwroc);

@@ -20,7 +20,8 @@
 #            przekaźnikiem 6 nigdy
 #   GPIO36, 39, 34, 35 - wejścia analogowe A1-A4
 #   GPIO4 / GPIO15 - I2C: SDA / SCL (złącze 3V3 GND SCL SDA: PCA9685, BMP280)
-#   wolne: GPIO33 (IO-2), GPIO13 (gniazdo Serial), GPIO22 (nRF, pin 3 CE), RS485 GPIO27 / GPIO14, RS232 GPIO17 / GPIO16
+#   GPIO12 / GPIO13 (gniazdo Serial) - OpenTherm, tylko z kc868a6_opentherm.yaml; bez niego do IO12 nic nie podłączać
+#   wolne: GPIO33 (IO-2), GPIO22 (nRF, pin 3 CE), RS485 GPIO27 / GPIO14, RS232 GPIO17 / GPIO16
 
 substitutions:
   device_name: rekuperator-kc868
@@ -68,6 +69,8 @@ packages:
   serwa: !include serwa_pca.yaml
   # wentylatory sterowane 0-10 V:
   # napiecie: !include kc868a6_0-10v.yaml
+  # Brink przez OpenTherm na IO12 / IO13:
+  # opentherm: !include kc868a6_opentherm.yaml
 
 pcf8574:
   - id: wejscia
@@ -366,13 +369,15 @@ esphome:
               d.ds[0] = id(ds1).state, d.ds[1] = id(ds2).state, d.ds[2] = id(ds3).state, d.ds[3] = id(ds4).state;
               d.we[0] = id(we1).state, d.we[1] = id(we2).state, d.we[2] = id(we3).state;
               d.we[3] = id(we4).state, d.we[4] = id(we5).state, d.we[5] = id(we6).state;
-              d.przek[0] = id(przekaznik1).state, d.przek[1] = id(przekaznik2).state, d.przek[2] = id(przekaznik3).state;
+              const bool biegi = ${przekazniki_biegow};
+              d.przek[0] = biegi && id(przekaznik1).state, d.przek[1] = biegi && id(przekaznik2).state, d.przek[2] = biegi && id(przekaznik3).state;
               d.przek[3] = id(wolny4).state, d.przek[4] = id(wolny5).state;
-              d.przek[5] = id(przekaznik4).state != ${zasilanie_nc};
+              d.przek[5] = biegi && id(przekaznik4).state != ${zasilanie_nc};
               const auto &p = ekrany.przekazniki;
               if (p.trwa() && p.wlaczony() && p.nr() <= 3) d.przek[p.nr() - 1] = true;
               d.serwa = serwa::serwa.jest(), d.serwo_nr = serwa::serwa.test_nr, d.serwo_krok = serwa::serwa.test_krok;
               d.praca_min = millis() / 60000;
+              if (dopisz) dopisz(d);
               return d;
             };
             auto &p = ekrany.przekazniki;
