@@ -274,3 +274,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 28.12, noc: 0.84 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: klucz przez /klucz, licznik na IO35, RAM.
 - 29.12, rano: rekuperator od 28.12 20:15 nie odsyła odpowiedzi OpenTherm do ESP32 (pewnie przewód odbioru), ale biegi przyjmuje; właściciel włączył bieg 2 z Home Assistanta. Od 21:11 do rana stał (wyłączony na 7"), CO2 rano ok. 2200 ppm.
 - 29.12: przygotowany program KC868-A6 0.3.0 z OpenTherm w gnieździe Serial (IO12 nadawanie, IO13 odbiór). Kompilacja i test ekranów, na płytce niesprawdzony.
+- 29.12, ok. 23:58: KC868-A6 0.3.0 wgrany przez Wi-Fi. Wstał, BMP180 i PCA9685 działają, wolny RAM 144 kB (min 93). Adapter OpenTherm jeszcze niepodłączony („Cisza na linii”).
