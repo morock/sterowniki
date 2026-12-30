@@ -238,3 +238,5 @@ Kompas ma lezec plasko, z dala od glosnika i zelaza. Kalibracja: stuknij Kalibru
 Tu jest poziom: stuknij, gdy auto stoi na plaskim. Obroc przod: gdy przod i bok sa zamienione. g = sila przy hamowaniu i w zakrecie.	This is level: tap when the car stands on flat ground. Rotate front: when front and side are swapped. g = force when braking and cornering.
 Kompas GY-271	GY-271 compass
 Zyroskop MPU6050	MPU6050 gyroscope
+Trasa	Trip
+Paliwo	Fuel

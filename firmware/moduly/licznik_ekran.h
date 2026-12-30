@@ -1235,7 +1235,7 @@ inline void sam_odswiez() {
   }
   #ifdef Z_BME
   if (kier.empty() && ruch.kompas() && !std::isnan(ruch.kier)) kier = strona_swiata(ruch.kier);  // na postoju GPS nie zna kierunku
-  if (bme.jest() && (o[1].empty() || esphome::millis() / 5000 % 2)) o[1] = esphome::str_sprintf("%.0f hPa ", bme.o.hpa) + cis_zmiana();
+  if (bme.jest() && (o[1].empty() || esphome::millis() / 5000 % 2)) o[1] = esphome::str_sprintf("%.0f hPa ", bme.o.hpa) + cis_zmiana(false);
   if (ruch.zyro() && fabsf(ruch.p.bok) > 20) st = TL("Duzy przechyl na bok") + esphome::str_sprintf(" %.0f°", fabsf(ruch.p.bok)), ks = 0xFF8A80;
   #endif
   if (const int nr = sam_licznik(); nr >= 0) {  // przepływ paliwa z licznika "Pojazd"

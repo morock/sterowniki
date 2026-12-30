@@ -154,9 +154,9 @@ inline void karta_czujnika(Karta &k, int i) {
 }
 
 #ifdef Z_BME
-inline std::string cis_zmiana() {  // przez ostatnie 3 godziny
+inline std::string cis_zmiana(bool ile = true) {  // przez ostatnie 3 godziny
   const float z = bme.zmiana3h();
-  return std::isnan(z) ? std::string("") : std::string(TL(z >= 1 ? "rosnie" : z <= -1 ? "spada" : "bez zmian")) + (fabsf(z) >= 1 ? esphome::str_sprintf(" %+.1f", z) : std::string(""));
+  return std::isnan(z) ? std::string("") : std::string(TL(z >= 1 ? "rosnie" : z <= -1 ? "spada" : "bez zmian")) + (ile && fabsf(z) >= 1 ? esphome::str_sprintf(" %+.1f", z) : std::string(""));
 }
 inline void karta_cisnienia(Karta &k) {
   k = {TL("Cisnienie"), cis_zmiana(), esphome::str_sprintf("%.0f hPa", bme.o.hpa)};
