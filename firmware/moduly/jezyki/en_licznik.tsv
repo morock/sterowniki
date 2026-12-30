@@ -281,3 +281,73 @@ IO27 i IO22: modul ma zasilanie, ale milczy. BMP280: CSB do 3,3 V (nie do masy),
 Napiecie tylko na IO27: sprawdz przewod SCL (IO22).	Voltage only on IO27: check the SCL wire (IO22).
 Napiecie tylko na IO22: sprawdz przewod SDA (IO27).	Voltage only on IO22: check the SDA wire (IO27).
 IO27 i IO22: brak napiecia z modulu. Nic nie podlaczone, brak 3,3 V albo zimny lut.	IO27 and IO22: no voltage from the module. Nothing connected, no 3.3 V or a cold solder joint.
+Czujnik temperatury i wilgotnosci.	Temperature and humidity sensor.
+Czujnik temperatury na jednym przewodzie, do 4 sztuk razem.	One-wire temperature sensor, up to 4 together.
+Odbiornik polozenia, predkosci i czasu.	Position, speed and time receiver.
+Miernik napiecia i pradu, 1 kanal.	Voltage and current meter, 1 channel.
+Miernik napiecia i pradu, 3 kanaly.	Voltage and current meter, 3 channels.
+Czujnik cisnienia i temperatury.	Pressure and temperature sensor.
+Czujnik cisnienia, temperatury i wilgotnosci.	Pressure, temperature and humidity sensor.
+Czujnik cisnienia, temperatury, wilgotnosci i gazow. Program jeszcze go nie czyta.	Pressure, temperature, humidity and gas sensor. Not read by the program yet.
+Kompas. Kalibracja: Czujniki, Kompas i przechyl.	Compass. Calibration: Sensors, Compass and tilt.
+Zyroskop z czujnikiem przyspieszenia.	Gyroscope with acceleration sensor.
+16 wejsc dla Kotla i Rekuperacji.	16 inputs for Boiler and HRV unit.
+Karta microSD, format FAT32.	microSD card, FAT32 format.
+Wyswietlacz znakowy na ekspanderze PCF8574.	Character display on a PCF8574 expander.
+Ekspander PCF8574A (8 wejsc i wyjsc) albo maly wyswietlacz OLED.	PCF8574A expander (8 inputs/outputs) or a small OLED display.
+Ekspander: 8 wejsc i wyjsc (PCF8574). Czesto siedzi z tylu wyswietlacza LCD.	Expander: 8 inputs/outputs (PCF8574). Often on the back of an LCD.
+Czujnik swiatla BH1750.	BH1750 light sensor.
+Zegar DS3231 z bateryjka.	DS3231 clock with a battery.
+Czujnik temperatury i wilgotnosci SHT3x.	SHT3x temperature and humidity sensor.
+Program nie zna tego ukladu, pokazuje jego pierwsze rejestry.	Unknown chip, showing its first registers.
+odpowiada	responds
+Temperatura	Temperature
+Godzina	Time
+Data	Date
+Rejestry 0 - 7	Registers 0 - 7
+Miejsce	Place
+Pozycja	Position
+szuka satelitow	searching for satellites
+Szerokosc	Latitude
+Dlugosc	Longitude
+Predkosc	Speed
+Kierunek	Heading
+Dokladnosc (HDOP)	Accuracy (HDOP)
+Kanal 1	Channel 1
+Kanal 2	Channel 2
+Kanal 3	Channel 3
+Napiecie	Voltage
+Moc	Power
+Zmiana przez 3 h	Change over 3 h
+co 30 s	every 30 s
+zrobiona	done
+do zrobienia	to do
+Przod / tyl	Front / back
+Na bok	Sideways
+Przyspieszenie	Acceleration
+Bok	Side
+Najwiecej	Maximum
+Obrot	Rotation
+Pompa	Pump
+dziala	working
+Teraz na wyswietlaczu:	On the display now:
+Strona: %d	Page: %d
+Strony: zmieniaja sie	Pages: rotating
+Zgas podswietlenie	Backlight off
+Zapal podswietlenie	Backlight on
+Zmien na 20x4	Change to 20x4
+Zmien na 16x2	Change to 16x2
+Wylacz LCD	Turn LCD off
+Czerwone: przytrzymaj. Swieci, ale nie widac liter: pokrec niebieskim potencjometrem z tylu.	Red: hold. Lit but no letters: turn the blue trimmer on the back.
+Drugi wyswietlacz: wybor zastapi poprzedni.	Second display: choosing it replaces the previous one.
+Jest za nim wyswietlacz LCD? Przytrzymaj jego rozmiar:	Is there an LCD behind it? Hold its size:
+Nie uzywaj tego, gdy do ekspandera sa podlaczone przekazniki: moglyby sie przelaczyc.	Do not use this if relays are connected to the expander: they could switch.
+Tak, to wyswietlacz LCD. Przytrzymaj jego rozmiar:	Yes, it is an LCD. Hold its size:
+Sprawdz, czy to LCD	Check if it is an LCD
+Ekspander nie odpowiada.	The expander does not respond.
+LCD nie odpowiedzial. Jesli jednak tam jest, wybierz rozmiar sam.	The LCD did not answer. If it is there anyway, choose the size yourself.
+Brak Wi-Fi	No Wi-Fi
+Brak danych	No data
+Dziala 	Running 
+Kierunek 	Heading 
+Przechyl 	Tilt 

@@ -34,6 +34,7 @@ class CzujnikBme {
   int miejsce() const { return wykryty() ? pogoda::czujniki.bme : -1; }
   const char *uklad() const { return czip_.nazwa(); }
   int sda() const { return z_.sda; }
+  uint8_t adres() const { return z_.adres; }
   int scl() const { return z_.scl; }
   bool na_pinie(int io) const { return wykryty() && (z_.sda == io || z_.scl == io); }
   static bool wolny(int io) { return wolny_(io); }

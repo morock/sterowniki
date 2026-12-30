@@ -100,7 +100,7 @@ class Domownicy {
     if (ekran >= E_LICPROFIL && ekran <= E_LICSYG) return true;
     #endif
     switch (ekran) {
-      case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MONITOR: case E_MONPLIKI: case E_MAG: case E_PODLACZ: case E_WPS: case E_KOPIA: case E_URZ: return true;
+      case E_USTAWIENIA: case E_FUNKCJA: case E_WIFI: case E_MONITOR: case E_MONPLIKI: case E_MAG: case E_PODLACZ: case E_WPS: case E_KOPIA: case E_URZ: case E_URZ1: return true;
       default: return false;
     }
   }

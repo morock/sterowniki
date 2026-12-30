@@ -53,6 +53,20 @@ class MiekkieI2C {
     oddaj_(p, z);
     return v;
   }
+  bool ciag(uint8_t adres, const uint8_t *b, int ile) {  // zapis bez numeru rejestru (PCF8574, rozkazy czujników)
+    start_();
+    bool ok = bajt_(adres << 1);
+    for (int i = 0; i < ile && ok; i++) ok = bajt_(b[i]);
+    stop_();
+    return ok;
+  }
+  bool odbierz(uint8_t adres, uint8_t *b, int ile) {  // sam odczyt, nic nie zapisuje
+    start_();
+    const bool ok = bajt_(adres << 1 | 1);
+    for (int i = 0; i < ile && ok; i++) b[i] = odbierz_(i + 1 < ile);
+    stop_();
+    return ok;
+  }
   static void czekaj(int ms) { esphome::delay(ms); }
   bool czytaj(uint8_t adres, uint8_t rejestr, uint16_t &v) {
     start_();

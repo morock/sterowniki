@@ -418,3 +418,10 @@ Kolejność prac:
 - Test: długość 1 min - 24 h, wykres sam zmienia skalę (stała liczba punktów, łączenie po dwa z zachowaniem min i max). Skok prądu utrzymany kilka sekund zaczyna nowy etap z czasem, średnią, min, max i mAh; nazwę etapu można zmienić. Najwyżej ok. 20 etapów. Zapis CSV na kartę.
 - Badany moduł z naszym programem może sam podawać nazwy etapów przez sieć modułów (jak `test_poboru`); po zniknięciu z sieci zostaje plan czasowy.
 - Standard testu poboru: 35 s na etap (3 pomiary), jeden przebieg.
+
+## Osiem DHT22 na jednym pinie (do zrobienia później, potwierdzone 30.12)
+
+- Drugi PCF8574 (ten z tyłu LCD jest zajęty) trzema nogami steruje 74HC4051, który dołącza jeden z 8 czujników do jednego pinu danych CYD. Wszystkie DHT mają stałe zasilanie 3,3 V. Do 4051 potrzebny jest dwukierunkowy tor (jest) i rezystor podciągający przy każdym czujniku.
+- Program czyta po kolei, jeden czujnik najwyżej co 2 s, więc każdy co kilkanaście-kilkadziesiąt sekund.
+- Odrzucone: wspólna linia danych i zasilanie każdego DHT z nogi ekspandera (wyłączone czujniki zasilają się przez linię danych, a PCF8574 w stanie wysokim daje ok. 0,1 mA).
+- Przy okazji: wejścia z nazwami na PCF8574 (drzwi, zalanie, przycisk); SC16IS750/752 jako dodatkowy UART; TCA9548A dla czujników I2C o tym samym adresie; SHT3x jako pełny czujnik.

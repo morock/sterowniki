@@ -47,6 +47,9 @@ interval:
               id(pokaz_modul).execute(kolaj::widok_glowny());
             } else if (sscanf(p.c_str(), "U %d %d", &a, &b) == 2) {  // kompas, żyroskop
               kolaj::ruch.udawaj(a, b);
+            } else if (sscanf(p.c_str(), "W %d", &a) == 1) {  // LCD na ekspanderze: 1 = rozpoznany, 2 = włączony
+              kolaj::lcd_akcja(a == 1 ? kolaj::A_LCD_POZNAJ : kolaj::A_LCD_DUZE);
+              id(koc_otworz).execute(kolaj::E_URZ1);
             } else if (p == "C") {
               kolaj::can.udawaj();
             } else if (p == "K") {

@@ -18,6 +18,7 @@
 #include "bateria.h"
 #include "czujnik_bme.h"
 #include "ruch.h"
+#include "lcd_i2c.h"
 #include "ekrany.h"
 #include "lista_urz.h"
 #include "wejscia.h"
@@ -104,8 +105,11 @@ class Urzadzenia {
     if (!u.zapisane) l.widze({U_DHT, 22});
     l.widze({U_INA3221, 23, 19, 0x40});
     if (u.zapisane) l.widze({U_BMP280, 23, 19, 0x76});
+    #ifdef Z_BME
+    l.widze({U_INNE, 27, 22, 0x27});
+    #endif
     l.widze({U_SD});
-    linie = u.zapisane ? -1 : 3;
+    linie = -1;
     szukano = true;
     return;
     #endif
@@ -124,7 +128,7 @@ class Urzadzenia {
         continue;  // tu siedzi miernik baterii - znajdzie go szukanie I2C
       }
       #ifdef Z_BME
-      if (bme.na_pinie(io) || ruch.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
+      if (bme.na_pinie(io) || ruch.na_pinie(io) || lcd_zn.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
       #endif
       pogoda::czujniki.odblokuj_pin(p);
       const bool dzialal = pogoda::dht_ok[p];
@@ -145,7 +149,7 @@ class Urzadzenia {
     #ifdef Z_BME
     for (int p = 0; p < 2; p++) {
       const int io = pogoda::czujniki.io(p);
-      if ((bme.na_pinie(io) || ruch.na_pinie(io)) && std::find(piny, piny + ile, io) == piny + ile) piny[ile++] = io;
+      if ((bme.na_pinie(io) || ruch.na_pinie(io) || lcd_zn.na_pinie(io)) && std::find(piny, piny + ile, io) == piny + ile) piny[ile++] = io;
     }
     #endif
     bool uzyty[40] = {};
@@ -206,7 +210,11 @@ class Urzadzenia {
       #endif
       case U_EKSPANDER: return "PCF8575";
       case U_SD: return TL("Karta SD");
-      default: return inny_(x.x);
+      default:
+        #ifdef Z_BME
+        if (lcd_zn.to(x.a, x.b, x.x)) return lcd_zn.nazwa();
+        #endif
+        return inny_(x.x);
     }
   }
   static std::string gdzie(const Urz &x) {
@@ -215,7 +223,12 @@ class Urzadzenia {
     return esphome::str_sprintf("SDA IO%d, SCL IO%d, 0x%02X", (int) x.a, (int) x.b, (unsigned) x.x);
   }
   // układ znany, ale program jeszcze z niego nie korzysta
-  static bool obcy(const Urz &x) { return x.rodzaj == U_BME680 || x.rodzaj == U_INNE; }
+  static bool obcy(const Urz &x) {
+    #ifdef Z_BME
+    if (x.rodzaj == U_INNE && (pcf_adres(x.x) || x.x == 0x5C || x.x == 0x44 || x.x == 0x45 || x.x == 0x68)) return false;  // urz_ekran.h
+    #endif
+    return x.rodzaj == U_BME680 || x.rodzaj == U_INNE;
+  }
 
  private:
   static const uint32_t MAGIC = 0x55525A31;  // "URZ1"
@@ -297,13 +310,21 @@ class Urzadzenia {
 inline Urzadzenia urzadzenia;
 
 // wiersz listy: nazwa, pod nią piny i stan, po prawej klawisz
-inline void urz_wiersz_(lv_obj_t *l, const Urz &x, const char *stan, uint32_t kolor, const char *klawisz, int akcja, bool trzymaj) {
+inline void urz_wiersz_(lv_obj_t *l, const Urz &x, const char *stan, uint32_t kolor, const char *klawisz, int akcja, bool trzymaj, int info) {
   lv_obj_t *r = u_rzad(l, 38, &st_wiersz);
+  #ifdef Z_BME
+  lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_bg_color(r, barwa(0x2C3846), LV_STATE_PRESSED);
+  lv_obj_add_event_cb(r, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) (A_URZ_INFO0 + info));
+  #endif
   std::string t = Urzadzenia::nazwa(x), g = Urzadzenia::gdzie(x);
   if (*stan) g += (g.empty() ? "" : "  ") + std::string(TL(stan));
   lv_obj_t *n = u_napis(r, (t + (g.empty() ? "" : "\n") + g).c_str(), &lv_font_montserrat_12, kolor);
   lv_obj_set_width(n, 10);
   lv_obj_set_flex_grow(n, 1);
+  #ifdef Z_BME
+  if (!klawisz) u_napis(r, LV_SYMBOL_RIGHT, &lv_font_montserrat_12, 0x8A949E);
+  #endif
   if (klawisz)
     lv_obj_set_size(u_przycisk(r, klawisz, akcja_cb, trzymaj ? LV_EVENT_LONG_PRESSED : LV_EVENT_CLICKED, akcja, trzymaj ? 0xB23A3A : 0x2E7D32, &lv_font_montserrat_12), 60, 28);
 }
@@ -327,13 +348,13 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
   if (sz)
     for (int i = 0; i < s.ile_teraz; i++) {
       if (z && !s.nowe(i)) continue;
-      urz_wiersz_(l, s.teraz[i], Urzadzenia::obcy(s.teraz[i]) ? "- jeszcze nieobslugiwany" : z ? "- nowe" : "", 0xFFFFFF, z ? "Dodaj" : nullptr, A_URZ_DODAJ0 + i, false);
+      urz_wiersz_(l, s.teraz[i], Urzadzenia::obcy(s.teraz[i]) ? "- jeszcze nieobslugiwany" : z ? "- nowe" : "", 0xFFFFFF, z ? "Dodaj" : nullptr, A_URZ_DODAJ0 + i, false, i);
     }
   if (z)
     for (int i = 0; i < s.z.ile; i++) {
       const bool b = sz && s.brak(i);
       std::string st = !b ? (sz ? "- OK" : "") : s.odpowiada(i) ? esphome::str_sprintf("- odpowiada %d", s.odpowiada(i)) : std::string("- nie odpowiada");
-      urz_wiersz_(l, s.z.w[i], st.c_str(), b ? 0xFF8A80 : 0xE0E6EC, b ? "Usun" : nullptr, A_URZ_USUN0 + i, true);
+      urz_wiersz_(l, s.z.w[i], st.c_str(), b ? 0xFF8A80 : 0xE0E6EC, b ? "Usun" : nullptr, A_URZ_USUN0 + i, true, ListaUrz::ILE + i);
     }
   if (sz && !z && s.ile_teraz) lv_obj_set_size(u_przycisk(u_rzad(l, 34), LV_SYMBOL_SAVE " Zapisz", akcja_cb, LV_EVENT_CLICKED, A_URZ_ZAPISZ, 0x2E7D32, F12), 96, 30);
   if (z) lv_obj_set_size(u_przycisk(u_rzad(l, 34), "Zapomnij", akcja_cb, LV_EVENT_LONG_PRESSED, A_URZ_ZAPOMNIJ, 0xB23A3A, F12), 96, 30);
@@ -342,3 +363,4 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
 }
 
 }  // namespace kolaj
+#include "urz_ekran.h"

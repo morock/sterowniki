@@ -157,7 +157,10 @@ esphome:
     - zamaz.h
     - pakiet.h
     - lista_urz.h
+    - lcd_znaki.h
+    - lcd_i2c.h
     - urzadzenia.h
+    - urz_ekran.h
     - gry.h
     - wyniki.h
     - osoby.h
@@ -2269,6 +2272,10 @@ script:
               if (urzadzenia.szukano) return;
               id(urz_szukaj).execute();
               return tytul(TL("Szukam..."));
+            #ifdef Z_BME
+            case A_URZ_INFO0 ... A_URZ_INFO_OST: if (urz_wybierz(a - A_URZ_INFO0)) otworz(E_URZ1); return;
+            case A_LCD_DUZE: case A_LCD_MALE: case A_LCD_WYL: case A_LCD_SWIATLO: case A_LCD_STRONA: case A_LCD_POZNAJ: lcd_akcja(a); otworz(E_URZ1); return;
+            #endif
             case A_URZ_SZUKAJ: id(urz_szukaj).execute(); return tytul(TL("Szukam..."));
             case A_URZ_ZAPISZ: {
               const bool ok = urzadzenia.zapisz(id(czas).now().is_valid() ? id(czas).now().timestamp : 0);

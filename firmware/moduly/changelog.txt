@@ -31,7 +31,8 @@ Program awaryjny 1.1 (Mobilna1)
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
 v0.92 - 2026-12-30 (testowa)
-  - Podlaczone: piny karty SD.
+  - Podlaczone: dotknij urzadzenia, a pokaze odczyty. Piny karty SD.
+  - Wyswietlacz LCD 20x4 / 16x2 (PCF8574) jako drugi ekran.
 
 v0.91 - 2026-12-30 (testowa)
   - Czujniki, bateria: klawisz Podlaczone. Szukanie zawsze ikona w prawym gornym rogu.

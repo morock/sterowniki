@@ -18,6 +18,8 @@ esphome:
             };
             bme.start();
             ruch.start();
+            lcd_zn.tresc = lcd_tresc;
+            lcd_zn.start();
   on_shutdown:
     - lambda: 'kolaj::bme.w.zapisz();'
 
@@ -34,6 +36,9 @@ interval:
           if (!id(koc_gotowy)) return;
           ruch.tick(millis(), id(ekran) == E_RUCH);
           if (id(ekran) == E_RUCH) odswiez_ruch();
+          lcd_zn.tick(millis());
+          static int n = 0;
+          if (++n % 5 == 0 && id(ekran) == E_URZ1) odswiez_urz1();
 
 sensor:
   - platform: template

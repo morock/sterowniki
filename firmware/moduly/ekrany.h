@@ -2394,6 +2394,9 @@ inline void buduj_podlaczenia(lv_obj_t *l) {
   u_menu(l, B, 2, 26, &lv_font_montserrat_12);
 }
 inline std::string stopnie_bat() { return bateria.jest() ? esphome::str_sprintf("%.2f V, ", bateria.v) + bateria_proc_txt() : std::string(TL("nie odpowiada")); }
+#ifdef Z_BME
+inline bool lcd_tu(int io, std::string &t);  // urz_ekran.h
+#endif
 inline void odswiez_podlaczenia() {
   for (int p = 0; p < 2; p++) {
     std::string t;
@@ -2404,6 +2407,11 @@ inline void odswiez_podlaczenia() {
       continue;
     }
     #ifdef Z_BME
+    if (!bme.na_pinie(pogoda::czujniki.io(p)) && !ruch.na_pinie(pogoda::czujniki.io(p)) && lcd_tu(pogoda::czujniki.io(p), t)) {
+      u_txt(kui.wart[p], t);
+      u_kolor(kui.wart[p], 0x9BE38F);
+      continue;
+    }
     if (!bme.na_pinie(pogoda::czujniki.io(p)) && ruch.na_pinie(pogoda::czujniki.io(p)) && !(bateria.miernik() && (bateria.sda == pogoda::czujniki.io(p) || bateria.scl == pogoda::czujniki.io(p)))) {
       u_txt(kui.wart[p], std::string(ruch.kompas() ? ruch.uklad() : "MPU6050") + (pogoda::czujniki.io(p) == ruch.sda() ? " (SDA)" : " (SCL)"));
       u_kolor(kui.wart[p], 0x9BE38F);
@@ -3039,6 +3047,9 @@ inline void odswiez_ustawienia() {
 // ---------------------------------------------------------------------
 inline void buduj_kopie(lv_obj_t *l);  // kopia.h
 inline void buduj_urzadzenia(lv_obj_t *l);  // urzadzenia.h
+#ifdef Z_BME
+inline std::string buduj_urz1(lv_obj_t *l);  // urz_ekran.h
+#endif
 inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
   switch (ekran) {
     case E_ZASYP: buduj_zasyp(lista); return TL("Wegiel");
@@ -3104,6 +3115,13 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_LICTEST: return buduj_lictest(lista);
     #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
+    #ifdef Z_BME
+    case E_URZ1: {
+      static std::string t;
+      t = buduj_urz1(lista);
+      return t.c_str();
+    }
+    #endif
     case E_URZ: buduj_urzadzenia(lista); return TL("Podlaczone");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
     case E_MONITOR: buduj_monitor(lista); return TL("Monitor sieci");
@@ -3198,7 +3216,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_CAN) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_URZ1) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3249,6 +3267,7 @@ inline int poprzedni_() {
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
+    case E_URZ1: return E_URZ;
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;
     case E_MIASTA: return E_POGODA;
