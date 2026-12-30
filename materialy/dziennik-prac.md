@@ -281,3 +281,6 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12, noc: 0.86 na gałęzi, miernik prądu z INA219 / INA3221 w liczniku (Ah i Wh, statystyki, test z etapami, zapis na kartę) według układu zatwierdzonego przez właściciela. Testy na komputerze i ekrany w emulatorze, na płytce niesprawdzone.
 - 30.12, 1:42: kocioł na 0.84 zrestartował się z braku pamięci przy ekranie spalania (najmniej 5 kB wolnego), ustawienia i dane zostały. Na gałęzi 0.86 brak pamięci na wykres pomija odświeżenie; przyczyna dołka jeszcze szukana.
 - 30.12, noc: 0.86 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na płytce: miernik INA na Arturze, test z etapami, zapis na kartę.
+- 30.12, ok. 2:34: 0.86 w kanale testowym (28p), pliki sprawdzone.
+- 30.12, 2:16: test poboru 35r przez INA3221 innego modułu, jeden przebieg, 35 s na etap (ok. 4,25 V): ekran 100% 360 mA, 50% 160, 10% 125, zgaszony 127, wyświetlacz uśpiony 110, Wi-Fi wysyła 225, oszczędne Wi-Fi 99, bez Wi-Fi 88, procesor zajęty 146, lekki sen 20 (2 próbki).
+  Ok. 32 s po zaśnięciu pobór spadł do 0,8 mA i moduł się nie obudził. Podejrzenie: układ zasilania odcina prąd przy małym poborze (niepotwierdzone). Głęboki sen niezmierzony.
