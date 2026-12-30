@@ -39,11 +39,12 @@ struct Czujnik {
 };
 int main() {
   uint8_t b[DHT_PROBEK], dt[DHT_PROBEK];
+  double poczatek = 60;
   auto probkuj = [&](const std::vector<Czujnik> &c, double co, double szum) {
     int n = 0;
-    double t = r(60, 90), ost = t;
+    double t = r(poczatek, poczatek + 30), ost = t;
     long poprz = 0;
-    for (; n < DHT_PROBEK && t < 5790; n++, ost = t, t += co + r(0, szum)) {
+    for (; n < DHT_PROBEK && t < poczatek + 5730; n++, ost = t, t += co + r(0, szum)) {
       b[n] = 0xFF;
       for (size_t i = 0; i < c.size(); i++)
         if (!c[i].stan(t)) b[n] &= ~(1 << i);
@@ -68,7 +69,7 @@ int main() {
   }
   printf("   probka co 18 us: nieudanych %d z 14000, falszywych %d, probek %d\n", zle, falsz, n);
   sprawdz(!falsz && zle < 14, "siedem czujnikow naraz, takze mroz");
-  for (double co : {16.0, 20.0, 22.0, 24.0}) {
+  for (double co : {16.0, 18.0, 20.0, 22.0, 22.6, 24.0}) {
     zle = falsz = 0;
     for (int k = 0; k < 3000; k++) {
       n = probkuj({Czujnik(21.5f, 47.3f)}, co, 1);
@@ -78,6 +79,18 @@ int main() {
     printf("   probka co %.0f us: nieudanych %d z 3000, falszywych %d\n", co, zle, falsz);
     sprawdz(!falsz && (co > 20 || zle < 30) && (co < 24 || zle == 3000), co < 24 ? "zapas czasu" : "za rzadkie probki odrzucone w calosci");
   }
+  for (double p : {120.0, 170.0, 200.0, 240.0}) {  // słuchamy dopiero po odpowiedzi czujnika, jak na M1 30.12
+    poczatek = p, zle = falsz = 0;
+    for (int k = 0; k < 3000; k++) {
+      const float T = lround(r(-200, 500)) / 10.0f, H = lround(r(1, 1000)) / 10.0f;
+      n = probkuj({Czujnik(T, H)}, 22.8, 0.5);
+      const DhtWynik w = dht_rozbierz(b, dt, n, 0, t, h);
+      zle += w != DW_OK, falsz += w == DW_OK && (std::fabs(t - T) > 0.05f || std::fabs(h - H) > 0.05f);
+    }
+    printf("   start po %.0f us, probka co 23 us: nieudanych %d z 3000, falszywych %d\n", p, zle, falsz);
+    sprawdz(falsz <= 3 && zle < 600, "spozniony poczatek");
+  }
+  poczatek = 60;
   n = probkuj({Czujnik(-7.3f, 88.8f), Czujnik(20, 50, true)}, 18, 0.5);
   sprawdz(dht_rozbierz(b, dt, n, 0, t, h) == DW_OK && t == -7.3f && h == 88.8f, "ujemna temperatura");
   sprawdz(dht_rozbierz(b, dt, n, 1, t, h) == DW_BLAD, "zla suma odrzucona");

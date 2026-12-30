@@ -4,6 +4,8 @@
 //  Sprzęt: dht8_i2c.h, ekrany: dht8_ekran.h. Listę czujników trzyma WyjLista (wy_lista.h).
 //  Odczyt: cały port układu próbkowany co ok. 18 us, więc 8 czujników mówi naraz. Bit rozpoznajemy po długości stanu 1:
 //  ok. 26 us = 0, ok. 70 us = 1. Czas każdej próbki jest zapisany, więc nierówny odczyt nie przesuwa bitów.
+//  Stan 1 przez 3 próbki i więcej = 1, przez jedną = 0. Dwie próbki to 0, ale gdy próbki są co 23 us (słabe podciąganie, tak jest
+//  na QYF-881), może to być też 1: wtedy rozstrzyga długość całego bitu razem ze stanem 0 przed nim (ok. 76 us = 0, ok. 120 us = 1).
 // =====================================================================
 #include <cmath>
 #include "wy_lista.h"
@@ -36,28 +38,35 @@ template<class M> int dht_port(M &m, uint8_t adres, int s, uint8_t m8, uint8_t *
 
 // b = kolejne stany portu, dt = ile us po poprzedniej próbce, noga = 0-7
 inline DhtWynik dht_rozbierz(const uint8_t *b, const uint8_t *dt, int ile, int noga, float &t, float &h, bool *dht11 = nullptr, int *stanow = nullptr) {
-  uint8_t dl[48] = {};  // długości kolejnych stanów 1
+  uint8_t dl[48] = {}, okr[48] = {};  // długości kolejnych stanów 1 i całych bitów (0 przed nim i 1)
   int n = 0, tr = -1;   // tr = -1: czekamy na pierwszy stan 0 (odpowiedź czujnika)
   bool byl = false;
-  int suma = 0;
+  int suma = 0, od = 0, us = 0;  // od = chwila końca poprzedniego stanu 1, us = teraz
   for (int i = 1; i < ile; i++) suma += dt[i];
-  if (suma > 23 * (ile - 1)) return DW_BLAD;  // za rzadko: krótki stan 1 wyglądałby jak długi
   for (int i = 0; i < ile; i++) {
     const bool v = b[i] >> noga & 1;
+    if (i) us += dt[i];
     if (!v) byl = true;
     if (tr >= 0) tr += dt[i];
     if (v && tr < 0 && byl) tr = 0;
     else if (!v && tr >= 0) {
       if (n == 48) return DW_BLAD;
+      okr[n] = us - od > 255 ? 255 : us - od, od = us;
       dl[n++] = tr > 255 ? 255 : tr;
       tr = -1;
     }
   }
   if (stanow) *stanow = n;
   if (!byl || !n) return DW_CISZA;  // linia cały czas w górze albo zwarta do masy
-  if (n != 41) return DW_BLAD;      // odpowiedź (80 us) i 40 bitów
+  if (suma > 24 * (ile - 1)) return DW_BLAD;  // za rzadko: krótki stan 1 mógłby zniknąć
+  // odpowiedź (80 us) i 40 bitów; zanim zaczniemy słuchać, może minąć odpowiedź i parę pierwszych bitów, ale te są zawsze zerami
+  if (n < 38 || n > 41) return DW_BLAD;
+  const int sr = suma * 10 / (ile - 1);  // średni odstęp próbek, dziesiąte us
   uint8_t d[5] = {};
-  for (int i = 0; i < 40; i++) d[i / 8] = d[i / 8] << 1 | (dl[i + 1] > 48);
+  for (int i = 0; i < 40; i++) {
+    const int k = i + n - 40;  // pierwszy słyszany stan nie ma pewnego początku: zero
+    d[i / 8] = d[i / 8] << 1 | (k > 0 && (dl[k] * 4 > sr || (dl[k] * 20 > 3 * sr && sr > 220 && okr[k] > 98)));
+  }
   if ((uint8_t) (d[0] + d[1] + d[2] + d[3]) != d[4] || !(d[0] | d[1] | d[2] | d[3])) return DW_BLAD;
   if (dht11) *dht11 = d[0] > 3;
   if (d[0] > 3) {  // DHT22 ma tu najwyżej 3 (100,0 %), DHT11 podaje całe procenty i stopnie

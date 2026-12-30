@@ -87,7 +87,8 @@ class MiekkieI2C {
     uint32_t r1 = r0;
     while (!(GPIO.in >> sda_ & 1) && r1 - r0 < 20 * mhz_) r1 = esphome::arch_get_cpu_cycle_count();
     rosnie = (r1 - r0) * 100 / mhz_;
-    pis_ = std::max<uint32_t>(190, rosnie + 60);
+    // ekspander uznaje stan 1 dopiero przy 0,8 napięcia, czyli dużo później niż ESP32
+    pis_ = std::min<uint32_t>(600, std::max<uint32_t>(250, rosnie * 2 + 90) + zapas);
     const uint32_t odc = std::min<uint32_t>(230, std::max<uint32_t>(195, rosnie + 110));  // powyżej 22 us na bajt bity się zlewają
     szybki_start_();
     bool ok = szybki_bajt_(adres << 1) && szybki_bajt_(rej) && szybki_bajt_(v);
@@ -116,6 +117,7 @@ class MiekkieI2C {
     return n;
   }
   uint32_t wolniej = 0;  // strumien(): dłuższy zegar, setne us na pół taktu (tylko do sprawdzania)
+  uint32_t zapas = 0;   // strumien(): dłuższy zapis, gdy układ nie potwierdzał
   uint32_t rosnie = 0;  // po strumien(): czas narastania SDA w setnych us
   static void czekaj_us(uint32_t us) { esphome::delayMicroseconds(us); }
   static void czekaj(int ms) { esphome::delay(ms); }

@@ -95,7 +95,7 @@ class Dht8 {
   // próba w spoczynku i zapis surowych bajtów: tylko do logu, przy szukaniu
   static void surowe_(const char *co, int s, const uint8_t *b, const uint8_t *dt, int n) {
     std::string o;
-    for (int i = 0, k; i < n && o.size() < 130; i = k) {  // bajt x ile razy pod rząd
+    for (int i = 0, k; i < n && o.size() < 400; i = k) {  // bajt x ile razy pod rząd
       for (k = i + 1; k < n && b[k] == b[i];) k++;
       o += esphome::str_sprintf(k - i > 1 ? " %02Xx%d" : " %02X", b[i], k - i);
     }
@@ -140,6 +140,7 @@ class Dht8 {
     return true;
     #else
     rap_.clear();
+    bool jest = false;
     if (WyjI2C::zajete(u)) return rap_ = TL("piny zajete przez GPS albo licznik"), false;
     for (int s = 0; s < 2; s++) {
       const uint8_t m8 = maska >> (8 * s);
@@ -148,20 +149,24 @@ class Dht8 {
       int n = 0;
       {
         MiekkieI2C m(u.sda, u.scl);
+        m.zapas = zapas_;
         n = dht_port(m, u.adres, s, m8, b, dt, start_us);
         rosnie = m.rosnie;
       }
       const bool wrocil = bank0_(u);
       naprawione_ = wrocil;
       if (szukam) surowe_("szukanie", s, b, dt, n);
-      if (n <= 0 || !wrocil) return rap_ = TL(n < 0 ? "ekspander nie odpowiada" : !n ? "ekspander nie nadaza: daj rezystor 4,7 k miedzy SDA i 3.3V" : "ekspander: zaklocony zapis"), false;
+      if (n <= 0 || !wrocil) rap_ = TL(n < 0 ? "ekspander nie odpowiada" : !n ? "ekspander nie nadaza: daj rezystor 4,7 k miedzy SDA i 3.3V" : "ekspander: zaklocony zapis");
+      if (!n) zapas_ = zapas_ < 180 ? zapas_ + 60 : 0;  // następna próba wolniej
+      if (n <= 0 || !wrocil) continue;  // drugi port może się udać
+      jest = true;
       int suma = 0;
       for (int i = 1; i < n; i++) suma += dt[i];
       co_us = n > 1 ? suma / (n - 1) : 0;
       for (int i = 0; i < 8; i++)
         if (m8 >> i & 1) p[8 * s + i].w = dht_rozbierz(b, dt, n, i, p[8 * s + i].t, p[8 * s + i].h, &p[8 * s + i].dht11, &p[8 * s + i].stanow);
     }
-    return true;
+    return jest;
     #endif
   }
   uint8_t odczyt_(int k, uint16_t maska, uint32_t ms) {  // wynik: numery czujników bez odczytu, jako bity
@@ -178,6 +183,12 @@ class Dht8 {
         zle_b |= 1 << i, zle[i]++;
         continue;
       }
+      // nagły skok bierzemy dopiero, gdy powtórzy się za 2,5 s (suma kontrolna przepuszcza 1 na 256 pomyłek)
+      if (kiedy[i] && !(skok_ >> i & 1) && ms - kiedy[i] < 120000 && (std::fabs(x.t - t[i]) > 3 || std::fabs(x.h - h[i]) > 10)) {
+        skok_ |= 1 << i, zle_b |= 1 << i;
+        continue;
+      }
+      skok_ &= ~(1 << i);
       t[i] = x.t, h[i] = x.h, kiedy[i] = ms | 1, dobre[i]++;
       if (podaj) podaj(i);
     }
@@ -216,7 +227,7 @@ class Dht8 {
   }
   std::string rap_;
   uint32_t nast_ = 0;
-  uint8_t braki_ = 0, proba_ = 0;
+  uint8_t braki_ = 0, proba_ = 0, zapas_ = 0, skok_ = 0;
   bool naprawione_ = false;
 };
 inline Dht8 dht8;
