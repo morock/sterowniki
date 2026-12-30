@@ -130,3 +130,63 @@ Nie bylo impulsow	There were no pulses
 Wpisz liczbe	Enter a number
 %.2f zl/	%.2f PLN/
 zl/	PLN/
+miernik mierzy\ninne urzadzenie	meter measures\nanother device
+Miernik dziala, ale zaden kanal nie jest ustawiony jako bateria tego modulu.\n\nWyniki sa w Liczniku. Tam tez, w Ustaw, mozna zmienic, co mierzy kanal.	The meter works, but no channel is set as this module's battery.\n\nResults are in Counter. There, in Set up, you can change what a channel measures.
+Test poboru, mierzy inny modul	Power test, metered elsewhere
+Test poboru	Power test
+Test 	=
+Miernik INA	INA meter
+INA kanal 1	INA channel 1
+INA kanal 2	INA channel 2
+INA kanal 3	INA channel 3
+miernik	meter
+mAh / Ah	=
+mAh	=
+miernik INA nie odpowiada	INA meter not responding
+Miernik INA nie odpowiada	INA meter not responding
+wykres za chwile	chart in a moment
+Test	=
+Statystyki	Statistics
+Zuzyte 	Used 
+   w czasie 	   in 
+min 	=
+   srednio 	   avg 
+   max 	=
+Kanal mierzy	Channel measures
+Rezystor pomiarowy	Shunt resistor
+Nazwa etapu	Stage name
+inne urzadzenie	another device
+baterie tego modulu	this module's battery
+ oma	 ohm
+omy	ohm
+Kanal mierzy: inne urzadzenie nie wplywa na procent baterii, jej nauke i usypianie tego modulu.	Channel measures: another device does not affect this module's battery level, learning or sleep.
+Rezystor pomiarowy na plytce INA to zwykle 0.1 oma. Z tym, ktory jest ustawiony, zakres konczy sie na ok. 	The shunt on an INA board is usually 0.1 ohm. With the value set now, the range ends at about 
+Gdy modul spi, licznik nie liczy.	The counter does not count while the module sleeps.
+\nRazem 	\nTotal 
+\nBateria 	\nA battery of 
+ wystarczy na ok. 	 lasts about 
+\nWpisz pojemnosc baterii w Ustaw, a zobaczysz, na ile wystarczy.	\nEnter the battery capacity in Set up to see how long it lasts.
+poczatek	start
+skok z 	step from 
+Test miernikiem: 	Meter test: 
+, srednio 	, avg 
+Jak dlugo mierzyc? Mozna zakonczyc wczesniej, wykres sam dobierze skale.	How long to measure? You can stop earlier, the chart scales itself.
+Z badanego modulu	From the tested module
+Z badanego modulu: jesli mierzysz inny modul Bociek, wlacz w nim test poboru. Poda nazwy etapow, a pomiar sam sie zacznie i skonczy.	From the tested module: if you measure another Bociek module, start its power test. It names the stages and the measurement starts and ends by itself.
+Skok pradu utrzymany przez 3 sekundy zaczyna nowy etap. Z karta SD powstaja pliki miernik-... w katalogu pomiary. W czasie testu modul nie zasypia.	A current step held for 3 seconds starts a new stage. With an SD card, miernik-... files are saved in the pomiary folder. The module does not sleep during the test.
+Test miernikiem	Meter test
+Czekam na badany modul. Wlacz w nim: Ustawienia, Modul, Bateria albo Test poboru, Zacznij test. Oba moduly musza byc w tej samej sieci.	Waiting for the tested module. On it open: Settings, Module, Battery or Power test, Start test. Both modules must be on the same network.
+Nowy test (trzymaj)	New test (hold)
+Zakoncz (trzymaj)	Finish (hold)
+Nazwij etap	Name stage
+Test trwa	Test running
+Wynik testu	Test result
+Trwa 	Running 
+Trwal 	Took 
+ z 	 of 
+Teraz 	Now 
+ETAPY (dotknij wykresu, zeby wybrac)	STAGES (tap the chart to select)
+\nWiecej etapow sie nie miesci, dalej liczy sie ostatni.	\nNo room for more stages, the last one goes on.
+\nBez karty SD wynik zniknie po restarcie.	\nWithout an SD card the result is lost after a restart.
+modul wstaje	module wakes up
+Ten modul ma byc zasilany przez miernik INA innego modulu. Tam otworz Licznik, Test i wybierz: z badanego modulu.\nKazda czesc jest wlaczona 35 sekund. Od polowy testu modul znika z sieci, na koncu zasnie i sam wstanie: razem ok. 11 minut. Dotkniecie przerywa.	This module should be powered through another module's INA meter. There open Counter, Test and choose: from the tested module.\nEach part runs for 35 seconds. Halfway the module leaves the network, at the end it sleeps and wakes by itself: about 11 minutes in total. A tap stops it.

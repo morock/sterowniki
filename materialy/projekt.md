@@ -173,7 +173,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Nie dawać `-Wa,--text-section-literals` w `build_flags`: zmienia też asembler ESP-IDF.
 - **Piny miernika (v0.85, `szukaj_` w `bateria.h`):** IO23 z IO19 / IO22, potem całe złącze CN1 (IO27, IO22), zawsze w obu kolejnościach, tylko gdy na pinie nie ma DHT22, GPS ani licznika. BMP280 może być na tej samej parze.
   Do 0.84 na CN1 znajdowało go tylko ręczne Szukaj, a po zgubieniu już nie wracał. Test: `narzedzia/test_miernik_piny.cpp`.
-- **Test poboru z miernikiem w innym module (v0.86, na razie tylko 35r):** badany moduł zasilany przez INA innego modułu, akcja API `test_poboru(sekundy)`: 13 etapów z `pobor.h` po tyle sekund (po dotknięciu koniec),
+- **Test poboru z miernikiem w innym module (v0.86, 35r i moduły z licznikiem, `POBOR_ZEWN`):** badany moduł zasilany przez INA innego modułu, akcja API `test_poboru(sekundy)`: 13 etapów z `pobor.h` po tyle sekund (po dotknięciu koniec),
   potem 4 × 16 s lekkiego snu i 90 s głębokiego. Wartości czyta się z logu `bateria` modułu z miernikiem (co 10 s), etapy po czasie, bo od „bez Wi-Fi” badany moduł jest poza siecią.
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
   zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).
@@ -313,6 +313,10 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - Ekspander: próbka co ok. 13 ms z zadania `wejscia.h` (`po_odczycie`); licznik sam uruchamia to zadanie, gdy moduł nie jest kotłem ani rekuperatorem.
 - Zapis stanu: co 5 min pracy, do minuty po jej zakończeniu i przy restarcie. Nagły zanik zasilania może zabrać do 5 min liczenia.
 - Układ kafelków ma od 0.84 14 pozycji (`Kafle::Zapis` wersja 2); zapis z 0.83 jest przenoszony.
+- **Miernik INA (0.86):** profil `LP_MIERNIK`, źródła `LZ_INA1..3`. `droga` w stanie licznika trzyma wtedy drugą jednostkę (Wh przy Ah), `zbiornik` = pojemność baterii w mAh, `cena` = zł/kWh. Co sekundę `bateria.odczyt(kanał)`.
+- Kanały INA: `bateria.kan` (NVS `kolaj_bat`/`kan`): „inne urządzenie” i bocznik w mΩ. `bateria.miernik()` = INA odpowiada, `bateria.jest()` = mierzy baterię modułu; do sprawdzania zajętych pinów używać `miernik()`. Bez `Z_LICZNIK` to stałe, bo zwykła 2,8" nie ma miejsca (0.86: wolne 141 B, historia zmian skrócona do 4 wersji).
+- Test miernikiem: `miernik.h` (logika, test `narzedzia/test_miernik.cpp`), ekran 69. Pamięć (ok. 4 kB) dopiero na czas testu, 240 punktów łączonych po dwa. Skok = 3 kolejne odczyty. Pliki `pomiary/miernik-DATA.csv` i `-etapy.csv`.
+- Nazwy etapów z badanego modułu: pakiet `S_ETAP` (39 + 1, bez podpisu, tylko opis); po zniknięciu z sieci plan czasowy w `PlanEtapow`.
 - **Kocioł (decyzja właściciela 28.12.2026):** gdy 0.84 przejdzie testy, kocioł dostaje najnowszą wersję razem z programem awaryjnym.
   29.12.2026 właściciel zdecydował: od razu, z tymi samymi dodatkami co Mobilna1 (jeden program, włączany w ustawieniach). Na kotle Info → EEPROM
   pokazuje 322560 B zamiast 451584 B. Odczyt ze strony awaryjnego 1.7 (30.12): `nvs` 0x9000/20 kB (ustawienia), `spiffs` 0x3B0000/320 kB (historia, licznik kotła

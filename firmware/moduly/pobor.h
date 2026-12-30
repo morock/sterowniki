@@ -44,7 +44,8 @@ class PelnyTest {
     ile_ = bez_ = 0;
   }
   bool trwa() const { return etap >= 0; }
-  int zostalo_s(uint32_t ms) const { return trwa() ? (int) ((P_LEKKI - etap) * (ETAP / 1000) + 4 + SEN_S) - (int) ((ms - od_) / 1000) : 0; }
+  uint32_t w_etapie(uint32_t ms) const { return ms - od_; }
+  int zostalo_s(uint32_t ms) const { return trwa() ? (int) ((P_LEKKI - etap) * ((zewn ? zewn : ETAP) / 1000) + (zewn ? 154 : 4 + SEN_S)) - (int) ((ms - od_) / 1000) : 0; }
   // co sekundę; NASTEPNY = etap właśnie się zmienił. Lekki sen mierzy wywołujący (wpisz), głęboki czeka do przebudzenia.
   Koniec tick(uint32_t ms, uint32_t bezczynny, float i, bool jest_karta) {
     if (!trwa() || etap >= P_LEKKI) return TRWA;

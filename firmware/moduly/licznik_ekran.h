@@ -12,6 +12,7 @@ inline float lic_x = 0;           // ilość wpisywana przy kalibracji (bazowa) 
 inline bool lic_waga = false;     // kalibracja paliwa na wadze, w gramach
 inline int lic_dzien = 0;         // wybrany dzień na wykresie, 0 = dziś
 inline uint32_t lic_syg_imp = 0;
+inline int lic_t_etap = 0;         // wybrany etap testu miernikiem
 inline Licznik &lic() { return liczniki[lic_nr]; }
 
 inline std::string lic_nazwa(int i) {
@@ -24,6 +25,7 @@ inline std::string lic_klopot(int i) {
   const int g = LicWejscia::gpio(liczniki[i].u.zrodlo);
   return s == LicWejscia::WE_ZAJETY      ? esphome::str_sprintf("IO%d jest zajete", g)
          : s == LicWejscia::WE_EKSPANDER ? std::string(TL("ekspander nie odpowiada"))
+         : s == LicWejscia::WE_MIERNIK ? std::string(TL("miernik INA nie odpowiada"))
          : s == LicWejscia::WE_BURZA     ? std::string(TL("za duzo zaklocen na wejsciu")) : std::string();
 }
 inline std::string lic_teraz(const Licznik &l) {
@@ -77,7 +79,7 @@ inline void buduj_licprofil(lv_obj_t *l) {
   const Licznik &x = lic();
   const bool dane = x.wl() && x.s.razem > 0;
   u_opis(l, dane ? "Zmiana zeruje ten licznik. Przytrzymaj wybrany klawisz." : "Profil ustawi jednostke i sposob liczenia.", dane ? 0xFFD166 : 0xC8D0D8);
-  static const uint8_t KOL[LP_ILE] = {LP_WEBASTO, LP_POJAZD, LP_GENERATOR, LP_KOCIOL, LP_PALNIK, LP_WODA, LP_GAZ, LP_PRAD, LP_DROGA, LP_RECZNY, LP_WLASNY, LP_WYL};
+  static const uint8_t KOL[LP_ILE] = {LP_WEBASTO, LP_POJAZD, LP_GENERATOR, LP_KOCIOL, LP_PALNIK, LP_WODA, LP_GAZ, LP_PRAD, LP_MIERNIK, LP_DROGA, LP_RECZNY, LP_WLASNY, LP_WYL};
   lv_obj_t *r = nullptr;
   for (int i = 0; i < LP_ILE; i++) {
     if (i % 3 == 0) r = u_rzad(l, 38);
@@ -88,7 +90,75 @@ inline void buduj_licprofil(lv_obj_t *l) {
 // ---------------------------------------------------------------------
 //  Licznik
 // ---------------------------------------------------------------------
+// --- licznik ze źródłem INA: bieżące wartości, 4 minuty wykresu, Ah i Wh (v0.86) ---
+inline void lic_podzialka(lv_layer_t *l, const lv_area_t &a, float hi, int y0, int y1) {  // góra i dół zakresu
+  wyk_napis(l, a.x1 + 2, y0 - 6, 50, LV_TEXT_ALIGN_LEFT, lic_tempo(LJ_AH, hi / 3600).c_str(), 0x8A949E);
+  wyk_napis(l, a.x1 + 3, y1 - 8, 40, LV_TEXT_ALIGN_LEFT, "0", 0x8A949E);
+  wyk_prost(l, a.x1 + 52, y0, a.x2 - 4, y0, 0x2C3642);
+  wyk_prost(l, a.x1 + 46, y1 + 1, a.x2 - 4, y1 + 1, 0x56606B);
+}
+inline void ina_rysuj(lv_event_t *e) {
+  lv_layer_t *l = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+  const auto &w = lic_we.wyk[lic_nr];
+  float hi = 0;
+  for (float x : w)
+    if (!std::isnan(x)) hi = std::max(hi, x);
+  const int y0 = a.y1 + 8, y1 = a.y2 - 7, x0 = a.x1 + 48;
+  if (hi <= 0) return wyk_napis(l, a.x1 + 4, (a.y1 + a.y2) / 2 - 8, 220, LV_TEXT_ALIGN_LEFT, TL("wykres za chwile"), 0x8A949E);
+  hi *= 1.1f;
+  lic_podzialka(l, a, hi, y0, y1);
+  const int n = (int) w.size();
+  for (int k = 0; k < n; k++) {
+    const float x = w[(lic_we.wyk_i[lic_nr] + k) % n];
+    if (std::isnan(x)) continue;
+    const int px = x0 + k * 2, py = y1 - (int) lroundf(std::max(0.0f, x) / hi * (y1 - y0));
+    wyk_prost(l, px, py, px + 1, y1, 0x24507A);
+    wyk_prost(l, px, py, px + 1, py + 1, 0x4FA3FF);
+  }
+}
+inline const char *buduj_ina(lv_obj_t *l) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  kui.a[2] = u_opis(l, "", 0xFFD166);
+  lv_obj_t *k = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), 30);
+  lv_obj_align(kui.wart[0] = u_napis(k, "", &lv_font_montserrat_20, 0xFFFFFF), LV_ALIGN_LEFT_MID, 2, 0);
+  lv_obj_align(kui.wart[1] = u_napis(k, "", &lv_font_montserrat_16, 0xC8D0D8), LV_ALIGN_CENTER, 6, 0);
+  lv_obj_align(kui.wart[2] = u_napis(k, "", &lv_font_montserrat_16, 0xC8D0D8), LV_ALIGN_RIGHT_MID, -4, 0);
+  kui.a[1] = k = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), 62);
+  lv_obj_add_event_cb(k, ina_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
+  k = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), 40);
+  kui.wart[3] = u_napis_xy(k, 0, -3, "", F12, 0xFFFFFF);
+  kui.wart[4] = u_napis_xy(k, 0, 13, "", F12, 0xC8D0D8);
+  lv_obj_t *r = u_rzad(l, 32);
+  lv_obj_set_size(u_przycisk(r, "Test", akcja_cb, LV_EVENT_CLICKED, A_LIC_TEST, 0x2E7D32), 72, 32);
+  lv_obj_set_size(u_przycisk(r, "Statystyki", akcja_cb, LV_EVENT_CLICKED, A_LIC_WYK), 82, 32);
+  lv_obj_set_size(u_przycisk(r, "Zeruj", akcja_cb, LV_EVENT_LONG_PRESSED, A_LIC_ZERUJ), 64, 32);
+  lv_obj_set_size(u_przycisk(r, "Ustaw", akcja_cb, LV_EVENT_CLICKED, A_LIC_UST), 72, 32);
+  static std::string t;
+  t = esphome::str_sprintf("K%d  ", lic().ina() + 1) + lic_nazwa(lic_nr);
+  return t.c_str();
+}
+inline std::string lic_ma(float x) { return std::isnan(x) ? std::string("--") : lic_tempo(LJ_AH, x / 3600); }
+inline void odswiez_ina() {
+  const Licznik &x = lic();
+  const std::string z = lic_klopot(lic_nr);
+  u_txt(kui.a[2], z);
+  if (kui.a[2]) (z.empty() ? lv_obj_add_flag : lv_obj_remove_flag)(kui.a[2], LV_OBJ_FLAG_HIDDEN);
+  const float ma = lic_we.ma[lic_nr], v = lic_we.volt[lic_nr];
+  u_txt(kui.wart[0], lic_ma(ma));
+  u_txt(kui.wart[1], std::isnan(v) ? std::string("--") : esphome::str_sprintf("%.2f V", v));
+  u_txt(kui.wart[2], std::isnan(v) ? std::string("--") : esphome::str_sprintf("%.2f W", v * ma / 1000));
+  u_txt(kui.wart[3], TL("Zuzyte ") + lic_ile(LJ_AH, x.mah_od_zera()) + " / " + lic_ile(LJ_KWH, x.wh_od_zera()) + TL("   w czasie ") + trwa(x.s.praca));
+  u_txt(kui.wart[4], TL("min ") + lic_ma(x.imin) + TL("   srednio ") + lic_ma(x.srednio_ma()) + TL("   max ") + lic_ma(x.imax));
+  if (kui.a[1]) lv_obj_invalidate(kui.a[1]);
+}
+
 inline const char *buduj_licznik(lv_obj_t *l) {
+  if (lic().ina() >= 0) return buduj_ina(l);
   const lv_font_t *F12 = &lv_font_montserrat_12, *F20 = &lv_font_montserrat_20;
   Licznik &x = lic();
   auto dwa = [&](lv_obj_t *k, int nr, const lv_font_t *f, uint32_t kol, int h) {
@@ -129,6 +199,7 @@ inline const char *buduj_licznik(lv_obj_t *l) {
   return t.c_str();
 }
 inline void odswiez_licznik() {
+  if (lic().ina() >= 0) return odswiez_ina();
   const Licznik &x = lic();
   const int j = x.u.jm;
   const std::string z = lic_klopot(lic_nr);
@@ -170,7 +241,7 @@ inline void odswiez_licznik() {
 // ---------------------------------------------------------------------
 //  Ustawienia
 // ---------------------------------------------------------------------
-enum LicParam { LU_PRZEL, LU_ZBIORNIK, LU_CENA, LU_SYGNAL, LU_WEJSCIE, LU_STAN, LU_AC, LU_FILTR, LU_SPOSOB, LU_JEDN, LU_WTRYSKI, LU_ZWLOKA, LU_OBR, LU_GEST, LU_GPS, LU_NAZWA, LU_ILE, LU_KAL = 40, LU_TANK };
+enum LicParam { LU_PRZEL, LU_ZBIORNIK, LU_CENA, LU_SYGNAL, LU_WEJSCIE, LU_STAN, LU_AC, LU_FILTR, LU_SPOSOB, LU_JEDN, LU_WTRYSKI, LU_ZWLOKA, LU_OBR, LU_GEST, LU_GPS, LU_KANAL, LU_BOCZ, LU_NAZWA, LU_ILE, LU_KAL = 40, LU_TANK, LU_ETAP };
 // przelicznik na ekranie: mnożnik z bazowej i jednostka
 inline float lic_skala(const LicUst &u, std::string *jm = nullptr) {
   std::string j;
@@ -199,7 +270,10 @@ inline const char *lic_par_nazwa(int p) {
   const LicUst &u = lic().u;
   switch (p) {
     case LU_PRZEL: return u.sposob == LS_IMPULSY ? "Na impuls" : u.sposob == LS_WTRYSK ? "Wtryskiwacz" : "Zuzycie";
-    case LU_ZBIORNIK: return lic().paliwo() ? "Zbiornik" : "Zasobnik";
+    case LU_KANAL: return "Kanal mierzy";
+    case LU_BOCZ: return "Rezystor pomiarowy";
+    case LU_ETAP: return "Nazwa etapu";
+    case LU_ZBIORNIK: return lic().ina() >= 0 ? "Pojemnosc baterii" : lic().paliwo() ? "Zbiornik" : "Zasobnik";
     case LU_CENA: return "Cena";
     case LU_SYGNAL: return "Sygnal";
     case LU_WEJSCIE: return "Wejscie";
@@ -222,7 +296,9 @@ inline const char *lic_par_nazwa(int p) {
 inline bool lic_par_jest(int p) {
   const LicUst &u = lic().u;
   const bool klaw = u.zrodlo == LZ_KLAWISZ;
+  if (lic().ina() >= 0) return p == LU_CENA || p == LU_SYGNAL || p == LU_JEDN || p == LU_NAZWA || p == LU_KANAL || p == LU_BOCZ || (p == LU_ZBIORNIK && u.jm == LJ_AH);
   switch (p) {
+    case LU_KANAL: case LU_BOCZ: return false;
     case LU_WEJSCIE: return u.zrodlo == LZ_EKSP;
     case LU_STAN: case LU_AC: case LU_FILTR: case LU_SPOSOB: return !klaw;
     case LU_WTRYSKI: case LU_ZWLOKA: return u.sposob == LS_WTRYSK;
@@ -232,13 +308,15 @@ inline bool lic_par_jest(int p) {
     default: return true;
   }
 }
-inline bool lic_par_liczba(int p) { return p <= LU_CENA || p == LU_ZWLOKA || p == LU_OBR || p == LU_GEST || p == LU_KAL || p == LU_TANK; }
+inline bool lic_par_liczba(int p) { return p <= LU_CENA || p == LU_ZWLOKA || p == LU_OBR || p == LU_GEST || p == LU_BOCZ || p == LU_KAL || p == LU_TANK; }
 inline std::string lic_par_txt(int p) {
   const LicUst &u = lic().u;
   switch (p) {
     case LU_PRZEL: return lic_przel_txt(u);
     case LU_ZBIORNIK: return u.zbiornik > 0 ? lic_liczba(u.zbiornik / lj_duza(u.jm)) + " " + LJ_DUZA[u.jm] : TL("nie ma");
-    case LU_CENA: return u.cena > 0 ? esphome::str_sprintf("%.2f zl/", u.cena) + LJ_DUZA[u.jm] : TL("nie podana");
+    case LU_KANAL: return bateria.urz(lic().ina()) ? TL("inne urzadzenie") : TL("baterie tego modulu");
+    case LU_BOCZ: return lic_liczba(bateria.kan.bocz[lic().ina()] / 1000) + TL(" oma");
+    case LU_CENA: return u.cena > 0 ? esphome::str_sprintf("%.2f zl/", u.cena) + LJ_DUZA[u.jm == LJ_AH ? LJ_KWH : u.jm] : TL("nie podana");
     case LU_SYGNAL: return TL(LZ_TXT[u.zrodlo]);
     case LU_WEJSCIE: return esphome::str_sprintf("P%d%d", u.wejscie / 8, u.wejscie % 8);
     case LU_STAN: return u.wysoki ? TL("jest napiecie") : TL("zwarte do GND");
@@ -258,6 +336,7 @@ inline std::string lic_par_txt(int p) {
 // wartość do poprawienia na klawiaturze
 inline std::string lic_par_wpis(int p) {
   const LicUst &u = lic().u;
+  if (p == LU_BOCZ) return lic_liczba(bateria.kan.bocz[lic().ina()] / 1000);
   const double x = p == LU_PRZEL ? u.przel * lic_skala(u) : p == LU_ZBIORNIK ? u.zbiornik / lj_duza(u.jm) : p == LU_CENA ? u.cena : p == LU_ZWLOKA ? u.zwloka / 1000.0
                    : p == LU_OBR ? u.imp_obr : p == LU_GEST ? u.gestosc : p == LU_TANK ? lic_x / lj_duza(u.jm) : lic_x;
   return x > 0 ? lic_liczba(x) : std::string();
@@ -267,16 +346,19 @@ inline std::string lic_par_jm(int p) {
   std::string j;
   if (p == LU_PRZEL) lic_skala(u, &j);
   else if (p == LU_ZBIORNIK || p == LU_TANK) j = LJ_DUZA[u.jm];
-  else if (p == LU_CENA) j = std::string(TL("zl/")) + LJ_DUZA[u.jm];
+  else if (p == LU_CENA) j = std::string(TL("zl/")) + LJ_DUZA[u.jm == LJ_AH ? LJ_KWH : u.jm];
+  else if (p == LU_BOCZ) j = TL("omy");
   else if (p == LU_ZWLOKA) j = "ms";
   else if (p == LU_GEST) j = "g/ml";
   else if (p == LU_KAL && !lic_waga) j = LJ_MALA[u.jm];
   return j.empty() ? j : " (" + j + ")";
 }
 // true = przyjęte
+inline void lic_t_nazwij(const std::string &t);
 inline bool lic_par_ustaw(int p, std::string t) {
   Licznik &l = lic();
   LicUst &u = l.u;
+  if (p == LU_ETAP) return lic_t_nazwij(t), true;
   std::replace(t.begin(), t.end(), ',', '.');
   char *k = nullptr;
   const float x = t.empty() ? 0 : strtof(t.c_str(), &k);
@@ -294,6 +376,7 @@ inline bool lic_par_ustaw(int p, std::string t) {
       if (stary_zb <= 0 || l.s.zostalo > u.zbiornik) l.s.zostalo = 0;  // ile jest teraz, powie dopiero tankowanie
       break;
     case LU_CENA: u.cena = x; break;
+    case LU_BOCZ: return l.ina() >= 0 && bateria.ustaw_kanal(l.ina(), bateria.urz(l.ina()), x * 1000);
     case LU_ZWLOKA:
       if (x > 5) return false;
       u.zwloka = (uint16_t) lroundf(x * 1000);
@@ -315,14 +398,15 @@ inline void lic_par_dalej(int p) {
   Licznik &l = lic();
   LicUst &u = l.u;
   switch (p) {
-    case LU_SYGNAL: u.zrodlo = (u.zrodlo + 1) % LZ_ILE; break;
+    case LU_KANAL: bateria.ustaw_kanal(l.ina(), !bateria.urz(l.ina()), bateria.kan.bocz[l.ina()]); return;
+    case LU_SYGNAL: u.zrodlo = l.ina() >= 0 ? LZ_INA1 + (l.ina() + 1) % 3 : (u.zrodlo + 1) % LZ_INA1; break;
     case LU_WEJSCIE: u.wejscie = (u.wejscie + 1) % 16; break;
     case LU_STAN: u.wysoki = !u.wysoki; break;
     case LU_AC: u.ac = !u.ac; break;
     case LU_FILTR: u.filtr = (u.filtr + 1) % 7; break;
-    case LU_SPOSOB: u.sposob = (u.sposob + 1) % LS_ILE, u.przel = 1, u.poprz = 0, u.skal = 0; break;
+    case LU_SPOSOB: u.sposob = (u.sposob + 1) % LS_INA, u.przel = 1, u.poprz = 0, u.skal = 0; break;
     case LU_JEDN: {
-      u.jm = (u.jm + 1) % LJ_ILE, u.przel = 1, u.poprz = 0, u.skal = 0, u.zbiornik = 0, u.cena = 0;
+      u.jm = l.ina() >= 0 ? (u.jm == LJ_AH ? LJ_KWH : LJ_AH) : (u.jm + 1) % LJ_AH, u.przel = 1, u.poprz = 0, u.skal = 0, u.zbiornik = 0, u.cena = 0;
       const uint32_t od = l.s.od_ts;
       l.s = LicStan{}, l.s.od_ts = od;
       break;
@@ -337,12 +421,14 @@ inline void lic_par_dalej(int p) {
 inline void buduj_licust(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
   lv_obj_t *r = nullptr;
-  if (lic().u.zrodlo != LZ_KLAWISZ) {
+  const bool ina = lic().ina() >= 0;
+  if (lic().u.zrodlo != LZ_KLAWISZ && !ina) {
     r = u_rzad(l, 32);
     lv_obj_set_size(u_przycisk(r, "Kalibracja", akcja_cb, LV_EVENT_CLICKED, A_LIC_KAL, 0x2E7D32), 149, 32);
     lv_obj_set_size(u_przycisk(r, "Sprawdz sygnal", akcja_cb, LV_EVENT_CLICKED, A_LIC_SYG), 149, 32);
   }
-  for (int p = 0; p < LU_ILE; p++) {
+  for (int q = 0; q < LU_ILE; q++) {
+    const int p = !ina ? q : q == 0 ? LU_KANAL : q <= LU_KANAL ? q - 1 : q;  // przy mierniku najpierw: co mierzy kanał
     if (!lic_par_jest(p)) continue;
     const bool ostroz = p == LU_JEDN && lic().s.razem > 0;
     r = u_rzad(l, 28);
@@ -354,6 +440,13 @@ inline void buduj_licust(lv_obj_t *l) {
   }
   u_przycisk_szer(l, "Zmien profil albo wylacz", LV_EVENT_CLICKED, A_LIC_PROFILE);
   if (lic().u.poprz > 0) u_przycisk_szer(l, "Poprzedni przelicznik", LV_EVENT_CLICKED, A_LIC_COFNIJ);
+  if (ina) {
+    u_opis(l, "Kanal mierzy: inne urzadzenie nie wplywa na procent baterii, jej nauke i usypianie tego modulu.");
+    u_opis(l, (std::string(TL("Rezystor pomiarowy na plytce INA to zwykle 0.1 oma. Z tym, ktory jest ustawiony, zakres konczy sie na ok. ")) +
+               esphome::str_sprintf("%.1f A.", (bateria.trzy ? 163.8f : 320) / bateria.kan.bocz[lic().ina()])).c_str());
+    u_opis(l, "Gdy modul spi, licznik nie liczy.");
+    return;
+  }
   u_opis(l, "IO35 jest na zlaczu P3 i nie ma tam 3.3 V: rezystor ok. 10 k miedzy IO35 a 3.3 V z CN1. Na wejscie najwyzej 3.3 V, sygnal 12 / 24 V tylko przez transoptor.");
   u_opis(l, "Ekspander widzi sygnaly od ok. 40 ms. Wtrysk tylko przez IO35, IO27 albo IO22. Gdy modul spi, licznik nie liczy.");
 }
@@ -542,8 +635,219 @@ inline void odswiez_licwyk() {
   std::string t = TL("7 dni: ") + lic_ile(x.u.jm, x.z_dni(7)) + TL("     31 dni: ") + lic_ile(x.u.jm, x.z_dni(31));
   const std::string c = lic_zl(x.koszt(x.z_dni(31)));
   if (!c.empty()) t += ",  " + c;
+  if (x.ina() >= 0) {
+    t += TL("\nRazem ") + lic_ile(LJ_AH, x.mah_razem()) + " / " + lic_ile(LJ_KWH, x.wh_razem());
+    const float sr = x.srednio_ma();
+    if (x.u.jm == LJ_AH && x.u.zbiornik > 0 && sr > 0.1f) t += TL("\nBateria ") + lic_ile(LJ_AH, x.u.zbiornik) + TL(" wystarczy na ok. ") + trwa((uint32_t) (x.u.zbiornik / sr * 3600));
+    else if (x.u.jm == LJ_AH) t += TL("\nWpisz pojemnosc baterii w Ustaw, a zobaczysz, na ile wystarczy.");
+  }
   u_txt(kui.a[2], t + TL("\nDotknij slupka, zeby zobaczyc inny dzien."));
   if (kui.a[1]) lv_obj_invalidate(kui.a[1]);
+}
+
+// ---------------------------------------------------------------------
+//  Test miernikiem (v0.86, miernik.h): od - do, wykres z etapami, zapis na kartę
+// ---------------------------------------------------------------------
+static const uint32_t LIC_T_SEK[7] = {60, 300, 900, 3600, 8 * 3600, 24 * 3600, 0};  // 0 = z badanego modułu
+inline std::string lic_t_plik, lic_t_wiersze;  // nazwa bez końcówki i wiersze czekające na zapis
+inline Proby lic_t_10s;
+inline double lic_t_v = 0;
+inline std::string lic_t_czas(uint32_t s) {
+  char b[16];
+  if (s < 3600) snprintf(b, sizeof(b), "%u:%02u", (unsigned) s / 60, (unsigned) s % 60);
+  else snprintf(b, sizeof(b), "%u:%02u:%02u", (unsigned) s / 3600, (unsigned) s / 60 % 60, (unsigned) s % 60);
+  return b;
+}
+inline std::string lic_t_nazwa(int i) {
+  const MierEtap &e = test_mier.d->e[i];
+  if (*e.nazwa) return e.nazwa;
+  return i == 0 ? std::string(TL("poczatek")) : TL("skok z ") + lic_ma(e.skad);
+}
+inline void lic_t_zapis(bool wszystko) {
+  if (lic_t_wiersze.empty() || (!wszystko && lic_t_wiersze.size() < 900)) return;
+  if (pogoda::sd.ok()) pogoda::sd.dopisz(lic_t_plik + ".csv", lic_t_wiersze, "sekunda;prad_mA;napiecie_V;etap\n");
+  lic_t_wiersze.clear();
+}
+inline void lic_t_etapy_csv() {  // etapy osobno, bo nazwę można poprawić po teście: wtedy plik powstaje od nowa
+  if (!test_mier.jest() || lic_t_plik.empty() || !pogoda::sd.ok()) return;
+  std::string t;
+  for (int i = 0; i < test_mier.etapow; i++) {
+    const MierEtap &e = test_mier.d->e[i];
+    char b[96];
+    snprintf(b, sizeof(b), "%d;%u;%u;%.1f;%.1f;%.1f;%.3f;", i + 1, (unsigned) e.od, (unsigned) e.sek, e.p.sr(), e.p.mn, e.p.mx, e.mah);
+    for (char *x = b; *x; x++)
+      if (*x == '.') *x = ',';
+    t += b + lic_t_nazwa(i) + "\n";
+  }
+  remove((lic_t_plik + "-etapy.csv").c_str());
+  pogoda::sd.dopisz(lic_t_plik + "-etapy.csv", t, "etap;od_s;czas_s;srednio_mA;min_mA;max_mA;mAh;nazwa\n");
+}
+inline void lic_t_nazwij(const std::string &t) {
+  test_mier.nazwij(lic_t_etap, t);
+  if (!test_mier.trwa) lic_t_etapy_csv();
+}
+inline void lic_t_gotowe() {
+  lic_t_zapis(true);
+  if (!test_mier.jest()) return;
+  lic_t_etapy_csv();
+  koc.log(K_OK, TL("Test miernikiem: ") + lic_t_czas(test_mier.sek + 1) + ", " + lic_ile(LJ_AH, test_mier.mah) + TL(", srednio ") + lic_ma(test_mier.p.sr()));
+}
+inline void lic_test_koniec() {  // restart modułu
+  if (!test_mier.trwa) return;
+  test_mier.stop();
+  lic_t_gotowe();
+}
+inline void lic_test_tick(uint32_t ms, uint32_t ts) {
+  TestMiernika &t = test_mier;
+  if (!t.trwa) return;
+  const float ma = lic_we.ma[t.licznik], v = lic_we.volt[t.licznik];
+  const bool czekal = t.czeka();
+  const auto z = t.tick(ms, ts, ma, v, plan_etapow.etap(ms));
+  if (czekal && !t.czeka()) lv_async_call(przebuduj, nullptr);
+  if (t.plan && plan_etapow.przerwany && t.trwa && !t.czeka()) {
+    t.stop();
+    lic_t_gotowe();
+    if (kui.otwarty == E_LICTEST) lv_async_call(przebuduj, nullptr);
+    return;
+  }
+  if (t.czeka() || z == TestMiernika::NIC) return;
+  if (!std::isnan(ma) && !lic_t_plik.empty()) {  // pierwsza godzina co sekundę, potem średnia z 10 sekund
+    lic_t_10s.dodaj(ma), lic_t_v += v;
+    const uint32_t co = t.sek < 3600 ? 1 : 10;
+    if (lic_t_10s.n >= co) {
+      char b[48];
+      snprintf(b, sizeof(b), "%u;%.1f;%.3f;%d\n", (unsigned) t.sek, lic_t_10s.sr(), lic_t_v / lic_t_10s.n, t.etapow);
+      for (char *x = b; *x; x++)
+        if (*x == '.') *x = ',';
+      lic_t_wiersze += b;
+      lic_t_10s = Proby(), lic_t_v = 0;
+      lic_t_zapis(false);
+    }
+  }
+  if (z == TestMiernika::KONIEC) {
+    lic_t_gotowe();
+    if (kui.otwarty == E_LICTEST) lv_async_call(przebuduj, nullptr);
+  }
+}
+inline bool lic_test_start(int ktory) {
+  plan_etapow.zapomnij();
+  if (!test_mier.start(lic_nr, LIC_T_SEK[ktory], ktory == 6, koc.czas_ok ? (uint32_t) koc.teraz : 0)) return false;
+  lic_t_etap = 0;
+  lic_t_wiersze.clear();
+  lic_t_10s = Proby(), lic_t_v = 0;
+  char c[32];
+  if (koc.czas_ok) {
+    const time_t w = (time_t) koc.teraz;
+    struct tm a;
+    localtime_r(&w, &a);
+    strftime(c, sizeof(c), "%Y%m%d-%H%M%S", &a);
+  } else {
+    snprintf(c, sizeof(c), "bez-daty-%u", (unsigned) (esphome::millis() / 1000));
+  }
+  lic_t_plik = std::string(pogoda::SD_POMIARY) + "/miernik-" + c;
+  return true;
+}
+
+inline void lictest_rysuj(lv_event_t *e) {
+  lv_layer_t *l = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+  const TestMiernika &t = test_mier;
+  if (!t.jest()) return;
+  const int n = t.punktow(), y0 = a.y1 + 16, y1 = a.y2 - 15, x0 = a.x1 + 48;
+  if (n < 1 || !(t.p.mx > 0)) return wyk_napis(l, a.x1 + 4, (a.y1 + a.y2) / 2 - 8, 220, LV_TEXT_ALIGN_LEFT, TL("pierwszy punkt za kilka sekund"), 0x8A949E);
+  const float hi = t.p.mx * 1.05f;
+  lic_podzialka(l, a, hi, y0, y1);
+  auto y = [&](float x) { return y1 - (int) lroundf(std::min(1.0f, std::max(0.0f, x / hi)) * (y1 - y0)); };
+  // 240 punktów na 240 pikseli; krótki test jest rozciągnięty
+  const int sz = std::max(1, 240 / n);
+  const MierEtap &w = t.d->e[lic_t_etap];
+  for (int i = 0; i < n; i++) {
+    const MierPunkt &p = t.d->p[i];
+    if (std::isnan(p.sr)) continue;
+    const uint32_t s = i * t.krok;
+    const bool ten = t.etapow > 1 && s + t.krok > w.od && s < w.od + w.sek;
+    const int x = x0 + i * sz;
+    wyk_prost(l, x, y(p.mx), x + sz - 1, y(p.mn), ten ? 0x7A6A35 : 0x24507A);
+    wyk_prost(l, x, y(p.sr), x + sz - 1, y(p.sr) + 1, ten ? 0xFFD166 : 0x4FA3FF);
+  }
+  int ost = -100;
+  for (int i = 0; i < t.etapow && t.etapow > 1; i++) {  // granice etapów i ich numery
+    const int x = x0 + (int) (t.d->e[i].od / t.krok) * sz;
+    if (i) wyk_prost(l, x, y0 - 4, x, y1, 0x56606B);
+    if (x - ost < 14) continue;
+    wyk_napis(l, x + 1, a.y1 + 1, 20, LV_TEXT_ALIGN_LEFT, std::to_string(i + 1).c_str(), i == lic_t_etap ? 0xFFD166 : 0xC8D0D8);
+    ost = x;
+  }
+  wyk_napis(l, x0, y1 + 3, 60, LV_TEXT_ALIGN_LEFT, "0:00", 0x8A949E);
+  wyk_napis(l, x0 + 160, y1 + 3, 80, LV_TEXT_ALIGN_RIGHT, lic_t_czas(240 / sz * t.krok).c_str(), 0x8A949E);
+}
+inline void odswiez_lictest();
+inline void lictest_dotyk(lv_event_t *e) {
+  lv_indev_t *i = lv_indev_active();
+  TestMiernika &t = test_mier;
+  if (!i || !t.jest() || t.punktow() < 1) return;
+  lv_point_t p;
+  lv_indev_get_point(i, &p);
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+  const int n = std::min(t.punktow() - 1, std::max(0, (int) (p.x - a.x1 - 48) / std::max(1, 240 / t.punktow())));
+  lic_t_etap = t.etap_w(n * t.krok + t.krok - 1);
+  odswiez_lictest();
+}
+inline const char *buduj_lictest(lv_obj_t *l) {
+  TestMiernika &t = test_mier;
+  if (!t.jest()) {
+    static const char *const N[6] = {"1 min", "5 min", "15 min", "1 h", "8 h", "24 h"};
+    u_opis(l, "Jak dlugo mierzyc? Mozna zakonczyc wczesniej, wykres sam dobierze skale.");
+    lv_obj_t *r = nullptr;
+    for (int i = 0; i < 6; i++) {
+      if (i % 3 == 0) r = u_rzad(l, 38);
+      lv_obj_set_size(u_przycisk(r, N[i], akcja_cb, LV_EVENT_CLICKED, A_LIC_T_CZAS0 + i, 0x2E7D32), 98, 38);
+    }
+    u_przycisk_szer(l, "Z badanego modulu", LV_EVENT_CLICKED, A_LIC_T_CZAS0 + 6, 0x1E88E5);
+    u_opis(l, "Z badanego modulu: jesli mierzysz inny modul Bociek, wlacz w nim test poboru. Poda nazwy etapow, a pomiar sam sie zacznie i skonczy.");
+    u_opis(l, "Skok pradu utrzymany przez 3 sekundy zaczyna nowy etap. Z karta SD powstaja pliki miernik-... w katalogu pomiary. W czasie testu modul nie zasypia.");
+    return TL("Test miernikiem");
+  }
+  if (t.czeka()) {
+    u_opis(l, "Czekam na badany modul. Wlacz w nim: Ustawienia, Modul, Bateria albo Test poboru, Zacznij test. Oba moduly musza byc w tej samej sieci.", 0xFFFFFF);
+    kui.a[4] = u_opis(l, "", 0xFFD166);
+    u_przycisk_szer(l, "Anuluj", LV_EVENT_CLICKED, A_LIC_T_STOP);
+    return TL("Test miernikiem");
+  }
+  lv_obj_t *k = kui.a[1] = u_pole(l, &st_karta);
+  lv_obj_set_size(k, lv_pct(100), 112);
+  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(k, lictest_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
+  lv_obj_add_event_cb(k, lictest_dotyk, LV_EVENT_PRESSING, nullptr);
+  kui.a[0] = u_opis(l, "", 0xFFFFFF);
+  kui.a[2] = u_opis(l, "", 0xFFD166);
+  lv_obj_t *r = u_rzad(l, 32);
+  if (t.trwa) lv_obj_set_size(u_przycisk(r, "Zakoncz (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_LIC_T_STOP, 0xB23A3A), 149, 32);
+  else lv_obj_set_size(u_przycisk(r, "Nowy test (trzymaj)", akcja_cb, LV_EVENT_LONG_PRESSED, A_LIC_T_NOWY, 0x2E7D32), 149, 32);
+  lv_obj_set_size(u_przycisk(r, "Nazwij etap", akcja_cb, LV_EVENT_CLICKED, A_LIC_T_NAZWA), 149, 32);
+  kui.a[3] = u_opis(l, "", 0xE0E6EC);
+  return t.trwa ? TL("Test trwa") : TL("Wynik testu");
+}
+inline void odswiez_lictest() {
+  const TestMiernika &t = test_mier;
+  if (!t.jest()) return;
+  if (t.czeka()) return u_txt(kui.a[4], TL("Teraz ") + lic_ma(lic_we.ma[t.licznik]));
+  if (!kui.a[1]) return;
+  lic_t_etap = std::min(lic_t_etap, t.etapow - 1);
+  std::string s = (t.trwa ? std::string(TL("Trwa ")) : std::string(TL("Trwal "))) + lic_t_czas(t.sek + 1);
+  if (t.trwa && t.dlugosc) s += TL(" z ") + lic_t_czas(t.dlugosc);
+  s += "   " + lic_ile(LJ_AH, t.mah) + " / " + lic_ile(LJ_KWH, t.wh);
+  u_txt(kui.a[0], s + TL("\nmin ") + lic_ma(t.p.n ? t.p.mn : NAN) + TL("   srednio ") + lic_ma(t.p.sr()) + TL("   max ") + lic_ma(t.p.n ? t.p.mx : NAN));
+  const MierEtap &e = t.d->e[lic_t_etap];
+  u_txt(kui.a[2], std::to_string(lic_t_etap + 1) + ". " + lic_t_nazwa(lic_t_etap) + ": " + lic_ma(e.p.sr()) + "  (" + (e.p.n ? lic_ma(e.p.mn) + " - " + lic_ma(e.p.mx) : std::string("--")) + "), " + lic_ile(LJ_AH, e.mah));
+  s = TL("ETAPY (dotknij wykresu, zeby wybrac)");
+  for (int i = 0; i < t.etapow; i++) s += "\n" + std::to_string(i + 1) + ".  " + lic_t_czas(t.d->e[i].od) + "   " + lic_ma(t.d->e[i].p.sr()) + "   " + lic_t_nazwa(i);
+  if (t.etapow == TestMiernika::ETAPOW && !t.plan) s += TL("\nWiecej etapow sie nie miesci, dalej liczy sie ostatni.");
+  if (!t.trwa && !pogoda::sd.ok()) s += TL("\nBez karty SD wynik zniknie po restarcie.");
+  u_txt(kui.a[3], s);
+  lv_obj_invalidate(kui.a[1]);
 }
 
 // ---------------------------------------------------------------------
@@ -567,6 +871,12 @@ inline void lic_akcja(int a, const std::function<void(int)> &otworz, const std::
     if (p != l.u.profil) {
       l.ustaw_profil(p, koc.czas_ok ? (uint32_t) koc.teraz : 0);
       l.u.zrodlo = LicWejscia::wolne_zrodlo(lic_nr, l.u.zrodlo);
+      if (l.ina() >= 0)  // kanał, na którym coś jest, i niezajęty przez drugi licznik
+        for (int k = 0; k < 3; k++)
+          if (bateria.miernik() && bateria.kv[k] > 0.5f && !(liczniki[1 - lic_nr].wl() && liczniki[1 - lic_nr].ina() == k) && (bateria.urz(k) || k != bateria.kanal || k == 2 || !(bateria.kv[k + 1] > 0.5f))) {
+            l.u.zrodlo = LZ_INA1 + k;
+            break;
+          }
       lic_we.przelacz(lic_nr);
       lic_we.zapisz(lic_nr, true);
       koc.log(K_INFO, esphome::str_sprintf("Licznik %d: ", lic_nr + 1) + TL(LP_TXT[p]));
@@ -590,7 +900,25 @@ inline void lic_akcja(int a, const std::function<void(int)> &otworz, const std::
     return od_nowa();
   }
   if (a >= A_LIC_D0 && a < A_LIC_D0 + 4) return lic_ruszaj(a - A_LIC_D0), odswiez_podrzedna();
+  if (a >= A_LIC_T_CZAS0 && a < A_LIC_T_CZAS0 + 7) {
+    if (test_mier.trwa) return;
+    if (std::isnan(lic_we.ma[lic_nr])) return tytul(TL("Miernik INA nie odpowiada"));
+    if (!lic_test_start(a - A_LIC_T_CZAS0)) return tytul(TL("Za malo pamieci"));
+    return od_nowa();
+  }
   switch (a) {
+    case A_LIC_TEST: return otworz(E_LICTEST);
+    case A_LIC_T_STOP:
+      test_mier.stop();
+      lic_t_gotowe();
+      return od_nowa();
+    case A_LIC_T_NOWY: test_mier.zamknij(), lic_t_etap = 0; return od_nowa();
+    case A_LIC_T_NAZWA:
+      if (!test_mier.jest()) return;
+      wpis_otworz(W_LICZBA, LU_ETAP);
+      wpis.t = lic_t_nazwa(lic_t_etap);
+      wpis.wroc = E_LICTEST;
+      return otworz(E_WPIS);
     case A_LIC_PROFILE: return otworz(E_LICPROFIL);
     case A_LIC_UST: return otworz(E_LICUST);
     case A_LIC_WYK: lic_dzien = 0; return otworz(E_LICWYK);

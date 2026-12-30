@@ -19,17 +19,17 @@
 
 namespace kolaj {
 
-enum LicProfil : uint8_t { LP_WYL, LP_WEBASTO, LP_POJAZD, LP_GENERATOR, LP_KOCIOL, LP_PALNIK, LP_WODA, LP_GAZ, LP_PRAD, LP_DROGA, LP_RECZNY, LP_WLASNY, LP_ILE };
-enum LicZrodlo : uint8_t { LZ_IO35, LZ_IO27, LZ_IO22, LZ_EKSP, LZ_KLAWISZ, LZ_ILE };
-enum LicSposob : uint8_t { LS_IMPULSY, LS_CZAS, LS_WTRYSK, LS_PRACA, LS_ILE };
-enum LicJedn : uint8_t { LJ_LITRY, LJ_MASA, LJ_M3, LJ_DROGA, LJ_KWH, LJ_SZT, LJ_GODZ, LJ_ILE };
+enum LicProfil : uint8_t { LP_WYL, LP_WEBASTO, LP_POJAZD, LP_GENERATOR, LP_KOCIOL, LP_PALNIK, LP_WODA, LP_GAZ, LP_PRAD, LP_DROGA, LP_RECZNY, LP_WLASNY, LP_MIERNIK, LP_ILE };
+enum LicZrodlo : uint8_t { LZ_IO35, LZ_IO27, LZ_IO22, LZ_EKSP, LZ_KLAWISZ, LZ_INA1, LZ_INA2, LZ_INA3, LZ_ILE };
+enum LicSposob : uint8_t { LS_IMPULSY, LS_CZAS, LS_WTRYSK, LS_PRACA, LS_INA, LS_ILE };
+enum LicJedn : uint8_t { LJ_LITRY, LJ_MASA, LJ_M3, LJ_DROGA, LJ_KWH, LJ_SZT, LJ_GODZ, LJ_AH, LJ_ILE };  // te listy są w pamięci modułu: nowe pozycje tylko na końcu
 
-static const char *const LP_TXT[LP_ILE] = {"Wylaczony", "Webasto", "Pojazd", "Generator", "Kociol", "Palnik", "Woda", "Gaz", "Prad", "Odleglosc", "Reczny +1", "Wlasny"};
-static const char *const LZ_TXT[LZ_ILE] = {"IO35", "IO27", "IO22", "ekspander", "klawisz +1"};
-static const char *const LS_TXT[LS_ILE] = {"impulsy", "czas sygnalu", "wtrysk", "godziny pracy"};
-static const char *const LJ_TXT[LJ_ILE] = {"ml / l", "g / kg", "l / m3", "mm / m / km", "Wh / kWh", "sztuki", "godziny"};
-static const char *const LJ_MALA[LJ_ILE] = {"ml", "g", "l", "m", "Wh", "szt", "s"};
-static const char *const LJ_DUZA[LJ_ILE] = {"l", "kg", "m3", "km", "kWh", "szt", "h"};
+static const char *const LP_TXT[LP_ILE] = {"Wylaczony", "Webasto", "Pojazd", "Generator", "Kociol", "Palnik", "Woda", "Gaz", "Prad", "Odleglosc", "Reczny +1", "Wlasny", "Miernik INA"};
+static const char *const LZ_TXT[LZ_ILE] = {"IO35", "IO27", "IO22", "ekspander", "klawisz +1", "INA kanal 1", "INA kanal 2", "INA kanal 3"};
+static const char *const LS_TXT[LS_ILE] = {"impulsy", "czas sygnalu", "wtrysk", "godziny pracy", "miernik"};
+static const char *const LJ_TXT[LJ_ILE] = {"ml / l", "g / kg", "l / m3", "mm / m / km", "Wh / kWh", "sztuki", "godziny", "mAh / Ah"};
+static const char *const LJ_MALA[LJ_ILE] = {"ml", "g", "l", "m", "Wh", "szt", "s", "mAh"};
+static const char *const LJ_DUZA[LJ_ILE] = {"l", "kg", "m3", "km", "kWh", "szt", "h", "Ah"};
 inline float lj_duza(int j) { return j == LJ_SZT ? 1 : j == LJ_GODZ ? 3600 : 1000; }  // ile bazowych w dużej jednostce
 static const uint32_t LIC_FILTR[7] = {200, 1000, 2000, 5000, 20000, 50000, 200000};   // najkrótszy impuls, us
 
@@ -52,6 +52,7 @@ inline std::string lic_ile(int j, double x) {
 // tempo z jednostek bazowych na sekundę
 inline std::string lic_tempo(int j, double na_s) {
   const double h = na_s * 3600 / lj_duza(j);
+  if (j == LJ_AH) return h < 1 ? lic_f(h < 0.01 ? "%.1f mA" : "%.0f mA", h * 1000) : lic_f("%.2f A", h);
   if (j == LJ_KWH) return h < 1 ? lic_f("%.0f W", h * 1000) : lic_f("%.2f kW", h);
   if (j == LJ_SZT) return lic_f(h < 10 ? "%.1f /h" : "%.0f /h", h);
   if (j == LJ_M3) return h < 1 ? lic_f("%.0f l/h", h * 1000) : lic_f("%.2f m3/h", h);
@@ -168,6 +169,7 @@ inline LicUst lic_profil(int p) {
     case LP_PRAD: ust(LZ_IO35, LS_IMPULSY, LJ_KWH, 1, 3); break;
     case LP_DROGA: ust(LZ_IO35, LS_IMPULSY, LJ_DROGA, 0.5f, 1); break;
     case LP_RECZNY: ust(LZ_KLAWISZ, LS_IMPULSY, LJ_SZT, 1, 3), u.skal = 1; break;
+    case LP_MIERNIK: ust(LZ_INA1, LS_INA, LJ_AH, 1, 3), u.skal = 1; break;
     default: break;
   }
   return u;
@@ -180,7 +182,8 @@ class Licznik {
   static const int OKNO = 20;  // s, z tylu liczone jest tempo
 
   bool wl() const { return u.profil != LP_WYL && u.profil < LP_ILE; }
-  bool ma_zbiornik() const { return u.zbiornik > 0; }
+  bool ma_zbiornik() const { return u.zbiornik > 0 && ina() < 0; }  // przy mierniku "zbiornik" to pojemność baterii
+  int ina() const { return u.zrodlo >= LZ_INA1 && u.zrodlo <= LZ_INA3 ? u.zrodlo - LZ_INA1 : -1; }  // kanał miernika albo -1
   bool paliwo() const { return u.jm == LJ_LITRY; }
 
   // nowy profil: nowe ustawienia, liczniki od zera
@@ -196,7 +199,7 @@ class Licznik {
     n_ = ile_ = 0;
     na_s = obroty = 0;
     kal_wl = false;
-    prop = NAN;
+    prop = imin = imax = NAN;
   }
 
   void od_nowa_odczyt() { ma_ = false; }  // licznik impulsów ruszył od zera
@@ -241,6 +244,30 @@ class Licznik {
       s.praca += c, s.praca_dzis += c;
     }
   }
+  // Miernik INA (v0.86): główna ilość w wybranej jednostce, a pola "droga" trzymają drugą (Wh przy Ah, mAh przy Wh).
+  // s.praca = sekundy pomiaru od wyzerowania.
+  float imin = NAN, imax = NAN;  // mA od wyzerowania albo włączenia modułu
+  void tick_ina(float ma, float v, float dt) {
+    if (!wl() || dt <= 0 || std::isnan(ma) || std::isnan(v)) return;
+    const double q = ma * (double) dt / 3600, e = q * v / 1000;
+    const bool ah = u.jm == LJ_AH;
+    na_s = (float) ((ah ? q : e) / dt);
+    dolicz(ah ? q : e, 0);
+    dodaj_droge(ah ? e : q);
+    if (!(ma >= imin)) imin = ma;
+    if (!(ma <= imax)) imax = ma;
+    prac_ += dt;
+    const uint32_t c = (uint32_t) prac_;
+    prac_ -= c;
+    s.praca += c;
+    if (ma > 1) s.praca_dzis += c;
+  }
+  double mah_razem() const { return u.jm == LJ_AH ? s.razem : s.droga; }
+  double wh_razem() const { return u.jm == LJ_AH ? s.droga : s.razem; }
+  double mah_od_zera() const { return u.jm == LJ_AH ? s.od_zera : s.droga_pelna; }
+  double wh_od_zera() const { return u.jm == LJ_AH ? s.droga_pelna : s.od_zera; }
+  float srednio_ma() const { return s.praca ? (float) (mah_od_zera() * 3600 / s.praca) : NAN; }
+
   void dolicz(double x, uint32_t imp) {
     s.imp += imp;
     if (kal_wl) kal_il += x, kal_imp += imp;
@@ -278,9 +305,16 @@ class Licznik {
     for (int i = 0; i < ile && i < 31; i++) x += s.dni[i];
     return x;
   }
-  float koszt(double x) const { return u.cena > 0 ? (float) (x / lj_duza(u.jm) * u.cena) : NAN; }
+  float koszt(double x) const {
+    if (u.jm == LJ_AH) return u.cena > 0 && s.razem > 0 ? (float) (x * s.droga / s.razem / 1000 * u.cena) : NAN;  // cena jest za kWh
+    return koszt_(x);
+  }
+  float koszt_(double x) const { return u.cena > 0 ? (float) (x / lj_duza(u.jm) * u.cena) : NAN; }
   float godzin_zapasu() const { return ma_zbiornik() && na_s > 0 && s.zostalo > 0 ? s.zostalo / na_s / 3600 : NAN; }
-  void zeruj(uint32_t ts) { s.od_zera = 0, s.od_ts = ts, zmiana = true; }
+  void zeruj(uint32_t ts) {
+    s.od_zera = 0, s.od_ts = ts, zmiana = true;
+    if (ina() >= 0) s.droga_pelna = 0, s.praca = 0, imin = imax = NAN;
+  }
 
   // ---- kalibracja próbą: miarka, waga, znana odległość ----
   bool kal_wl = false;
@@ -334,6 +368,7 @@ class Licznik {
     if (u.wersja != 1 || u.profil >= LP_ILE || u.zrodlo >= LZ_ILE || u.sposob >= LS_ILE || u.jm >= LJ_ILE || u.filtr >= 7 || u.wejscie > 15 ||
         zly(u.przel, 1e-6f, 1e7f) || zly(u.poprz, 0, 1e7f) || zly(u.imp_obr, 0.01f, 10000) || zly(u.gestosc, 0, 30) || zly(u.zbiornik, 0, 1e9f) || zly(u.cena, 0, 1e6f))
       return u = LicUst{}, false;
+    if ((ina() >= 0) != (u.sposob == LS_INA) || (ina() >= 0 ? u.jm != LJ_AH && u.jm != LJ_KWH : u.jm == LJ_AH)) return u = LicUst{}, false;
     u.wtryski = std::min<int>(16, std::max<int>(1, u.wtryski));
     if (u.zwloka > 5000) u.zwloka = 700;
     return true;

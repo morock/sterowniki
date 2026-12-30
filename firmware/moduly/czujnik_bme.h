@@ -120,7 +120,7 @@ class CzujnikBme {
   // pin złącza czujników używany tylko przez ten układ (miernik baterii na tej samej parze zostaje właścicielem)
   bool moj_(int p) const {
     const int io = pogoda::czujniki.io(p);
-    return (z_.sda == io || z_.scl == io) && !(bateria.jest() && !bateria.adc && (bateria.sda == io || bateria.scl == io));
+    return (z_.sda == io || z_.scl == io) && !(bateria.miernik() && (bateria.sda == io || bateria.scl == io));
   }
   bool zabrany_() const {
     for (int p = 0; p < 2; p++)
@@ -129,7 +129,7 @@ class CzujnikBme {
   }
   // pin złącza czujników wolny do sprawdzenia; piny karty SD zawsze
   static bool wolny_(int io) {
-    if (bateria.jest() && !bateria.adc && (bateria.sda == io || bateria.scl == io)) return true;
+    if (bateria.miernik() && (bateria.sda == io || bateria.scl == io)) return true;
     for (int p = 0; p < 2; p++)
       if (pogoda::czujniki.io(p) == io)
         return !pogoda::czujniki.nasluch(p) && !pogoda::czujniki.zajety(p) && pogoda::czujniki.tryb(p) == pogoda::PIN_SZUKAM;
@@ -145,7 +145,7 @@ class CzujnikBme {
   void szukaj_() {
     if (z_.adres && sprawdz_(z_.sda, z_.scl, z_.adres)) return;
     const int a = pogoda::czujniki.io(0), b = pogoda::czujniki.io(1);
-    if (bateria.jest() && !bateria.adc && sprawdz_(bateria.sda, bateria.scl, 0)) return;
+    if (bateria.miernik() && sprawdz_(bateria.sda, bateria.scl, 0)) return;
     if (sprawdz_(23, 19, 0) || sprawdz_(19, 23, 0) || sprawdz_(b, a, 0) || sprawdz_(a, b, 0)) return;
   }
   // miejsce na temperaturę: czujnik 0 albo 1, na którym nie ma DHT22; -1 = oba zajęte, zostaje samo ciśnienie

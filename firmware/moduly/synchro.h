@@ -28,6 +28,9 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "akwarium.h"
+#if defined(PLYTKA35R) || defined(Z_LICZNIK)
+#include "miernik.h"
+#endif
 #include "kociol.h"
 #include "rekuperacja.h"
 #include "lwip/inet.h"
@@ -52,7 +55,7 @@ static const uint8_t SYNC_WERSJA = 3;       // v0.11+; piec rozmawia też z podg
 static const uint8_t SYNC_NAJSTARSZA = 2;
 static const int16_t SYNC_BRAK = INT16_MIN;
 
-enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_NOWOSC, S_REKOT, S_KONIEC };
+enum SyncTyp : uint8_t { S_SZUKAM, S_BIEZACE, S_STAN, S_GODZINY, S_DODATKI, S_USTAWIENIA, S_TEMP, S_TYPOW, S_POLECENIE = 20, S_OBECNY, S_CHCE, S_AKW, S_HIST, S_REK, S_NAZWA, S_CHCE_CZ, S_CZUJNIKI, S_EKRAN, S_ROZUMIEM, S_REKX, S_WIADOMOSC, S_WYNIK, S_CHCE_WYN, S_OSOBY, S_OSOBA, S_WYNIK2, S_NOWOSC, S_REKOT, S_ETAP, S_KONIEC };
 static_assert(S_REKOT == 39, "S_REKOT - taki sam w czujniki/rek_protokol.h");  // S_KONIEC zawsze ostatni: dalsze typy odbiór pomija
 enum RolaModulu : uint8_t { M_KOCIOL, M_ODBIOR, M_AKWARIUM, M_REKUPERACJA, M_ROL };  // kolejność jak w liście wyboru
 enum Polecenie : uint8_t { P_ZASYP = 1, P_USTAW_STAN, P_PUSTY, P_POPIOL, P_POPIOL_PUSTY, P_USUN_ZASYP };
@@ -155,6 +158,13 @@ class Synchro {
     strncpy(t, wersja, sizeof(t) - 1);
     if (gniazdo_ >= 0) wyslij_(S_NOWOSC, t, sizeof(t), wszyscy_());
   }
+  #if defined(PLYTKA35R) || defined(Z_LICZNIK)
+  // v0.86: test poboru z miernikiem w innym module: badany mówi, w którym jest etapie (miernik.h). Bez podpisu, to tylko opis.
+  void (*etap_poboru)(const SyncEtap &, const char *kto) = nullptr;
+  void etap_wyslij(const SyncEtap &x) {
+    if (gniazdo_ >= 0) wyslij_(S_ETAP, &x, sizeof(x), wszyscy_());
+  }
+  #endif
   std::function<void(SyncObecny &)> opisz;      // YAML: rola, alarm i opis tego modułu
   std::function<void(const Modul &, bool)> alarm;  // zmiana ostrzeżenia w innym module
   // v0.25: ktoś potwierdził ostrzeżenie modułu o tej nazwie; v0.30: w ostatnim bajcie jego rodzaj (0 = starsza wersja)
@@ -945,6 +955,12 @@ class Synchro {
             nowosc(t);
           }
         }
+        #if defined(PLYTKA35R) || defined(Z_LICZNIK)
+        else if (h.typ == S_ETAP) {
+          SyncEtap x;
+          if (ile == (int) sizeof(x) && etap_poboru && nazwa != h.nazwa) memcpy(&x, buf_ + sizeof(h), sizeof(x)), etap_poboru(x, h.nazwa);
+        }
+        #endif
         else if (h.typ == S_ROZUMIEM) {
           if (ile == 24 && rozumiem) {
             char k[24];

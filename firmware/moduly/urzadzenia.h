@@ -61,7 +61,7 @@ class Urzadzenia {
     if (!u.zapisane) return false;
     for (int p = 0; p < 2; p++) piny_(p);
     if (bateria.adc) return false;  // bateria na ADC nie podlega szukaniu
-    if (u.bat && bateria.wl && bateria.jest() && bateria.sda == u.bat_sda && bateria.scl == u.bat_scl && bateria.adres == u.bat_adres) return true;  // już mierzy
+    if (u.bat && bateria.wl && bateria.miernik() && bateria.sda == u.bat_sda && bateria.scl == u.bat_scl && bateria.adres == u.bat_adres) return true;  // już mierzy
     bateria.wl = u.bat;
     if (u.bat) {
       bateria.init();
@@ -104,7 +104,7 @@ class Urzadzenia {
         l.widze({U_GPS, (uint8_t) io});
         continue;
       }
-      if (pogoda::czujniki.zajety(p) && bateria.jest() && (bateria.sda == io || bateria.scl == io)) {
+      if (pogoda::czujniki.zajety(p) && bateria.miernik() && (bateria.sda == io || bateria.scl == io)) {
         wolny[p] = false;
         continue;  // tu siedzi miernik baterii - znajdzie go szukanie I2C
       }
@@ -126,7 +126,7 @@ class Urzadzenia {
     piny[ile++] = 23;
     piny[ile++] = 19;
     for (int p = 0; p < 2; p++)
-      if (!pogoda::czujniki.nasluch(p) && (wolny[p] || (pogoda::czujniki.zajety(p) && bateria.jest()))) piny[ile++] = pogoda::czujniki.io(p);
+      if (!pogoda::czujniki.nasluch(p) && (wolny[p] || (pogoda::czujniki.zajety(p) && bateria.miernik()))) piny[ile++] = pogoda::czujniki.io(p);
     #ifdef Z_BME
     for (int p = 0; p < 2; p++) {
       const int io = pogoda::czujniki.io(p);
@@ -142,11 +142,11 @@ class Urzadzenia {
       }
     // tylko własny ekspander (moduł z odczytem Kotła dostaje jego adres i stany wejść przez sieć)
     if (wejscia.uruchomione() && wejscia.adres) l.widze({U_EKSPANDER, 16, 17, (uint8_t) wejscia.adres});
-    if (!w_.bat && !bateria.adc && bateria.jest() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) miernik_();  // działa, ale nie odpowiedział w tej chwili - zostaje
+    if (!w_.bat && bateria.miernik() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) miernik_();  // działa, ale nie odpowiedział w tej chwili - zostaje
     if (pogoda::sd.ok()) l.widze({U_SD});
     szukano = true;
     // od razu korzystamy z tego, co znaleziono (zapis dopiero na przycisk)
-    if (w_.bat && !bateria.adc && !(bateria.jest() && bateria.adres == w_.adres && bateria.sda == w_.sda)) {
+    if (w_.bat && !bateria.adc && !(bateria.miernik() && bateria.adres == w_.adres && bateria.sda == w_.sda)) {
       if (!bateria.wl) bateria.init();
       bateria.wl = true;
       bateria.ustal(w_.sda, w_.scl, w_.adres, w_.trzy);
@@ -223,7 +223,7 @@ class Urzadzenia {
   // co odpowiada na tej parze pinów; false = nic
   bool skanuj_i2c_(int d, int c) {
     bool jest = false;
-    if (!bateria.adc && bateria.jest() && bateria.sda == d && bateria.scl == c) miernik_(), jest = true;  // miernik pracuje - nie ruszamy go
+    if (bateria.miernik() && bateria.sda == d && bateria.scl == c) miernik_(), jest = true;  // miernik pracuje - nie ruszamy go
     MiekkieI2C m(d, c);
     for (uint8_t x = 0x08; x < 0x78; x++) {
       if ((w_.bat && w_.sda == d && x == w_.adres) || !m.jest(x)) continue;

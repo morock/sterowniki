@@ -52,6 +52,7 @@ inline bool kopia_zapisz() {
   if (kafle.wlasny()) fprintf(f, "@kafelki=%s\n", kafle.tekst().c_str());
   #endif
   #ifdef Z_LICZNIK
+  fprintf(f, "@kanaly_ina=%d,%d,%d,%g,%g,%g\n", bateria.kan.urz[0], bateria.kan.urz[1], bateria.kan.urz[2], bateria.kan.bocz[0], bateria.kan.bocz[1], bateria.kan.bocz[2]);
   for (int i = 0; i < LICZNIKOW; i++) fprintf(f, "@licznik%d=%s\n", i, liczniki[i].tekst().c_str());
   #endif
   for (int i = 0; i < pogoda::CZUJNIKI; i++) fprintf(f, "@nazwa_czujnika%d=%s\n", i, u.cz[i]);
@@ -94,6 +95,14 @@ inline bool kopia_wiersz(const char *klucz, const char *w, bool wszystko) {
     if (strcmp(k, "kafelki") == 0) return kafle.z_tekstu(w) && (kafle.zapisz(), true);
     #endif
     #ifdef Z_LICZNIK
+    if (strcmp(k, "kanaly_ina") == 0) {
+      int z[3];
+      float b[3];
+      if (sscanf(w, "%d,%d,%d,%f,%f,%f", z, z + 1, z + 2, b, b + 1, b + 2) != 6) return false;
+      bool ok = true;
+      for (int i = 0; i < 3; i++) ok = bateria.ustaw_kanal(i, z[i] != 0, b[i]) && ok;
+      return ok;
+    }
     if (strncmp(k, "licznik", 7) == 0 && (k[7] == '0' || k[7] == '1')) {  // same ustawienia, stan licznika zostaje
       const int i = k[7] - '0', jm = liczniki[i].u.jm;
       if (!liczniki[i].z_tekstu(w)) return false;

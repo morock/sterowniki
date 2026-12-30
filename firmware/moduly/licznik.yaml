@@ -27,7 +27,7 @@ esphome:
             };
             lic_we.start();
   on_shutdown:
-    - lambda: 'kolaj::lic_we.koniec();'
+    - lambda: 'kolaj::lic_we.koniec(); kolaj::lic_test_koniec();'
 
 interval:
   - interval: 1s
@@ -49,7 +49,8 @@ interval:
           if (jazda.wl()) m = jazda.p.l.razem.m;
           #endif
           lic_we.tick(millis(), d, m);
-          if (id(ekran) >= E_LICZNIK && id(ekran) <= E_LICZNIKI) odswiez_podrzedna();
+          lic_test_tick(millis(), koc.czas_ok ? (uint32_t) koc.teraz : 0);
+          if (id(ekran) >= E_LICZNIK && id(ekran) <= E_LICTEST) odswiez_podrzedna();
   - interval: 20s
     then:
       - lambda: |-

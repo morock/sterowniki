@@ -66,6 +66,9 @@ struct BatSen {
   uint8_t sam;                // 1 = obudził się sam, sprawdzić ostrzeżenia przy ciemnym ekranie
   uint32_t od, pobudka, kontrola;
   uint8_t test;               // v0.54: krótki sen na końcu pełnego testu poboru (pobor.h)
+  #ifdef Z_LICZNIK
+  float bocz;                 // v0.86: poprawka prądu na inny bocznik, 0 = zwykły 0,1 oma
+  #endif
 };
 static RTC_DATA_ATTR BatSen bat_sen;
 // średni pobór prądu w każdym stopniu oszczędzania, mA (zostaje po śnie, znika po odłączeniu zasilania)
@@ -101,6 +104,9 @@ static const gpio_num_t SEN_DOTYK = GPIO_NUM_36, SEN_PODSWIETLENIE = GPIO_NUM_27
 static const gpio_num_t SEN_DOTYK = GPIO_NUM_36, SEN_PODSWIETLENIE = GPIO_NUM_21;
 #endif
 #define SEN_TRZYMA
+#if defined(PLYTKA35R) || defined(Z_LICZNIK)
+#define POBOR_ZEWN  // v0.86: test poboru, gdy prąd mierzy inny moduł
+#endif
 #define PELNY_POBOR  // v0.54: pełny test poboru; INA jest tylko na płytkach z tym układem
 static const bool SEN_UMIE = true;
 inline void sen_ciemno() {  // moduł obudził się sam: podświetlenie zostaje zgaszone do decyzji w kociol.yaml
@@ -127,6 +133,13 @@ inline void sen_start() {
   esp_deep_sleep_start();
 }
 
+inline float sen_bocz() {
+  #ifdef Z_LICZNIK
+  return bat_sen.bocz > 0 ? bat_sen.bocz : 1;
+  #else
+  return 1;
+  #endif
+}
 // Zaraz po starcie, przed ekranem i Wi-Fi: true = spać dalej, nie ma po co uruchamiać reszty.
 inline bool sen_sprawdz() {
   gpio_deep_sleep_hold_dis();
@@ -151,12 +164,12 @@ inline bool sen_sprawdz() {
          m.czytaj(bat_sen.adres, bat_sen.trzy ? 1 + 2 * bat_sen.kanal : 1, b);
   }
   if (bat_sen.test) {  // koniec pełnego testu poboru: zwykły start, wynik dopisze kociol.yaml
-    bat_sen.prad = !ok || powod == ESP_SLEEP_WAKEUP_EXT0 ? NAN : (int16_t) b * (bat_sen.trzy ? 0.05f : 0.1f) * (bat_sen.odwrotnie ? -1 : 1);
+    bat_sen.prad = !ok || powod == ESP_SLEEP_WAKEUP_EXT0 ? NAN : (int16_t) b * (bat_sen.trzy ? 0.05f : 0.1f) * (bat_sen.odwrotnie ? -1 : 1) * sen_bocz();
     return bat_sen.spi = 0, false;
   }
   if (!ok) return bat_sen.oszcz;  // bez pomiaru normalny start, a przy zwykłym oszczędzaniu dalszy sen
   bat_sen.nap = (bat_sen.trzy ? (int16_t) a * 0.001f : (a >> 3) * 0.004f) * bat_sen.mnoznik;
-  bat_sen.prad = (int16_t) b * (bat_sen.trzy ? 0.05f : 0.1f) * (bat_sen.odwrotnie ? -1 : 1);
+  bat_sen.prad = (int16_t) b * (bat_sen.trzy ? 0.05f : 0.1f) * (bat_sen.odwrotnie ? -1 : 1) * sen_bocz();
   if (bat_sen.oszcz) {
     if (bat_sen.prad < -15) return bat_sen.spi = 0, false;                // podłączona ładowarka
     pobor_dodaj(3, bat_sen.prad);
@@ -290,6 +303,46 @@ class Bateria {
   std::function<void(Kat, const std::string &)> log;
 
   bool jest() const { return adres && !std::isnan(v); }
+  // v0.86: każdy kanał może mierzyć inne urządzenie zamiast baterii modułu i mieć inny bocznik
+  #ifdef Z_LICZNIK
+  struct Kanaly {
+    uint8_t wersja, urz[3];
+    float bocz[3];  // mOhm
+  } kan{1, {0, 0, 0}, {100, 100, 100}};
+  bool urz(int k) const { return kan.urz[k] != 0; }
+  float boc(int k) const { return 100 / kan.bocz[k]; }
+  bool ustaw_kanal(int k, bool inne, float mohm) {
+    if (k < 0 || k > 2 || !(mohm >= 1 && mohm <= 1000)) return false;
+    if (kan.urz[k] != inne) {
+      v = i = w = proc = sr_i = vmin = vmax = NAN;
+      ost_ = 0;
+      test.etap = -1;
+    }
+    kan.urz[k] = inne, kan.bocz[k] = mohm;
+    nvs_handle_t h;
+    if (pogoda::pamiec.otworz("kolaj_bat", NVS_READWRITE, &h) != ESP_OK) return true;
+    nvs_set_blob(h, "kan", &kan, sizeof(kan));
+    nvs_commit(h);
+    nvs_close(h);
+    return true;
+  }
+  // świeży odczyt kanału; inne urządzenie: prąd zawsze dodatni, bo zamienione VIN+ i VIN- nic nie zmieniają
+  bool odczyt(int k, uint32_t ms, float &ma, float &volt) const {
+    if (!miernik() || k < 0 || k > (trzy ? 2 : 0) || ms - pomiar_ms_ > 3000) return false;
+    ma = urz(k) ? fabsf(ki[k]) : ki[k] * (u.odwrotnie ? -1 : 1);
+    volt = kv[k];
+    return !std::isnan(ma) && !std::isnan(volt);
+  }
+  #else
+  static constexpr bool urz(int) { return false; }
+  static constexpr float boc(int) { return 1; }
+  #endif
+  // układ INA odpowiada, nawet gdy żaden kanał nie jest baterią tego modułu
+  #ifdef Z_LICZNIK
+  bool miernik() const { return adres && !adc && pomiar_ms_; }
+  #else
+  bool miernik() const { return jest() && !adc; }
+  #endif
   bool laduje() const { return adc ? ladowarka && proc < 99 : sr_i < -15; }
   // v0.29: próg uśpienia w V na ogniwo, 0 = bez ochrony (bat_sen w pliku modułu)
   float prog = 0;
@@ -314,6 +367,9 @@ class Bateria {
   // przed snem: miejsce miernika do pamięci RTC, INA3221 na długą średnią
   void przed_snem() {
     bat_sen = {1, (uint8_t) sda, (uint8_t) scl, adres, trzy, (uint8_t) kanal, u.odwrotnie, mnoznik(), 0, 0, 0, 0, (uint32_t) ::time(nullptr), 0, 0};
+    #ifdef Z_LICZNIK
+    bat_sen.bocz = boc(kanal);
+    #endif
     bat_sen_od = ::time(nullptr);
     if (!trzy || !adres) return;
     MiekkieI2C m(sda, scl);
@@ -325,7 +381,7 @@ class Bateria {
     uint16_t b = 0;
     MiekkieI2C m(sda, scl);
     if (!adres || !m.czytaj(adres, trzy ? 1 + 2 * kanal : 1, b)) return NAN;
-    return (int16_t) b * (trzy ? 0.05f : 0.1f) * (u.odwrotnie ? -1 : 1);
+    return (int16_t) b * (trzy ? 0.05f : 0.1f) * (u.odwrotnie ? -1 : 1) * boc(kanal);
   }
   // Lekki sen (Wi-Fi już wyłączone): miernik trzyma średnią ze snu, czytamy ją zaraz po obudzeniu.
   float lekki_sen() {
@@ -401,6 +457,16 @@ class Bateria {
       u.magic = MAGIC;
       u.pojemnosc = 2000;
     }
+    #ifdef Z_LICZNIK
+    if (pogoda::pamiec.otworz("kolaj_bat", NVS_READONLY, &h) == ESP_OK) {
+      Kanaly x;
+      rozm = sizeof(x);
+      ok = nvs_get_blob(h, "kan", &x, &rozm) == ESP_OK && rozm == sizeof(x) && x.wersja == 1;
+      for (float b : x.bocz) ok = ok && b >= 1 && b <= 1000;
+      if (ok) kan = x;
+      nvs_close(h);
+    }
+    #endif
     wczytaj_cykle_();
     wczytaj_nauke_();
   }
@@ -462,10 +528,6 @@ class Bateria {
     ost_ = ms;
     if (!adc) ucz_(teraz, czas_ok, ms, dt);
     if (czas_ok && !u.od) u.od = teraz;
-    if (trzy && ms - opisano_ > 10000) {
-      opisano_ = ms;
-      ESP_LOGI("bateria", "K1 %.3f V %.1f mA | K2 %.3f V %.1f mA | K3 %.3f V %.1f mA | bateria = K%d", kv[0], ki[0], kv[1], ki[1], kv[2], ki[2], kanal + 1);
-    }
     licz_proc_(ms);
     if (ms - zapisano_ > 900000) zapisano_ = ms, zapisz();
     // pierwszy punkt dopiero, gdy znany jest procent (kilka sekund po starcie)
@@ -500,9 +562,9 @@ class Bateria {
         if (ok) {
           for (int k = 0; k < 3; k++) kv[k] = (int16_t) n[k] * 0.001f;  // 8 mV na krok, wynik od bitu 3
           // bateria mogła zostać przełożona na inny kanał
-          if (!ile_ogniw(kv[kanal]))
+          if (!ile_ogniw(kv[kanal]) || urz(kanal))
             for (int k = 0; k < 3; k++)
-              if (ile_ogniw(kv[k])) {
+              if (ile_ogniw(kv[k]) && !urz(k)) {
                 kanal = k;
                 v = i = w = proc = sr_i = vmin = vmax = NAN;
                 ost_ = 0;
@@ -512,26 +574,40 @@ class Bateria {
           for (int k = 0; k < 3 && ok; k++) {
             uint16_t s = 0;
             ok = m.czytaj(adres, 1 + 2 * k, s);
-            ki[k] = (int16_t) s * 0.05f;  // 40 uV na krok, wynik od bitu 3, bocznik 0,1 oma
+            ki[k] = (int16_t) s * 0.05f * boc(k);  // 40 uV na krok, wynik od bitu 3, bocznik 0,1 oma
             if (k == kanal) b = s;
           }
         }
       } else {
         ok = m.czytaj(adres, 2, a) && m.czytaj(adres, 1, b);
+        #ifdef Z_LICZNIK
+        if (ok) kv[0] = (a >> 3) * 0.004f, ki[0] = (int16_t) b * 0.1f * boc(0);
+        #endif
       }
     }
     if (!ok) {
       if (++bledy_ < 5) return false;
       if (log) log(K_UWAGA, std::string(TL("Bateria: ")) + uklad() + TL(" przestal odpowiadac"));
       adres = 0;
+      #ifdef Z_LICZNIK
+      pomiar_ms_ = 0;
+      #endif
       v = i = w = proc = sr_i = NAN;
       ost_ = 0;
       return false;
     }
     bledy_ = 0;
+    #ifdef Z_LICZNIK
+    pomiar_ms_ = ms | 1;
+    #endif
+    if (trzy && ms - opisano_ > 10000) {
+      opisano_ = ms;
+      ESP_LOGI("bateria", "K1 %.3f V %.1f mA | K2 %.3f V %.1f mA | K3 %.3f V %.1f mA | bateria = K%d", kv[0], ki[0], kv[1], ki[1], kv[2], ki[2], urz(kanal) ? 0 : kanal + 1);
+    }
+    if (urz(kanal)) return v = i = w = proc = sr_i = NAN, ost_ = 0, false;  // żaden kanał nie jest baterią tego modułu
     v = (trzy ? kv[kanal] : (a >> 3) * 0.004f) * mnoznik();
     // na 0,1 oma: INA219 10 uV = 0,1 mA; INA3221 40 uV = 0,4 mA, wynik od bitu 3
-    i = (int16_t) b * (trzy ? 0.05f : 0.1f) * (u.odwrotnie ? -1 : 1);
+    i = (int16_t) b * (trzy ? 0.05f : 0.1f) * (u.odwrotnie ? -1 : 1) * boc(kanal);
     w = v * i / 1000;
     // podłączenie / odłączenie ładowarki: średnia od razu od nowa, inaczej po drodze przechodzi przez zero
     // i udaje koniec ładowania
@@ -589,6 +665,9 @@ class Bateria {
   Cykl cykle_[CYKLOW] = {};
   int cykle_ile_ = 0, cykle_nastepny_ = 0;
   static const uint32_t MAGIC = 0x42415431;  // "BAT1"
+  #ifdef Z_LICZNIK
+  uint32_t pomiar_ms_ = 0;  // ostatni dobry odczyt INA
+  #endif
   bool byl_ = false;  // sda, scl = miejsce, w którym miernik już odpowiadał
   bool pelna_ = false, czas_znany_ = false;
   void ucz_(time_t teraz, bool czas_ok, uint32_t ms, float dt) {

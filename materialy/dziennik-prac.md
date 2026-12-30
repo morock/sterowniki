@@ -278,3 +278,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12, ok. 1:08-1:30: moduł kotła przez Wi-Fi z 0.72 na 0.84 z programem awaryjnym 1.7 i własnym podziałem pamięci. Ustawienia, historia i liczniki zostały, zasobnik 250 kg, ekspander i czujniki czytają. Wolny RAM po kilku minutach 44 kB (min 29).
 - 30.12: na gałęzi 0.85, miernik INA219 / INA3221 na złączu CN1 z zamienionymi przewodami (program główny i awaryjny). Testy na komputerze, na płytce niesprawdzone.
 - 30.12, noc: 0.85 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Arturze: INA3221 na CN1 (0.84 jej tam nie czytała).
+- 30.12, noc: 0.86 na gałęzi, miernik prądu z INA219 / INA3221 w liczniku (Ah i Wh, statystyki, test z etapami, zapis na kartę) według układu zatwierdzonego przez właściciela. Testy na komputerze i ekrany w emulatorze, na płytce niesprawdzone.

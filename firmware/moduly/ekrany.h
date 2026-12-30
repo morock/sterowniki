@@ -603,6 +603,9 @@ inline std::string bateria_czas(int m) {
 }
 // dwa wiersze: pomiary i co się dzieje
 inline std::string bateria_opis() {
+  #ifdef Z_LICZNIK
+  if (!bateria.jest() && bateria.miernik()) return TL("miernik mierzy\ninne urzadzenie");
+  #endif
   if (!bateria.jest()) return TL("miernik nie odpowiada\nstuknij: co sprawdzic");
   if (bateria.adc) return esphome::str_sprintf("%.2f V\n", bateria.v) + (bateria.z_baterii() ? TL("pracuje z baterii") : bateria.laduje() ? TL("laduje sie") : TL("na ladowarce"));
   std::string t = esphome::str_sprintf("%.2f V   %.0f mA   %.2f W\n", bateria.v, fabsf(bateria.i), fabsf(bateria.w));
@@ -2328,7 +2331,7 @@ inline void odswiez_podlaczenia() {
       continue;
     }
     #ifdef Z_BME
-    if (bme.na_pinie(pogoda::czujniki.io(p)) && !(bateria.jest() && !bateria.adc && (bateria.sda == pogoda::czujniki.io(p) || bateria.scl == pogoda::czujniki.io(p)))) {
+    if (bme.na_pinie(pogoda::czujniki.io(p)) && !(bateria.miernik() && (bateria.sda == pogoda::czujniki.io(p) || bateria.scl == pogoda::czujniki.io(p)))) {
       u_txt(kui.wart[p], esphome::str_sprintf("%s (%s)", bme.uklad(), pogoda::czujniki.io(p) == bme.sda() ? "SDA" : "SCL") + (bme.jest() ? esphome::str_sprintf("\n%.1f hPa", bme.o.hpa) : std::string("")));
       u_kolor(kui.wart[p], 0x9BE38F);
       continue;
@@ -2532,7 +2535,17 @@ inline void buduj_baterie(lv_obj_t *l) {  // procent i wykres są gdzie indziej:
     u_opis(l, "Brak baterii albo napiecie ponizej 2,5 V.\n\nOgniwo Li-Ion 3,7 V podlacz do zlacza BAT na plytce i otworz ten ekran ponownie.");
     return;
   }
+  #ifdef Z_LICZNIK
+  if (!bateria.jest() && bateria.miernik()) {
+    u_opis(l, "Miernik dziala, ale zaden kanal nie jest ustawiony jako bateria tego modulu.\n\nWyniki sa w Liczniku. Tam tez, w Ustaw, mozna zmienic, co mierzy kanal.");
+    u_przycisk_szer(l, "Licznik", LV_EVENT_CLICKED, A_LICZNIKI);
+    return;
+  }
+  #endif
   if (!bateria.jest()) {
+    #ifdef POBOR_ZEWN
+    u_przycisk_szer(l, "Test poboru, mierzy inny modul", LV_EVENT_CLICKED, A_POBOR, 0, F12);
+    #endif
     u_opis(l, esphome::str_sprintf("Miernik baterii nie odpowiada.\n\nINA219 albo INA3221: SDA do IO23, SCL do IO%d, VCC do 3.3V, GND do GND. Bateria przez VIN+ i VIN- "
               "(INA3221: kanal 1). Modul sprawdza tez zamienione SDA i SCL - sam, co 10 sekund.\n\n"
               "Po podlaczeniu otworz ten ekran ponownie.", bateria.pin_scl).c_str());
@@ -2592,6 +2605,12 @@ inline std::string pobor_txt() {
   return pobor.w.czas ? std::string(TL("Test ")) + koc_data(pobor.w.czas) + "\n\n" + pobor.opis(bateria.pojemnosc(), bateria_czas) : std::string(TL("Testu jeszcze nie bylo."));
 }
 inline void buduj_pobor(lv_obj_t *l) {
+  #ifdef POBOR_ZEWN
+  if (!bateria.jest())
+    u_opis(l, "Ten modul ma byc zasilany przez miernik INA innego modulu. Tam otworz Licznik, Test i wybierz: z badanego modulu.\n"
+              "Kazda czesc jest wlaczona 35 sekund. Od polowy testu modul znika z sieci, na koncu zasnie i sam wstanie: razem ok. 11 minut. Dotkniecie przerywa.");
+  else
+  #endif
   u_opis(l, "Modul po kolei wylacza i wlacza swoje czesci i mierzy prad z baterii. Ekran zgasnie, dioda zaswieci, glosnik cicho zagra. "
             "Na koncu modul zasnie na 20 sekund i sam wstanie. Bez ladowarki, dotkniecie przerywa.");
   u_przycisk_szer(l, "Zacznij test", LV_EVENT_CLICKED, A_POBOR_START, 0x2E7D32);
@@ -2828,6 +2847,9 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     }
     if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
     if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
+    #if defined(POBOR_ZEWN) && !defined(Z_LICZNIK)
+    if (kui.dzial == 4 && !bateria.wl) dodaj("Test poboru", A_POBOR);
+    #endif
     #ifdef Z_GPS
     if (kui.dzial == 4) dodaj("GPS", A_GPS);
     #endif
@@ -2989,6 +3011,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_LICSYG: buduj_licsyg(lista); return TL("Sprawdz sygnal");
     case E_LICTANK: buduj_lictank(lista); return lic().paliwo() ? TL("Tankowanie") : TL("Zasyp");
     case E_LICWYK: return buduj_licwyk(lista);
+    case E_LICTEST: return buduj_lictest(lista);
     #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
@@ -3070,6 +3093,7 @@ inline void odswiez_podrzedna() {
     case E_LICSYG: odswiez_licsyg(); break;
     case E_LICTANK: odswiez_lictank(); break;
     case E_LICWYK: odswiez_licwyk(); break;
+    case E_LICTEST: odswiez_lictest(); break;
     #endif
     case E_WPS: odswiez_wps(); break;
     case E_MONITOR: odswiez_monitor(); break;
@@ -3083,7 +3107,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_LICZNIKI) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_LICTEST) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3122,7 +3146,7 @@ inline int poprzedni_() {
     case E_LICZNIKI: return lic_skad;
     case E_LICZNIK: return lic_glowny ? 0 : E_LICZNIKI;
     case E_LICPROFIL: return lic().wl() ? E_LICUST : lic_glowny ? 0 : E_LICZNIKI;
-    case E_LICUST: case E_LICTANK: case E_LICWYK: return E_LICZNIK;
+    case E_LICUST: case E_LICTANK: case E_LICWYK: case E_LICTEST: return E_LICZNIK;
     case E_LICKAL: case E_LICSYG: return E_LICUST;
     #endif
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;

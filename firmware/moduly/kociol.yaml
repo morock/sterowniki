@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.85"
+  wersja: "0.86"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -134,6 +134,7 @@ esphome:
     - co_nowego.h
     - kafelki.h
     - licznik.h
+    - miernik.h
     - licznik_we.h
     - praca_czujnikow.h
     - ekrany.h
@@ -223,6 +224,9 @@ esphome:
             };
             #ifdef Z_REK_OT
             kolaj::klucz_www.start();
+            #endif
+            #ifdef Z_LICZNIK
+            kolaj::sync_modul.etap_poboru = [](const kolaj::SyncEtap &x, const char *kto) { kolaj::plan_etapow.wez(x, kto, millis()); };
             #endif
             kolaj::nowosci.powiedz = [](const char *w) { kolaj::sync_modul.nowosc_wyslij(w); };
             kolaj::sync_modul.nowosc = [](const char *w) { kolaj::nowosci.slysze(w, millis()); };
@@ -1101,7 +1105,7 @@ interval:
             if (!sen_opisany) {
               sen_opisany = true;
               #ifdef PELNY_POBOR
-              #ifdef PLYTKA35R
+              #ifdef POBOR_ZEWN
               if (bat_sen.test == 2) {  // v0.86: test z miernikiem w innym module, wyniki są tam
                 bat_sen.test = 0;
                 koc.log(K_INFO, TL("Test poboru gotowy"));
@@ -1136,7 +1140,12 @@ interval:
             const time_t budzik = ok ? uklad.nastepny(0, ts) : 0;
             bool jest_budzik = false;
             for (const auto &b : uklad.u.bud) jest_budzik |= b.wl;
-            const bool wolno = !monitor.trwa() && !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
+            #ifdef Z_LICZNIK
+            const bool mierzy = test_mier.trwa;  // test miernikiem: moduł nie zasypia
+            #else
+            const bool mierzy = false;
+            #endif
+            const bool wolno = !mierzy && !monitor.trwa() && !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
             oszczedzanie.umie_spac = SEN_UMIE && sync_modul.rola == M_ODBIOR;
             if (bud_okno || pobor.trwa() || (byl >= 2 && swieci)) oszczedzanie.pokaz(ms);  // zapalił go dotyk, ostrzeżenie, budzik albo Home Assistant
             const int st = oszczedzanie.tick(ms, bezczynny, na_bat, id(wygaszanie).state, bateria.oszczedza(), wolno);
@@ -1251,7 +1260,18 @@ interval:
               }
               const auto wynik = pobor.tick(ms, bezczynny, prad, pogoda::sd.ok());
               const int e = pobor.etap;
-              #ifdef PLYTKA35R
+              #ifdef POBOR_ZEWN
+              {
+                static uint32_t mowil = 0;
+                const bool przerwany = etap >= 0 && e < 0 && wynik == PelnyTest::DOTYK;
+                if (pobor.zewn && ((e >= 0 && (e != etap || ms - mowil >= 5000)) || przerwany)) {  // opis etapu dla modułu z miernikiem
+                  mowil = ms;
+                  SyncEtap x;
+                  x.etap = e < 0 ? etap : e, x.karta = pogoda::sd.ok(), x.przerwany = przerwany;
+                  x.sek = pobor.zewn / 1000, x.lekki = 64, x.gleboki = 90, x.trwa = e < 0 ? 0 : pobor.w_etapie(ms);
+                  sync_modul.etap_wyslij(x);
+                }
+              }
               if (pobor.zewn && e >= 0 && e == etap) {  // automat jasności i krótka melodia nie mogą zmienić długiego etapu
                 static uint32_t gra = 0;
                 if (e <= P_CIEMNY) swiec(e == P_EKRAN100 ? 1 : e == P_EKRAN50 ? 0.5f : e == P_EKRAN10 ? 0.1f : 0);
@@ -1277,7 +1297,7 @@ interval:
                   dzwieki.graj(30, "pobor:d=1,o=5,b=60:c,e,g,c,e,g");
                 }
                 if (e == P_BEZ_KARTY) pogoda::sd.odmontuj();
-                #ifdef PLYTKA35R
+                #ifdef POBOR_ZEWN
                 if (e == P_LEKKI && pobor.zewn) {  // ok. 64 s lekkiego snu w kawałkach (watchdog), potem 90 s głębokiego
                   for (int k = 0; k < 4; k++) {
                     App.feed_wdt();
@@ -1869,7 +1889,7 @@ script:
           #ifdef Z_REK_OT
           if (a == A_NOWOSCI_POZNIEJ) return nowosci.pozniej(millis());
           #ifdef Z_LICZNIK
-          if (a >= A_LICZNIKI && a <= A_LIC_ZOSTAW)
+          if (a >= A_LICZNIKI && a <= A_LIC_OST)
             return lic_akcja(a, [](int nr) { id(koc_otworz).execute(nr); }, [](const char *t) { lv_label_set_text(id(koc_tytul), t); }, id(ekran) == 0);
           #endif
           if (a >= A_KAFLE && a <= A_PRACA_OST) {  // kafelki_ekran.h
@@ -2254,6 +2274,14 @@ script:
             case A_POBOR: otworz(E_POBOR); return;
             case A_POBOR_START:
               if (pobor.trwa() || bateria.test.trwa() || monitor.zajety()) return;
+              #ifdef POBOR_ZEWN
+              if (!bateria.jest()) {  // prąd mierzy inny moduł
+                if (uklad.dzwoni() || uklad.drzemie() || webasto.wl) return tytul(TL("Teraz nie mozna"));
+                pobor.start(millis(), 35000);
+                odswiez_podrzedna();
+                return;
+              }
+              #endif
               if (!bateria.z_baterii()) return tytul(TL("Odlacz ladowarke"));
               if (bateria.oszczedza()) return tytul(TL("Bateria za slaba"));
               if (uklad.dzwoni() || uklad.drzemie() || webasto.wl) return tytul(TL("Teraz nie mozna"));

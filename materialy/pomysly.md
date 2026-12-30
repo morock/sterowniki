@@ -411,7 +411,7 @@ Kolejność prac:
 - Ostatnia godzina zaczyna się od wejścia w tryb awaryjny, chyba że program główny zostawi swoje ostatnie próbki.
 - Wolne ok. 68 kB z 1 MB. Próba najpierw na Mobilna1 (ma miernik), po niej reszta.
 
-### Miernik prądu z INA219 / INA3221 (30.12.2026, właściciel chce w następnej wersji; układ czeka na akceptację)
+### Miernik prądu z INA219 / INA3221 (zrobione w 0.86, na płytce niesprawdzone)
 - Czwarte źródło licznika obok impulsów: „miernik INA, kanał 1-3”, jednostki Ah i Wh, statystyki i wykres jak w liczniku.
 - Najpierw wybór, co mierzy kanał: bateria tego modułu / inne urządzenie / wyłączony. Dziś moduł bierze każde ok. 2,5-4,5 V za własną baterię (procent, nauka pojemności, oszczędzanie, usypianie). Osobno wartość bocznika kanału.
 - Ekrany: Miernik (V, A, W, Ah, Wh, min / max / średnia, mały wykres), Statystyki (dziś, 7 dni, 30 dni, koszt), Test, Wynik testu.

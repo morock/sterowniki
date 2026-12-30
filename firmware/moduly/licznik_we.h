@@ -8,6 +8,7 @@
 //  W głębokim śnie licznik nie liczy.
 // =====================================================================
 #ifdef Z_LICZNIK
+#include <vector>
 #include "esp_attr.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -15,6 +16,7 @@
 #include "czujniki.h"
 #include "bateria.h"
 #include "licznik.h"
+#include "miernik.h"
 #include "pamiec.h"
 #include "wejscia.h"
 #include "esphome/components/esp32/gpio.h"
@@ -23,10 +25,15 @@ namespace kolaj {
 
 class LicWejscia {
  public:
-  enum Stan : uint8_t { WE_OK, WE_ZAJETY, WE_EKSPANDER, WE_BURZA };
+  enum Stan : uint8_t { WE_OK, WE_ZAJETY, WE_EKSPANDER, WE_BURZA, WE_MIERNIK };
   Stan stan[LICZNIKOW] = {};
   LicOdczyt o[LICZNIKOW];
   std::function<void()> start_ekspandera;
+  // v0.86: licznik z miernika INA: ostatni odczyt i 4 minuty na mały wykres (pamięć dopiero przy użyciu)
+  static const int WYK = 120;
+  float ma[LICZNIKOW] = {NAN, NAN}, volt[LICZNIKOW] = {NAN, NAN};
+  std::vector<float> wyk[LICZNIKOW];  // co 2 sekundy, wyk_i = następne miejsce
+  int wyk_i[LICZNIKOW] = {};
   std::function<void(int, int32_t)> koniec_dnia;  // numer licznika i dzień, który się skończył
 
   #ifdef POKAZ_WWW
@@ -35,14 +42,15 @@ class LicWejscia {
   void udawaj(int i, int p) {
     Licznik &l = liczniki[i];
     l.ustaw_profil(p, 1);
-    static const float ILE[LP_ILE] = {0, 1300, 6200, 2100, 21000, 9000, 310, 2400, 8200, 14300, 3, 20};
-    static const float ZB[LP_ILE] = {0, 7000, 60000, 5500, 250000, 0, 0, 0, 0, 0, 0, 0};
+    static const float ILE[LP_ILE] = {0, 1300, 6200, 2100, 21000, 9000, 310, 2400, 8200, 14300, 3, 20, 4300};
+    static const float ZB[LP_ILE] = {0, 7000, 60000, 5500, 250000, 0, 0, 0, 0, 0, 0, 0, 10000};
     for (int d = 0; d < 31; d++) l.s.dni[d] = roundf(ILE[p] * (d % 7 == 3 ? 0 : 0.55f + 0.45f * sinf(d * 1.7f + i)));
     l.s.razem = ILE[p] * 210, l.s.od_pelna = l.s.od_zera = ILE[p] * 2.2, l.s.praca_dzis = 11300;
     l.u.zbiornik = ZB[p], l.s.zostalo = ZB[p] * 0.62f, l.u.cena = p == LP_WODA ? 12.5f : p == LP_PRAD ? 1.1f : p == LP_DROGA || p == LP_RECZNY ? 0 : 6.45f, l.s.pelna = 1;
     if (p == LP_POJAZD) l.s.droga_pelna = 182000;
     l.u.skal = p != LP_POJAZD;
-    hz[i] = p == LP_RECZNY ? 0 : p == LP_POJAZD ? 30 : 2;
+    if (p == LP_MIERNIK) l.s.droga = l.s.razem * 0.00405, l.s.droga_pelna = l.s.od_zera * 0.00405, l.s.praca = 126000, l.imin = 94, l.imax = 412, l.u.cena = 1.1f;
+    hz[i] = p == LP_RECZNY || p == LP_MIERNIK ? 0 : p == LP_POJAZD ? 30 : 2;
   }
   #endif
 
@@ -113,6 +121,20 @@ class LicWejscia {
         odepnij_(i);
         continue;
       }
+      if (l.ina() >= 0) {
+        odepnij_(i);
+        if (!czytaj_ina_(i, ms)) ma[i] = volt[i] = NAN, stan[i] = WE_MIERNIK;
+        if (dzien && l.nowy_dzien(dzien) && koniec_dnia) koniec_dnia(i, dzien - 1);
+        l.tick_ina(ma[i], volt[i], dt);
+        if (std::isnan(ma[i])) l.na_s = 0;
+        parz_[i] = !parz_[i];
+        if (wyk[i].empty()) wyk[i].assign(WYK, NAN), wyk_i[i] = 0;
+        if (parz_[i]) pol_[i] = ma[i];
+        else wyk[i][wyk_i[i]] = std::isnan(pol_[i]) ? ma[i] : std::isnan(ma[i]) ? pol_[i] : (pol_[i] + ma[i]) / 2, wyk_i[i] = (wyk_i[i] + 1) % WYK;
+        if (l.zmiana && ms - zapis_[i] > 300000u) zapisz(i, false);
+        continue;
+      }
+      if (!wyk[i].empty()) std::vector<float>().swap(wyk[i]);
       podepnij_(i, ms);
       const int64_t t = esp_timer_get_time();
       portENTER_CRITICAL(&mux_);
@@ -162,6 +184,17 @@ class LicWejscia {
   }
 
  private:
+  bool czytaj_ina_(int i, uint32_t ms) {
+    #ifdef POKAZ_WWW
+    const float t = ms / 1000.0f;
+    ma[i] = (sinf(t / 9) > 0 ? 340 : 120) + 25 * sinf(t * 2.3f), volt[i] = 4.05f + 0.01f * sinf(t);  // emulator: zmyślony odbiornik
+    return true;
+    #else
+    return bateria.odczyt(liczniki[i].ina(), ms, ma[i], volt[i]);
+    #endif
+  }
+  bool parz_[LICZNIKOW] = {};
+  float pol_[LICZNIKOW] = {};
   static void IRAM_ATTR przerwanie_(LicWejscia *t) {  // jedno dla wszystkich pinów
     const int64_t c = esp_timer_get_time();
     portENTER_CRITICAL_ISR(&t->mux_);
