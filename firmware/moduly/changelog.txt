@@ -34,7 +34,8 @@ v0.86 - 2026-12-30 (testowa, miernik prądu)
   - Licznik ma profil Miernik INA: prąd, napięcie i moc na żywo, zużyte Ah i Wh, statystyki dni, koszt i na ile wystarczy bateria.
   - Test miernikiem od 1 minuty do 24 godzin: wykres z etapami, własne nazwy etapów i zapis na kartę SD.
   - Każdy kanał INA może mierzyć baterię modułu albo inne urządzenie i mieć inny rezystor pomiarowy.
-  - Test poboru potrafi współpracować z miernikiem w innym module i podaje mu nazwy etapów.
+  - Test poboru może podawać etapy miernikowi w innym module.
+  - Poprawka: brak pamięci przy wykresie spalania nie restartuje modułu.
 
 v0.85 - 2026-12-30 (testowa, miernik na złączu czujników)
   - INA219 i INA3221 działają też na złączu CN1 (IO27 i IO22). Zamienione SDA i SCL moduł rozpoznaje sam. Także w programie awaryjnym.

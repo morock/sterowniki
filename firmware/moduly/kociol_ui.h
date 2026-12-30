@@ -11,12 +11,14 @@
 #pragma once
 #include <functional>
 #include <memory>
+#include <new>
 #include <string>
 #include "jezyk.h"
 #include "esphome/components/number/number.h"
 #include "esphome/components/select/select.h"
 #include "esphome/components/switch/switch.h"
 #include "kociol.h"
+#include "esp_heap_caps.h"
 #include "lvgl.h"
 #include "duze_cyfry.h"
 #include "motywy.h"
@@ -704,6 +706,11 @@ struct Wykres {
 static const Wykres WYK_PUSTY{};
 inline std::unique_ptr<Wykres> wyk_p;
 inline const Wykres &wyk() { return wyk_p ? *wyk_p : WYK_PUSTY; }
+// Ok. 1,8 kB. Bez wolnej pamięci zwykłe make_unique kończy się restartem (kocioł, 0.84), a tak zostaje stary wykres.
+inline std::unique_ptr<Wykres> wyk_roboczy() {
+  if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 6000) return nullptr;
+  return std::unique_ptr<Wykres>(new (std::nothrow) Wykres{});
+}
 // zapamiętuje nowo policzony wykres; true = zmienił się i trzeba go narysować
 inline bool wyk_nowy(std::unique_ptr<Wykres> &n) {
   if (wyk_p && memcmp(n.get(), wyk_p.get(), sizeof(Wykres)) == 0) return false;
@@ -1077,7 +1084,11 @@ inline void odswiez_mini() {
   wyk_okres = 0;
   wyk_wybrany = -1;
   wyk_temp = false;
-  auto robocza = std::make_unique<Wykres>();
+  auto robocza = wyk_roboczy();
+  if (!robocza) {
+    wyk_okres = okres, wyk_wybrany = wybrany, wyk_temp = temp;
+    return;
+  }
   Wykres &n = *robocza;
   licz_wykres_akw(n);
   wyk_okres = okres;
@@ -1342,7 +1353,8 @@ inline std::string liczba_kg(float kg) { return esphome::str_sprintf(kg < 100 ? 
 inline void odswiez_spalanie() {
   if (!kui.wykres) return;
   Kociol &k = koc;
-  auto robocza = std::make_unique<Wykres>();
+  auto robocza = wyk_roboczy();
+  if (!robocza) return;
   Wykres &n = *robocza;
   licz_wykres(n);
   if (wyk_nowy(robocza)) lv_obj_invalidate(kui.wykres);  // rysowanie tylko po zmianie
@@ -1562,7 +1574,8 @@ inline void odswiez_akw() {
   if (!kui.wykres) return;
   if (sync_modul.rola == rola_widoku() && koc.czas_ok)
     historia_do_wykresu(kui.co == V_REKUPERACJA ? rek.czujnik(kui.akw_cz) : pogoda::DS_PIERWSZY + kui.akw_cz, kui.akw_cz, koc.teraz, akw.h);
-  auto robocza = std::make_unique<Wykres>();
+  auto robocza = wyk_roboczy();
+  if (!robocza) return;
   Wykres &n = *robocza;
   licz_wykres_akw(n);
   if (wyk_nowy(robocza)) lv_obj_invalidate(kui.wykres);

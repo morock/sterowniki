@@ -279,3 +279,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12: na gałęzi 0.85, miernik INA219 / INA3221 na złączu CN1 z zamienionymi przewodami (program główny i awaryjny). Testy na komputerze, na płytce niesprawdzone.
 - 30.12, noc: 0.85 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Arturze: INA3221 na CN1 (0.84 jej tam nie czytała).
 - 30.12, noc: 0.86 na gałęzi, miernik prądu z INA219 / INA3221 w liczniku (Ah i Wh, statystyki, test z etapami, zapis na kartę) według układu zatwierdzonego przez właściciela. Testy na komputerze i ekrany w emulatorze, na płytce niesprawdzone.
+- 30.12, 1:42: kocioł na 0.84 zrestartował się z braku pamięci przy ekranie spalania (najmniej 5 kB wolnego), ustawienia i dane zostały. Na gałęzi 0.86 brak pamięci na wykres pomija odświeżenie; przyczyna dołka jeszcze szukana.

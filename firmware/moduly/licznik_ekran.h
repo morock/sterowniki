@@ -142,6 +142,7 @@ inline const char *buduj_ina(lv_obj_t *l) {
   t = esphome::str_sprintf("K%d  ", lic().ina() + 1) + lic_nazwa(lic_nr);
   return t.c_str();
 }
+inline std::string lic_wh(double wh) { return wh < 1 ? esphome::str_sprintf("%.0f mWh", wh * 1000) : lic_ile(LJ_KWH, wh); }
 inline std::string lic_ma(float x) { return std::isnan(x) ? std::string("--") : lic_tempo(LJ_AH, x / 3600); }
 inline void odswiez_ina() {
   const Licznik &x = lic();
@@ -152,7 +153,7 @@ inline void odswiez_ina() {
   u_txt(kui.wart[0], lic_ma(ma));
   u_txt(kui.wart[1], std::isnan(v) ? std::string("--") : esphome::str_sprintf("%.2f V", v));
   u_txt(kui.wart[2], std::isnan(v) ? std::string("--") : esphome::str_sprintf("%.2f W", v * ma / 1000));
-  u_txt(kui.wart[3], TL("Zuzyte ") + lic_ile(LJ_AH, x.mah_od_zera()) + " / " + lic_ile(LJ_KWH, x.wh_od_zera()) + TL("   w czasie ") + trwa(x.s.praca));
+  u_txt(kui.wart[3], TL("Zuzyte ") + lic_ile(LJ_AH, x.mah_od_zera()) + " / " + lic_wh(x.wh_od_zera()) + TL("   w czasie ") + trwa(x.s.praca));
   u_txt(kui.wart[4], TL("min ") + lic_ma(x.imin) + TL("   srednio ") + lic_ma(x.srednio_ma()) + TL("   max ") + lic_ma(x.imax));
   if (kui.a[1]) lv_obj_invalidate(kui.a[1]);
 }
@@ -838,7 +839,7 @@ inline void odswiez_lictest() {
   lic_t_etap = std::min(lic_t_etap, t.etapow - 1);
   std::string s = (t.trwa ? std::string(TL("Trwa ")) : std::string(TL("Trwal "))) + lic_t_czas(t.sek + 1);
   if (t.trwa && t.dlugosc) s += TL(" z ") + lic_t_czas(t.dlugosc);
-  s += "   " + lic_ile(LJ_AH, t.mah) + " / " + lic_ile(LJ_KWH, t.wh);
+  s += "   " + lic_ile(LJ_AH, t.mah) + " / " + lic_wh(t.wh);
   u_txt(kui.a[0], s + TL("\nmin ") + lic_ma(t.p.n ? t.p.mn : NAN) + TL("   srednio ") + lic_ma(t.p.sr()) + TL("   max ") + lic_ma(t.p.n ? t.p.mx : NAN));
   const MierEtap &e = t.d->e[lic_t_etap];
   u_txt(kui.a[2], std::to_string(lic_t_etap + 1) + ". " + lic_t_nazwa(lic_t_etap) + ": " + lic_ma(e.p.sr()) + "  (" + (e.p.n ? lic_ma(e.p.mn) + " - " + lic_ma(e.p.mx) : std::string("--")) + "), " + lic_ile(LJ_AH, e.mah));
