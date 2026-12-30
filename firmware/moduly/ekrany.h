@@ -1907,7 +1907,7 @@ inline bool wiadomosci_okno() {
 // ---------------------------------------------------------------------
 //  Wpisywanie: nazwa modułu, opis, nazwa czujnika, sieć i hasło Wi-Fi
 // ---------------------------------------------------------------------
-enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD, W_LICZBA };
+enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD, W_LICZBA, W_WEJSCIE };
 struct Wpis {
   int co = W_NAZWA, nr = 0, strona = 0, wroc = 0;  // wroc: ekran po "Zapisz" i "Wroc", 0 = zwykły
   size_t maks = 19;
@@ -1969,7 +1969,7 @@ inline void wpis_otworz(int co, int nr = 0, const std::string &siec = "") {
   wpis.co = co;
   wpis.nr = nr;
   wpis.siec = siec;
-  wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : co == W_KOD ? 32 : 19;
+  wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK || co == W_WEJSCIE ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : co == W_KOD ? 32 : 19;
   wpis.t = co == W_NAZWA ? uklad.u.nazwa : co == W_OPIS ? uklad.u.opis : co == W_CZUJNIK ? nazwa_do_zmiany(nr)
            : co == W_IMIE ? domownicy.u.o[nr].imie : co == W_KLAWISZ ? domownicy.przyciski(domownicy.osoba)[nr].napis : "";
 }
@@ -2001,6 +2001,9 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   static std::string tytul;
   #ifdef Z_LICZNIK
   if (wpis.co == W_LICZBA) return tytul = std::string(TL(lic_par_nazwa(wpis.nr))) + lic_par_jm(wpis.nr), tytul.c_str();
+  #endif
+  #ifdef Z_BME
+  if (wpis.co == W_WEJSCIE) return TL("Nazwa wejscia");
   #endif
   tytul = wpis.co == W_NAZWA ? TL("Nazwa modulu") : wpis.co == W_OPIS ? TL("Opis modulu") : wpis.co == W_CZUJNIK ? TL("Nazwa czujnika")
           : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_KOD ? TL("Kod z komputera") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
@@ -2938,6 +2941,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     if (kui.dzial == 4) dodaj("GPS", A_GPS);
     #endif
     #ifdef Z_BME
+    if (kui.dzial == 4) dodaj("Wejscia", A_WEJ);
     if (kui.dzial == 4 && ruch.jest()) dodaj(ruch.zyro() ? "Przechyl" : "Kompas", A_RUCH);
     #endif
     #ifdef Z_CAN
@@ -3047,6 +3051,12 @@ inline void buduj_kopie(lv_obj_t *l);  // kopia.h
 inline void buduj_urzadzenia(lv_obj_t *l);  // urzadzenia.h
 #ifdef Z_BME
 inline std::string buduj_urz1(lv_obj_t *l);  // urz_ekran.h
+#ifdef Z_BME  // we_ekran.h
+inline void buduj_wej(lv_obj_t *l);
+inline void buduj_wejnogi(lv_obj_t *l);
+inline void buduj_wej1(lv_obj_t *l);
+inline int wej_skad();
+#endif
 #endif
 inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
   switch (ekran) {
@@ -3114,6 +3124,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
     #ifdef Z_BME
+    case E_WEJ: buduj_wej(lista); return TL("Wejscia");
+    case E_WEJNOGI: buduj_wejnogi(lista); return TL("Dotknij nogi");
+    case E_WEJ1: buduj_wej1(lista); return TL("Wejscie");
     case E_URZ1: {
       static std::string t;
       t = buduj_urz1(lista);
@@ -3214,7 +3227,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_URZ1) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_WEJ1) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3266,6 +3279,11 @@ inline int poprzedni_() {
     case E_BATCYKLE: case E_BATUST: case E_POBOR: return E_BATERIA;
     case E_KOPIA: return E_USTAWIENIA;
     case E_URZ1: return E_URZ;
+    #ifdef Z_BME
+    case E_WEJ: return E_USTAWIENIA;
+    case E_WEJNOGI: return E_URZ1;
+    case E_WEJ1: return wej_skad();
+    #endif
     case E_URZ: return E_USTAWIENIA;
     case E_BUDZIK: return E_BUDZIKI;
     case E_MIASTA: return E_POGODA;

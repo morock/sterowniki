@@ -498,127 +498,139 @@ inline constexpr char EN_TEKST[] =
   "le: MAX6675 not responding\000non-stop data, worst case\000Working without faults\000No saved monitoring yet. Wi-Fi network -> Monitor networks.\000 (off)\000"
   ;
 #ifdef Z_LICZNIK
-inline constexpr unsigned LIC_ILE = 364;
+inline constexpr unsigned LIC_ILE = 408;
 inline constexpr uint32_t LIC_SKROT[LIC_ILE] = {
-  0x01C99F16, 0x01E733A1, 0x02B44121, 0x057B8A16, 0x07BF5C18, 0x081BAD17, 0x08B39A60, 0x08DEE9A7, 0x09AA07BC, 0x0B215DAA, 0x0BE08740, 0x0BF35A94,
-  0x0C4C045D, 0x0DE3AF86, 0x0E637C0C, 0x0F47DA85, 0x0F4C57DF, 0x0FA437FD, 0x10E6D464, 0x1108FEB2, 0x11B24409, 0x12479F36, 0x12986E99, 0x12ADB4DD,
-  0x12C394AF, 0x1311BA7D, 0x13DDC83B, 0x140F5B08, 0x142E9017, 0x1447D3D0, 0x1507552C, 0x15AA5BA4, 0x15FF3954, 0x16022BD2, 0x16F3E00C, 0x1769762F,
-  0x17FFC567, 0x18E58391, 0x198DD44F, 0x19A9DAE0, 0x1A6554D5, 0x1A6E0768, 0x1D82ADDC, 0x1F46AC50, 0x20470978, 0x20B29650, 0x21BD1D2D, 0x226FC66A,
-  0x258B6435, 0x25D93E31, 0x26CDFB15, 0x27718C15, 0x277B59CD, 0x278375AE, 0x27AB8E6D, 0x28C26501, 0x28DBC9A9, 0x2A6D0C6C, 0x2B57BED8, 0x2BC764EE,
-  0x2C784902, 0x2C9374C0, 0x2CDA252E, 0x2CDA57EB, 0x2CED0D44, 0x2D69CF78, 0x2E45B07D, 0x2F0B1209, 0x2F6E8D0F, 0x30BB2440, 0x318F80E3, 0x32162028,
-  0x3217AD90, 0x327B238F, 0x3393B08D, 0x33F2F102, 0x34C4B6F6, 0x3541B1A4, 0x3695E726, 0x36F8DDB5, 0x370490F2, 0x395928DA, 0x3B3FEA97, 0x3B454D37,
-  0x3C92BDBB, 0x3CBB4DCA, 0x3D2685B3, 0x3D92BF4E, 0x3DD27B16, 0x3E92C0E1, 0x3F3FC6DB, 0x3F5279C5, 0x40C99AF2, 0x412834EF, 0x4140B339, 0x41747025,
-  0x41DB5265, 0x426C45F5, 0x43173124, 0x4386EC2B, 0x46783F71, 0x46FC954D, 0x4777436B, 0x4778A4AB, 0x48193882, 0x496EDA38, 0x49A37B02, 0x4A920698,
-  0x4AF4FD44, 0x4B497EF9, 0x4C27D622, 0x4C97CC6D, 0x4CB118EF, 0x4D923A3E, 0x4E916464, 0x4F2E6A41, 0x51C52E98, 0x53175341, 0x539A3D9C, 0x53B5AF7D,
-  0x541A50BB, 0x54F8AF73, 0x5550B200, 0x5671B09E, 0x570BF845, 0x57A717C4, 0x585EE210, 0x58850572, 0x58E32700, 0x5913D2D1, 0x59BE7F19, 0x59E22292,
-  0x5A501F95, 0x5BCDC784, 0x5D625FD0, 0x5E24954F, 0x5E9D7AD9, 0x5EC33036, 0x5FABA28B, 0x61ADBBC8, 0x625A50DE, 0x628FE299, 0x62A07D6E, 0x65640CA8,
-  0x665A1078, 0x671A196F, 0x67B0023C, 0x688E3CCF, 0x6A2D7E78, 0x6BF31F0A, 0x6C7BBF8B, 0x6CFD437D, 0x6D5106B9, 0x6F2CC60D, 0x7176FBB9, 0x71B69963,
-  0x73453938, 0x73D4C806, 0x75504998, 0x775F906B, 0x7885F019, 0x78E49A04, 0x7A155B5E, 0x7A34FFC8, 0x7A3BA0A7, 0x7ABE0E21, 0x7B10707E, 0x7C0B3A86,
-  0x7DC0F1F9, 0x7E37A33C, 0x7E6846AC, 0x7E8A6843, 0x7EDAE13E, 0x7F8D619C, 0x807CE3E9, 0x80EF263D, 0x8192B993, 0x82056DFD, 0x833AD586, 0x834D9917,
-  0x850733C1, 0x85D920BA, 0x86985F79, 0x86CACB06, 0x86F0C23E, 0x8793D6BD, 0x87A3D0BC, 0x87E2433D, 0x8803A050, 0x8908D9F6, 0x892F2C1E, 0x8AE952B0,
-  0x8AFFBC20, 0x8B05B315, 0x8C9769A5, 0x8DD177A1, 0x8DDCCF48, 0x8E2D1052, 0x8E91A8CD, 0x91F2B9F3, 0x93E2787A, 0x94BEFD26, 0x950A91B9, 0x9674AB97,
-  0x980385CB, 0x9A83BF00, 0x9B32B2D8, 0x9BF97D3D, 0x9D5EB5D1, 0x9DC96473, 0x9DD1D5A9, 0x9E09A540, 0x9F5FE46E, 0x9FF2CD02, 0x9FFCEFE3, 0xA2672FE1,
-  0xA2C5321C, 0xA2CD4351, 0xA47A7609, 0xA4993B0A, 0xA5FCB4C3, 0xA7219394, 0xA73D66C5, 0xA748AF85, 0xAA38C701, 0xAA41BEB5, 0xAA55E7CB, 0xAB32F58C,
-  0xAB690EC4, 0xABBB1D8D, 0xAC4E2CEE, 0xAC83613C, 0xAD4DAD41, 0xAD5E2B53, 0xAD689C04, 0xADAEA816, 0xAE2F55D0, 0xAE45095F, 0xAED1DF14, 0xB1585CD3,
-  0xB19D835F, 0xB1B87D11, 0xB2070F27, 0xB221E910, 0xB22B0E89, 0xB327AD70, 0xB4A1C92D, 0xB5079FAE, 0xB5DF13AC, 0xB66AAEB0, 0xB6C364CD, 0xB80EABE0,
-  0xB81F1DDB, 0xB8859FA6, 0xB9025464, 0xB997455E, 0xBA895D71, 0xBB41903B, 0xBB9BD395, 0xBBCCCE24, 0xBD042065, 0xBD365299, 0xC048DC6C, 0xC1F58603,
-  0xC271A291, 0xC3819CF2, 0xC39AC230, 0xC3DCAFB6, 0xC41883AB, 0xC607C508, 0xC67EF0FE, 0xC6C08BAA, 0xC707C69B, 0xC729170C, 0xC7447D28, 0xC907C9C1,
-  0xC9341D0E, 0xCACEDE06, 0xCB4D810B, 0xCB5C03A4, 0xCBEEA270, 0xCD95C514, 0xCED4E206, 0xCF1060CE, 0xCF453978, 0xCFBB42BE, 0xCFDCD7E9, 0xD03406C2,
-  0xD2178FDD, 0xD22A75ED, 0xD29C7944, 0xD2EF1919, 0xD342FBAD, 0xD3D6E071, 0xD40F5E9D, 0xD4506B14, 0xD4DBEA05, 0xD518F814, 0xD5D43E74, 0xD6011AF9,
-  0xD60B7FC9, 0xD6EF306E, 0xD7A15FAA, 0xD824F52A, 0xD9DE1484, 0xD9F02AB5, 0xDA187FDC, 0xDA253021, 0xDCAEBA95, 0xDCE21F3D, 0xDD107A9D, 0xDE608C4B,
-  0xDF0444C7, 0xDF63A690, 0xE010B99E, 0xE121E9EF, 0xE148CAC7, 0xE1617B4E, 0xE1D7F991, 0xE24E4FA3, 0xE260D257, 0xE314CB53, 0xE32019AC, 0xE3321357,
-  0xE37F0E6A, 0xE383602A, 0xE4CB966F, 0xE573B3C5, 0xE6856C1A, 0xE6880C21, 0xE6F19CA8, 0xE72C4D99, 0xEAB7B181, 0xEBD5FE89, 0xEC5328B1, 0xECA8E294,
-  0xED42ECEE, 0xEF5C28AB, 0xF014EFF1, 0xF0F1AA0A, 0xF1057573, 0xF11C1394, 0xF190C374, 0xF27A94B4, 0xF3272980, 0xF3AEAAF1, 0xF4228C92, 0xF49E683F,
-  0xF4F156D1, 0xF5C9C993, 0xF5E00E6E, 0xF66E29D0, 0xF6830DB9, 0xF8C6177E, 0xFA562F16, 0xFBC93DF5, 0xFC1DEE45, 0xFCFE7F78, 0xFD09663E, 0xFD7B76C5,
-  0xFDDF23AE, 0xFE359247, 0xFE4A92E0, 0xFEC0B59A,
+  0x01C99F16, 0x01E733A1, 0x02B44121, 0x03DCD185, 0x057B8A16, 0x07BF5C18, 0x081BAD17, 0x08B39A60, 0x08DEE9A7, 0x09AA07BC, 0x0B215DAA, 0x0BE08740,
+  0x0BF35A94, 0x0C4C045D, 0x0DE3AF86, 0x0E637C0C, 0x0F47DA85, 0x0F4C57DF, 0x0FA437FD, 0x10E6D464, 0x1108FEB2, 0x11B24409, 0x12479F36, 0x12986E99,
+  0x12ADB4DD, 0x12C394AF, 0x1311BA7D, 0x13DDC83B, 0x140F5B08, 0x142E9017, 0x1447D3D0, 0x1507552C, 0x15AA5BA4, 0x15FF3954, 0x16022BD2, 0x16F3E00C,
+  0x1769762F, 0x17FFC567, 0x18E58391, 0x198DD44F, 0x19A9DAE0, 0x1A282BDF, 0x1A6554D5, 0x1A6E0768, 0x1D82ADDC, 0x1F46AC50, 0x20470978, 0x20B29650,
+  0x21BD1D2D, 0x226FC66A, 0x244E882C, 0x258B6435, 0x25D93E31, 0x26CDFB15, 0x27718C15, 0x277B59CD, 0x278375AE, 0x27AB8E6D, 0x28C26501, 0x28DBC9A9,
+  0x2A6D0C6C, 0x2B57BED8, 0x2BC764EE, 0x2C784902, 0x2C83BA1F, 0x2C9374C0, 0x2CDA252E, 0x2CDA57EB, 0x2CED0D44, 0x2D69CF78, 0x2E45B07D, 0x2F0B1209,
+  0x2F6E8D0F, 0x30BB2440, 0x30F2128E, 0x318F80E3, 0x32162028, 0x3217AD90, 0x327B238F, 0x337D537C, 0x3393B08D, 0x33F2F102, 0x34C4B6F6, 0x3541B1A4,
+  0x3695E726, 0x36F8DDB5, 0x370490F2, 0x376F15B5, 0x388E2C23, 0x395928DA, 0x3B3FEA97, 0x3B454D37, 0x3C92BDBB, 0x3CBB4DCA, 0x3D2685B3, 0x3D30449A,
+  0x3D92BF4E, 0x3DD27B16, 0x3E30462D, 0x3E92C0E1, 0x3F3FC6DB, 0x3F5279C5, 0x40C99AF2, 0x412834EF, 0x4140B339, 0x41747025, 0x41DB5265, 0x426C45F5,
+  0x43173124, 0x4386EC2B, 0x449E5CAD, 0x45159FC1, 0x45ACAE52, 0x46783F71, 0x46FC954D, 0x4777436B, 0x4778A4AB, 0x48193882, 0x496EDA38, 0x49A37B02,
+  0x4A920698, 0x4AF4FD44, 0x4B497EF9, 0x4C27D622, 0x4C97CC6D, 0x4CAB0014, 0x4CB118EF, 0x4D1DE38E, 0x4D923A3E, 0x4E916464, 0x4F2E6A41, 0x51C52E98,
+  0x53175341, 0x539A3D9C, 0x53B5AF7D, 0x541A50BB, 0x54F8AF73, 0x5550B200, 0x5671B09E, 0x570BF845, 0x57A717C4, 0x585EE210, 0x58850572, 0x58E32700,
+  0x5913D2D1, 0x59BE7F19, 0x59C3CDE0, 0x59E22292, 0x5A501F95, 0x5BCDC784, 0x5D625FD0, 0x5E24954F, 0x5E9D7AD9, 0x5EC33036, 0x5FABA28B, 0x607F321F,
+  0x61ADBBC8, 0x625A50DE, 0x628FE299, 0x62A07D6E, 0x65640CA8, 0x665A1078, 0x671A196F, 0x67B0023C, 0x688E3CCF, 0x6A2D7E78, 0x6BF31F0A, 0x6C7BBF8B,
+  0x6CFD437D, 0x6D320B0B, 0x6D5106B9, 0x6F2CC60D, 0x709D28D6, 0x7176FBB9, 0x71B69963, 0x73453938, 0x73D4C806, 0x75504998, 0x775F906B, 0x7885F019,
+  0x78E49A04, 0x7A155B5E, 0x7A34FFC8, 0x7A3BA0A7, 0x7ABE0E21, 0x7B10707E, 0x7C0B3A86, 0x7DC0F1F9, 0x7E37A33C, 0x7E6846AC, 0x7E8A6843, 0x7EDAE13E,
+  0x7F8D619C, 0x7FAB43FD, 0x807CE3E9, 0x80EF263D, 0x8192B993, 0x82056DFD, 0x833AD586, 0x834D9917, 0x850733C1, 0x85D920BA, 0x8605A226, 0x86162F3D,
+  0x86985F79, 0x86CACB06, 0x86F0C23E, 0x8793D6BD, 0x87A3D0BC, 0x87E2433D, 0x8803A050, 0x8908D9F6, 0x892F2C1E, 0x8AD5B411, 0x8AE952B0, 0x8AFFBC20,
+  0x8B05B315, 0x8B4C2D31, 0x8C9769A5, 0x8DD177A1, 0x8DDCCF48, 0x8E2D1052, 0x8E91A8CD, 0x906CB8CC, 0x90A317E1, 0x91F2B9F3, 0x93E2787A, 0x94BEFD26,
+  0x950A91B9, 0x9674AB97, 0x97165622, 0x980385CB, 0x9A83BF00, 0x9B32B2D8, 0x9BF97D3D, 0x9D5EB5D1, 0x9DC96473, 0x9DD1D5A9, 0x9E09A540, 0x9F5FE46E,
+  0x9FF2CD02, 0x9FFCEFE3, 0xA14500E3, 0xA2136B3E, 0xA2672FE1, 0xA2C5321C, 0xA2CD4351, 0xA47A7609, 0xA4993B0A, 0xA5CCEE0F, 0xA5FCB4C3, 0xA7219394,
+  0xA73D66C5, 0xA748AF85, 0xAA38C701, 0xAA41BEB5, 0xAA55E7CB, 0xAB32F58C, 0xAB690EC4, 0xABBB1D8D, 0xAC4E2CEE, 0xAC83613C, 0xACE4927E, 0xAD4DAD41,
+  0xAD5E2B53, 0xAD689C04, 0xADAEA816, 0xAE2F55D0, 0xAE45095F, 0xAED1DF14, 0xB1585CD3, 0xB19D835F, 0xB1B87D11, 0xB2070F27, 0xB221E910, 0xB22B0E89,
+  0xB327AD70, 0xB4A1C92D, 0xB5079FAE, 0xB5DF13AC, 0xB66AAEB0, 0xB683450A, 0xB6C364CD, 0xB740B716, 0xB80EABE0, 0xB81F1DDB, 0xB8859FA6, 0xB9025464,
+  0xB997455E, 0xBA895D71, 0xBB41903B, 0xBB9BD395, 0xBBCCCE24, 0xBC5101B0, 0xBCBB29A0, 0xBD042065, 0xBD365299, 0xBD93B35D, 0xC048DC6C, 0xC1741B29,
+  0xC1F58603, 0xC271A291, 0xC3819CF2, 0xC39AC230, 0xC3DCAFB6, 0xC41883AB, 0xC607C508, 0xC67EF0FE, 0xC6C08BAA, 0xC707C69B, 0xC729170C, 0xC7447D28,
+  0xC907C9C1, 0xC9341D0E, 0xCACEDE06, 0xCB4D810B, 0xCB5C03A4, 0xCBEEA270, 0xCD95C514, 0xCED4E206, 0xCF1060CE, 0xCF453978, 0xCFBB42BE, 0xCFDCD7E9,
+  0xD03406C2, 0xD12D3EC7, 0xD2178FDD, 0xD22A75ED, 0xD29C7944, 0xD2EF1919, 0xD342FBAD, 0xD3D6E071, 0xD40F5E9D, 0xD4506B14, 0xD4DBEA05, 0xD518F814,
+  0xD5D43E74, 0xD6011AF9, 0xD60B7FC9, 0xD6EF306E, 0xD7A15FAA, 0xD824F52A, 0xD9DE1484, 0xD9F02AB5, 0xDA187FDC, 0xDA253021, 0xDB3EA8A9, 0xDCAEBA95,
+  0xDCE21F3D, 0xDD107A9D, 0xDE608C4B, 0xDF0444C7, 0xDF63A690, 0xE010B99E, 0xE121E9EF, 0xE148CAC7, 0xE1617B4E, 0xE1D7F991, 0xE24E4FA3, 0xE260D257,
+  0xE2E464C6, 0xE314CB53, 0xE32019AC, 0xE3321357, 0xE37F0E6A, 0xE383602A, 0xE4CB966F, 0xE573B3C5, 0xE6856C1A, 0xE6880C21, 0xE6F19CA8, 0xE72C4D99,
+  0xEAB7B181, 0xEBD5FE89, 0xEC5328B1, 0xECA8E294, 0xED42ECEE, 0xEE38E1AF, 0xEF5C28AB, 0xF014EFF1, 0xF0F1AA0A, 0xF1057573, 0xF11C1394, 0xF190C374,
+  0xF27A94B4, 0xF2CD9EE4, 0xF3260F49, 0xF3272980, 0xF3AEAAF1, 0xF4228C92, 0xF49E683F, 0xF4F156D1, 0xF52726E1, 0xF5C9C993, 0xF5E00E6E, 0xF66E29D0,
+  0xF6830DB9, 0xF8C6177E, 0xFA562F16, 0xFBC93DF5, 0xFC1DEE45, 0xFCFE7F78, 0xFD09663E, 0xFD7B76C5, 0xFDDF23AE, 0xFE359247, 0xFE4A92E0, 0xFEC0B59A,
 };
 inline constexpr uint16_t LIC_GDZIE[LIC_ILE] = {
-  0, 28, 44, 54, 127, 168, 173, 187, 229, 242, 247, 256, 283, 291, 322, 339, 346, 354, 396, 410, 434, 442, 448, 516,
-  523, 560, 583, 611, 646, 652, 703, 729, 755, 765, 860, 1000, 1165, 1178, 442, 1195, 1261, 1271, 1294, 1315, 1337, 1358, 1376, 1543,
-  1559, 1567, 1580, 1596, 1603, 1608, 1619, 1686, 1789, 1807, 1832, 1851, 1901, 1907, 1950, 1996, 2008, 2085, 2100, 2116, 2125, 2134, 2141, 2147,
-  2178, 2209, 2232, 2391, 2408, 2432, 2458, 2482, 2502, 2527, 2589, 2607, 2636, 2646, 2784, 2791, 2801, 2854, 2864, 2916, 2921, 2928, 2944, 2974,
-  2981, 2987, 2992, 3068, 3081, 3097, 3118, 3180, 3193, 3199, 3193, 3211, 3217, 3224, 3230, 3263, 3274, 3280, 3287, 3297, 3344, 3359, 3375, 3425,
-  3563, 3572, 3584, 3633, 3641, 3922, 3933, 3942, 3947, 3961, 3966, 2502, 4063, 4070, 4233, 4279, 4355, 4363, 4371, 4383, 4395, 4427, 4483, 4517,
-  4523, 4657, 4666, 4686, 4693, 4743, 4758, 4774, 4785, 4802, 4840, 4852, 4860, 4875, 4889, 4894, 4924, 4953, 4960, 4973, 4984, 5044, 5049, 5057,
-  5112, 5118, 5126, 5131, 5152, 5249, 5261, 5339, 5360, 5375, 5385, 5391, 5398, 5422, 5431, 5480, 5492, 5505, 5537, 5583, 5593, 5608, 5616, 5622,
-  5632, 5644, 5666, 5675, 5694, 5712, 5794, 5804, 5836, 5846, 5879, 5900, 5920, 5953, 5965, 6004, 6013, 6028, 6040, 6049, 6063, 6086, 6095, 6106,
-  6137, 6148, 6184, 6251, 6260, 6274, 6284, 6318, 6333, 6428, 6443, 6473, 6490, 6507, 6522, 6527, 6539, 6556, 6574, 6581, 6589, 6593, 6642, 6655,
-  6664, 6690, 6717, 6735, 6742, 6758, 6771, 6775, 6791, 6832, 6845, 6850, 6856, 6892, 6919, 6931, 6995, 7014, 7028, 7103, 7253, 7260, 7296, 7337,
-  7343, 7351, 7360, 7377, 7392, 7405, 7419, 7430, 7452, 7466, 7515, 7527, 7541, 7550, 7585, 7633, 7643, 7654, 7663, 7690, 7698, 7821, 7844, 7848,
-  7897, 7917, 7950, 7968, 7991, 8104, 8129, 8148, 8152, 8159, 8166, 8176, 8301, 8305, 8318, 8330, 8350, 8361, 8377, 8388, 8411, 8422, 8431, 8582,
-  8597, 8610, 8640, 8652, 8660, 8668, 8684, 8713, 8731, 9026, 9068, 9073, 9106, 9157, 9188, 5422, 9193, 9202, 9229, 9238, 9242, 9256, 9268, 9280,
-  9344, 9374, 9378, 9383, 9418, 9431, 9447, 9458, 9463, 9478, 9521, 9529, 9677, 9690, 9778, 9801, 9823, 9840, 9949, 9959, 9968, 9995, 10034, 10047,
-  10077, 10083, 10092, 10116,
+  0, 28, 44, 54, 60, 133, 174, 179, 193, 235, 248, 253, 262, 289, 297, 328, 345, 352, 360, 402, 416, 440, 448, 454,
+  522, 529, 566, 589, 617, 652, 658, 709, 735, 761, 771, 866, 1006, 1171, 1184, 448, 1201, 1267, 1304, 1314, 1337, 1358, 1380, 1401,
+  1419, 1586, 1602, 1684, 1692, 1705, 1721, 1728, 1733, 1744, 1811, 1914, 1932, 1957, 1976, 2026, 2032, 2039, 2082, 2128, 2140, 2217, 2232, 2248,
+  2257, 2266, 2273, 2286, 2292, 2323, 2354, 2377, 2384, 2543, 2560, 2584, 2610, 2634, 2654, 2679, 2684, 2688, 2750, 2768, 2797, 2807, 2945, 2952,
+  2969, 2979, 3032, 3049, 3059, 3111, 3116, 3123, 3139, 3169, 3176, 3182, 3187, 3263, 3276, 3294, 3322, 3413, 3429, 3450, 3512, 3525, 3531, 3525,
+  3543, 3549, 3556, 3562, 3595, 3606, 3613, 3619, 3636, 3643, 3653, 3700, 3715, 3731, 3781, 3919, 3928, 3940, 3989, 3997, 4278, 4289, 4298, 4303,
+  4317, 4322, 4419, 2654, 4426, 4433, 4596, 4642, 4718, 4726, 4734, 4746, 4753, 4765, 4797, 4853, 4887, 4893, 5027, 5036, 5056, 5063, 5113, 5128,
+  5144, 5155, 5162, 5179, 5217, 5245, 5257, 5265, 5280, 5294, 5299, 5329, 5358, 5365, 5378, 5389, 5449, 5454, 5462, 5517, 5523, 5531, 5536, 5557,
+  5654, 5666, 5676, 5754, 5775, 5790, 5800, 5806, 5813, 5837, 5846, 5855, 5934, 5983, 5995, 6008, 6040, 6086, 6096, 6111, 6119, 6125, 6132, 6142,
+  6154, 6176, 6197, 6206, 6225, 6243, 6325, 6335, 6348, 6365, 6397, 6407, 6440, 6461, 6481, 6516, 6549, 6561, 6600, 6609, 6624, 6636, 6645, 6659,
+  6682, 6691, 6702, 6709, 6728, 6759, 6770, 6806, 6873, 6882, 6888, 6902, 6912, 6946, 6961, 7056, 7071, 7101, 7118, 7135, 7150, 7155, 7167, 7179,
+  7196, 7214, 7221, 7229, 7233, 7282, 7295, 7304, 7330, 7357, 7375, 7382, 7398, 7411, 7415, 7431, 7472, 7485, 7571, 7576, 7584, 7590, 7626, 7653,
+  7665, 7729, 7748, 7762, 7837, 7987, 8005, 8016, 8023, 8059, 8095, 8136, 8216, 8222, 8230, 8239, 8256, 8271, 8284, 8298, 8309, 8331, 8345, 8394,
+  8406, 8420, 8429, 8464, 8512, 8522, 8533, 8542, 8569, 8577, 8700, 8723, 8727, 8776, 8781, 8801, 8834, 8852, 8875, 8988, 9013, 9032, 9036, 9043,
+  9050, 9060, 9185, 9189, 9202, 9214, 9234, 9245, 9261, 9272, 9295, 9405, 9416, 9425, 9576, 9591, 9604, 9634, 9646, 9654, 9662, 9678, 9707, 9725,
+  10020, 10175, 10217, 10222, 10255, 10306, 10337, 5837, 10342, 10351, 10378, 10387, 10391, 10405, 10417, 10429, 10493, 10523, 10528, 10532, 10537, 10572, 10585, 10601,
+  10612, 10617, 10650, 10697, 10712, 10755, 10763, 10911, 10924, 10942, 11030, 11053, 11075, 11092, 11201, 11211, 11220, 11247, 11286, 11299, 11329, 11335, 11344, 11368,
 };
 inline constexpr char LIC_TEKST[] =
-  "microSD card, FAT32 format.\000Previous factor\000Calibrate\000The LCD did not answer. If it is there anyway, choose the size yourself.\000IO35 always low: check "
-  "3.3V, CRX and CTX\000Fuel\000Backlight off\000Is there an LCD behind it\077 Hold its size:\000Turn LCD off\000Trip\000expander\000answers but cannot be read\000Reverse\000Pulses si"
-  "nce you came here: %u\000enough for about\000Marker\000Input: \000The profile sets the unit and the method.\000not run today\000This program has no GPS\000Density\000meter\000Ho"
-  "w long to measure\077 You can stop earlier, the chart scales itself.\000Listen\000Rough result: Set, then Calibration.\000average %.0f, max %.0f\000Meter next to thi"
-  "s function\00016 inputs for Boiler and HRV unit.\000Was: \000\012Tap the number in the middle to enter the amount.\0001. MEASURE A KNOWN AMOUNT\000Pulses: %u\012Meter show"
-  "ed: \000Longitude\000IO27 and IO22: no voltage from the module. Nothing connected, no 3.3 V or a cold solder joint.\000This is level: tap when the car stands o"
-  "n flat ground. Rotate front: when front and side are swapped. g = force when braking and cornering.\000A current step held for 3 seconds starts a new sta"
-  "ge. With an SD card, miernik-... files are saved in the pomiary folder. The module does not sleep during the test.\000Meter test: \000Now in the tank:\000Red: "
-  "hold. Lit but no letters: turn the blue trimmer on the back.\000altitude \000Take distance from GPS\000Saved: this is north\000Check if it is an LCD\000Save after st"
-  "art: no\000Weighing in grams\000IO35 is on connector P3, which has no 3.3 V: about 10 k resistor between IO35 and 3.3 V from CN1. Input 3.3 V at most, a 12 "
-  "/ 24 V signal only through an optocoupler.\000New test (hold)\000Heading\000: new factor\000Measuring in ml\000Method\000Was:\000Meter %d: \000Press Start, only then turn the"
-  " device on. Turn it off at the end.\000No pulses\077 Check GND, the 10 k resistor to 3.3 V and the optocoupler. To test, short the input to GND.\000MPU6050 gyr"
-  "oscope\000Pulses: %u\012Meter showed:\000Compass calibrated\000Off. The module only listens, it never transmits.\000check\000Unknown chip, showing its first registers.\000"
-  "%.0f%% more was added than the meter counted.\000Save factor\000Pressure, temperature, humidity and gas sensor. Not read by the program yet.\000shorted to GND\000"
-  "Registers 0 - 7\000Rotation\000Heading \000pulses\000Took \000The expander does not respond.\000IO35 is used by a boiler input\000GPS distance too short\000VP230 (SN65HVD230)"
-  " board: 3V3 and GND from CN1, CRX to IO35 (P3 connector), CTX to 3.3V, CANH and CANL to the car. Remove the 120 ohm resistor from the board.\000Compass a"
-  "nd tilt\000expander not responding\000GPS module not responding\000too much noise on input\000Only this, not full\000INA meter not responding\000The more you measure, t"
-  "he better. At least 50 pulses is best.\000, may be slippery\000DS3231 clock with a battery.\000Channel 1\000The expander sees signals from about 40 ms. Injection "
-  "only through IO35, IO27 or IO22. While the module sleeps, the meter does not count.\000pieces\000Channel 2\000Silence: turn the ignition on, check CAN H and CA"
-  "N L\000Channel 3\000The counter does not count while the module sleeps.\000Date\000Meters\000230 V AC module\000Tap a bar to see another day.\000Input:\000hours\000Tank\000Front %+"
-  ".0f\302\260   side %+.0f\302\260\012G-force %.2f g\012Highest %.2f g\012Turning %.0f\302\260/s\000Rotate front\000Change over 3 h\000Choose what to count\000PCF8574A expander (8 inputs/outp"
-  "uts) or a small OLED display.\000, change to \000Power\000since full \000start\000: days\000to do\000Temperature and humidity sensor.\000step from \000Meter\000Refuel\000INA meter\000One"
-  "-wire temperature sensor, up to 4 together.\000No reading yet\000voltage present\000Tap the number in the middle to enter it exactly.\000Waiting for the tested mo"
-  "dule. On it open: Settings, Module, Battery or Power test, Start test. Both modules must be on the same network.\000Position\000Leave as is\000Compass not cali"
-  "brated: direction is approximate\000working\000This module should be powered through another module's INA meter. There open Counter, Test and choose: from t"
-  "he tested module.\012Each part runs for 35 seconds. Halfway the module leaves the network, at the end it sleeps and wakes by itself: about 8 minutes in t"
-  "otal. A tap stops it.\000Statistics\000Sideways\000 ohm\000Meter %d: off\000now \000Channel measures: another device does not affect this module's battery level, learni"
-  "ng or sleep.\000so far\000Yellow bytes have just changed. Marker saves a moment, e.g. when you press the brake. The can-0001.log files on the card, in the p"
-  "omiary folder, open in SavvyCAN.\000IO35 is used by the counter: change its input\000Do not use this if relays are connected to the expander: they could swi"
-  "tch.\000Voltage\000Correct\000signal time\00030 days ago\000\012Pulses since you came here: %u\000\012Without an SD card the result is lost after a restart.\000Yes, it is an LCD"
-  ". Hold its size:\000Tilt \000BMP280 / BME280 / BMP180 (I2C, 3.3V): SDA to IO27, SCL to IO22 or SDA to IO23, SCL to IO19. The module finds it within half a m"
-  "inute.\000%.0f pcs\000CORRECT THE FACTOR\077\000\012Was: \000Tap the number in the middle to enter the amount.\000Change to 16x2\000Accuracy (HDOP)\000Stage name\000What to measure"
-  "\077\000Voltage and current meter, 1 channel.\000North / GPS\000Vehicle\000     31 days: \000 lasts about \000Tilt\000meter measures\012another device\000  (few pulses, not accurat"
-  "e)\000Burner\000Check signal\000since full\000There is a signal but no valid frames: swap CAN H and CAN L\000done\000not set\000Second display: choosing it replaces the pr"
-  "evious one.\000Place\000ran for\000Pump\000BH1750 light sensor.\000No measure needed: fill up and enter the litres in Refuel. The module will suggest a correction.\000S"
-  "top saving\000Many too short pulses: lower Shortest pulse in Set or check the wire and GND.\000There were no pulses\000Unit (resets!)\000injection\000Speed\000, avg \000\012T"
-  "oo short, skipped: %u\000Running \000Voltage only on IO22: check the SDA wire (IO27).\000Test result\000unknown chip\000SD card: cannot create the file\000%.0f%% less w"
-  "as added than the meter counted.\000%.2f PLN/\000another device\000Stopped\000Used \000Injectors\000Real amount\000Last pulse lasted: --\0007 days: \000Leaning over a lot\000Distan"
-  "ce from GPS\000The meter is not set up yet:\012fuel, water, electricity,\012coal, distance, battery...\000Signal on\000   %u frames, %u kB, %d markers\000Meter %d:\000STAG"
-  "ES (tap the chart to select)\000HOW MUCH WAS LOADED\077\000HOW MUCH WAS ADDED\077\000Pressure and temperature sensor.\000Level saved\000SHT3x temperature and humidity sens"
-  "or.\000Distance\000Change to 20x4\000Calibration\000Injector\000This is level\000Direction set from GPS\000: added \000every 30 s\000\012Tap a bar to see another day.\000Name stage\000Gy"
-  "roscope with acceleration sensor.\000Expander: 8 inputs/outputs (PCF8574). Often on the back of an LCD.\000%.1f pcs\000: new factor \000Per pulse\000Over 2 h of driv"
-  "ing, take a break\000Signal present\000The shunt on an INA board is usually 0.1 ohm. With the value set now, the range ends at about \000GY-271 compass\000Power t"
-  "est, metered elsewhere\000Channel measures\000Save: everything\000IO%d is in use\000Hold\000since reset\000speed, 6 minutes\000as the second one\000range \000: added\000ohm\000Voltage"
-  " only on IO27: check the SCL wire (IO22).\000since reset \000Page: %d\0001. DRIVE A KNOWN DISTANCE\0001. RUN FUEL INTO A MEASURE\000chart in a moment\000Tap +1\000Pages: r"
-  "otating\000Front / back\000Gas\000module wakes up\000Character display on a PCF8574 expander.\000Amount added\000Time\000Price\000The other compass is not responding\0002. HOW M"
-  "UCH WAS IT REALLY\077\000Consumption\000Pulses are at the limit of the expander. IO35 is more reliable.\000Waiting for signal\000Opening delay\000No compass or gyroscop"
-  "e found. The module looks for them every 30 seconds.\000When IO27 and IO22 are used by other sensors: IO35 on connector P3 (either GPS or CAN or a counte"
-  "r) or IO4 after removing the LED. Select it by hand.\000marker\000IO35 is used by GPS: change its pin\000Turn slowly all the way round, %d s left\000most \000Maximum"
-  "\000Will be:\000Enter the amount\000Meter settings\000CAN listener\000INA channel 2\000\012Will be: \000this module's battery\000INA channel 3\000A change resets this meter. Hold t"
-  "he chosen key.\000Active when\000INA channel 1\00031 days:\000This meter counts with the +1 key.\000\012No room for more stages, the last one goes on.\000run hours\000Save to"
-  " SD\000ran for \000Change profile or turn off\000Compass\000Two meters can run at once, e.g. petrol and LPG or water and power. Tile next to the clock: Settings, "
-  "Module, Tile layout.\000From the tested module\000Car\000Compass. Calibration: Sensors, Compass and tilt.\000On the display now:\000IO35 is used by CAN or a counter\000"
-  "enough for about \000Too short, skipped: %u\000GY-271 compass or MPU6050 (GY-521) gyroscope, 3.3V: SDA to IO27, SCL to IO22, together with the pressure sens"
-  "or.\000searching for satellites\000Save: changes only\000pcs\000   in \000+1 key\000Compass: \000IO27 and IO22: the module has power but is silent. BMP280: CSB to 3.3 V (n"
-  "ot to ground), then unplug the power for a moment.\000car\000CAN: saving \000: filled up\000No GPS module heard\000No compass\000humidity %.0f%%\000Power test\000SD card is a"
-  "lmost full\000Meter test\000Find car\000From the tested module: if you measure another Bociek module, start its power test. It names the stages and the measure"
-  "ment starts and ends by itself.\000Enter a number\000Acceleration\000enter how much is in the tank\000%d days ago\000so far \0007 days:\000Pulses per turn\000Looking for the "
-  "bus speed...\000Now in the tank: \000Keep the compass flat, away from the speaker and iron. Calibration: tap Calibrate and slowly turn it round twice (in a "
-  "car: drive a circle). North / GPS: while driving it takes the direction from GPS, when parked it saves that it now points north. Reverse: when degrees"
-  " go down in a right turn.\000empty calibration (faulty or bad contact)\000Unit\000%.1f kbit/s, %u frames/s, %d IDs\000View in a browser: module address followed b"
-  "y /can\000Compass / gyroscope: no answer\000Side\000%.0f rpm\000(few pulses, not accurate)\000Latitude\000Off\000Finish (hold)\000Temperature\000\357\200\214 Correct\000\012Enter the battery c"
-  "apacity in Set up to see how long it lasts.\000tap to choose what to measure\000now\000most\000Position, speed and time receiver.\000Backlight on\000\357\200\214 Save factor\000Not"
-  " saving\000PLN/\000Shortest pulse\000Pressure, temperature and humidity sensor.\000No data\000The meter works, but no channel is set as this module's battery.\012\012Resul"
-  "ts are in Counter. There, in Set up, you can change what a channel measures.\000Test running\000GY-271 is only a compass.\012Tilt and g-force need an MPU6050 g"
-  "yroscope on the same wires.\000Main pressure sensor: \000Save after start: yes\000On the scale (g)\000Full: litres are optional. With litres the module compares t"
-  "hem with the meter and suggests a better factor.\000, lost %u\000responds\000Last pulse lasted: %.1f ms\000Voltage and current meter, 3 channels.\000: filled up \000Tur"
-  "n was too small, try again\000Reset\000No Wi-Fi\000SD card: saving stopped\000Shunt resistor\000"
+  "microSD card, FAT32 format.\000Previous factor\000Calibrate\000quiet\000The LCD did not answer. If it is there anyway, choose the size yourself.\000IO35 always low: "
+  "check 3.3V, CRX and CTX\000Fuel\000Backlight off\000Is there an LCD behind it\077 Hold its size:\000Turn LCD off\000Trip\000expander\000answers but cannot be read\000Reverse\000Pul"
+  "ses since you came here: %u\000enough for about\000Marker\000Input: \000The profile sets the unit and the method.\000not run today\000This program has no GPS\000Density\000me"
+  "ter\000How long to measure\077 You can stop earlier, the chart scales itself.\000Listen\000Rough result: Set, then Calibration.\000average %.0f, max %.0f\000Meter next "
+  "to this function\00016 inputs for Boiler and HRV unit.\000Was: \000\012Tap the number in the middle to enter the amount.\0001. MEASURE A KNOWN AMOUNT\000Pulses: %u\012Mete"
+  "r showed: \000Longitude\000IO27 and IO22: no voltage from the module. Nothing connected, no 3.3 V or a cold solder joint.\000This is level: tap when the car st"
+  "ands on flat ground. Rotate front: when front and side are swapped. g = force when braking and cornering.\000A current step held for 3 seconds starts a n"
+  "ew stage. With an SD card, miernik-... files are saved in the pomiary folder. The module does not sleep during the test.\000Meter test: \000Now in the tank:"
+  "\000Red: hold. Lit but no letters: turn the blue trimmer on the back.\000: not responding, inputs do not work\000altitude \000Take distance from GPS\000Saved: this i"
+  "s north\000Check if it is an LCD\000Save after start: no\000Weighing in grams\000IO35 is on connector P3, which has no 3.3 V: about 10 k resistor between IO35 and"
+  " 3.3 V from CN1. Input 3.3 V at most, a 12 / 24 V signal only through an optocoupler.\000New test (hold)\000Connector P3: OUT to IO35, minus to GND, 3.3 V f"
+  "rom connector CN1. 3.3 V at most!\000Heading\000: new factor\000Measuring in ml\000Method\000Was:\000Meter %d: \000Press Start, only then turn the device on. Turn it off a"
+  "t the end.\000No pulses\077 Check GND, the 10 k resistor to 3.3 V and the optocoupler. To test, short the input to GND.\000MPU6050 gyroscope\000Pulses: %u\012Meter s"
+  "howed:\000Compass calibrated\000Off. The module only listens, it never transmits.\000check\000closed\000Unknown chip, showing its first registers.\000%.0f%% more was ad"
+  "ded than the meter counted.\000Save factor\000Pressure, temperature, humidity and gas sensor. Not read by the program yet.\000shorted to GND\000Registers 0 - 7\000Ro"
+  "tation\000Heading \000pulses\000Message: yes\000Took \000The expander does not respond.\000IO35 is used by a boiler input\000GPS distance too short\000Button\000VP230 (SN65HVD23"
+  "0) board: 3V3 and GND from CN1, CRX to IO35 (P3 connector), CTX to 3.3V, CANH and CANL to the car. Remove the 120 ohm resistor from the board.\000Compass"
+  " and tilt\000expander not responding\000GPS module not responding\000too much noise on input\000Only this, not full\000INA meter not responding\000Leak\000dry\000The more you"
+  " measure, the better. At least 50 pulses is best.\000, may be slippery\000DS3231 clock with a battery.\000Channel 1\000The expander sees signals from about 40 ms."
+  " Injection only through IO35, IO27 or IO22. While the module sleeps, the meter does not count.\000pieces\000PCF8575 expander\000Channel 2\000Silence: turn the ign"
+  "ition on, check CAN H and CAN L\000PCF8574 expander\000Channel 3\000The counter does not count while the module sleeps.\000Date\000Meters\000230 V AC module\000Tap a bar t"
+  "o see another day.\000Input:\000hours\000Tank\000Front %+.0f\302\260   side %+.0f\302\260\012G-force %.2f g\012Highest %.2f g\012Turning %.0f\302\260/s\000Rotate front\000MCP23017 expander\000Add a "
+  "motion sensor on IO35\000Contact between a pin and GND: close it and see which pin changes to 0. Then tap that pin.\000Change over 3 h\000Choose what to count\000"
+  "PCF8574A expander (8 inputs/outputs) or a small OLED display.\000, change to \000Power\000since full \000start\000: days\000to do\000Temperature and humidity sensor.\000step "
+  "from \000Window\000Meter\000Expander, inputs\000Refuel\000INA meter\000One-wire temperature sensor, up to 4 together.\000No reading yet\000voltage present\000Tap the number in t"
+  "he middle to enter it exactly.\000Waiting for the tested module. On it open: Settings, Module, Battery or Power test, Start test. Both modules must be on"
+  " the same network.\000Position\000Leave as is\000Compass not calibrated: direction is approximate\000working\000This module should be powered through another module'"
+  "s INA meter. There open Counter, Test and choose: from the tested module.\012Each part runs for 35 seconds. Halfway the module leaves the network, at the"
+  " end it sleeps and wakes by itself: about 8 minutes in total. A tap stops it.\000Statistics\000Sideways\000 ohm\000Meter %d: off\000now \000Channel measures: another de"
+  "vice does not affect this module's battery level, learning or sleep.\000Invert\000so far\000Yellow bytes have just changed. Marker saves a moment, e.g. when yo"
+  "u press the brake. The can-0001.log files on the card, in the pomiary folder, open in SavvyCAN.\000IO35 is used by the counter: change its input\000Do not u"
+  "se this if relays are connected to the expander: they could switch.\000Voltage\000Correct\000signal time\000WATER!\00030 days ago\000\012Pulses since you came here: %u\000\012Wi"
+  "thout an SD card the result is lost after a restart.\000Yes, it is an LCD. Hold its size:\000Tilt \000BMP280 / BME280 / BMP180 (I2C, 3.3V): SDA to IO27, SCL to"
+  " IO22 or SDA to IO23, SCL to IO19. The module finds it within half a minute.\000%.0f pcs\000CORRECT THE FACTOR\077\000\012Was: \000Tap the number in the middle to enter"
+  " the amount.\000Change to 16x2\000Accuracy (HDOP)\000Stage name\000motion\000What to measure\077\000Voltage and current meter, 1 channel.\000Inputs: no room (8 at most)\000North"
+  " / GPS\000Vehicle\000     31 days: \000 lasts about \000Tilt\000meter measures\012another device\000  (few pulses, not accurate)\000Burner\000Check signal\000since full\000There is a "
+  "signal but no valid frames: swap CAN H and CAN L\000done\000not set\000Second display: choosing it replaces the previous one.\000Place\000ran for\000Pump\000BH1750 light s"
+  "ensor.\000No measure needed: fill up and enter the litres in Refuel. The module will suggest a correction.\000Stop saving\000Tap a pin\000Many too short pulses: l"
+  "ower Shortest pulse in Set or check the wire and GND.\000There were no pulses\000Unit (resets!)\000injection\000Speed\000, avg \000\012Too short, skipped: %u\000Running \000rele"
+  "ased\000IO35 is in use. Free it: turn off GPS, the meter or CAN listening on this pin.\000Voltage only on IO22: check the SDA wire (IO27).\000Test result\000unkno"
+  "wn chip\000SD card: cannot create the file\000%.0f%% less was added than the meter counted.\000%.2f PLN/\000another device\000Stopped\000Used \000Inputs\000Injectors\000Real amo"
+  "unt\000Last pulse lasted: --\000Add from an expander\0007 days: \000Leaning over a lot\000Distance from GPS\000The meter is not set up yet:\012fuel, water, electricity,\012co"
+  "al, distance, battery...\000Signal on\000Named inputs\000Wakes screen: no\000   %u frames, %u kB, %d markers\000Meter %d:\000STAGES (tap the chart to select)\000HOW MUCH W"
+  "AS LOADED\077\000HOW MUCH WAS ADDED\077\000Inputs: door, leak, motion, button\000Pressure and temperature sensor.\000Level saved\000SHT3x temperature and humidity sensor.\000"
+  "Distance\000Change to 20x4\000Calibration\000Injector\000This is level\000Direction set from GPS\000: added \000every 30 s\000Motion\000: responding again\000\012Tap a bar to see anot"
+  "her day.\000Name stage\000Gyroscope with acceleration sensor.\000Expander: 8 inputs/outputs (PCF8574). Often on the back of an LCD.\000%.1f pcs\000Other\000: new factor"
+  " \000Per pulse\000Over 2 h of driving, take a break\000Signal present\000The shunt on an INA board is usually 0.1 ohm. With the value set now, the range ends at a"
+  "bout \000GY-271 compass\000Power test, metered elsewhere\000Channel measures\000Save: everything\000IO%d is in use\000Hold\000since reset\000Message: no\000speed, 6 minutes\000as t"
+  "he second one\000range \000: added\000ohm\000Voltage only on IO27: check the SCL wire (IO22).\000since reset \000Page: %d\0001. DRIVE A KNOWN DISTANCE\0001. RUN FUEL INTO A M"
+  "EASURE\000chart in a moment\000Tap +1\000Pages: rotating\000Front / back\000Gas\000module wakes up\000Character display on a PCF8574 expander.\000Amount added\000Do not pick pin"
+  "s with relays or other outputs connected. Highlighted: already in use.\000Time\000pressed\000Price\000The other compass is not responding\0002. HOW MUCH WAS IT REALL"
+  "Y\077\000Consumption\000Pulses are at the limit of the expander. IO35 is more reliable.\000Waiting for signal\000Opening delay\000No compass or gyroscope found. The mod"
+  "ule looks for them every 30 seconds.\000When IO27 and IO22 are used by other sensors: IO35 on connector P3 (either GPS or CAN or a counter) or IO4 after "
+  "removing the LED. Select it by hand.\000Nothing here yet.\000Input name\000marker\000IO35 is used by GPS: change its pin\000Grey A7 and B7 can only be outputs.\000Turn "
+  "slowly all the way round, %d s left\000IO35, connector P3. A motion sensor warms up for about a minute after power-on.\000most \000Maximum\000Will be:\000Enter the a"
+  "mount\000Meter settings\000CAN listener\000INA channel 2\000\012Will be: \000this module's battery\000INA channel 3\000A change resets this meter. Hold the chosen key.\000Active"
+  " when\000INA channel 1\00031 days:\000This meter counts with the +1 key.\000\012No room for more stages, the last one goes on.\000run hours\000Save to SD\000ran for \000Change p"
+  "rofile or turn off\000Compass\000Two meters can run at once, e.g. petrol and LPG or water and power. Tile next to the clock: Settings, Module, Tile layout.\000"
+  "From the tested module\000Car\000Compass. Calibration: Sensors, Compass and tilt.\000Door\000On the display now:\000IO35 is used by CAN or a counter\000enough for about"
+  " \000Too short, skipped: %u\000GY-271 compass or MPU6050 (GY-521) gyroscope, 3.3V: SDA to IO27, SCL to IO22, together with the pressure sensor.\000searching fo"
+  "r satellites\000Save: changes only\000pcs\000   in \000+1 key\000Compass: \000IO27 and IO22: the module has power but is silent. BMP280: CSB to 3.3 V (not to ground), t"
+  "hen unplug the power for a moment.\000car\000CAN: saving \000: filled up\000No GPS module heard\000No compass\000humidity %.0f%%\000Power test\000SD card is almost full\000Tap t"
+  "he expander on the list, then: Inputs. A new input shows up in Home Assistant after the module restarts.\000Meter test\000Find car\000From the tested module: i"
+  "f you measure another Bociek module, start its power test. It names the stages and the measurement starts and ends by itself.\000Enter a number\000Accelerat"
+  "ion\000enter how much is in the tank\000%d days ago\000so far \0007 days:\000Pulses per turn\000Looking for the bus speed...\000Now in the tank: \000Keep the compass flat, aw"
+  "ay from the speaker and iron. Calibration: tap Calibrate and slowly turn it round twice (in a car: drive a circle). North / GPS: while driving it take"
+  "s the direction from GPS, when parked it saves that it now points north. Reverse: when degrees go down in a right turn.\000WARNING: relays, actuators or "
+  "other devices may be behind the expander. Searching and inputs switch nothing, but the LCD test does: cut their power first.\000empty calibration (faulty"
+  " or bad contact)\000Unit\000%.1f kbit/s, %u frames/s, %d IDs\000View in a browser: module address followed by /can\000Compass / gyroscope: no answer\000Side\000%.0f rpm"
+  "\000(few pulses, not accurate)\000Latitude\000Off\000Finish (hold)\000Temperature\000\357\200\214 Correct\000\012Enter the battery capacity in Set up to see how long it lasts.\000tap to "
+  "choose what to measure\000open\000now\000most\000Position, speed and time receiver.\000Backlight on\000\357\200\214 Save factor\000Not saving\000PLN/\000Expander: 16 inputs and outputs.\000"
+  ": used by another function, inputs do not work\000Shortest pulse\000Pressure, temperature and humidity sensor.\000No data\000The meter works, but no channel is se"
+  "t as this module's battery.\012\012Results are in Counter. There, in Set up, you can change what a channel measures.\000Test running\000Wakes screen: yes\000GY-271 i"
+  "s only a compass.\012Tilt and g-force need an MPU6050 gyroscope on the same wires.\000Main pressure sensor: \000Save after start: yes\000On the scale (g)\000Full: li"
+  "tres are optional. With litres the module compares them with the meter and suggests a better factor.\000, lost %u\000responds\000Last pulse lasted: %.1f ms\000Vol"
+  "tage and current meter, 3 channels.\000: filled up \000Turn was too small, try again\000Reset\000No Wi-Fi\000SD card: saving stopped\000Shunt resistor\000"
   ;
 #endif
 }  // namespace kolaj

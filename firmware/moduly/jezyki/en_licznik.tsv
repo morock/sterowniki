@@ -351,3 +351,48 @@ Brak danych	No data
 Dziala 	Running 
 Kierunek 	Heading 
 Przechyl 	Tilt 
+Wejscia	Inputs
+Dotknij nogi	Tap a pin
+Nazwa wejscia	Input name
+Ekspander, wejscia	Expander, inputs
+Wejscia z nazwami	Named inputs
+Wejscia: drzwi, zalanie, ruch, przycisk	Inputs: door, leak, motion, button
+UWAGA: za ekspanderem moga byc przekazniki, silowniki albo inne urzadzenia. Szukanie i wejscia nic nie przelaczaja, ale proba LCD tak: najpierw odlacz im zasilanie.	WARNING: relays, actuators or other devices may be behind the expander. Searching and inputs switch nothing, but the LCD test does: cut their power first.
+Ekspander: 16 wejsc i wyjsc.	Expander: 16 inputs and outputs.
+ekspander PCF8574	PCF8574 expander
+ekspander PCF8575	PCF8575 expander
+ekspander MCP23017	MCP23017 expander
+Nic tu jeszcze nie ma.	Nothing here yet.
+Dodaj czujnik ruchu na IO35	Add a motion sensor on IO35
+Zlacze P3: OUT do IO35, minus do GND, a 3,3 V ze zlacza CN1. Najwyzej 3,3 V!	Connector P3: OUT to IO35, minus to GND, 3.3 V from connector CN1. 3.3 V at most!
+IO35 jest zajete. Zwolnij go: wylacz GPS, licznik albo nasluch CAN na tym pinie.	IO35 is in use. Free it: turn off GPS, the meter or CAN listening on this pin.
+Dodaj z ekspandera	Add from an expander
+Dotknij ekspandera na liscie, potem: Wejscia. W Home Assistancie nowe wejscie pojawi sie po restarcie modulu.	Tap the expander on the list, then: Inputs. A new input shows up in Home Assistant after the module restarts.
+Styk miedzy noga i GND: zewrzyj go i patrz, ktora noga zmienia sie na 0. Potem jej dotknij.	Contact between a pin and GND: close it and see which pin changes to 0. Then tap that pin.
+Nie wybieraj nog, do ktorych sa podlaczone przekazniki albo inne wyjscia. Wyroznione: juz uzywane.	Do not pick pins with relays or other outputs connected. Highlighted: already in use.
+Szare A7 i B7 moga byc tylko wyjsciami.	Grey A7 and B7 can only be outputs.
+Teraz: 	Now: 
+IO35, zlacze P3. Czujnik ruchu po wlaczeniu zasilania rozgrzewa sie ok. minuty.	IO35, connector P3. A motion sensor warms up for about a minute after power-on.
+Odwroc dzialanie	Invert
+Komunikat: tak	Message: yes
+Komunikat: nie	Message: no
+Zapala ekran: tak	Wakes screen: yes
+Zapala ekran: nie	Wakes screen: no
+Drzwi	Door
+Okno	Window
+Zalanie	Leak
+Ruch	Motion
+Przycisk	Button
+Inne	Other
+otwarte	open
+zamkniete	closed
+WODA!	WATER!
+sucho	dry
+jest ruch	motion
+spokoj	quiet
+wcisniety	pressed
+puszczony	released
+: nie odpowiada, wejscia nie dzialaja	: not responding, inputs do not work
+: zajete przez inna funkcje, wejscia nie dzialaja	: used by another function, inputs do not work
+: znowu odpowiada	: responding again
+Wejscia: brak miejsca (najwyzej 8)	Inputs: no room (8 at most)

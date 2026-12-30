@@ -42,6 +42,7 @@ inline const char *urz_opis(const Urz &x) {
   }
   if (lcd_zn.to(x.a, x.b, x.x)) return "Wyswietlacz znakowy na ekspanderze PCF8574.";
   if (x.x == 0x3C || x.x == 0x3D) return "Ekspander PCF8574A (8 wejsc i wyjsc) albo maly wyswietlacz OLED.";
+  if (const int u = pcf_adres(x.x) ? Urzadzenia::jaki(x.x) : 0; u > UW_PCF8574) return "Ekspander: 16 wejsc i wyjsc.";
   if (pcf_adres(x.x)) return "Ekspander: 8 wejsc i wyjsc (PCF8574). Czesto siedzi z tylu wyswietlacza LCD.";
   return x.x == 0x5C                   ? "Czujnik swiatla BH1750."
          : x.x == 0x68                 ? "Zegar DS3231 z bateryjka."
@@ -66,12 +67,13 @@ inline void urz_inne_(const Urz &x, UrzDane &o) {
   if (!m.jest(x.x)) return o.d("Stan", TL("nie odpowiada"));
   o.d("Stan", TL("odpowiada"));
   if (pcf_adres(x.x)) {  // tylko odczyt: zapis przestawiłby wyjścia
-    if (!m.odbierz(x.x, b, 1)) return;
-    for (int i = 0; i < 8; i += 4) {
-      static const char *const N[2] = {"P0 - P3", "P4 - P7"};
+    const int u = Urzadzenia::jaki(x.x) ? Urzadzenia::jaki(x.x) : (int) UW_PCF8574;
+    uint16_t v = 0;
+    if (!WejI2C::czytaj(m, u, x.x, v)) return;
+    for (int i = 0; i < uw_nog(u); i += 4) {
       std::string t;
-      for (int k = 0; k < 4; k++) t += b[0] >> (i + k) & 1 ? "1 " : "0 ";
-      o.d(N[i / 4], t);
+      for (int k = 0; k < 4; k++) t += v >> (i + k) & 1 ? "1 " : "0 ";
+      o.d((noga_txt(u, i) + " - " + noga_txt(u, i + 3)).c_str(), t);
     }
     return;
   }
@@ -199,6 +201,8 @@ inline std::string buduj_urz1(lv_obj_t *l) {
   const Urz &x = urz_e.x;
   const bool moj = lcd_zn.to(x.a, x.b, x.x);
   urz_e.n = urz_e.w = urz_e.lcd = nullptr;
+  const bool eks = !moj && x.rodzaj == U_INNE && pcf_adres(x.x), we = eks && wej.l.uklad(x.a, x.b, x.x) >= 0;
+  if (eks && !we) u_opis(l, "UWAGA: za ekspanderem moga byc przekazniki, silowniki albo inne urzadzenia. Szukanie i wejscia nic nie przelaczaja, ale proba LCD tak: najpierw odlacz im zasilanie.", 0xFFD166);
   u_opis(l, (std::string(TL(urz_opis(x))) + "\n" + Urzadzenia::gdzie(x)).c_str(), 0xC8D0D8);
   lv_obj_t *k = u_rzad(l, LV_SIZE_CONTENT, &st_karta);
   lv_obj_set_flex_align(k, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -223,12 +227,15 @@ inline std::string buduj_urz1(lv_obj_t *l) {
     para(s.c_str(), A_LCD_STRONA, lcd_zn.swiatlo() ? "Zgas podswietlenie" : "Zapal podswietlenie", A_LCD_SWIATLO, LV_EVENT_CLICKED, 0);
     para(lcd_zn.male() ? "Zmien na 20x4" : "Zmien na 16x2", lcd_zn.male() ? A_LCD_DUZE : A_LCD_MALE, "Wylacz LCD", A_LCD_WYL, LV_EVENT_LONG_PRESSED, 0xB23A3A);
     u_opis(l, "Czerwone: przytrzymaj. Swieci, ale nie widac liter: pokrec niebieskim potencjometrem z tylu.");
-  } else if (x.rodzaj == U_INNE && pcf_adres(x.x)) {
+  } else if (we) {
+    u_przycisk_szer(l, "Wejscia z nazwami", LV_EVENT_CLICKED, A_WEJ_NOGI, 0x2E7D32, F12);
+  } else if (eks) {
+    u_przycisk_szer(l, "Wejscia: drzwi, zalanie, ruch, przycisk", LV_EVENT_CLICKED, A_WEJ_NOGI, 0x2E7D32, F12);
+    if (Urzadzenia::jaki(x.x) > UW_PCF8574) return odswiez_urz1(), Urzadzenia::nazwa(x);  // wyświetlacz siedzi na PCF8574
     u_opis(l, lcd_zn.wl() ? "Drugi wyswietlacz: wybor zastapi poprzedni." : urz_e.poznany == 1 ? "Tak, to wyswietlacz LCD. Przytrzymaj jego rozmiar:" : "Jest za nim wyswietlacz LCD? Przytrzymaj jego rozmiar:", urz_e.poznany == 1 ? 0x81C995 : 0x8A949E);
     if (urz_e.poznany < 1) u_przycisk_szer(l, "Sprawdz, czy to LCD", LV_EVENT_LONG_PRESSED, A_LCD_POZNAJ, 0, F12);
     if (!urz_e.poznany || urz_e.poznany == -1) u_opis(l, urz_e.poznany ? "Ekspander nie odpowiada." : "LCD nie odpowiedzial. Jesli jednak tam jest, wybierz rozmiar sam.", 0xFFD166);
     para("LCD 20x4", A_LCD_DUZE, "LCD 16x2", A_LCD_MALE, LV_EVENT_LONG_PRESSED, 0x2E7D32);
-    u_opis(l, "Nie uzywaj tego, gdy do ekspandera sa podlaczone przekazniki: moglyby sie przelaczyc.", 0xFFD166);
   }
   odswiez_urz1();
   return Urzadzenia::nazwa(x);
@@ -244,6 +251,7 @@ inline bool urz_wybierz(int i) {  // 0-11 = ostatnie szukanie, 12-23 = zapisane
 }
 inline void lcd_akcja(int a) {
   const Urz &x = urz_e.x;
+  if (x.rodzaj == U_INNE && (Urzadzenia::jaki(x.x) > UW_PCF8574 || wej.l.uklad(x.a, x.b, x.x) >= 0)) return;
   if (a == A_LCD_SWIATLO) lcd_zn.zmien_swiatlo();
   else if (a == A_LCD_STRONA) lcd_zn.zmien_strone();
   else if (a == A_LCD_WYL) lcd_zn.wylacz();
@@ -259,7 +267,8 @@ inline void lcd_akcja(int a) {
 }
 
 inline bool lcd_tu(int io, std::string &t) {  // ekran Podlaczenia
-  if (!lcd_zn.na_pinie(io) || (bateria.miernik() && (bateria.sda == io || bateria.scl == io))) return false;
+  if (!(lcd_zn.na_pinie(io) || wej.na_pinie(io)) || (bateria.miernik() && (bateria.sda == io || bateria.scl == io))) return false;
+  if (!lcd_zn.na_pinie(io)) return t = TL("Ekspander, wejscia"), true;
   t = std::string(lcd_zn.nazwa()) + (lcd_zn.sda() == io ? " (SDA)" : " (SCL)");
   return true;
 }

@@ -159,8 +159,11 @@ esphome:
     - lista_urz.h
     - lcd_znaki.h
     - lcd_i2c.h
+    - we_lista.h
+    - we_i2c.h
     - urzadzenia.h
     - urz_ekran.h
+    - we_ekran.h
     - gry.h
     - wyniki.h
     - osoby.h
@@ -1161,7 +1164,13 @@ interval:
             const bool wolno = !mierzy && !monitor.trwa() && !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
             oszczedzanie.umie_spac = SEN_UMIE && sync_modul.rola == M_ODBIOR && !oszczedzanie.czuwa();
             if (bud_okno || pobor.trwa() || (byl >= 2 && swieci)) oszczedzanie.pokaz(ms);  // zapalił go dotyk, ostrzeżenie, budzik albo Home Assistant
-            const int st = oszczedzanie.tick(ms, bezczynny, na_bat, id(wygaszanie).state, bateria.oszczedza(), wolno);
+            #ifdef Z_BME
+            if (wej.swiec()) wej_ruch = ms | 1;
+            const uint32_t spokoj = wej_ruch ? std::min(bezczynny, ms - wej_ruch) : bezczynny;  // czujnik ruchu działa jak dotknięcie ekranu
+            #else
+            const uint32_t spokoj = bezczynny;
+            #endif
+            const int st = oszczedzanie.tick(ms, spokoj, na_bat, id(wygaszanie).state, bateria.oszczedza(), wolno);
             pogoda::przygaszony = st == 1 ? oszczedzanie.u.jasnosc : 0;
             if (st != byl) {
               if (st >= 2) {
@@ -2328,6 +2337,8 @@ script:
             case A_CAN: kui.skad = id(ekran); panel_www.na_chwile(); otworz(E_CAN); return;
             case A_CAN_WL: case A_CAN_ZAPIS: case A_CAN_ZNAK: case A_CAN_STRONA: case A_CAN_ZMIANY: case A_CAN_SAM: can_akcja(a); return;
             #endif
+            case A_WEJ: otworz(E_WEJ); return;
+            case A_WEJ_NOGI ... A_WEJ_OST: if (const int e = wej_akcja(a)) otworz(e); return;
             case A_RUCH: kui.skad = id(ekran); otworz(E_RUCH); return;
             case A_RUCH_KAL: case A_RUCH_N: case A_RUCH_ODWR: case A_RUCH_POZIOM: case A_RUCH_OBROC: case A_RUCH_DRUGI: ruch_akcja(a); return;
             #endif
@@ -2443,6 +2454,12 @@ script:
                 if (!jazda.ustaw_kod(wpis.t)) return tytul(TL("Kod ma min. 6 znakow"));
                 wpis.t.clear();
                 return otworz(E_GPS);
+              }
+              #endif
+              #ifdef Z_BME
+              if (wpis.co == W_WEJSCIE) {
+                if (wej.l.jest(wpis.nr)) wej.l.nazwij(wpis.nr, wpis.t), wej.zapisz();
+                return otworz(E_WEJ1);
               }
               #endif
               if (wpis.co == W_MIASTO) {

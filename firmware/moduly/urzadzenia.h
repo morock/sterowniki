@@ -19,6 +19,7 @@
 #include "czujnik_bme.h"
 #include "ruch.h"
 #include "lcd_i2c.h"
+#include "we_i2c.h"
 #include "ekrany.h"
 #include "lista_urz.h"
 #include "wejscia.h"
@@ -128,7 +129,7 @@ class Urzadzenia {
         continue;  // tu siedzi miernik baterii - znajdzie go szukanie I2C
       }
       #ifdef Z_BME
-      if (bme.na_pinie(io) || ruch.na_pinie(io) || lcd_zn.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
+      if (bme.na_pinie(io) || ruch.na_pinie(io) || lcd_zn.na_pinie(io) || wej.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
       #endif
       pogoda::czujniki.odblokuj_pin(p);
       const bool dzialal = pogoda::dht_ok[p];
@@ -149,7 +150,7 @@ class Urzadzenia {
     #ifdef Z_BME
     for (int p = 0; p < 2; p++) {
       const int io = pogoda::czujniki.io(p);
-      if ((bme.na_pinie(io) || ruch.na_pinie(io) || lcd_zn.na_pinie(io)) && std::find(piny, piny + ile, io) == piny + ile) piny[ile++] = io;
+      if ((bme.na_pinie(io) || ruch.na_pinie(io) || lcd_zn.na_pinie(io) || wej.na_pinie(io)) && std::find(piny, piny + ile, io) == piny + ile) piny[ile++] = io;
     }
     #endif
     bool uzyty[40] = {};
@@ -222,6 +223,15 @@ class Urzadzenia {
     if (!x.b) return esphome::str_sprintf("IO%d", (int) x.a);
     return esphome::str_sprintf("SDA IO%d, SCL IO%d, 0x%02X", (int) x.a, (int) x.b, (unsigned) x.x);
   }
+  #ifdef Z_BME
+  struct Eks { uint8_t adres, rodzaj; };
+  static inline Eks uklad[16] = {};  // ekspandery rozpoznane przy szukaniu (we_lista.h)
+  static uint8_t jaki(uint8_t x) {
+    for (const auto &u : wej.l.z.uk)
+      if (u.rodzaj && u.rodzaj != UW_PIN && u.adres == x) return u.rodzaj;
+    return uklad[x & 15].adres == x ? uklad[x & 15].rodzaj : 0;
+  }
+  #endif
   // układ znany, ale program jeszcze z niego nie korzysta
   static bool obcy(const Urz &x) {
     #ifdef Z_BME
@@ -272,6 +282,9 @@ class Urzadzenia {
     return jest;
   }
   uint8_t rozpoznaj_(MiekkieI2C &m, int d, int c, uint8_t x) {
+    #ifdef Z_BME
+    if (pcf_adres(x)) return uklad[x & 15] = {x, (uint8_t) WejI2C::poznaj(m, x)}, U_INNE;  // sam odczyt: za ekspanderem mogą być przekaźniki
+    #endif
     uint16_t a = 0, b = 0;
     const bool trzy = x >= 0x40 && x <= 0x43 && m.czytaj(x, 0xFE, a) && m.czytaj(x, 0xFF, b) && a == 0x5449 && b == 0x3220;
     if (trzy || ((x == 0x40 || x == 0x41 || x == 0x44 || x == 0x45) && m.pisz(x, 0, 0x8000) && m.czytaj(x, 0, a) && a == 0x399F)) {
@@ -293,6 +306,9 @@ class Urzadzenia {
     return U_INNE;
   }
   static const char *inny_(uint8_t x) {
+    #ifdef Z_BME
+    if (const uint8_t r = pcf_adres(x) ? jaki(x) : 0) return r == UW_PCF8574 ? TL("ekspander PCF8574") : r == UW_PCF8575 ? TL("ekspander PCF8575") : TL("ekspander MCP23017");
+    #endif
     return x == 0x23             ? TL("ekspander PCF8574/8575 albo BH1750")
            : x >= 0x20 && x <= 0x27 ? TL("ekspander PCF8574/8575")
            : x == 0x38            ? TL("AHT10/AHT20 albo PCF8574A")
@@ -364,3 +380,4 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
 
 }  // namespace kolaj
 #include "urz_ekran.h"
+#include "we_ekran.h"
