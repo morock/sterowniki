@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.94.6"
+  wersja: "0.94.7"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -207,6 +207,19 @@ esphome:
               *w = id(lbl_n1);
             }
             ESP_LOGI("pamiec", "Ukryte napisy: zwolnione %d B", (int) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) - przed));
+            #ifndef CONFIG_SPIRAM
+            {  // v0.95: ESPHome zaokrągla buffer_size: 5% do 1/8 ekranu (19 kB na 2,8"), więc bufor rysowania wymieniamy na 1/20
+              lv_display_t *d = lv_display_get_default();
+              lv_draw_buf_t *b = lv_display_get_buf_active(d);
+              const uint32_t linia = lv_display_get_horizontal_resolution(d) * 2, ile = (lv_display_get_vertical_resolution(d) / 20 & ~1u) * linia;
+              void *stary = b->unaligned_data, *nowy = b->data_size > ile ? lv_malloc(ile) : nullptr;
+              if (nowy) {
+                ESP_LOGI("pamiec", "Bufor ekranu: %u B zamiast %u", (unsigned) ile, (unsigned) b->data_size);
+                lv_display_set_buffers(d, nowy, nullptr, ile, LV_DISPLAY_RENDER_MODE_PARTIAL);
+                lv_free(stary);
+              }
+            }
+            #endif
     # v0.42: pozycje kotła tylko w module kotła - Home Assistant i strona WWW dostają o ok. 60 pozycji mniej.
     # Przed startem API (domyślny priorytet 600), po wczytaniu roli z pamięci.
     - priority: 600
