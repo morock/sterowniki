@@ -1,0 +1,7 @@
+# Podział z programem awaryjnym dla modułu, który dostał program przez Wi-Fi na starym podziale (kocioł, odczytany 30.12.2026).
+# nvs, otadata i spiffs (historia, moduly/pamiec.h) zostają na dotychczasowych adresach, więc ustawienia i historia zostają.
+nvs,      data, nvs,     0x9000,   0x5000
+otadata,  data, ota,     0xe000,   0x2000
+awaryjny, app,  factory, 0x10000,  0x100000
+app0,     app,  ota_0,   0x110000, 0x2a0000
+spiffs,   data, spiffs,  0x3b0000, 0x50000

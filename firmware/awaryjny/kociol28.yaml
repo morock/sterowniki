@@ -1,5 +1,6 @@
 # Program awaryjny dla modułu przy kotle. Nazwa taka sama jak w ../moduly/kociol28.yaml, żeby adres się nie zmieniał.
 substitutions:
+  podzial_csv: podzial_kociol.csv
   device_name: kociol28
   friendly_name: Kocioł
 packages:

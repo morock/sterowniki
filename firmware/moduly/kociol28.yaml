@@ -3,6 +3,7 @@
 #   Od 0.84 podział pamięci z programem awaryjnym: ../awaryjny/kociol28.yaml, kolejność w ../awaryjny/README.md
 substitutions:
   podzial_plik: podzial_awaryjny.yaml
+  podzial_csv: podzial_kociol.csv   # stary podział: ustawienia pod 0x9000, historia pod 0x3b0000
   jezyki_plik: jezyk_en.yaml
   zdalny_plik: zdalny.yaml
   device_name: kociol28

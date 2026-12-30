@@ -1,5 +1,8 @@
 # Podział z programem awaryjnym (v0.50): 2,5 MB na program główny, 1 MB na awaryjny (../awaryjny/README.md).
 # Moduł musi mieć najpierw wgrany program awaryjny i zmieniony podział.
+substitutions:
+  podzial_csv: podzial_awaryjny.csv   # moduł z danymi gdzie indziej ma swój (podzial_kociol.csv)
+
 esphome:
   build_flags:
     - -DZ_AWARYJNYM
@@ -20,7 +23,7 @@ esphome:
         }
 
 esp32:
-  partitions: podzial_awaryjny.csv
+  partitions: ${podzial_csv}
 
 # po 5 nieudanych startach ESPHome sam przechodzi do programu awaryjnego
 safe_mode:

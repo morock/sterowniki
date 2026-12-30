@@ -311,7 +311,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - Układ kafelków ma od 0.84 14 pozycji (`Kafle::Zapis` wersja 2); zapis z 0.83 jest przenoszony.
 - **Kocioł (decyzja właściciela 28.12.2026):** gdy 0.84 przejdzie testy, kocioł dostaje najnowszą wersję razem z programem awaryjnym.
   29.12.2026 właściciel zdecydował: od razu, z tymi samymi dodatkami co Mobilna1 (jeden program, włączany w ustawieniach). Na kotle Info → EEPROM
-  pokazuje 322560 B zamiast 451584 B, więc `nvs` leży tam inaczej: najpierw odczytać podział ze strony programu awaryjnego 1.7, potem własny plik podziału.
+  pokazuje 322560 B zamiast 451584 B. Odczyt ze strony awaryjnego 1.7 (30.12): `nvs` 0x9000/20 kB (ustawienia), `spiffs` 0x3B0000/320 kB (historia, licznik kotła
+  i reszta przez `pamiec.h`). Dlatego kocioł ma własny `podzial_kociol.csv` (`podzial_csv` w obu plikach `kociol28.yaml`); zwykły `podzial_awaryjny.csv` skasowałby jedno i drugie.
 
 ## Układ kafelków i praca czujników (0.83, tam, gdzie jest `Z_REK_OT`)
 - `kafelki.h` (logika), `praca_czujnikow.h` (logika), `kafelki_ekran.h` (ekrany 57-60, dołączany w środku `ekrany.h`). Test: `narzedzia/test_kafelki.cpp`. Zwykła 2,8" ze strony ich nie ma: zostało tam ok. 200 B.

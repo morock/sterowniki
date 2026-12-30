@@ -8,6 +8,7 @@
 substitutions:
   wersja_awaryjna: "1.7"
   sprzet_plik: awaryjny_cyd.yaml
+  podzial_csv: podzial_awaryjny.csv   # ten sam co w programie głównym
   # awaryjny_dom.yaml = sieci i hasła z secrets.yaml, wgrywanie z ESPHome;
   # awaryjny_publiczny.yaml = bez haseł, sieci z pamięci modułu, sam pobiera program ze strony
   odmiana_plik: awaryjny_dom.yaml
