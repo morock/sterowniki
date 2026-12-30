@@ -275,6 +275,7 @@ class Bateria {
   float v = NAN, i = NAN, w = NAN;  // V; mA (dodatni = bateria oddaje prąd); W
   float proc = NAN, sr_i = NAN;     // %; prąd uśredniony z ok. minuty
   float vmin = NAN, vmax = NAN;
+  bool (*wspolny)(int io) = nullptr;  // pin zajęty przez inny układ I2C (BMP280), więc miernik może być obok
   int pin_scl = 22;                 // z pliku modułu (ina_scl)
   int sda = 23, scl = 22;
   bool trzy = false;                // INA3221
@@ -378,7 +379,6 @@ class Bateria {
 
   // v0.25: miejsce zapisane przez szukanie urządzeń - bez szukania
   void ustal(int d, int c, uint8_t x, bool t3) {
-    pin_scl = d == 23 ? c : d;
     {
       MiekkieI2C m(d, c);
       m.pisz(x, 0, t3 ? 0x7727 : 0x3FFF);
@@ -589,6 +589,7 @@ class Bateria {
   Cykl cykle_[CYKLOW] = {};
   int cykle_ile_ = 0, cykle_nastepny_ = 0;
   static const uint32_t MAGIC = 0x42415431;  // "BAT1"
+  bool byl_ = false;  // sda, scl = miejsce, w którym miernik już odpowiadał
   bool pelna_ = false, czas_znany_ = false;
   void ucz_(time_t teraz, bool czas_ok, uint32_t ms, float dt) {
     if (czas_ok && !czas_znany_) {  // czas snu albo wyłączenia liczymy, gdy znana jest godzina
@@ -617,43 +618,52 @@ class Bateria {
     };
     nauka.ladowarka = [this](float, float) { ladowarka_nowa = true; };
   }
+  // pin złącza czujników wolny dla miernika (albo jego własny sprzed zgubienia)
+  bool wolny_(int io) const {
+    for (int p = 0; p < 2; p++)
+      if (pogoda::czujniki.io(p) == io)
+        return !pogoda::czujniki.nasluch(p) && pogoda::czujniki.tryb(p) == pogoda::PIN_SZUKAM &&
+               (!pogoda::czujniki.zajety(p) || (byl_ && (sda == io || scl == io)) || (wspolny && wspolny(io)));
+    return true;
+  }
   bool szukaj_() {
-    static const uint8_t A[4] = {0x40, 0x41, 0x44, 0x45};
     // SCL na zwykłym pinie (z pliku albo zapisu), a potem na drugim możliwym (IO22 <-> IO19):
     // przełożony przewód znajduje się sam. Drugi pin tylko, gdy nie pracuje na nim czujnik.
     const int inny = pin_scl == 22 ? 19 : 22;
-    bool wolny = true;
-    for (int p = 0; p < 2; p++)
-      if (pogoda::czujniki.io(p) == inny && (pogoda::czujniki.nasluch(p) || pogoda::czujniki.tryb(p) != pogoda::PIN_SZUKAM)) wolny = false;
-    for (int proba = 0; proba < (wolny ? 4 : 2); proba++) {
-      const int scl_ = proba < 2 ? pin_scl : inny, zamiana = proba & 1;
-      const int d = zamiana ? scl_ : 23, c = zamiana ? 23 : scl_;
-      MiekkieI2C m(d, c);
-      // INA3221 przedstawia się numerem producenta i układu
-      for (uint8_t x = 0x40; x <= 0x43; x++) {
-        uint16_t pr = 0, nr = 0;
-        if (!m.jest(x) || !m.czytaj(x, 0xFE, pr) || !m.czytaj(x, 0xFF, nr) || pr != 0x5449 || nr != 0x3220) continue;
-        m.pisz(x, 0, 0x7727);  // trzy kanały, średnia z 64 pomiarów (ok. 0,4 s)
-        trzy = true;
-        kanal = 0;
-        znaleziono_(d, c, x);
-        return true;
-      }
-      for (uint8_t x : A) {
-        uint16_t r = 0;
-        if (!m.jest(x)) continue;
-        // konfiguracja po resecie ma stałą wartość 0x399F - pewność, że to INA219
-        const bool ina = m.pisz(x, 0, 0x8000) && m.czytaj(x, 0, r) && r == 0x399F;
-        ESP_LOGI("bateria", "SDA IO%d, SCL IO%d: adres 0x%02X, konfiguracja 0x%04X%s", d, c, x, r, ina ? " = INA219" : "");
-        if (!ina) continue;
-        m.pisz(x, 0, 0x3FFF);  // 32 V, 320 mV na boczniku, średnia ze 128 pomiarów
-        trzy = false;
-        znaleziono_(d, c, x);
-        return true;
-      }
-    }
-    if (!zglosil_brak_) ESP_LOGW("bateria", "INA219 / INA3221 nie odpowiada na IO23 / IO%d", pin_scl);
+    if (para_(23, pin_scl) || para_(pin_scl, 23)) return true;
+    if (wolny_(inny) && (para_(23, inny) || para_(inny, 23))) return true;
+    // v0.85: cały miernik na złączu czujników CN1 (IO27 i IO22), w obu kolejnościach
+    const int a = pogoda::czujniki.io(1), b = pogoda::czujniki.io(0);
+    if (a > 0 && b > 0 && wolny_(a) && wolny_(b) && (para_(a, b) || para_(b, a))) return true;
+    if (!zglosil_brak_) ESP_LOGW("bateria", "INA219 / INA3221 nie odpowiada (SCL IO%d)", pin_scl);
     zglosil_brak_ = true;
+    return false;
+  }
+  bool para_(int d, int c) {
+    static const uint8_t A[4] = {0x40, 0x41, 0x44, 0x45};
+    MiekkieI2C m(d, c);
+    // INA3221 przedstawia się numerem producenta i układu
+    for (uint8_t x = 0x40; x <= 0x43; x++) {
+      uint16_t pr = 0, nr = 0;
+      if (!m.jest(x) || !m.czytaj(x, 0xFE, pr) || !m.czytaj(x, 0xFF, nr) || pr != 0x5449 || nr != 0x3220) continue;
+      m.pisz(x, 0, 0x7727);  // trzy kanały, średnia z 64 pomiarów (ok. 0,4 s)
+      trzy = true;
+      kanal = 0;
+      znaleziono_(d, c, x);
+      return true;
+    }
+    for (uint8_t x : A) {
+      uint16_t r = 0;
+      if (!m.jest(x)) continue;
+      // konfiguracja po resecie ma stałą wartość 0x399F - pewność, że to INA219
+      const bool ina = m.pisz(x, 0, 0x8000) && m.czytaj(x, 0, r) && r == 0x399F;
+      ESP_LOGI("bateria", "SDA IO%d, SCL IO%d: adres 0x%02X, konfiguracja 0x%04X%s", d, c, x, r, ina ? " = INA219" : "");
+      if (!ina) continue;
+      m.pisz(x, 0, 0x3FFF);  // 32 V, 320 mV na boczniku, średnia ze 128 pomiarów
+      trzy = false;
+      znaleziono_(d, c, x);
+      return true;
+    }
     return false;
   }
   // skończony cykl: do pamięci modułu (10 ostatnich) i na kartę SD (wszystkie)
@@ -710,7 +720,8 @@ class Bateria {
     sda = d;
     scl = c;
     adres = x;
-    pin_scl = d == 23 ? c : d;
+    if (d == 23 || c == 23) pin_scl = d == 23 ? c : d;  // para na CN1 nie zmienia zwykłego miejsca
+    byl_ = true;
     bledy_ = 0;
     for (int p = 0; p < 2; p++)  // pin czujnika zajęty przez miernik nie szuka już DHT / DS
       if (pogoda::czujniki.io(p) == d || pogoda::czujniki.io(p) == c) pogoda::czujniki.zajmij(p);

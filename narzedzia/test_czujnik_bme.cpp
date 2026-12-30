@@ -57,6 +57,7 @@ struct {
   bool wl = false, adc = false;
   int sda = 23, scl = 19;
   bool jest() { return wl; }
+  bool (*wspolny)(int) = nullptr;
 } bateria;
 struct {
   void log(int, const std::string &t) { printf("      dziennik: %s\n", t.c_str()); }

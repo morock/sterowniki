@@ -30,6 +30,9 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.85 - 2026-12-30 (testowa, miernik na złączu czujników)
+  - INA219 i INA3221 działają też na złączu CN1 (IO27 i IO22). Zamienione SDA i SCL moduł rozpoznaje sam. Także w programie awaryjnym.
+
 v0.84 - 2026-12-28 (testowa, licznik i klucz)
   - Licznik paliwa, węgla, wody, gazu, prądu, drogi i godzin (Menu, Licznik) na 2,8" z programem awaryjnym.
   - Klucz synchronizacji wkleja się na stronie /klucz modułu; strona od razu mówi, czy go zapisano.

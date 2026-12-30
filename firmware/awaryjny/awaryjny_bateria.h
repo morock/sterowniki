@@ -1,4 +1,4 @@
-// Miernik baterii w programie awaryjnym: INA219 albo INA3221 na tych samych pinach co w programie głównym (SDA IO23, SCL IO22 albo IO19).
+// Miernik baterii w programie awaryjnym: INA219 albo INA3221 na tych samych pinach co w programie głównym (SDA IO23, SCL IO22 albo IO19; od 1.7 także IO27 i IO22).
 #pragma once
 #include <cmath>
 #include "nvs.h"
@@ -37,8 +37,9 @@ class AwMiernik {
   uint8_t adres_ = 0;
   bool trzy_ = false;
   bool szukaj_() {
-    for (int p = 0; p < 4; p++) {
-      const int inny = p < 2 ? 22 : 19, d = p & 1 ? inny : 23, c = p & 1 ? 23 : inny;
+    static const uint8_t PARY[6][2] = {{23, 22}, {22, 23}, {23, 19}, {19, 23}, {27, 22}, {22, 27}};  // od 1.7 także złącze CN1
+    for (const auto &p : PARY) {
+      const int d = p[0], c = p[1];
       MiekkieI2C m(d, c);
       for (uint8_t x = 0x40; x <= 0x45; x++) {
         uint16_t pr = 0, nr = 0;

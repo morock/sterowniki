@@ -86,7 +86,7 @@ nie aktualizuje: plik wgrywa się ręcznie na ekranie Naprawa albo przez USB.
 
 ## Bateria i sieć
 
-Miernik INA219 / INA3221 na tych samych pinach co w programie głównym (SDA IO23, SCL IO22 albo IO19); kalibracja
+Miernik INA219 / INA3221 na tych samych pinach co w programie głównym (SDA IO23, SCL IO22 albo IO19) i na złączu CN1 (IO27, IO22), z zamienionymi SDA / SCL włącznie; kalibracja
 i pojemność z jego ustawień, tylko do odczytu. Procent liczony z samego napięcia. Wykresy 24 h, 7 i 30 dni to
 zapis programu głównego (0.52 lub nowszy) i kończą się na jego ostatnim wpisie, a „5 minut" jest z tej chwili.
 Test połączenia pyta router i 1.1.1.1 oraz sprawdza DNS na `example.com`.

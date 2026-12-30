@@ -36,7 +36,8 @@ class CzujnikBme {
   bool na_pinie(int io) const { return wykryty() && (z_.sda == io || z_.scl == io); }
   float zmiana3h() const { return zmiana_; }  // hPa, NAN = jeszcze nie wiadomo
 
-  void start() {
+  void start();
+  void start_() {
     size_t r = sizeof(z_);
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_urz", NVS_READONLY, &h) != ESP_OK) return;
@@ -115,6 +116,7 @@ class CzujnikBme {
     int8_t miejsce;
     uint8_t zapas[3];
   };
+  bool moj_io_(int io) const { return z_.sda == io || z_.scl == io; }
   // pin złącza czujników używany tylko przez ten układ (miernik baterii na tej samej parze zostaje właścicielem)
   bool moj_(int p) const {
     const int io = pogoda::czujniki.io(p);
@@ -194,6 +196,10 @@ class CzujnikBme {
   float suma_ = 0, zmiana_ = NAN;
 };
 inline CzujnikBme bme;
+inline void CzujnikBme::start() {
+  start_();
+  bateria.wspolny = [](int io) { return bme.z_.adres && bme.moj_io_(io); };
+}
 
 }  // namespace kolaj
 #endif

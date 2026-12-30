@@ -257,11 +257,14 @@ def bateria_h(t):
     # miernik baterii: SDA IO26, SCL IO27 (zamiast IO23 / IO22 lub IO19)
     t = z("  int pin_scl = 22; ", f"  int pin_scl = {BAT_SCL}; ")
     t = z("  int sda = 23, scl = 22;", f"  int sda = {BAT_SDA}, scl = {BAT_SCL};")
-    t = z("    pin_scl = d == 23 ? c : d;\n", f"    pin_scl = d == {BAT_SDA} ? c : d;\n", 2)
-    t = z("    const int inny = pin_scl == 22 ? 19 : 22;\n", "    const int inny = pin_scl;  // 4,3\": bez drugiego pinu SCL\n")
-    t = z("      const int d = zamiana ? scl_ : 23, c = zamiana ? 23 : scl_;\n",
-          f"      const int d = zamiana ? scl_ : {BAT_SDA}, c = zamiana ? {BAT_SDA} : scl_;\n")
-    t = z("nie odpowiada na IO23 / IO%d", f"nie odpowiada na IO{BAT_SDA} / IO%d")
+    t = z("    if (d == 23 || c == 23) pin_scl = d == 23 ? c : d;", f"    pin_scl = d == {BAT_SDA} ? c : d;")
+    t = z("    if (para_(23, pin_scl) || para_(pin_scl, 23)) return true;\n",
+          f"    if (para_({BAT_SDA}, pin_scl) || para_(pin_scl, {BAT_SDA})) return true;\n")
+    # 4,3": bez drugiego pinu SCL i bez złącza CN1
+    t = z("    const int inny = pin_scl == 22 ? 19 : 22;\n", "")
+    t = z("    if (wolny_(inny) && (para_(23, inny) || para_(inny, 23))) return true;\n", "")
+    t = z("    const int a = pogoda::czujniki.io(1), b = pogoda::czujniki.io(0);\n", "")
+    t = z("    if (a > 0 && b > 0 && wolny_(a) && wolny_(b) && (para_(a, b) || para_(b, a))) return true;\n", "")
     return t
 
 

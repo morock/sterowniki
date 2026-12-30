@@ -24,7 +24,7 @@ Stan na 24.12.2026. Zbiór najważniejszych rzeczy dla następnych sesji. Szczeg
 | Moduł | Adres 192.168.1.x | Płytka | Rola, uwagi |
 |---|---|---|---|
 | TestTel (TT) | zmienny | CYD 2,8", …42664c | dawny domowy Bociek; testuje drogę zwykłego użytkownika: instalacja ze strony i aktualizacje z sieci (wersja przenośna, kanał testowy). Nie wgrywać po kablu ani przez OTA |
-| Kocioł | .193 | CYD 2,8" | licznik podajnika, zasobnik, temperatury |
+| Kocioł | .193 | CYD 2,8" | licznik podajnika, zasobnik, temperatury; od 30.12 0.84 z programem awaryjnym 1.7 i własnym podziałem |
 | PogPraca | .106 | CYD 2,8" | **testowy**, bateria INA219 |
 | Mobilna1 | .81 | CYD 2,8" | **testowy**, przenośny, bateria INA3221 |
 | PogPiwnica / Webasto / Samochod | .187 / .194 / .83 | CYD 2,8" | odbiór i własne czujniki |
@@ -171,6 +171,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Karta SD i INA mają wspólny IO23, dlatego zapis i pomiar idą po kolei w pętli programu.
 - **Pułapka `l32r: literal target out of range`:** `main.cpp` jest za duży, stałe leżą za daleko od kodu. Na Mobilna1 rozwiązuje to `duzy_program.yaml` (składnik `skladniki/duzy_program`, flaga tylko dla C++). Od 0.58 także w wersjach publicznych 2,8" i 3,5" rezyst. (dodaje go `generuj_moduly.py`); domowe wersje na zwykłym ESP32 mogą go potrzebować przy następnym wzroście.
   Nie dawać `-Wa,--text-section-literals` w `build_flags`: zmienia też asembler ESP-IDF.
+- **Piny miernika (v0.85, `szukaj_` w `bateria.h`):** IO23 z IO19 / IO22, potem całe złącze CN1 (IO27, IO22), zawsze w obu kolejnościach, tylko gdy na pinie nie ma DHT22, GPS ani licznika. BMP280 może być na tej samej parze.
+  Do 0.84 na CN1 znajdowało go tylko ręczne Szukaj, a po zgubieniu już nie wracał. Test: `narzedzia/test_miernik_piny.cpp`.
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
   zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).
 - **Aktualizacja ze strony** (`nowosci.h`, tylko wersja publiczna): ESPHome uruchamia `on_update_available` tylko przy przejściu w stan "jest aktualizacja", po błędzie już nie,

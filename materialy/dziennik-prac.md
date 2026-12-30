@@ -275,3 +275,5 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 29.12, rano: rekuperator od 28.12 20:15 nie odsyła odpowiedzi OpenTherm do ESP32 (pewnie przewód odbioru), ale biegi przyjmuje; właściciel włączył bieg 2 z Home Assistanta. Od 21:11 do rana stał (wyłączony na 7"), CO2 rano ok. 2200 ppm.
 - 29.12: przygotowany program KC868-A6 0.3.0 z OpenTherm w gnieździe Serial (IO12 nadawanie, IO13 odbiór). Kompilacja i test ekranów, na płytce niesprawdzony.
 - 29.12, ok. 23:58: KC868-A6 0.3.0 wgrany przez Wi-Fi. Wstał, BMP180 i PCA9685 działają, wolny RAM 144 kB (min 93). Adapter OpenTherm jeszcze niepodłączony („Cisza na linii”).
+- 30.12, ok. 1:08-1:30: moduł kotła przez Wi-Fi z 0.72 na 0.84 z programem awaryjnym 1.7 i własnym podziałem pamięci. Ustawienia, historia i liczniki zostały, zasobnik 250 kg, ekspander i czujniki czytają. Wolny RAM po kilku minutach 44 kB (min 29).
+- 30.12: na gałęzi 0.85, miernik INA219 / INA3221 na złączu CN1 z zamienionymi przewodami (program główny i awaryjny). Testy na komputerze, na płytce niesprawdzone.
