@@ -180,6 +180,8 @@ class Rekuperator {
   uint32_t wstrzymaj_do = 0;  // test przekaźników biegów: do tej chwili (millis) bez przypominania co 10 s
   std::function<bool()> przekazniki_ok;  // YAML: przekaźniki na ekspanderze odpowiadają (puste = na GPIO)
 
+  uint8_t domyslne[REK_PUNKTOW] = {5, 6, 1, 7};  // czujniki na nowym module: DS1 czerpnia, DS2 nawiew, DHT1 wyciąg, DS3 wyrzut
+
   // ---------- start ----------
   void init(int tryb_z_panelu) {
     pref_ = esphome::global_preferences->make_preference<RekUst>(0x52454B53u);  // "REKS"
@@ -187,10 +189,9 @@ class Rekuperator {
     if (!ok) {
       memset(&d.u, 0, sizeof(d.u));
       d.u.magic = REK_MAGIC;
-      const uint8_t Z[REK_PUNKTOW] = {5, 6, 1, 7};  // DS1 czerpnia, DS2 nawiew, DHT1 wyciąg, DS3 wyrzut
       const int16_t P[3] = {70, 100, 150}, G[HARM_N] = {480, 840, 1080, 1200, 0, 0};
       const int8_t T[HARM_N] = {1, 2, 1, 4, -1, -1};
-      memcpy(d.u.zrodlo, Z, sizeof(Z));
+      memcpy(d.u.zrodlo, domyslne, sizeof(d.u.zrodlo));
       memcpy(d.u.przeplyw, P, sizeof(P));
       memcpy(d.u.harm_godz, G, sizeof(G));
       memcpy(d.u.harm_tryb, T, sizeof(T));
