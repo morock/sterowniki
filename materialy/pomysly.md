@@ -442,3 +442,9 @@ Kolejność prac:
 
 ### Próby prosto z domowego komputera (od 0.94, ustalone 30.12)
 - `narzedzia/proba_m1.py`: komputer w domu buduje wersję z gałęzi i wgrywa ją na moduł do prób (raz po kablu program awaryjny ze stałym hasłem, potem Wi-Fi). Na GitHub trafiają dopiero sprawdzone wersje. Numery prób: 0.93.1, 0.93.2.
+
+### Ustawienia → „Aktualizacje” (pomysł z 30.12)
+- Jeden nowy klawisz w Ustawieniach zbiera wszystko o aktualizacjach: moja wersja i wersja na stronie, „Sprawdz aktualizacje”, „Aktualizuj” / „Pozniej”, „Aktualizuj automatycznie”, „Nowosci miedzy modulami”, historia „Co nowego”, wersja programu awaryjnego. Znikają z dotychczasowych miejsc (Moduł, Sieć i pogoda, Info).
+- Po znalezieniu nowej wersji moduł pokazuje, co się zmieni: wszystkie wpisy od wersji posiadanej do nowej (np. 0.90 → 0.93 = zmiany 0.91, 0.92 i 0.93), najnowsze na górze. Dopiero pod spodem „Aktualizuj”.
+- Skąd dane: mały plik ze zmianami ostatnich wersji (PL i EN) obok manifest.json w tym samym kanale; robi go `narzedzia/zmiany.py`. Pobierany tylko po sprawdzeniu aktualizacji (jedno połączenie https, RAM), bez niego aktualizacja działa jak dotąd.
+- Zwykła płytka 2,8" nie ma na to miejsca (ok. 0,5 kB wolnego): tylko wersje z programem awaryjnym.
