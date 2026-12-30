@@ -1,6 +1,7 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
-v0.95
+v0.94.8
+  - More free memory: smaller screen buffer, module list allocated on demand.
   - Up to 8 DHT22 sensors on an MCP23017 expander: found automatically, readings on the screen and in Home Assistant.
 
 v0.94
