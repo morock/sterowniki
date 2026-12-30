@@ -295,3 +295,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12: rekuperator przełożony na KC868-A6 (OpenTherm działa, .55 odłączony), A6 widoczna dla ekranów. Kolejność czujników według odczytów na postoju i po poprawce właściciela: czerpnia DHT 2, nawiew DHT 1, wyciąg DHT 4, wyrzut DHT 3 (odzysk 79 % na biegu 1). Domyślne czujniki A6 to teraz DHT, nie DS18B20 (wejdzie z następną wersją A6).
 - 30.12: 0.90 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: GPS na IO35, wybór kompasu, VP230.
 - 30.12: 0.91 gotowa na gałęzi: klawisz „Podłączone”, wspólna ikona szukania, podpowiedź przy milczącym BMP280, odczyt I2C czeka na wolno rosnącą linię zegara. Emulator bez awarii, na płytce niesprawdzona.
+- 30.12: 0.91 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: ekran „Podłączone” z samym BMP280.
