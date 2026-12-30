@@ -30,6 +30,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.88 - 2026-12-30 (testowa)
+  - Czujnik BMP180 i dwa czujniki cisnienia naraz.
+  - Kompas GY-271 i zyroskop MPU6050: ekran Kompas i przechyl, takze w Samochodzie.
+  - Cisnienie na ekranach glownych.
+
 v0.87 - 2026-12-30 (testowa)
   - Licznik i Samochod jako funkcja modulu z wlasnym ekranem glownym.
   - Funkcja modulu: wszystkie funkcje w jednym miejscu, jeden klawisz Rekuperator.

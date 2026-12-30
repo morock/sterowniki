@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.87"
+  wersja: "0.88"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -126,6 +126,8 @@ esphome:
     - pilot.h
     - bme280.h
     - czujnik_bme.h
+    - ruch_czip.h
+    - ruch.h
     - gps.h
     - gps_siec.h
     - gps_wysylka.h
@@ -139,6 +141,7 @@ esphome:
     - praca_czujnikow.h
     - ekrany.h
     - kafelki_ekran.h
+    - ruch_ekran.h
     - licznik_ekran.h
     - wykres_sd.h
     - blokada.h
@@ -2299,6 +2302,11 @@ script:
             case A_BAT_ZERUJ: bateria.zeruj(koc.teraz); odswiez_podrzedna(); return tytul(TL("Liczniki wyzerowane"));
             case A_BATUST: otworz(E_BATUST); return;
             case A_CISWYK: kui.skad = id(ekran); otworz(E_CISWYK); return;
+            #ifdef Z_BME
+            case A_CIS_ZAMIEN: bme.zamien(); lv_async_call(przebuduj, nullptr); return;
+            case A_RUCH: kui.skad = id(ekran); otworz(E_RUCH); return;
+            case A_RUCH_KAL: case A_RUCH_N: case A_RUCH_ODWR: case A_RUCH_POZIOM: case A_RUCH_OBROC: ruch_akcja(a); return;
+            #endif
             case A_REK_OT: otworz(E_REK_OT); return;
             case A_SIECWYK: kui.skad = id(ekran); otworz(E_SIECWYK); return;
             case A_BAT_VM: case A_BAT_VP: bateria.popraw_napiecie(a == A_BAT_VP ? 0.01f : -0.01f); odswiez_podrzedna(); return;

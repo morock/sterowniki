@@ -1,5 +1,5 @@
 // =====================================================================
-//  BMP280 / BME280: odczyt przez I2C i przeliczenia z karty katalogowej Bosch.
+//  BMP280 / BME280 / BMP180: odczyt przez I2C i przeliczenia z karty katalogowej Bosch.
 //  Sama logika (magistrala jako parametr, np. MiekkieI2C). Test: narzedzia/test_bme280.cpp
 //  Uzywa go czujnik_bme.h.
 // =====================================================================
@@ -49,9 +49,36 @@ inline BmeOdczyt bme_przelicz(const BmeKal &k, bool wilgotnosc, int32_t at, int3
   return o;
 }
 
+// BMP180: r = kalibracja z rejestrow 0xAA..0xBF (AC1..AC6, B1, B2, MB, MC, MD), ut i up (oss = 3, 19 bitow) z pomiaru
+inline BmeOdczyt bmp180_przelicz(const uint16_t *r, int32_t ut, int32_t up, int oss) {
+  auto s = [r](int i) { return (int32_t) (int16_t) r[i]; };
+  BmeOdczyt o;
+  int32_t x1 = (ut - (int32_t) r[5]) * (int32_t) r[4] >> 15;
+  if (x1 + s(10) == 0) return o;
+  int32_t x2 = s(9) * 2048 / (x1 + s(10));
+  const int32_t b5 = x1 + x2, b6 = b5 - 4000;
+  o.temp = (b5 + 8 >> 4) / 10.0f;
+  x1 = s(7) * (b6 * b6 >> 12) >> 11;
+  x2 = s(1) * b6 >> 11;
+  const int32_t b3 = ((s(0) * 4 + x1 + x2) * (1 << oss) + 2) / 4;
+  x1 = s(2) * b6 >> 13;
+  x2 = s(6) * (b6 * b6 >> 12) >> 16;
+  const uint32_t b4 = (uint32_t) r[3] * (uint32_t) ((x1 + x2 + 2 >> 2) + 32768) >> 15;
+  const uint32_t b7 = (uint32_t) (up - b3) * (50000u >> oss);
+  if (!b4) return o;
+  int32_t p = b7 < 0x80000000u ? b7 * 2 / b4 : b7 / b4 * 2;
+  x1 = (p >> 8) * (p >> 8);
+  x1 = x1 * 3038 >> 16;
+  x2 = -7357 * p >> 16;
+  o.hpa = (p + (x1 + x2 + 3791 >> 4)) / 100.0f;
+  return o;
+}
+
 template<class I2C> class Bme280 {
  public:
-  bool bme = false;  // true = BME280 (z wilgotnoscia)
+  bool bme = false;     // true = BME280 (z wilgotnoscia)
+  bool stary = false;   // true = BMP180
+  const char *nazwa() const { return stary ? "BMP180" : bme ? "BME280" : "BMP280"; }
 
   // rozpoznaje uklad i wczytuje kalibracje; false = to nie BMP280 / BME280 albo brak odpowiedzi
   bool start(I2C &m, uint8_t adres) {
@@ -59,13 +86,22 @@ template<class I2C> class Bme280 {
     uint16_t v = 0;
     if (!m.czytaj(adres, 0xD0, v)) return false;
     const uint8_t id = v >> 8;
-    if (id != 0x58 && id != 0x60) return false;
-    bme = id == 0x60;
+    if (id != 0x58 && id != 0x60 && id != 0x55) return false;
+    bme = id == 0x60, stary = id == 0x55;
+    if (stary) {
+      for (int i = 0; i < 11; i++)
+        if (!m.czytaj(adres, 0xAA + 2 * i, r180_[i]) || r180_[i] == 0 || r180_[i] == 0xFFFF) return false;
+      return true;
+    }
+    // reset: po luznym przewodzie albo skoku zasilania uklad potrafi trzymac zla kalibracje i zle ustawienia
+    if (!m.pisz1(adres, 0xE0, 0xB6)) return false;
+    m.czekaj(5);
     uint16_t r[12];
     for (int i = 0; i < 12; i++) {
       if (!m.czytaj(adres, 0x88 + 2 * i, v)) return false;
       r[i] = (uint16_t) (v << 8 | v >> 8);  // w ukladzie mlodszy bajt pierwszy
     }
+    if (r[0] == 0 || r[0] == 0xFFFF || r[3] == 0 || r[3] == 0xFFFF) return false;
     k_ = {r[0], (int16_t) r[1], (int16_t) r[2], r[3], (int16_t) r[4], (int16_t) r[5], (int16_t) r[6],
           (int16_t) r[7], (int16_t) r[8], (int16_t) r[9], (int16_t) r[10], (int16_t) r[11], 0, 0, 0, 0, 0, 0};
     if (bme) {
@@ -85,6 +121,14 @@ template<class I2C> class Bme280 {
 
   // zleca jeden pomiar (tryb forced); wynik czytac po ok. 15 ms
   bool mierz(I2C &m) {
+    if (stary) {  // najpierw temperatura (4,5 ms), potem cisnienie (25,5 ms)
+      uint16_t a = 0;
+      if (!m.pisz1(adres_, 0xF4, 0x2E)) return false;
+      m.czekaj(6);
+      if (!m.czytaj(adres_, 0xF6, a)) return false;
+      ut_ = a;
+      return m.pisz1(adres_, 0xF4, 0x34 | 3 << 6);
+    }
     // zapis to para (rejestr, wartosc); trzeci bajt to sam adres rejestru, uklad go pomija
     if (bme && !m.pisz(adres_, 0xF2, 0x01F2)) return false;
     return m.pisz(adres_, 0xF4, 0x25F4);
@@ -92,6 +136,11 @@ template<class I2C> class Bme280 {
 
   bool odczytaj(I2C &m, BmeOdczyt &o) {
     uint16_t a = 0, b = 0, c = 0, d = 0;
+    if (stary) {
+      if (!m.czytaj(adres_, 0xF6, a) || !m.czytaj(adres_, 0xF8, b)) return false;
+      o = bmp180_przelicz(r180_, ut_, ((int32_t) a << 8 | b >> 8) >> 5, 3);
+      return true;
+    }
     if (!m.czytaj(adres_, 0xF7, a) || !m.czytaj(adres_, 0xF9, b) || !m.czytaj(adres_, 0xFB, c)) return false;
     if (bme && !m.czytaj(adres_, 0xFD, d)) return false;
     const int32_t ap = (int32_t) a << 4 | b >> 12;
@@ -104,6 +153,8 @@ template<class I2C> class Bme280 {
  private:
   uint8_t adres_ = 0x76;
   BmeKal k_{};
+  uint16_t r180_[11] = {};
+  int32_t ut_ = 0;
 };
 
 }  // namespace kolaj

@@ -35,6 +35,13 @@ class MiekkieI2C {
     stop_();
     return ok;
   }
+  bool pisz1(uint8_t adres, uint8_t rejestr, uint8_t v) {  // rejestr jednobajtowy
+    start_();
+    bool ok = bajt_(adres << 1) && bajt_(rejestr) && bajt_(v);
+    stop_();
+    return ok;
+  }
+  static void czekaj(int ms) { esphome::delay(ms); }
   bool czytaj(uint8_t adres, uint8_t rejestr, uint16_t &v) {
     start_();
     bool ok = bajt_(adres << 1) && bajt_(rejestr);

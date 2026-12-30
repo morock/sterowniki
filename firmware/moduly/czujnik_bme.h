@@ -1,6 +1,8 @@
 #pragma once
 // =====================================================================
-//  BMP280 / BME280 podłączony przez I2C (v0.77): moduł znajduje go sam i zapamiętuje miejsce.
+//  BMP280 / BME280 / BMP180 podłączony przez I2C (v0.77): moduł znajduje go sam i zapamiętuje miejsce.
+//  v0.88: na tych samych przewodach może być drugi (adresy 0x76 i 0x77): pokazujemy oba, do wykresu i Home Assistanta
+//  idzie główny; gdy główny zamilknie, zastępuje go drugi.
 //  Szuka na tych samych pinach co szukanie urządzeń: IO23 / IO19 (razem z kartą SD i miernikiem baterii)
 //  oraz IO27 / IO22, gdy nie ma tam innego czujnika, w obu kolejnościach przewodów.
 //  Temperatura i wilgotność zajmują wolne miejsce po DHT22 (czujnik 0 albo 1), więc nazwa, korekta, historia
@@ -30,10 +32,23 @@ class CzujnikBme {
   bool wykryty() const { return z_.adres != 0 && jest_; }
   bool jest() const { return wykryty() && !std::isnan(o.hpa); }
   int miejsce() const { return wykryty() ? pogoda::czujniki.bme : -1; }
-  const char *uklad() const { return czip_.bme ? "BME280" : "BMP280"; }
+  const char *uklad() const { return czip_.nazwa(); }
   int sda() const { return z_.sda; }
   int scl() const { return z_.scl; }
   bool na_pinie(int io) const { return wykryty() && (z_.sda == io || z_.scl == io); }
+  static bool wolny(int io) { return wolny_(io); }
+  static inline bool (*obok)(int io) = nullptr;  // pin używany też przez kompas albo żyroskop (ruch.h)
+  // drugi czujnik ciśnienia
+  BmeOdczyt o2;
+  bool drugi() const { return wykryty() && jest2_; }
+  const char *uklad2() const { return czip2_.nazwa(); }
+  void zamien() {  // drugi zostaje głównym
+    if (!drugi()) return;
+    std::swap(czip_, czip2_), std::swap(o, o2);
+    z_.adres ^= 1, bledy_ = bledy2_ = 0, mierzy_ = false, nast_ = 0, suma_ = 0, ile_ = 0, zmiana_ = NAN;
+    zapisz_();
+    koc.log(pogoda::K_OK, std::string(TL("Glowny czujnik cisnienia: ")) + uklad());
+  }
   float zmiana3h() const { return zmiana_; }  // hPa, NAN = jeszcze nie wiadomo
 
   void start();
@@ -62,7 +77,14 @@ class CzujnikBme {
       mierzy_ = false;
       BmeOdczyt x;
       MiekkieI2C m(z_.sda, z_.scl);
-      if (!czip_.odczytaj(m, x) || !(x.temp > -45 && x.temp < 90) || !(x.hpa > 300 && x.hpa < 1150)) return blad_(m);
+      if (jest2_) {
+        BmeOdczyt y;
+        if (czip2_.odczytaj(m, y) && dobry_(y)) o2 = y, bledy2_ = 0;
+        else if (++bledy2_ >= 3) o2 = {}, jest2_ = bledy2_ < DO_ZGUBIENIA && czip2_.start(m, z_.adres ^ 1);
+      } else {
+        drugi_(m);
+      }
+      if (!czip_.odczytaj(m, x) || !dobry_(x)) return blad_(m);
       bledy_ = 0;
       o = x;
       suma_ += x.hpa, ile_++;
@@ -74,18 +96,20 @@ class CzujnikBme {
     if ((int32_t) (ms - nast_) < 0) return;
     nast_ = ms + CO_ILE;
     MiekkieI2C m(z_.sda, z_.scl);
+    if (jest2_) czip2_.mierz(m);
     if (czip_.mierz(m)) mierzy_ = true;
     else blad_(m);
   }
   // układ odpowiedział na tych pinach (także z ekranu Szukaj); m = otwarta magistrala na d, c
   bool przyjmij(MiekkieI2C &m, int d, int c, uint8_t adres) {
     const bool to = z_.sda == d && z_.scl == c && z_.adres == adres;
+    if (jest_ && z_.sda == d && z_.scl == c && adres == (z_.adres ^ 1)) return jest2_ || drugi_(m);
     if (jest_ && (to || !bledy_)) return to;
     if (jest_) zgub_("przelozony na inne piny");
     if (!czip_.start(m, adres)) return false;
     const bool nowe = z_.sda != d || z_.scl != c || z_.adres != adres;
     z_.sda = d, z_.scl = c, z_.adres = adres, z_.wersja = 1;
-    jest_ = true, mierzy_ = false, bledy_ = 0, nast_ = 0, o = {};
+    jest_ = true, jest2_ = mierzy_ = false, bledy_ = 0, nast_ = 0, o = o2 = {};
     for (int p = 0; p < 2; p++)
       if (moj_(p)) pogoda::czujniki.zajmij(p);
     if (byl_) pogoda::czujniki.bme = z_.miejsce;
@@ -107,10 +131,19 @@ class CzujnikBme {
     pogoda::czujniki.bme = 0;
     pogoda::czujniki.zajmij(0), pogoda::czujniki.zajmij(1);
     o.temp = t, o.hpa = hpa, o.wilg = wilg;
+    jest2_ = czip2_.stary = true, o2.temp = t - 0.3f, o2.hpa = hpa + 0.7f;
   }
   #endif
 
  private:
+  static bool dobry_(const BmeOdczyt &x) { return x.temp > -45 && x.temp < 90 && x.hpa > 300 && x.hpa < 1150; }
+  bool drugi_(MiekkieI2C &m) {
+    const uint8_t x = z_.adres ^ 1;
+    if (!m.jest(x) || !czip2_.start(m, x)) return false;
+    jest2_ = true, bledy2_ = 0, o2 = {};
+    koc.log(pogoda::K_OK, esphome::str_sprintf("%s 0x%02X ", uklad2(), x) + TL("jako drugi"));
+    return true;
+  }
   struct Zapis {
     uint8_t wersja, sda, scl, adres;
     int8_t miejsce;
@@ -130,6 +163,7 @@ class CzujnikBme {
   // pin złącza czujników wolny do sprawdzenia; piny karty SD zawsze
   static bool wolny_(int io) {
     if (bateria.miernik() && (bateria.sda == io || bateria.scl == io)) return true;
+    if (obok && obok(io)) return true;
     for (int p = 0; p < 2; p++)
       if (pogoda::czujniki.io(p) == io)
         return !pogoda::czujniki.nasluch(p) && !pogoda::czujniki.zajety(p) && pogoda::czujniki.tryb(p) == pogoda::PIN_SZUKAM;
@@ -158,14 +192,15 @@ class CzujnikBme {
     return s;
   }
   void blad_(MiekkieI2C &m) {
+    if (bledy_ >= 2 && jest2_ && !std::isnan(o2.hpa)) return zamien();
     if (++bledy_ >= DO_ZGUBIENIA) return zgub_("brak odpowiedzi");
     if (bledy_ >= 3) o = {};
     czip_.start(m, z_.adres);  // po chwilowym zaniku zasilania układ trzeba przygotować od nowa
   }
   void zgub_(const char *czemu) {
     for (int p = 0; p < 2; p++)
-      if (moj_(p) && !pogoda::czujniki.gps(p)) pogoda::czujniki.oddaj(p);
-    jest_ = mierzy_ = false;
+      if (moj_(p) && !pogoda::czujniki.gps(p) && !(obok && obok(pogoda::czujniki.io(p)))) pogoda::czujniki.oddaj(p);
+    jest_ = jest2_ = mierzy_ = false, o2 = {};
     pogoda::czujniki.bme = -1;
     o = {};
     if (podaj_cis) podaj_cis(NAN);
@@ -188,7 +223,9 @@ class CzujnikBme {
     nvs_close(h);
     byl_ = true;
   }
-  Bme280<MiekkieI2C> czip_;
+  Bme280<MiekkieI2C> czip_, czip2_;
+  bool jest2_ = false;
+  int bledy2_ = 0;
   Zapis z_{};
   bool jest_ = false, mierzy_ = false, byl_ = false;
   int bledy_ = 0, ile_ = 0;
@@ -198,7 +235,7 @@ class CzujnikBme {
 inline CzujnikBme bme;
 inline void CzujnikBme::start() {
   start_();
-  bateria.wspolny = [](int io) { return bme.z_.adres && bme.moj_io_(io); };
+  bateria.wspolny = [](int io) { return (bme.z_.adres && bme.moj_io_(io)) || (obok && obok(io)); };
 }
 
 }  // namespace kolaj

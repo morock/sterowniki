@@ -372,7 +372,13 @@ inline void dane_kociol(Strona &s) {
     c = {kui.nazwa_dht, std::isnan(o.wilg) ? std::string("") : esphome::str_sprintf("wilg. %.0f%%", o.wilg), stopnie(o.dht)};
     c.akcja = A_DHT;
     if (!sync_modul.podglad && std::isnan(o.dht)) karta_pusta(c, kui.nazwa_dht, TL("podlacz DHT22"));
+    #ifdef Z_BME
+    else if (bme.jest()) c.o = esphome::str_sprintf("%.0f hPa", bme.o.hpa);
+    #endif
   }
+  #ifdef Z_BME
+  if (c.akcja == A_WODA && bme.jest()) s.tryb = esphome::str_sprintf("%.0f hPa", bme.o.hpa);  // miejsce ma pompa: ciśnienie do nagłówka
+  #endif
 }
 
 // trzy ostatnie doby pieca (od 5:00), słupek = godzina; wszystkie w jednej skali
@@ -450,6 +456,9 @@ inline void dane_akwarium(Strona &s) {
   if (ok && !std::isnan(d.pow_t))
     s.prawa() = {TL("Powietrze"), std::isnan(d.pow_h) ? std::string("") : esphome::str_sprintf("wilg. %.0f%%", d.pow_h), stopnie(d.pow_t)};
   if (wlasne && s.np && !std::isnan(d.pow_t)) s.p[s.np - 1].akcja = A_SZCZ0 + (cz_jest(0) ? 0 : 1);  // wykres własnego DHT
+  #ifdef Z_BME
+  const bool cis = wlasne && bme.jest() && s.np < 4;
+  #endif
   // wolne miejsca na czujniki widać od razu, także w module bez żadnego czujnika
   if (wlasne) {
     const int wolne = g < 0 ? 2 : 3 - s.np;
@@ -462,6 +471,9 @@ inline void dane_akwarium(Strona &s) {
       s.tekst = TL("Wode mierzy DS18B20 (wodoodporny)\nna IO22 albo IO27. Stuknij kafelek,\naby zobaczyc podlaczenia.");
     }
   }
+  #ifdef Z_BME
+  if (cis) karta_cisnienia(s.prawa());
+  #endif
 }
 
 // ---------------------------------------------------------------------
@@ -559,6 +571,9 @@ inline void dane_zdalne(Strona &s) {
     s.prawa() = {TL("Wilgotnosc"), "", esphome::str_sprintf("%.0f%%", g.h / 10.0f)};
     s.prawa() = {TL("Punkt rosy"), "", stopnie(pogoda::punkt_rosy(g.t / 10.0f, g.h / 10.0f))};
   }
+  #ifdef Z_BME
+  if (bme.jest() && s.np < 4) karta_cisnienia(s.prawa());
+  #endif
 }
 // odpowiedź dla modułu, który pokazuje nasze czujniki
 inline void wlasne_czujniki(SyncCzujniki &x) {
@@ -1129,7 +1144,12 @@ inline void odswiez_rekuperacje() {
   u_txt(kui.rk_o[4], st);
   u_kolor(kui.rk_o[4], ks);
   // ciśnienie i temperatura z BMP przy rekuperatorze
+  #ifdef Z_BME
+  RekDod x = rek.dod;
+  if (std::isnan(x.bmp_p) && bme.jest()) x.bmp_p = bme.o.hpa, x.bmp_t = bme.o.temp;  // czujnik przy tym module
+  #else
   const RekDod &x = rek.dod;
+  #endif
   u_txt(kui.rk_w[5], ok && !std::isnan(x.bmp_p) ? esphome::str_sprintf("%.0f", x.bmp_p) : std::string("--"));
   u_txt(kui.rk_o[5], ok && !std::isnan(x.bmp_p) ? "hPa" + (std::isnan(x.bmp_t) ? std::string("") : esphome::str_sprintf(",  %.1f°", x.bmp_t))
                                                  : std::string(TL("brak BMP")));
@@ -1349,7 +1369,7 @@ inline void buduj_menu(lv_obj_t *l) {
   static const int ILE = sizeof(P) / sizeof(P[0]);
   const bool ciasno = ILE > 6 || kui.co == V_KOCIOL || kui.co == V_AKWARIUM || kui.co == V_REKUPERACJA;  // dodatkowy rząd klawiszy
   #if defined(Z_GPS) || defined(Z_LICZNIK)
-  Przycisk G[ILE + 2];
+  Przycisk G[ILE + 3];
   std::copy(P, P + ILE, G);
   int ile = ILE;
   #ifdef Z_GPS
@@ -1357,6 +1377,9 @@ inline void buduj_menu(lv_obj_t *l) {
   #endif
   #ifdef Z_LICZNIK
   if (liczniki[0].wl() || liczniki[1].wl()) G[ile++] = {"Licznik", A_LICZNIKI, 0};
+  #endif
+  #ifdef Z_BME
+  if (ruch.jest()) G[ile++] = {ruch.zyro() ? "Przechyl" : "Kompas", A_RUCH, 0};
   #endif
   u_menu(l, G, ile, ciasno || ile > 6 ? 26 : 34, &lv_font_montserrat_12);
   #else
@@ -1572,10 +1595,18 @@ inline void buduj_czujniki(lv_obj_t *l) {
     lv_obj_set_flex_grow(kui.wart[pogoda::CZUJNIKI], 1);
     lv_obj_set_size(u_przycisk(r, "Wykres", akcja_cb, LV_EVENT_CLICKED, A_CISWYK, 0, &lv_font_montserrat_12), 60, 24);
   }
+  if (bme.drugi()) {
+    lv_obj_t *r = u_rzad(l, 28, &st_wiersz);
+    kui.wart[pogoda::CZUJNIKI + 1] = u_napis(r, "", &lv_font_montserrat_12, 0xC8D0D8);
+    lv_obj_set_width(kui.wart[pogoda::CZUJNIKI + 1], 10);
+    lv_obj_set_flex_grow(kui.wart[pogoda::CZUJNIKI + 1], 1);
+    lv_obj_set_size(u_przycisk(r, "Glowny", akcja_cb, LV_EVENT_CLICKED, A_CIS_ZAMIEN, 0, &lv_font_montserrat_12), 60, 24);
+  }
+  if (ruch.jest()) u_przycisk_szer(l, "Kompas i przechyl", LV_EVENT_CLICKED, A_RUCH);
   #endif
   if (!n) u_opis(l, "Nie wykryto czujnikow. DHT22 albo DS18B20 podlacza sie do IO22 i IO27; modul szuka ich sam co 10 sekund.");
   #ifdef Z_BME
-  if (!bme.wykryty()) u_opis(l, "BMP280 / BME280 (I2C, 3.3V): SDA do IO27, SCL do IO22 albo SDA do IO23, SCL do IO19. Modul znajdzie go sam w pol minuty.");
+  if (!bme.wykryty()) u_opis(l, "BMP280 / BME280 / BMP180 (I2C, 3.3V): SDA do IO27, SCL do IO22 albo SDA do IO23, SCL do IO19. Modul znajdzie go sam w pol minuty.");
   else u_opis(l, "Cisnienie jest zmierzone w miejscu czujnika. W prognozach pogody jest przeliczone na poziom morza, czyli wyzsze.");
   #endif
 }
@@ -1595,6 +1626,9 @@ inline void odswiez_czujniki() {
   #ifdef Z_BME
   if (bme.wykryty())
     u_txt(kui.wart[pogoda::CZUJNIKI], std::string(TL("Cisnienie")) + (bme.jest() ? esphome::str_sprintf("   %.1f hPa   ", bme.o.hpa) + cis_zmiana() : std::string("   --")));
+  if (bme.drugi() && kui.wart[pogoda::CZUJNIKI + 1])
+    u_txt(kui.wart[pogoda::CZUJNIKI + 1], bme.uklad2() + (std::isnan(bme.o2.hpa) ? std::string("   --") : esphome::str_sprintf("   %.1f hPa   %.1f°", bme.o2.hpa, bme.o2.temp) +
+                                              (bme.jest() ? esphome::str_sprintf("   (%+.1f)", bme.o2.hpa - bme.o.hpa) : std::string(""))));
   #endif
 }
 
@@ -2368,6 +2402,11 @@ inline void odswiez_podlaczenia() {
       continue;
     }
     #ifdef Z_BME
+    if (!bme.na_pinie(pogoda::czujniki.io(p)) && ruch.na_pinie(pogoda::czujniki.io(p)) && !(bateria.miernik() && (bateria.sda == pogoda::czujniki.io(p) || bateria.scl == pogoda::czujniki.io(p)))) {
+      u_txt(kui.wart[p], std::string(ruch.kompas() ? ruch.uklad() : "MPU6050") + (pogoda::czujniki.io(p) == ruch.sda() ? " (SDA)" : " (SCL)"));
+      u_kolor(kui.wart[p], 0x9BE38F);
+      continue;
+    }
     if (bme.na_pinie(pogoda::czujniki.io(p)) && !(bateria.miernik() && (bateria.sda == pogoda::czujniki.io(p) || bateria.scl == pogoda::czujniki.io(p)))) {
       u_txt(kui.wart[p], esphome::str_sprintf("%s (%s)", bme.uklad(), pogoda::czujniki.io(p) == bme.sda() ? "SDA" : "SCL") + (bme.jest() ? esphome::str_sprintf("\n%.1f hPa", bme.o.hpa) : std::string("")));
       u_kolor(kui.wart[p], 0x9BE38F);
@@ -2823,6 +2862,7 @@ inline void odswiez_baterie() {
 
 #ifdef Z_REK_OT
 #include "kafelki_ekran.h"
+#include "ruch_ekran.h"
 #include "licznik_ekran.h"
 #endif
 
@@ -3031,6 +3071,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_SIECWYK: buduj_siecwyk(lista); return TL("Zasieg Wi-Fi");
     #ifdef Z_BME
     case E_CISWYK: buduj_batwykres(lista); return TL("Cisnienie");
+    #ifdef Z_BME
+    case E_RUCH: return buduj_ruch(lista);
+    #endif
     #endif
     #ifdef Z_REK_OT
     case E_REK_OT: buduj_rek_ot(lista); return TL("Parametry rekuperatora");
@@ -3144,7 +3187,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_LICTEST) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_RUCH) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3173,6 +3216,9 @@ inline int poprzedni_() {
     case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
     case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
     case E_CISWYK: return kui.skad == E_CZUJNIKI ? E_CZUJNIKI : 0;
+    #ifdef Z_BME
+    case E_RUCH: return kui.skad == E_MENU || kui.skad == E_CZUJNIKI ? kui.skad : 0;
+    #endif
     #ifdef Z_REK_OT
     case E_AKW: return kui.co == V_REKUPERACJA && kui.akw_cz >= REK_OT0 ? E_REK_OT : 0;
     case E_KAFLE: case E_PRACA: return E_USTAWIENIA;

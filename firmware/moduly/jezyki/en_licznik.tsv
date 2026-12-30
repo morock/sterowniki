@@ -208,3 +208,33 @@ wysokosc 	altitude
 zasieg 	range 
 dzis 	today 
 wilgotnosc %.0f%%	humidity %.0f%%
+Glowny czujnik cisnienia: 	Main pressure sensor: 
+jako drugi	as the second one
+BMP280 / BME280 / BMP180 (I2C, 3.3V): SDA do IO27, SCL do IO22 albo SDA do IO23, SCL do IO19. Modul znajdzie go sam w pol minuty.	BMP280 / BME280 / BMP180 (I2C, 3.3V): SDA to IO27, SCL to IO22 or SDA to IO23, SCL to IO19. The module finds it within half a minute.
+Kompas	Compass
+Przechyl	Tilt
+Kompas i przechyl	Compass and tilt
+Duzy przechyl na bok	Leaning over a lot
+Za maly obrot, sprobuj jeszcze raz	Turn was too small, try again
+Kompas skalibrowany	Compass calibrated
+Kompas / zyroskop: brak odpowiedzi	Compass / gyroscope: no answer
+Przod %+.0f°   bok %+.0f°\nPrzeciazenie %.2f g\nNajwiecej %.2f g\nObrot %.0f°/s	Front %+.0f°   side %+.0f°\nG-force %.2f g\nHighest %.2f g\nTurning %.0f°/s
+GY-271 to sam kompas.\nPrzechyl i przeciazenia pokaze zyroskop MPU6050 na tych samych przewodach.	GY-271 is only a compass.\nTilt and g-force need an MPU6050 gyroscope on the same wires.
+Obracaj powoli dookola, jeszcze %d s	Turn slowly all the way round, %d s left
+Kompas bez kalibracji: kierunek jest orientacyjny	Compass not calibrated: direction is approximate
+Kierunek ustawiony z GPS	Direction set from GPS
+Zapamietane: tu jest polnoc	Saved: this is north
+Jeszcze bez odczytu	No reading yet
+Poziom zapamietany	Level saved
+Nie widze kompasu ani zyroskopu. Modul szuka ich sam co 30 sekund.	No compass or gyroscope found. The module looks for them every 30 seconds.
+Kompas GY-271 albo zyroskop MPU6050 (GY-521), 3.3V: SDA do IO27, SCL do IO22, razem z czujnikiem cisnienia.	GY-271 compass or MPU6050 (GY-521) gyroscope, 3.3V: SDA to IO27, SCL to IO22, together with the pressure sensor.
+Bez kompasu	No compass
+Kalibruj	Calibrate
+Odwroc	Reverse
+Polnoc / GPS	North / GPS
+Obroc przod	Rotate front
+Tu jest poziom	This is level
+Kompas ma lezec plasko, z dala od glosnika i zelaza. Kalibracja: stuknij Kalibruj i powoli obroc go dwa razy dookola (w aucie: zrob kolko). Polnoc / GPS: w jezdzie bierze kierunek z GPS, na postoju zapamietuje, ze teraz wskazuje polnoc. Odwroc: gdy przy skrecie w prawo stopnie maleja.	Keep the compass flat, away from the speaker and iron. Calibration: tap Calibrate and slowly turn it round twice (in a car: drive a circle). North / GPS: while driving it takes the direction from GPS, when parked it saves that it now points north. Reverse: when degrees go down in a right turn.
+Tu jest poziom: stuknij, gdy auto stoi na plaskim. Obroc przod: gdy przod i bok sa zamienione. g = sila przy hamowaniu i w zakrecie.	This is level: tap when the car stands on flat ground. Rotate front: when front and side are swapped. g = force when braking and cornering.
+Kompas GY-271	GY-271 compass
+Zyroskop MPU6050	MPU6050 gyroscope

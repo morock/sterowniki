@@ -57,6 +57,7 @@ struct {
   bool wl = false, adc = false;
   int sda = 23, scl = 19;
   bool jest() { return wl; }
+  bool miernik() { return wl; }
   bool (*wspolny)(int) = nullptr;
 } bateria;
 struct {
@@ -74,12 +75,15 @@ struct WykDni {
 // układ na pinach SDA, SCL; -1 = odłączony
 static int u_sda = -1, u_scl = -1, u_adres = 0x76, zapytan = 0;
 static uint8_t rej[256];
+static int u_drugi = 0;
 struct MiekkieI2C {
   int d, c;
   MiekkieI2C(int d_, int c_) : d(d_), c(c_) { zapytan++; }
-  bool jest(uint8_t x) { return d == u_sda && c == u_scl && x == u_adres; }
+  bool jest(uint8_t x) { return d == u_sda && c == u_scl && (x == u_adres || (u_drugi && x == u_drugi)); }
   bool czytaj(uint8_t x, uint8_t a, uint16_t &v) { return v = rej[a] << 8 | rej[(uint8_t) (a + 1)], jest(x); }
   bool pisz(uint8_t x, uint8_t, uint16_t) { return jest(x); }
+  bool pisz1(uint8_t x, uint8_t, uint8_t) { return jest(x); }
+  static void czekaj(int) {}
 };
 }
 #include "../firmware/moduly/bme280.h"
@@ -158,6 +162,17 @@ int main() {
     sprawdz(b.jest() && !podane, "pierwszy raz: 30 s czeka, az zglosi sie DHT22");
     czas(b, 40);
     sprawdz(podane && slot == 0, "potem zajmuje wolne miejsce");
+    u_drugi = 0x77;
+    czas(b, 65);
+    sprawdz(b.drugi() && !std::isnan(b.o2.hpa), "drugi na tych samych przewodach");
+    u_adres = 0;
+    czas(b, 100);
+    sprawdz(b.jest() && !std::isnan(b.o.hpa), "glowny zamilkl: zastepuje go drugi");
+    czas(b, 400);
+    sprawdz(b.jest() && !b.drugi(), "stary glowny zapomniany");
+    u_adres = 0x76, u_drugi = 0;
+    czas(b, 400);
+    sprawdz(b.jest(), "i odwrotnie");
     MiekkieI2C m(27, 22), stary(19, 23);
     sprawdz(b.przyjmij(stary, 19, 23, 0x76) && !b.przyjmij(m, 27, 22, 0x76), "drugi czujnik nie zabiera miejsca pierwszemu");
   }

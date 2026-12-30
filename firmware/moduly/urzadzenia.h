@@ -16,6 +16,7 @@
 #include "jezyk.h"
 #include "bateria.h"
 #include "czujnik_bme.h"
+#include "ruch.h"
 #include "ekrany.h"
 #include "lista_urz.h"
 #include "wejscia.h"
@@ -109,7 +110,7 @@ class Urzadzenia {
         continue;  // tu siedzi miernik baterii - znajdzie go szukanie I2C
       }
       #ifdef Z_BME
-      if (bme.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
+      if (bme.na_pinie(io) || ruch.na_pinie(io)) continue;  // BMP280 / BME280 - też znajdzie go szukanie I2C
       #endif
       pogoda::czujniki.odblokuj_pin(p);
       const bool dzialal = pogoda::dht_ok[p];
@@ -130,7 +131,7 @@ class Urzadzenia {
     #ifdef Z_BME
     for (int p = 0; p < 2; p++) {
       const int io = pogoda::czujniki.io(p);
-      if (bme.na_pinie(io) && std::find(piny, piny + ile, io) == piny + ile) piny[ile++] = io;
+      if ((bme.na_pinie(io) || ruch.na_pinie(io)) && std::find(piny, piny + ile, io) == piny + ile) piny[ile++] = io;
     }
     #endif
     bool uzyty[40] = {};
@@ -145,6 +146,9 @@ class Urzadzenia {
     if (!w_.bat && bateria.miernik() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) miernik_();  // działa, ale nie odpowiedział w tej chwili - zostaje
     if (pogoda::sd.ok()) l.widze({U_SD});
     szukano = true;
+    #ifdef Z_BME
+    if (u.zapisane && l.nazwij()) zapisz_();
+    #endif
     // od razu korzystamy z tego, co znaleziono (zapis dopiero na przycisk)
     if (w_.bat && !bateria.adc && !(bateria.miernik() && bateria.adres == w_.adres && bateria.sda == w_.sda)) {
       if (!bateria.wl) bateria.init();
@@ -178,6 +182,11 @@ class Urzadzenia {
       case U_BMP280: return "BMP280";
       case U_BME280: return "BME280";
       case U_BME680: return "BME680";
+      #ifdef Z_BME
+      case U_BMP180: return "BMP180";
+      case U_KOMPAS: return TL("Kompas GY-271");
+      case U_MPU: return TL("Zyroskop MPU6050");
+      #endif
       case U_EKSPANDER: return "PCF8575";
       case U_SD: return TL("Karta SD");
       default: return inny_(x.x);
@@ -242,10 +251,14 @@ class Urzadzenia {
     if ((x == 0x76 || x == 0x77) && m.czytaj(x, 0xD0, a)) {
       const uint8_t id = a >> 8;
       #ifdef Z_BME
-      if (id == 0x58 || id == 0x60) bme.przyjmij(m, d, c, x);
+      if (id == 0x58 || id == 0x60 || id == 0x55) bme.przyjmij(m, d, c, x);
+      if (id == 0x55) return U_BMP180;
       #endif
       if (id == 0x58 || id == 0x60 || id == 0x61) return id == 0x60 ? U_BME280 : id == 0x58 ? U_BMP280 : U_BME680;
     }
+    #ifdef Z_BME
+    if (const int r = ruch.przyjmij(m, d, c, x)) return r == 1 ? U_KOMPAS : U_MPU;
+    #endif
     return U_INNE;
   }
   static const char *inny_(uint8_t x) {

@@ -45,6 +45,10 @@ int main() {
   l = ListaUrz();
   l.widze({U_INNE, 23, 19, 0x3C}), l.zapisz_wszystko(), l.zacznij(), l.widze({U_INNE, 23, 19, 0x68});
   spr(l.dodaj(0) && l.z.ile == 2, "różne inne układy");
+  // zapisany jako nieznany, nowy program już go zna
+  l = ListaUrz();
+  l.widze({U_INNE, 27, 22, 0x77}), l.widze({U_INNE, 27, 22, 0x0D}), l.zapisz_wszystko(), l.zacznij(), l.widze({U_BMP180, 27, 22, 0x77}), l.widze({U_KOMPAS, 27, 22, 0x0D});
+  spr(l.nazwij() && l.z.ile == 2 && !l.ile_brak() && !l.ile_nowych() && l.z.w[0].rodzaj == U_BMP180 && !l.nazwij(), "nieznany dostaje nazwę");
   printf("%d/%d %s\n", ile - zle, ile, zle ? "SA BLEDY" : "wszystko dobrze");
   return zle != 0;
 }

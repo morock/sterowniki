@@ -12,7 +12,7 @@
 
 namespace kolaj {
 
-enum RodzajUrz : uint8_t { U_BRAK, U_DHT, U_DS, U_GPS, U_INA219, U_INA3221, U_BMP280, U_BME280, U_BME680, U_EKSPANDER, U_SD, U_INNE };
+enum RodzajUrz : uint8_t { U_BRAK, U_DHT, U_DS, U_GPS, U_INA219, U_INA3221, U_BMP280, U_BME280, U_BME680, U_EKSPANDER, U_SD, U_INNE, U_BMP180, U_KOMPAS, U_MPU };
 
 struct Urz {
   uint8_t rodzaj = U_BRAK;
@@ -86,6 +86,14 @@ class ListaUrz {
   void zapisz_wszystko() {
     z = {};
     for (int i = 0; i < ile_teraz; i++) z.w[z.ile++] = teraz[i];
+  }
+  // v0.88: układ zapisany jako nieznany, a teraz rozpoznany na tym samym miejscu: wpis dostaje nazwę
+  bool nazwij() {
+    bool zm = false;
+    for (int i = 0; i < z.ile; i++)
+      for (int j = 0; j < ile_teraz && z.w[i].rodzaj == U_INNE; j++)
+        if (teraz[j].rodzaj != U_INNE && teraz[j].a == z.w[i].a && teraz[j].b == z.w[i].b && teraz[j].x == z.w[i].x && nowe(j)) z.w[i] = teraz[j], zm = true;
+    return zm;
   }
   bool poprawny() const { return z.wersja == 1 && z.ile <= ILE; }
 

@@ -1,4 +1,4 @@
-# BMP280 / BME280 (v0.77): czujnik_bme.h. Na płytkach 2,8" z programem awaryjnym; zwykły program 2,8" nie ma na to miejsca.
+# BMP280 / BME280 / BMP180 (v0.77): czujnik_bme.h, kompas i żyroskop (v0.88): ruch.h. Na płytkach 2,8" z programem awaryjnym; zwykły program 2,8" nie ma na to miejsca.
 # Temperatura i wilgotność wchodzą na wolne miejsce po DHT22 (te same encje), ciśnienie ma swoją.
 esphome:
   build_flags:
@@ -17,6 +17,7 @@ esphome:
               praca.dobry(PracaCzujnikow::CIS, p);
             };
             bme.start();
+            ruch.start();
   on_shutdown:
     - lambda: 'kolaj::bme.w.zapisz();'
 
@@ -26,6 +27,13 @@ interval:
       - lambda: |-
           using namespace kolaj;
           if (id(koc_gotowy)) bme.tick(koc.czas_ok ? koc.teraz : 0, koc.czas_ok, millis());
+  - interval: 200ms
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (!id(koc_gotowy)) return;
+          ruch.tick(millis(), id(ekran) == E_RUCH);
+          if (id(ekran) == E_RUCH) odswiez_ruch();
 
 sensor:
   - platform: template

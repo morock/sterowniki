@@ -309,12 +309,18 @@ inline void lic_gl_buduj(lv_obj_t *s) {
   klawisz(ina ? "Statystyki" : "Wykres", A_LIC_WYK, 4, 211, 125, 25);
   klawisz("Ustaw", A_LIC_UST, 133, 211, 125, 25);
 }
+inline std::string lic_gl_obok() {  // przy wersji: ciśnienie, gdy jest czujnik
+  #ifdef Z_BME
+  if (bme.jest()) return esphome::str_sprintf("%.0f hPa", bme.o.hpa);
+  #endif
+  return TL("licznik");
+}
 inline void lic_gl_odswiez() {  // tylko gdy ekran główny jest na wierzchu
   if (kui.jest != V_LICZNIK) return;
   lic_nr = lic_gl_nr;
   lic_dom = true;
   u_txt(kui.nazwa, lic().wl() ? lic_nazwa(lic_nr) : std::string(TL("Licznik")));
-  u_txt(kui.podnazwa, lic_drugi() ? LV_SYMBOL_REFRESH " " + lic_nazwa(1 - lic_nr) : std::string(kui.wersja) + "  " + TL("licznik"));
+  u_txt(kui.podnazwa, lic_drugi() ? LV_SYMBOL_REFRESH " " + lic_nazwa(1 - lic_nr) : std::string(kui.wersja) + "  " + lic_gl_obok());
   if (lic_gl.profil != lic().u.profil) return lic_gl.profil = lic().u.profil, lic_gl.wart[0] = nullptr, lic_gl_nowy();
   if (!lic_gl.wart[0]) return;
   std::copy(lic_gl.wart, lic_gl.wart + 12, kui.wart);
@@ -1080,6 +1086,7 @@ struct Samochod {
   int i = 0;
   uint32_t ms = 0;
   lv_obj_t *wyk = nullptr, *predk = nullptr, *kier = nullptr, *max = nullptr, *stan = nullptr, *n[3] = {}, *w[3] = {}, *o[3] = {};
+  uint8_t zwrot = 0;
 };
 inline Samochod sam;
 inline bool sam_ok() {
@@ -1155,6 +1162,19 @@ inline void sam_buduj(lv_obj_t *s) {
   lv_label_set_long_mode(sam.stan, LV_LABEL_LONG_CLIP);
   static const Przycisk P[4] = {{"Trasa", A_GPS_K0 + 1, 0}, {"Gdzie auto", A_GPS_K0 + 2, 0}, {"Paliwo", A_LICZNIKI, 0}, {"GPS", A_GPS_K0 + 3, 0}};
   static const int X[4] = {4, 62, 138, 200}, W[4] = {55, 73, 59, 58};
+  #ifdef Z_BME
+  sam.zwrot = ruch.zwrot;
+  if (ruch.jest()) {  // v0.88: kompas albo żyroskop podłączony, piąty klawisz
+    static const int X5[4] = {4, 53, 102, 156}, W5[4] = {46, 46, 51, 40};
+    for (int i = 0; i < 5; i++) {
+      lv_obj_t *b = u_przycisk(s, i == 4 ? ruch.zyro() ? "Przechyl" : "Kompas" : i == 1 ? "Auto" : P[i].t, akcja_cb, LV_EVENT_CLICKED, i == 4 ? A_RUCH : P[i].akcja, 0, F12);
+      lv_obj_set_style_pad_hor(b, 0, 0);
+      lv_obj_set_pos(b, i == 4 ? 199 : X5[i], 204);
+      lv_obj_set_size(b, i == 4 ? 60 : W5[i], 32);
+    }
+    return;
+  }
+  #endif
   for (int i = 0; i < 4; i++) {
     lv_obj_t *b = u_przycisk(s, P[i].t, akcja_cb, LV_EVENT_CLICKED, P[i].akcja, 0, F12);
     lv_obj_set_pos(b, X[i], 204);
@@ -1163,6 +1183,19 @@ inline void sam_buduj(lv_obj_t *s) {
 }
 inline void sam_odswiez() {
   if (kui.jest != V_SAMOCHOD) return;
+  #ifdef Z_BME
+  if (sam.zwrot != ruch.zwrot) {  // kompas doszedł albo zniknął: klawisze od nowa
+    sam.zwrot = ruch.zwrot;
+    lv_async_call([](void *) {
+      if (kui.jest != V_SAMOCHOD) return;
+      usun_glowna();
+      utworz_glowna();
+      if (kui.po_budowie) kui.po_budowie();
+      odswiez_glowna();
+    }, nullptr);
+    return;
+  }
+  #endif
   u_txt(kui.nazwa, uklad.u.nazwa);
   u_txt(kui.podnazwa, std::string(kui.wersja) + "  " + TL("samochod"));
   const float v = sam_kmh();
@@ -1200,6 +1233,11 @@ inline void sam_odswiez() {
   } else {
     o[1] = TL("podlacz DHT22");
   }
+  #ifdef Z_BME
+  if (kier.empty() && ruch.kompas() && !std::isnan(ruch.kier)) kier = strona_swiata(ruch.kier);  // na postoju GPS nie zna kierunku
+  if (bme.jest() && (o[1].empty() || esphome::millis() / 5000 % 2)) o[1] = esphome::str_sprintf("%.0f hPa ", bme.o.hpa) + cis_zmiana();
+  if (ruch.zyro() && fabsf(ruch.p.bok) > 20) st = TL("Duzy przechyl na bok") + esphome::str_sprintf(" %.0f°", fabsf(ruch.p.bok)), ks = 0xFF8A80;
+  #endif
   if (const int nr = sam_licznik(); nr >= 0) {  // przepływ paliwa z licznika "Pojazd"
     const Licznik &x = liczniki[nr];
     const float sr = x.na_100(), teraz = v > 10 && x.na_s > 0 ? x.na_s * 360 / v : NAN;
