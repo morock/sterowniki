@@ -438,6 +438,40 @@
       "wymiary": "91,8 × 55,8 × 14,4 mm"
     },
     {
+      "id": "cyd28-ups",
+      "pl": "Obudowa z miejscem na UPS i dwa ogniwa 18650, z podpórkami na biurko",
+      "en": "Case with room for a UPS board and two 18650 cells, with desk supports",
+      "plytki": [
+        "cyd28"
+      ],
+      "miesci": [
+        "bateria",
+        "glosnik"
+      ],
+      "montaz": [
+        "mobilna",
+        "biurko"
+      ],
+      "img": "img/obudowa-cyd28-ups.webp",
+      "pliki": [
+        "stl/cyd28-ups-wzornik.stl",
+        "stl/cyd28-ups-przod.stl",
+        "stl/cyd28-ups-srodek.stl",
+        "stl/cyd28-ups-komora.stl",
+        "stl/cyd28-ups-klapka.stl",
+        "stl/cyd28-ups-popychacze.stl",
+        "stl/cyd28-ups-ogony30.stl",
+        "stl/cyd28-ups-ogony45.stl",
+        "stl/cyd28-ups-ogony60.stl"
+      ],
+      "licencja": "GPL-3.0",
+      "autor": "Bociek",
+      "sprawdzona": false,
+      "uwaga_pl": "Do modułu UPS Type-C 15 W 5 V z koszykiem 2 × 18650, płytka 88,6 × 42,5 mm. Najpierw wydrukuj wzornik i przyłóż go do płytki UPS: położenie otworów i szerokość koszyka są ustalone ze zdjęć. Potrzebne 11 śrub M3 × 10 mm z łbem do 6 mm. Druk bez podpór. Podpórki 30°, 45° i 60° do wyboru, wystarczy jedna. Ogniwa włóż na końcu, zgodnie z oznaczeniem biegunów na płytce.",
+      "uwaga_en": "For a 15 W 5 V Type-C UPS board with a 2 × 18650 holder, board size 88.6 × 42.5 mm. Print the template (wzornik) first and hold it against the UPS board: hole positions and holder width were taken from photos. Needs 11 M3 × 10 mm screws with heads up to 6 mm. Prints without supports. Pick one of the 30°, 45° or 60° supports. Insert the cells last, following the polarity marks on the board.",
+      "wymiary": "95,8 × 63,8 × 54 mm"
+    },
+    {
       "id": "light-r35",
       "pl": "Light: cienka ramka i plecy na wkręty",
       "en": "Light: thin frame and back, held by screws",
