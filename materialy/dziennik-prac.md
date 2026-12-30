@@ -277,3 +277,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 29.12, ok. 23:58: KC868-A6 0.3.0 wgrany przez Wi-Fi. Wstał, BMP180 i PCA9685 działają, wolny RAM 144 kB (min 93). Adapter OpenTherm jeszcze niepodłączony („Cisza na linii”).
 - 30.12, ok. 1:08-1:30: moduł kotła przez Wi-Fi z 0.72 na 0.84 z programem awaryjnym 1.7 i własnym podziałem pamięci. Ustawienia, historia i liczniki zostały, zasobnik 250 kg, ekspander i czujniki czytają. Wolny RAM po kilku minutach 44 kB (min 29).
 - 30.12: na gałęzi 0.85, miernik INA219 / INA3221 na złączu CN1 z zamienionymi przewodami (program główny i awaryjny). Testy na komputerze, na płytce niesprawdzone.
+- 30.12, noc: 0.85 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Arturze: INA3221 na CN1 (0.84 jej tam nie czytała).
