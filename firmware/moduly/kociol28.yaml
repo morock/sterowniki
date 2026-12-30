@@ -7,6 +7,7 @@ substitutions:
   jezyki_plik: jezyk_en.yaml
   zdalny_plik: zdalny.yaml
   device_name: kociol28
+  dht_mcp: "DHT ekspander"
 
 packages:
   duzy: !include duzy_program.yaml
