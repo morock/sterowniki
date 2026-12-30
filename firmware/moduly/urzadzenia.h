@@ -34,6 +34,14 @@ struct UrzUst {
   char opis[200];  // dawniej tekst wyniku, od v0.78 pusty (lista w osobnym zapisie); zmiana rozmiaru skasowałaby zapis
 };
 
+// v0.92: gniazdo karty SD (piny jak w dziennik.h i plytki/*/przygotuj*.py)
+#if defined(PLYTKA7) || defined(PLYTKA35)
+#define SD_PINY "CS IO10, SCK IO12, MISO IO13, MOSI IO11"
+#elif defined(PLYTKA43)
+#define SD_PINY "CS IO42, SCK IO43, MISO IO39, MOSI IO44"
+#else
+#define SD_PINY "CS IO5, SCK IO18, MISO IO19, MOSI IO23"
+#endif
 class Urzadzenia {
  public:
   UrzUst u{};      // zapisane, do startu: wynika z listy
@@ -202,7 +210,7 @@ class Urzadzenia {
     }
   }
   static std::string gdzie(const Urz &x) {
-    if (x.rodzaj == U_SD) return "";
+    if (x.rodzaj == U_SD) return SD_PINY;
     if (!x.b) return esphome::str_sprintf("IO%d", (int) x.a);
     return esphome::str_sprintf("SDA IO%d, SCL IO%d, 0x%02X", (int) x.a, (int) x.b, (unsigned) x.x);
   }

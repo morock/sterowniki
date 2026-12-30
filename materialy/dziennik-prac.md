@@ -296,3 +296,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12: 0.90 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: GPS na IO35, wybór kompasu, VP230.
 - 30.12: 0.91 gotowa na gałęzi: klawisz „Podłączone”, wspólna ikona szukania, podpowiedź przy milczącym BMP280, odczyt I2C czeka na wolno rosnącą linię zegara. Emulator bez awarii, na płytce niesprawdzona.
 - 30.12: 0.91 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: ekran „Podłączone” z samym BMP280.
+- 30.12: 0.92 na gałęzi: piny karty SD na ekranie „Podłączone”. Wydanie po próbie BMP280.
