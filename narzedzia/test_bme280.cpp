@@ -15,11 +15,14 @@ struct Szyna {
   uint8_t r[256] = {};
   bool jest = true;
   bool czytaj(uint8_t, uint8_t a, uint16_t &v) {
-    v = (uint16_t) (r[a] << 8 | r[(uint8_t) (a + 1)]);
+    v = puste && a >= 0x88 && a < 0xA0 ? 0 : (uint16_t) (r[a] << 8 | r[(uint8_t) (a + 1)]);
     return jest;
   }
-  static void czekaj(int) {}
+  int puste = 0;  // v0.89: tyle razy po resecie kalibracja jest jeszcze pusta
+  bool bez_ack = false;
+  void czekaj(int) { if (puste) puste--; }
   bool pisz1(uint8_t, uint8_t a, uint8_t v) {
+    if (a == 0xE0 && bez_ack) return false;
     if (a == 0xF4 && r[0xD0] == 0x55) r[0xF6] = v == 0x2E ? 27898 >> 8 : ap180 >> 16, r[0xF7] = v == 0x2E ? 27898 & 0xFF : ap180 >> 8 & 0xFF, r[0xF8] = ap180 & 0xFF;
     else r[a] = v;
     return jest;
@@ -52,6 +55,12 @@ int main() {
   sprawdz(b.start(s, 0x76) && b.bme, "rozpoznaje BME280");
   s.r[0xD0] = 0x61;
   sprawdz(!b.start(s, 0x76), "inny uklad odrzucony");
+  sprawdz(b.id == 0x61 && !strcmp(b.powod, "nieznany uklad"), "powod i numer odrzuconego");
+  s.r[0xD0] = 0x57, s.puste = 3, s.bez_ack = true;
+  sprawdz(b.start(s, 0x76) && !b.bme && !strcmp(b.nazwa(), "BMP280"), "zamiennik 0x57: reset bez potwierdzenia, kalibracja z opoznieniem");
+  s.puste = 99;
+  sprawdz(!b.start(s, 0x76) && strstr(b.powod, "kalibracja"), "stale pusta kalibracja odrzucona");
+  s.puste = 0;
   {  // BMP180: przyklad z karty katalogowej (15,0 st., 699,64 hPa przy oss = 0)
     const int k[11] = {408, -72, -14383, 32741, 32757, 23153, 6190, 4, -32768, -8711, 2868};
     uint16_t r[11];

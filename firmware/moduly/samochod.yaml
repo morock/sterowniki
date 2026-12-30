@@ -26,4 +26,5 @@ packages:
   gps: !include gps.yaml       # v0.74: moduł GPS na złączu czujników, włączany na ekranie
   bme: !include bme.yaml       # v0.77: BMP280 / BME280, znajduje się sam
   licznik: !include licznik.yaml       # v0.84: licznik paliwa, wody, prądu, drogi (licznik.h)
+  can: !include can.yaml           # v0.89: nasłuch CAN przez VP230 (can_sluch.h)
   pokaz_obrazy: !include pokaz_obrazy.yaml

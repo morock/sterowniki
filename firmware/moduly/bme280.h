@@ -78,15 +78,22 @@ template<class I2C> class Bme280 {
  public:
   bool bme = false;     // true = BME280 (z wilgotnoscia)
   bool stary = false;   // true = BMP180
+  const char *powod = nullptr;  // v0.89: dlaczego start() odrzucil uklad
+  uint8_t id = 0;
   const char *nazwa() const { return stary ? "BMP180" : bme ? "BME280" : "BMP280"; }
+
+  static bool znany(uint8_t x) { return x == 0x55 || (x >= 0x56 && x <= 0x58) || x == 0x60; }  // 0x56 i 0x57: wczesne BMP280
 
   // rozpoznaje uklad i wczytuje kalibracje; false = to nie BMP280 / BME280 albo brak odpowiedzi
   bool start(I2C &m, uint8_t adres) {
-    adres_ = adres;
+    adres_ = adres, id = 0;
     uint16_t v = 0;
+    powod = "zglasza sie, ale nie daje sie odczytac";
     if (!m.czytaj(adres, 0xD0, v)) return false;
-    const uint8_t id = v >> 8;
-    if (id != 0x58 && id != 0x60 && id != 0x55) return false;
+    id = v >> 8;
+    powod = "nieznany uklad";
+    if (!znany(id)) return false;
+    powod = "pusta kalibracja (uszkodzony albo slaby styk)";
     bme = id == 0x60, stary = id == 0x55;
     if (stary) {
       for (int i = 0; i < 11; i++)
@@ -94,14 +101,20 @@ template<class I2C> class Bme280 {
       return true;
     }
     // reset: po luznym przewodzie albo skoku zasilania uklad potrafi trzymac zla kalibracje i zle ustawienia
-    if (!m.pisz1(adres, 0xE0, 0xB6)) return false;
-    m.czekaj(5);
+    // (niektore zamienniki nie potwierdzaja rozkazu resetu i dluzej wczytuja kalibracje, stad kilka prob)
+    m.pisz1(adres, 0xE0, 0xB6);
     uint16_t r[12];
-    for (int i = 0; i < 12; i++) {
-      if (!m.czytaj(adres, 0x88 + 2 * i, v)) return false;
-      r[i] = (uint16_t) (v << 8 | v >> 8);  // w ukladzie mlodszy bajt pierwszy
+    bool ok = false;
+    for (int proba = 0; proba < 4 && !ok; proba++) {
+      m.czekaj(5);
+      ok = true;
+      for (int i = 0; i < 12 && ok; i++) {
+        ok = m.czytaj(adres, 0x88 + 2 * i, v);
+        r[i] = (uint16_t) (v << 8 | v >> 8);  // w ukladzie mlodszy bajt pierwszy
+      }
+      ok = ok && r[0] && r[0] != 0xFFFF && r[3] && r[3] != 0xFFFF;
     }
-    if (r[0] == 0 || r[0] == 0xFFFF || r[3] == 0 || r[3] == 0xFFFF) return false;
+    if (!ok) return false;
     k_ = {r[0], (int16_t) r[1], (int16_t) r[2], r[3], (int16_t) r[4], (int16_t) r[5], (int16_t) r[6],
           (int16_t) r[7], (int16_t) r[8], (int16_t) r[9], (int16_t) r[10], (int16_t) r[11], 0, 0, 0, 0, 0, 0};
     if (bme) {

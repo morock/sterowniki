@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.88"
+  wersja: "0.89"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -141,6 +141,10 @@ esphome:
     - praca_czujnikow.h
     - ekrany.h
     - kafelki_ekran.h
+    - can_dane.h
+    - can_sluch.h
+    - can_ekran.h
+    - can_strona.h
     - ruch_ekran.h
     - licznik_ekran.h
     - wykres_sd.h
@@ -1893,6 +1897,7 @@ script:
               domownicy.zacznij(domownicy.serwisant(), E_GPS);
               return id(koc_otworz).execute(E_PIN);
             }
+            if (a == A_GPS_PIN0 + 2) jazda.ustaw_pin(Jazda::DIODA);
             if (a == A_GPS_PIN0 || a == A_GPS_PIN0 + 1) jazda.ustaw_pin(pogoda::czujniki.io(a - A_GPS_PIN0));
             if (a == A_GPS_WYL) jazda.ustaw_pin(0);
             if (a == A_GPS_AUTO) jazda.ustaw_pin(Jazda::AUTO);
@@ -2304,6 +2309,10 @@ script:
             case A_CISWYK: kui.skad = id(ekran); otworz(E_CISWYK); return;
             #ifdef Z_BME
             case A_CIS_ZAMIEN: bme.zamien(); lv_async_call(przebuduj, nullptr); return;
+            #ifdef Z_CAN
+            case A_CAN: kui.skad = id(ekran); panel_www.na_chwile(); otworz(E_CAN); return;
+            case A_CAN_WL: case A_CAN_ZAPIS: case A_CAN_ZNAK: case A_CAN_STRONA: case A_CAN_ZMIANY: case A_CAN_SAM: can_akcja(a); return;
+            #endif
             case A_RUCH: kui.skad = id(ekran); otworz(E_RUCH); return;
             case A_RUCH_KAL: case A_RUCH_N: case A_RUCH_ODWR: case A_RUCH_POZIOM: case A_RUCH_OBROC: ruch_akcja(a); return;
             #endif

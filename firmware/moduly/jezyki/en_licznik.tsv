@@ -240,3 +240,35 @@ Kompas GY-271	GY-271 compass
 Zyroskop MPU6050	MPU6050 gyroscope
 Trasa	Trip
 Paliwo	Fuel
+Sluchaj	Listen
+Koniec zapisu	Stop saving
+Zapis na SD	Save to SD
+Znacznik	Marker
+znacznik	marker
+Nasluch CAN	CAN listener
+Zapis: tylko zmiany	Save: changes only
+Zapis: wszystko	Save: everything
+Zapis po starcie: tak	Save after start: yes
+Zapis po starcie: nie	Save after start: no
+Bez zapisu	Not saving
+Modul VP230 (SN65HVD230): 3V3 i GND z CN1, CRX do IO35 (zlacze P3), CTX do 3.3V, CANH i CANL do auta. Rezystor 120 om na module wylutuj.	VP230 (SN65HVD230) board: 3V3 and GND from CN1, CRX to IO35 (P3 connector), CTX to 3.3V, CANH and CANL to the car. Remove the 120 ohm resistor from the board.
+Zolte bajty zmienily sie przed chwila. Znacznik zapisuje chwile, np. gdy naciskasz hamulec. Pliki can-0001.log na karcie, w katalogu pomiary, otwiera program SavvyCAN.	Yellow bytes have just changed. Marker saves a moment, e.g. when you press the brake. The can-0001.log files on the card, in the pomiary folder, open in SavvyCAN.
+Podglad w przegladarce: adres modulu z dopiskiem /can	View in a browser: module address followed by /can
+Karta SD: zapis przerwany	SD card: saving stopped
+Karta SD: nie moge utworzyc pliku	SD card: cannot create the file
+Malo miejsca na karcie SD	SD card is almost full
+IO35 zajmuje licznik: zmien mu wejscie	IO35 is used by the counter: change its input
+IO35 zajmuje wejscie kotla	IO35 is used by a boiler input
+CAN: zapis 	CAN: saving 
+Wylaczony. Modul tylko slucha, nic nie nadaje.	Off. The module only listens, it never transmits.
+%.1f kbit/s, %u ramek/s, numerow %d	%.1f kbit/s, %u frames/s, %d IDs
+, zgubione %u	, lost %u
+Szukam predkosci szyny...	Looking for the bus speed...
+Cos slychac, ale bez poprawnych ramek: zamien CAN H z CAN L	There is a signal but no valid frames: swap CAN H and CAN L
+Cisza: wlacz zaplon, sprawdz CAN H i CAN L	Silence: turn the ignition on, check CAN H and CAN L
+IO35 stale niski: sprawdz 3.3V, CRX i CTX	IO35 always low: check 3.3V, CRX and CTX
+   ramek %u, %u kB, znacznikow %d	   %u frames, %u kB, %d markers
+zglasza sie, ale nie daje sie odczytac	answers but cannot be read
+nieznany uklad	unknown chip
+pusta kalibracja (uszkodzony albo slaby styk)	empty calibration (faulty or bad contact)
+IO4: po wylutowaniu diody LED, gdy IO27 i IO22 zajmuja inne czujniki. Trzeba wybrac recznie.	IO4: after removing the LED, when IO27 and IO22 are used by other sensors. Select it by hand.

@@ -13,6 +13,7 @@
 #pragma once
 #include <cstring>
 #include <string>
+#include "gps_ekran.h"
 #include "jezyk.h"
 #include "bateria.h"
 #include "czujnik_bme.h"
@@ -97,6 +98,9 @@ class Urzadzenia {
     l.widze({U_SD});
     szukano = true;
     return;
+    #endif
+    #ifdef Z_GPS
+    if (jazda.odpowiada() && jazda.u.pin == Jazda::DIODA) l.widze({U_GPS, Jazda::DIODA});
     #endif
     bool wolny[2] = {false, false};
     for (int p = 0; p < 2; p++) {
@@ -248,11 +252,16 @@ class Urzadzenia {
       if (!w_.bat) w_ = {true, (uint8_t) d, (uint8_t) c, x, trzy};
       return trzy ? U_INA3221 : U_INA219;
     }
-    if ((x == 0x76 || x == 0x77) && m.czytaj(x, 0xD0, a)) {
-      const uint8_t id = a >> 8;
+    if (x == 0x76 || x == 0x77) {
+      const uint8_t id = m.czytaj(x, 0xD0, a) ? a >> 8 : 0;
       #ifdef Z_BME
-      if (id == 0x58 || id == 0x60 || id == 0x55) bme.przyjmij(m, d, c, x);
+      if (id != 0x61 && !bme.przyjmij(m, d, c, x) && bme.powod(x)) {
+        static const char *bylo[2] = {};
+        const char *&b = bylo[x & 1];
+        if (b != bme.powod(x)) b = bme.powod(x), koc.log(pogoda::K_UWAGA, esphome::str_sprintf("0x%02X (id 0x%02X): ", x, id) + TL(b));
+      }
       if (id == 0x55) return U_BMP180;
+      if (id == 0x56 || id == 0x57) return U_BMP280;
       #endif
       if (id == 0x58 || id == 0x60 || id == 0x61) return id == 0x60 ? U_BME280 : id == 0x58 ? U_BMP280 : U_BME680;
     }

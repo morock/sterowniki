@@ -101,6 +101,8 @@ class CzujnikBme {
     else blad_(m);
   }
   // układ odpowiedział na tych pinach (także z ekranu Szukaj); m = otwarta magistrala na d, c
+  // v0.89: dlaczego uklad pod tym adresem nie zostal przyjety
+  const char *powod(uint8_t adres) const { return jest_ && adres == (z_.adres ^ 1) ? czip2_.powod : czip_.powod; }
   bool przyjmij(MiekkieI2C &m, int d, int c, uint8_t adres) {
     const bool to = z_.sda == d && z_.scl == c && z_.adres == adres;
     if (jest_ && z_.sda == d && z_.scl == c && adres == (z_.adres ^ 1)) return jest2_ || drugi_(m);

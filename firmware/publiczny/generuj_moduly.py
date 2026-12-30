@@ -69,6 +69,7 @@ packages:
   gps: !include gps.yaml
   bme: !include bme.yaml
   licznik: !include licznik.yaml
+  can: !include can.yaml
 """
 
 
@@ -89,7 +90,7 @@ if SKRYPT:
 else:
     # 2,8": pliki wspólnego programu wprost z firmware/moduly
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "duzy_program.yaml", "pilot.yaml", "gps.yaml", "bme.yaml", "licznik.yaml", "*.h", "changelog.txt"):
+    for wzor in ("pogodynka.yaml", "kociol.yaml", "piec*.yaml", "jezyk_*.yaml", "zdalny*.yaml", "podzial*.*", "duzy_program.yaml", "pilot.yaml", "gps.yaml", "bme.yaml", "licznik.yaml", "can.yaml", "*.h", "changelog.txt"):
         for f in (ROOT / "moduly").glob(wzor):
             shutil.copy2(f, OUT_DIR / f.name)
     # wersja także tutaj: manifest.py czyta ją z pliku płytki

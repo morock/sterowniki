@@ -1,0 +1,25 @@
+# Nasłuch CAN przez VP230 / SN65HVD230 (v0.89): can_sluch.h. Na płytkach 2,8" z programem awaryjnym; moduł tylko słucha.
+esphome:
+  build_flags:
+    - -DZ_CAN
+  on_boot:
+    - priority: -90
+      then:
+        - lambda: 'kolaj::can.start(); kolaj::can_strona.start();'
+  on_shutdown:
+    - lambda: 'kolaj::can.koniec();'
+
+esp32:
+  framework:
+    advanced:
+      include_builtin_idf_components: [esp_driver_twai]
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          using namespace kolaj;
+          if (!id(koc_gotowy)) return;
+          can.tick(millis(), koc.czas_ok ? (time_t) koc.teraz : 0);
+          static int n = 0;
+          if (id(ekran) == E_CAN && ++n % 4 == 0) odswiez_can();

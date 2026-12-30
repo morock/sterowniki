@@ -27,6 +27,7 @@
 #include "zdalny.h"
 #include "pilot.h"
 #include "gps_ekran.h"
+#include "can_sluch.h"
 #include "rek_http.h"
 #include "raport.h"
 #include "kafelki.h"
@@ -1369,7 +1370,7 @@ inline void buduj_menu(lv_obj_t *l) {
   static const int ILE = sizeof(P) / sizeof(P[0]);
   const bool ciasno = ILE > 6 || kui.co == V_KOCIOL || kui.co == V_AKWARIUM || kui.co == V_REKUPERACJA;  // dodatkowy rząd klawiszy
   #if defined(Z_GPS) || defined(Z_LICZNIK)
-  Przycisk G[ILE + 3];
+  Przycisk G[ILE + 4];
   std::copy(P, P + ILE, G);
   int ile = ILE;
   #ifdef Z_GPS
@@ -1380,6 +1381,9 @@ inline void buduj_menu(lv_obj_t *l) {
   #endif
   #ifdef Z_BME
   if (ruch.jest()) G[ile++] = {ruch.zyro() ? "Przechyl" : "Kompas", A_RUCH, 0};
+  #endif
+  #ifdef Z_CAN
+  if (can.wl()) G[ile++] = {"CAN", A_CAN, 0};
   #endif
   u_menu(l, G, ile, ciasno || ile > 6 ? 26 : 34, &lv_font_montserrat_12);
   #else
@@ -2863,6 +2867,7 @@ inline void odswiez_baterie() {
 #ifdef Z_REK_OT
 #include "kafelki_ekran.h"
 #include "ruch_ekran.h"
+#include "can_ekran.h"
 #include "licznik_ekran.h"
 #endif
 
@@ -2929,6 +2934,9 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     #endif
     #ifdef Z_GPS
     if (kui.dzial == 4) dodaj("GPS", A_GPS);
+    #endif
+    #ifdef Z_CAN
+    if (kui.dzial == 4) dodaj("Nasluch CAN", A_CAN);
     #endif
     for (int i = 0; i < kui.spis(); i++) {
       const Pozycja &x = kui.poz[i];
@@ -3074,6 +3082,9 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     #ifdef Z_BME
     case E_RUCH: return buduj_ruch(lista);
     #endif
+    #ifdef Z_CAN
+    case E_CAN: buduj_can(lista); return TL("Nasluch CAN");
+    #endif
     #endif
     #ifdef Z_REK_OT
     case E_REK_OT: buduj_rek_ot(lista); return TL("Parametry rekuperatora");
@@ -3187,7 +3198,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_RUCH) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_CAN) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3218,6 +3229,9 @@ inline int poprzedni_() {
     case E_CISWYK: return kui.skad == E_CZUJNIKI ? E_CZUJNIKI : 0;
     #ifdef Z_BME
     case E_RUCH: return kui.skad == E_MENU || kui.skad == E_CZUJNIKI ? kui.skad : 0;
+    #endif
+    #ifdef Z_CAN
+    case E_CAN: return kui.skad == E_MENU || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     #endif
     #ifdef Z_REK_OT
     case E_AKW: return kui.co == V_REKUPERACJA && kui.akw_cz >= REK_OT0 ? E_REK_OT : 0;

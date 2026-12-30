@@ -288,3 +288,5 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12: 0.87 w kanale testowym (28p) i na 35r. Na stronę dodana obudowa CYD 2,8" z UPS 2×18650 (`materialy/obudowa-cyd-ups`), jeszcze niesprawdzona wydrukiem.
 - **30.12, 0.88 (gałąź):** BMP180 i dwa czujniki ciśnienia naraz, kompas GY-271, żyroskop MPU6050 (ekran „Kompas i przechył”, klawisz w Samochodzie), ciśnienie na ekranach głównych. Przeliczenia sprawdzone testami, ekrany w emulatorze; z prawdziwymi czujnikami niesprawdzone.
 - 30.12: 0.88 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: BMP180 i BMP280 razem, kompas i jego kalibracja.
+- 30.12: na Mobilna1 0.88 działa, BMP180 i kompas GY-271 wykryte; BMP280 niewidoczny (kilka sztuk tak samo).
+- **30.12, 0.89 (gałąź):** nasłuch CAN przez VP230 (ekran, strona `/can`, zapis na SD ze znacznikami), tylko słucha; dziennik mówi, czemu BMP280 odrzucony, GPS także na IO4 zamiast diody LED. Logika sprawdzona testami, ekran w emulatorze; z prawdziwym VP230 i autem niesprawdzone.

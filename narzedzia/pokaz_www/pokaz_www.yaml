@@ -47,6 +47,8 @@ interval:
               id(pokaz_modul).execute(kolaj::widok_glowny());
             } else if (sscanf(p.c_str(), "U %d %d", &a, &b) == 2) {  // kompas, żyroskop
               kolaj::ruch.udawaj(a, b);
+            } else if (p == "C") {
+              kolaj::can.udawaj();
             } else if (p == "K") {
               pokaz_www::klawisze(id(ekran));
             } else if (p == "H") {

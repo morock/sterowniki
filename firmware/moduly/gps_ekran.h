@@ -21,6 +21,7 @@ namespace kolaj {
 class Jazda {
  public:
   static const uint8_t AUTO = 255;
+  static const int DIODA = 4;  // v0.89: IO4 po wylutowaniu diody LED, tylko na życzenie; przewody czujników zostają wolne
   struct Ust {
     uint32_t magic = 0x47505355;
     uint8_t pin = AUTO;  // 0 = GPS wyłączony
@@ -206,16 +207,18 @@ class Jazda {
       kui.a[1] = u_opis(l, "", 0xC8D0D8);
     } else {
       r = u_rzad(l, 32);
-      auto klawisz = [&](const char *n, int a, bool wybrany) { lv_obj_set_width(u_przycisk(r, n, akcja_cb, LV_EVENT_CLICKED, a, wybrany ? 0x1E88E5 : 0), 72); };
+      auto klawisz = [&](const char *n, int a, bool wybrany) { lv_obj_set_width(u_przycisk(r, n, akcja_cb, LV_EVENT_CLICKED, a, wybrany ? 0x1E88E5 : 0), 57); };
       klawisz(TL("Sam"), A_GPS_AUTO, u.pin == AUTO);
       for (int i = 0; i < 2; i++) {
         const int io = pogoda::czujniki.io(i);
         if (pogoda::czujniki.zajety(i) && !pogoda::czujniki.gps(i)) continue;  // miernik baterii
         klawisz(esphome::str_sprintf("IO%d", io).c_str(), A_GPS_PIN0 + i, io == u.pin);
       }
+      klawisz("IO4", A_GPS_PIN0 + 2, u.pin == DIODA);
       klawisz(TL("Wylacz"), A_GPS_WYL, u.pin == 0);
       u_opis(l, "Sam: modul rozpoznaje, czy na pinie jest GPS, czy czujnik temperatury. Na jednym pinie dziala tylko jedno z nich.");
       u_opis(l, "GPS (np. NEO-6M): VCC do 3.3V, GND do GND, TX do IO27 albo IO22.");
+      u_opis(l, "IO4: po wylutowaniu diody LED, gdy IO27 i IO22 zajmuja inne czujniki. Trzeba wybrac recznie.");
       u_przycisk_szer(l, u.wysylka ? "Trasy na moj komputer: TAK" : "Trasy na moj komputer: NIE", LV_EVENT_CLICKED, A_GPS_WYSYLKA, 0, F12);
       kui.a[1] = u_opis(l, "");
       if (!wys.kod.empty()) u_przycisk_szer(l, "Zmien kod komputera", LV_EVENT_CLICKED, A_GPS_KOD, 0, F12);
@@ -351,7 +354,7 @@ class Jazda {
   static int nr_(int io) {
     for (int i = 0; i < 2; i++)
       if (pogoda::czujniki.io(i) == io) return i;
-    return -1;
+    return io == DIODA ? 2 : -1;
   }
   // Moduł GPS nadaje co sekundę sam z siebie, a DHT i DS milczą, dopóki się ich nie zapyta. Jakiekolwiek bajty = próba GPS.
   void sluchaj_(uint32_t ms) {
@@ -408,8 +411,10 @@ class Jazda {
     uart_driver_delete(PORT);
     gpio_reset_pin((gpio_num_t) pin_);
     const int nr = nr_(pin_);
-    pogoda::czujniki.oddaj_gps(nr);
-    if (pin_zmieniony) pin_zmieniony(nr, false);
+    if (nr < 2) {
+      pogoda::czujniki.oddaj_gps(nr);
+      if (pin_zmieniony) pin_zmieniony(nr, false);
+    }
     if (szukanie_ok_ || !proba_) ESP_LOGI("gps", "IO%d wraca do czujnikow", pin_);
     pin_ = 0, proba_ = 0;
     szukanie_ok_ = false;
@@ -422,9 +427,11 @@ class Jazda {
     d.ostatnie = esphome::millis();
     rmc_ = 0;
     const int nr = nr_(io);
-    pogoda::czujniki.zajmij_gps(nr);
-    if (pin_zmieniony) pin_zmieniony(nr, true);
-    gpio_reset_pin((gpio_num_t) io);
+    if (nr < 2) {
+      pogoda::czujniki.zajmij_gps(nr);
+      if (pin_zmieniony) pin_zmieniony(nr, true);
+    }
+    gpio_reset_pin((gpio_num_t) io);  // odłącza też sterowanie diodą
     pr_ = 0, szukanie_ok_ = false;
     skl_.od_nowa();
     if (!uart_(io, 2048) && log) log(pogoda::K_UWAGA, TL("GPS: brak pamieci na odbior"));
