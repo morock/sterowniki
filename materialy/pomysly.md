@@ -410,3 +410,11 @@ Kolejność prac:
 - Do ustalenia: miejsce na ekranie 320x240 (przyciski Naprawy) i czy pasek ma być też podczas wgrywania. Rysowanie nie może opóźniać wgrywania.
 - Ostatnia godzina zaczyna się od wejścia w tryb awaryjny, chyba że program główny zostawi swoje ostatnie próbki.
 - Wolne ok. 68 kB z 1 MB. Próba najpierw na Mobilna1 (ma miernik), po niej reszta.
+
+### Miernik prądu z INA219 / INA3221 (30.12.2026, właściciel chce w następnej wersji; układ czeka na akceptację)
+- Czwarte źródło licznika obok impulsów: „miernik INA, kanał 1-3”, jednostki Ah i Wh, statystyki i wykres jak w liczniku.
+- Najpierw wybór, co mierzy kanał: bateria tego modułu / inne urządzenie / wyłączony. Dziś moduł bierze każde ok. 2,5-4,5 V za własną baterię (procent, nauka pojemności, oszczędzanie, usypianie). Osobno wartość bocznika kanału.
+- Ekrany: Miernik (V, A, W, Ah, Wh, min / max / średnia, mały wykres), Statystyki (dziś, 7 dni, 30 dni, koszt), Test, Wynik testu.
+- Test: długość 1 min - 24 h, wykres sam zmienia skalę (stała liczba punktów, łączenie po dwa z zachowaniem min i max). Skok prądu utrzymany kilka sekund zaczyna nowy etap z czasem, średnią, min, max i mAh; nazwę etapu można zmienić. Najwyżej ok. 20 etapów. Zapis CSV na kartę.
+- Badany moduł z naszym programem może sam podawać nazwy etapów przez sieć modułów (jak `test_poboru`); po zniknięciu z sieci zostaje plan czasowy.
+- Standard testu poboru: 35 s na etap (3 pomiary), jeden przebieg.
