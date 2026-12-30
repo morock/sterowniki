@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.93.1"
+  wersja: "0.94.1"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -167,6 +167,9 @@ esphome:
     - urz_ekran.h
     - obslugiwane.h
     - wy_ekran.h
+    - dht8_lista.h
+    - dht8_i2c.h
+    - dht8_ekran.h
     - we_ekran.h
     - gry.h
     - wyniki.h
@@ -2369,6 +2372,7 @@ script:
             case A_WEJ_NOGI ... A_WEJ_OST: if (const int e = wej_akcja(a)) otworz(e); return;
             case A_OBS: otworz(E_OBS); return;
             case A_OBS0 ... A_OBS_OST: ob_nr = std::min(a - (int) A_OBS0, OB_ILE - 1); otworz(E_OBS1); return;
+            case A_DHT8 ... A_DHT8_OST: if (const int e = dht8_akcja(a)) otworz(e); return;
             case A_WYJ: otworz(E_WYJ); return;
             case A_WYJ_NOGI: if (const int e = wej_akcja(a)) otworz(e); return;
             case A_WYJ_NISKI ... A_WYJ_OST: if (const int e = wyj_akcja(a)) otworz(e); return;
@@ -2490,6 +2494,10 @@ script:
               }
               #endif
               #ifdef Z_BME
+              if (wpis.co == W_WEJSCIE && wpis.nr >= 200) {
+                if (dht8.l.jest(wpis.nr - 200)) dht8.l.nazwij(wpis.nr - 200, wpis.t), dht8.zapisz();
+                return otworz(E_DHT81);
+              }
               if (wpis.co == W_WEJSCIE && wpis.nr >= 100) {
                 if (wyj.l.jest(wpis.nr - 100)) wyj.l.nazwij(wpis.nr - 100, wpis.t), wyj.zapisz();
                 return otworz(E_WYJ1);

@@ -19,8 +19,8 @@ static const char *const OB_I2C = "Zlacze CN1: VCC do 3.3V, GND do GND, SDA do I
 static const char *const OB_SAM = "Sam, na IO27 i IO22, takze gdy SDA i SCL sa zamienione. Nowy modul: Podlaczone, lupa.";
 static const char *const OB_LUPA = "Podlaczone, lupa: szuka na IO27 i IO22, w obu kolejnosciach.";
 static const Obslugiwany OB[] = {
-    {"DHT22", "temp., wilg.", "Czujnik temperatury i wilgotnosci. Moga byc dwa.", "Zlacze CN1: plus do 3.3V, minus do GND, DATA do IO27 albo IO22. Goly czujnik bez plytki: rezystor 4,7 - 10 k miedzy DATA i 3.3V.",
-     "Sam, na IO27 i IO22.", {U_DHT}, 0, 0},
+    {"DHT22", "temp., wilg.", "Czujnik temperatury i wilgotnosci. Moga byc dwa, a na ekspanderze MCP23017 jeszcze osiem.", "Zlacze CN1: plus do 3.3V, minus do GND, DATA do IO27 albo IO22. Goly czujnik bez plytki: rezystor 4,7 - 10 k miedzy DATA i 3.3V.",
+     "Sam, na IO27 i IO22. Na MCP23017: Czujniki, 8 x DHT22.", {U_DHT}, 0, 0},
     {"DS18B20", "temperatura", "Wodoszczelny czujnik temperatury, do 4 sztuk na jednym przewodzie.", "Zlacze CN1: czerwony do 3.3V, czarny do GND, zolty do IO27 albo IO22. Rezystor 4,7 k miedzy zoltym i 3.3V.",
      "Sam, na IO27 i IO22.", {U_DS}, 0, 0},
     {"BME280", "cis., wilg.", "Cisnienie, temperatura i wilgotnosc. BMP280 jest taki sam, tylko bez wilgotnosci.", OB_I2C, OB_SAM, {U_BME280, U_BMP280}, 0, 0},
@@ -35,7 +35,7 @@ static const Obslugiwany OB[] = {
      "Sam na IO27 i IO22 oraz na pinach karty SD: IO23 z IO19, IO22 albo IO27.", {U_INA3221}, 0, 0},
     {"PCF8574", "8 wej. / wyj.", "Ekspander: 8 nog na styki drzwi, czujnik zalania, przyciski albo przekazniki.", OB_I2C, "Podlaczone, lupa: IO27 i IO22, adresy 0x20 - 0x27 i 0x38 - 0x3F. Potem dotknij go na liscie i odblokuj.", {}, UW_PCF8574, 0},
     {"PCF8575", "16 wej. / wyj.", "Ekspander jak PCF8574, tylko 16 nog: P00 - P07 i P10 - P17.", OB_I2C, "Podlaczone, lupa: IO27 i IO22, adresy 0x20 - 0x27. Potem dotknij go na liscie i odblokuj.", {U_EKSPANDER}, UW_PCF8575, 0},
-    {"MCP23017", "16 wej. / wyj.", "Ekspander 16 nog, najlepszy do przekaznikow. A7 i B7 tylko jako wyjscia. MCP23S17 (SPI) nie zadziala.", "Zlacze CN1: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. RESET do 3.3V, A0 - A2 do GND (adres 0x20).",
+    {"MCP23017", "16 wej. / wyj.", "Ekspander 16 nog, najlepszy do przekaznikow i czujnikow DHT22. A7 i B7 tylko jako wyjscia. MCP23S17 (SPI) nie zadziala.", "Zlacze CN1: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. RESET do 3.3V, A0 - A2 do GND (adres 0x20).",
      "Podlaczone, lupa: IO27 i IO22, adresy 0x20 - 0x27. Potem dotknij go na liscie i odblokuj.", {}, UW_MCP, 0},
     {"Przekazniki", "z ekspandera", "Modul przekaznikow sterowany z ekranu albo z Home Assistanta: Czujniki, Wyjscia.",
      "IN do nogi ekspandera, GND wspolne. Modul 5 V z osobnym JD-VCC: VCC do 3.3V, JD-VCC do 5 V, zworka zdjeta. Zasilany tylko z 5 V moze sie nie wylaczac.",

@@ -6,6 +6,8 @@
 
 namespace kolaj {
 
+inline WyjLista dht8_l;  // v0.95: czujniki DHT22 na MCP23017 (dht8_i2c.h)
+
 class WyjI2C {
  public:
   WyjLista l;
@@ -109,6 +111,11 @@ class WyjI2C {
 
  private:
   static bool na_pinie_(int io);
+
+ public:
+  static bool zajete(const WejLista::Uklad &u) { return zajete_(u); }  // na tych pinach słucha GPS albo licznik
+
+ private:
   static bool zajete_(const WejLista::Uklad &u) {
     for (int p = 0; p < 2; p++) {
       const int io = pogoda::czujniki.io(p);
@@ -149,11 +156,13 @@ inline WyjI2C wyj;
 inline bool WyjI2C::na_pinie_(int io) {
   for (const auto &u : wyj.l.z.uk)
     if (u.rodzaj && (u.sda == io || u.scl == io)) return true;
+  for (const auto &u : dht8_l.z.uk)
+    if (u.rodzaj && (u.sda == io || u.scl == io)) return true;
   return false;
 }
 // czy użytkownik pozwolił ruszać to, co jest za ekspanderem (używany już przez nas = tak)
 inline bool eks_zgoda(uint8_t a, uint8_t b, uint8_t x) {
-  return wyj.zgody.znajdz(a, b, x) >= 0 || wej.l.uklad(a, b, x) >= 0 || wyj.l.uklad(a, b, x) >= 0 || lcd_zn.to(a, b, x);
+  return wyj.zgody.znajdz(a, b, x) >= 0 || wej.l.uklad(a, b, x) >= 0 || wyj.l.uklad(a, b, x) >= 0 || dht8_l.uklad(a, b, x) >= 0 || lcd_zn.to(a, b, x);
 }
 
 }  // namespace kolaj

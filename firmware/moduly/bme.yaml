@@ -39,6 +39,11 @@ esphome:
               S[i]->publish_state(wyj.l.wl[i]);
               if (id(ekran) == E_WYJ) lv_async_call(przebuduj, nullptr);
             };
+            dht8.podaj = [](int i) {
+              static sensor::Sensor *const T[Dht8::ILE] = {id(dht1_t), id(dht2_t), id(dht3_t), id(dht4_t), id(dht5_t), id(dht6_t), id(dht7_t), id(dht8_t)}, *const H[Dht8::ILE] = {id(dht1_h), id(dht2_h), id(dht3_h), id(dht4_h), id(dht5_h), id(dht6_h), id(dht7_h), id(dht8_h)};
+              if (i >= 0) T[i]->publish_state(dht8.t[i]), H[i]->publish_state(dht8.h[i]);
+              if (id(ekran) == E_DHT8 || id(ekran) == E_DHT81) lv_async_call(przebuduj, nullptr);
+            };
             wyj.start();
             wej.start();
     # nieużywane wejścia nie pokazują się w Home Assistancie (nowe pojawi się po restarcie modułu)
@@ -48,6 +53,10 @@ esphome:
             using namespace kolaj;
             wej.wczytaj();
             wyj.wczytaj();
+            dht8.wczytaj();
+            sensor::Sensor *const T[Dht8::ILE] = {id(dht1_t), id(dht2_t), id(dht3_t), id(dht4_t), id(dht5_t), id(dht6_t), id(dht7_t), id(dht8_t)}, *const H[Dht8::ILE] = {id(dht1_h), id(dht2_h), id(dht3_h), id(dht4_h), id(dht5_h), id(dht6_h), id(dht7_h), id(dht8_h)};
+            for (int i = 0; i < Dht8::ILE; i++)
+              if (!dht8.l.jest(i)) T[i]->set_internal(true), H[i]->set_internal(true);
             template_::TemplateSwitch *const W[WyjLista::ILE] = {id(wyj1), id(wyj2), id(wyj3), id(wyj4), id(wyj5), id(wyj6), id(wyj7), id(wyj8)};
             for (int i = 0; i < WyjLista::ILE; i++)
               if (!wyj.l.jest(i)) W[i]->set_internal(true);
@@ -83,6 +92,7 @@ interval:
     then:
       - lambda: |-
           if (!id(koc_gotowy)) return;
+          kolaj::dht8.tick(millis());
           kolaj::wej.tick(millis());
           kolaj::wyj.tick(millis());
 
@@ -115,6 +125,23 @@ sensor:
     accuracy_decimals: 1
     update_interval: never
     web_server: { sorting_group_id: grp_pogoda, sorting_weight: 15 }
+  # v0.95: DHT22 na MCP23017 (dht8_i2c.h), nieużywane ukryte
+  - { platform: template, id: dht1_t, name: "DHT 1 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 51 } }
+  - { platform: template, id: dht1_h, name: "DHT 1 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 51 } }
+  - { platform: template, id: dht2_t, name: "DHT 2 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 52 } }
+  - { platform: template, id: dht2_h, name: "DHT 2 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 52 } }
+  - { platform: template, id: dht3_t, name: "DHT 3 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 53 } }
+  - { platform: template, id: dht3_h, name: "DHT 3 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 53 } }
+  - { platform: template, id: dht4_t, name: "DHT 4 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 54 } }
+  - { platform: template, id: dht4_h, name: "DHT 4 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 54 } }
+  - { platform: template, id: dht5_t, name: "DHT 5 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 55 } }
+  - { platform: template, id: dht5_h, name: "DHT 5 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 55 } }
+  - { platform: template, id: dht6_t, name: "DHT 6 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 56 } }
+  - { platform: template, id: dht6_h, name: "DHT 6 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 56 } }
+  - { platform: template, id: dht7_t, name: "DHT 7 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 57 } }
+  - { platform: template, id: dht7_h, name: "DHT 7 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 57 } }
+  - { platform: template, id: dht8_t, name: "DHT 8 temperatura", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 58 } }
+  - { platform: template, id: dht8_h, name: "DHT 8 wilgotność", unit_of_measurement: "%", device_class: humidity, state_class: measurement, accuracy_decimals: 0, update_interval: never, web_server: { sorting_group_id: grp_pogoda, sorting_weight: 58 } }
 
 # v0.94: przekaźniki na ekspanderze; stan po restarcie zawsze wyłączony (wy_i2c.h)
 switch:

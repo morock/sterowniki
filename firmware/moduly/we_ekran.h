@@ -50,21 +50,21 @@ inline void odswiez_wejnogi() {
 }
 inline void buduj_wejnogi(lv_obj_t *l) {
   const Urz &x = urz_e.x;
-  const int k = wej.l.uklad(x.a, x.b, x.x), kw = wyj.l.uklad(x.a, x.b, x.x);
+  const int k = wej.l.uklad(x.a, x.b, x.x), kw = wyj.l.uklad(x.a, x.b, x.x), kd = dht8_l.uklad(x.a, x.b, x.x);
   const bool wy = wej_e.wy;
   if (wy) u_opis(l, "Dotknij nogi, do ktorej idzie sterowanie przekaznika (IN). Samo dodanie niczego nie wlacza.", 0xC8D0D8);
   else u_opis(l, "Styk miedzy noga i GND: zewrzyj go i patrz, ktora noga zmienia sie na 0. Potem jej dotknij.", 0xC8D0D8);
   lv_obj_t *r = nullptr;
   for (int i = 0; i < uw_nog(wej_e.rodzaj); i++) {
     if (i % 4 == 0) r = u_rzad(l, 34);
-    const bool we = wej.l.znajdz(k, i) >= 0, uz = wyj.l.znajdz(kw, i) >= 0, moze = wy ? !we : noga_we(wej_e.rodzaj, i) && !uz;
+    const bool we = wej.l.znajdz(k, i) >= 0, uz = wyj.l.znajdz(kw, i) >= 0, dht = dht8_l.znajdz(kd, i) >= 0, moze = !dht && (wy ? !we : noga_we(wej_e.rodzaj, i) && !uz);
     lv_obj_t *b = u_przycisk(r, "", akcja_cb, LV_EVENT_CLICKED, moze ? A_WEJ_N0 + i : (int) A_NIC, !moze ? 0x3A3A3A : we || uz ? 0x1E88E5 : 0);
     lv_obj_set_size(b, 73, 34);
     wej_e.n[i] = lv_obj_get_child(b, 0);
     lv_obj_null_on_delete(&wej_e.n[i]);
   }
   if (wy) {
-    u_opis(l, "Wyroznione: juz uzywane. Szare: zajete przez wejscia.");
+    u_opis(l, "Wyroznione: juz uzywane. Szare: zajete przez wejscia albo DHT22.");
     return odswiez_wejnogi();
   }
   u_opis(l, "Nie wybieraj nog, do ktorych sa podlaczone przekazniki albo inne wyjscia. Wyroznione: juz uzywane.", 0xFFD166);
@@ -124,6 +124,7 @@ inline int wej_akcja(int a) {
     return (int) E_WEJ1;
   };
   if (a == A_WEJ_RUCH35) return dodane(wej.l.dodaj({UW_PIN, 35, 0, 0}, 0, WR_RUCH), E_WEJ);
+  if (a >= A_WEJ_N0 && a < A_WEJ_N0 + 16 && dht8_l.znajdz(dht8_l.uklad(urz_e.x.a, urz_e.x.b, urz_e.x.x), a - A_WEJ_N0) >= 0) return 0;
   if (a >= A_WEJ_N0 && wej_e.wy) {
     const Urz &x = urz_e.x;
     const int n = a - A_WEJ_N0;

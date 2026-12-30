@@ -384,4 +384,5 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
 }  // namespace kolaj
 #include "urz_ekran.h"
 #include "we_ekran.h"
+#include "dht8_ekran.h"
 #include "obslugiwane.h"

@@ -1,5 +1,8 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.95
+  - Up to 8 DHT22 sensors on an MCP23017 expander: found automatically, readings on the screen and in Home Assistant.
+
 v0.94
   - New: Settings, Updates. Shows what changes before you update.
   - Relays on an I2C expander: switched from the screen or Home Assistant, always off after a restart.

@@ -55,7 +55,8 @@ interval:
             } else if (sscanf(p.c_str(), "N %d", &a) == 1) {  // 1: jest nowa wersja, 2: brak nowej, inne: akcja przycisku o tym numerze
               if (a == 1) kolaj::nowosci.stan(2, "0.96", "v0.96: Radio 433 MHz: gniazdka i lampy.\nOsiem DHT na ekspanderze.\nv0.95: Pierwsze poprawki po testach.\nv0.10: Tego nie widac");
               else if (a == 2) kolaj::nowosci.stan(1, "0.94");
-              else id(koc_akcja).execute(a == 3 ? kolaj::A_EKS_ZGODA : a == 4 ? kolaj::A_WYJ_NOGI : a == 5 ? kolaj::A_EKS_COFNIJ : a);
+              else if (a == 6) kolaj::dht8.u = {kolaj::UW_MCP, 27, 22, 0x20}, id(koc_otworz).execute(kolaj::E_DHT8);
+              else id(koc_akcja).execute(a == 7 ? kolaj::A_DHT8_SZUKAJ : a == 3 ? kolaj::A_EKS_ZGODA : a == 4 ? kolaj::A_WYJ_NOGI : a == 5 ? kolaj::A_EKS_COFNIJ : a);
             } else if (p == "K") {
               pokaz_www::klawisze(id(ekran));
             } else if (p == "H") {

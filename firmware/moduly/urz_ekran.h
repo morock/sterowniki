@@ -201,7 +201,7 @@ inline std::string buduj_urz1(lv_obj_t *l) {
   const Urz &x = urz_e.x;
   const bool moj = lcd_zn.to(x.a, x.b, x.x);
   urz_e.n = urz_e.w = urz_e.lcd = nullptr;
-  const bool eks = !moj && x.rodzaj == U_INNE && pcf_adres(x.x), we = eks && (wej.l.uklad(x.a, x.b, x.x) >= 0 || wyj.l.uklad(x.a, x.b, x.x) >= 0), zgoda = eks_zgoda(x.a, x.b, x.x);
+  const bool eks = !moj && x.rodzaj == U_INNE && pcf_adres(x.x), we = eks && (wej.l.uklad(x.a, x.b, x.x) >= 0 || wyj.l.uklad(x.a, x.b, x.x) >= 0 || dht8_l.uklad(x.a, x.b, x.x) >= 0), zgoda = eks_zgoda(x.a, x.b, x.x);
   if (eks && !zgoda) u_opis(l, "ZABLOKOWANE: za ekspanderem moga byc przekazniki, grzalki, silowniki albo brama. Proba LCD i wyjscia moga je przelaczyc.", 0xFFD166);
   u_opis(l, (std::string(TL(urz_opis(x))) + "\n" + Urzadzenia::gdzie(x)).c_str(), 0xC8D0D8);
   lv_obj_t *k = u_rzad(l, LV_SIZE_CONTENT, &st_karta);
@@ -232,8 +232,10 @@ inline std::string buduj_urz1(lv_obj_t *l) {
     u_przycisk_szer(l, "Nic niebezpiecznego, odblokuj", LV_EVENT_LONG_PRESSED, A_EKS_ZGODA, 0xB23A3A, F12);
   } else if (we) {
     para("Wejscia", A_WEJ_NOGI, "Wyjscia", A_WYJ_NOGI, LV_EVENT_CLICKED, 0x2E7D32);
+    if (Urzadzenia::jaki(x.x) == UW_MCP) u_przycisk_szer(l, "Czujniki DHT22", LV_EVENT_CLICKED, A_DHT8_EKS, 0x2E7D32, F12);
   } else if (eks) {
     para("Wejscia", A_WEJ_NOGI, "Wyjscia", A_WYJ_NOGI, LV_EVENT_CLICKED, 0x2E7D32);
+    if (Urzadzenia::jaki(x.x) == UW_MCP) u_przycisk_szer(l, "Czujniki DHT22", LV_EVENT_CLICKED, A_DHT8_EKS, 0x2E7D32, F12);
     u_opis(l, "Wejscia: drzwi, zalanie, ruch, przycisk. Wyjscia: przekazniki.");
     u_przycisk_szer(l, "Zablokuj ten ekspander", LV_EVENT_CLICKED, A_EKS_COFNIJ, 0, F12);
     if (Urzadzenia::jaki(x.x) > UW_PCF8574) return odswiez_urz1(), Urzadzenia::nazwa(x);  // wyświetlacz siedzi na PCF8574
@@ -260,7 +262,7 @@ inline void lcd_akcja(int a) {
     wyj.zgody.zmien(x.a, x.b, x.x, a == A_EKS_ZGODA);
     return wyj.zapisz();
   }
-  if (x.rodzaj == U_INNE && (Urzadzenia::jaki(x.x) > UW_PCF8574 || wej.l.uklad(x.a, x.b, x.x) >= 0 || wyj.l.uklad(x.a, x.b, x.x) >= 0 || !eks_zgoda(x.a, x.b, x.x))) return;
+  if (x.rodzaj == U_INNE && (Urzadzenia::jaki(x.x) > UW_PCF8574 || wej.l.uklad(x.a, x.b, x.x) >= 0 || wyj.l.uklad(x.a, x.b, x.x) >= 0 || dht8_l.uklad(x.a, x.b, x.x) >= 0 || !eks_zgoda(x.a, x.b, x.x))) return;
   if (a == A_LCD_SWIATLO) lcd_zn.zmien_swiatlo();
   else if (a == A_LCD_STRONA) lcd_zn.zmien_strone();
   else if (a == A_LCD_WYL) lcd_zn.wylacz();

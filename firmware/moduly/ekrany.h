@@ -2003,7 +2003,7 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   if (wpis.co == W_LICZBA) return tytul = std::string(TL(lic_par_nazwa(wpis.nr))) + lic_par_jm(wpis.nr), tytul.c_str();
   #endif
   #ifdef Z_BME
-  if (wpis.co == W_WEJSCIE) return wpis.nr >= 100 ? TL("Nazwa wyjscia") : TL("Nazwa wejscia");
+  if (wpis.co == W_WEJSCIE) return wpis.nr >= 200 ? TL("Nazwa czujnika") : wpis.nr >= 100 ? TL("Nazwa wyjscia") : TL("Nazwa wejscia");
   #endif
   tytul = wpis.co == W_NAZWA ? TL("Nazwa modulu") : wpis.co == W_OPIS ? TL("Opis modulu") : wpis.co == W_CZUJNIK ? TL("Nazwa czujnika")
           : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_KOD ? TL("Kod z komputera") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
@@ -2963,7 +2963,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     if (kui.dzial == 4) dodaj("GPS", A_GPS);
     #endif
     #ifdef Z_BME
-    if (kui.dzial == 4) dodaj("Wejscia", A_WEJ), dodaj("Wyjscia", A_WYJ);
+    if (kui.dzial == 4) dodaj("Wejscia", A_WEJ), dodaj("Wyjscia", A_WYJ), dodaj("8 x DHT22", A_DHT8);
     if (kui.dzial == 4 && ruch.jest()) dodaj(ruch.zyro() ? "Przechyl" : "Kompas", A_RUCH);
     #endif
     #ifdef Z_CAN
@@ -3074,6 +3074,8 @@ inline void buduj_urzadzenia(lv_obj_t *l);  // urzadzenia.h
 #ifdef Z_BME
 inline std::string buduj_urz1(lv_obj_t *l);  // urz_ekran.h
 #ifdef Z_BME  // we_ekran.h
+inline void buduj_dht8(lv_obj_t *);
+inline void buduj_dht81(lv_obj_t *);
 inline void buduj_wyj(lv_obj_t *);
 inline void buduj_wyj1(lv_obj_t *);
 inline void buduj_obs(lv_obj_t *);
@@ -3152,6 +3154,8 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     #ifdef Z_BME
     case E_WEJ: buduj_wej(lista); return TL("Wejscia");
     case E_WEJNOGI: buduj_wejnogi(lista); return TL("Dotknij nogi");
+    case E_DHT8: buduj_dht8(lista); return TL("Czujniki DHT22");
+    case E_DHT81: buduj_dht81(lista); return "DHT22";
     case E_OBS: buduj_obs(lista); return TL("Obslugiwane");
     case E_OBS1: {
       static std::string t;
@@ -3260,7 +3264,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_OBS1) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_DHT81) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3315,7 +3319,8 @@ inline int poprzedni_() {
     #ifdef Z_BME
     case E_WEJ: return E_USTAWIENIA;
     case E_WEJNOGI: return E_URZ1;
-    case E_WYJ: case E_OBS: return E_USTAWIENIA;
+    case E_WYJ: case E_OBS: case E_DHT8: return E_USTAWIENIA;
+    case E_DHT81: return E_DHT8;
     case E_OBS1: return E_OBS;
     case E_WYJ1: return E_WYJ;
     case E_WEJ1: return wej_skad();

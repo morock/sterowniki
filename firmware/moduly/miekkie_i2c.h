@@ -5,6 +5,7 @@
 #include "soc/gpio_struct.h"
 #include "soc/io_mux_reg.h"
 #include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
 
 namespace kolaj {
 
@@ -67,6 +68,41 @@ class MiekkieI2C {
     stop_();
     return ok;
   }
+  // v0.95: zapis rejestru, a zaraz po nim ciągły odczyt innego (MCP23017 z SEQOP = 1), bajt co ok. 18 us, przez najwyżej `us`.
+  // Przerwania na tym rdzeniu stoją (jak przy zwykłym DHT). Zegar jest tu zwykłym wyjściem: podciągania nie zdążyłyby go podnieść.
+  // dt = ile us od poprzedniego bajtu; wynik = ile bajtów, 0 = układ nie potwierdził
+  int strumien(uint8_t adres, uint8_t rej, uint8_t v, uint8_t skad, uint8_t *b, uint8_t *dt, int ile, uint32_t us) {
+    mhz_ = esphome::arch_get_cpu_freq_hz() / 1000000;
+    int n = 0;
+    esphome::InterruptLock blokada;
+    GPIO.pin[scl_].pad_driver = 0;
+    szybki_start_();
+    bool ok = szybki_bajt_(adres << 1) && szybki_bajt_(rej) && szybki_bajt_(v);
+    szybki_stop_();
+    if (ok) {
+      szybki_start_();
+      ok = szybki_bajt_(adres << 1) && szybki_bajt_(skad);
+      szybki_start_();
+      ok = ok && szybki_bajt_(adres << 1 | 1);
+      const uint32_t od = esphome::arch_get_cpu_cycle_count();
+      uint32_t ost = od;
+      for (bool koniec = !ok; !koniec;) {
+        uint8_t x = 0;
+        for (int i = 0; i < 8; i++) x = x << 1 | szybki_(true, 125, 195);
+        const uint32_t t = esphome::arch_get_cpu_cycle_count();
+        koniec = n + 1 >= ile || t - od > us * mhz_;
+        szybki_(koniec, 125, 195);
+        const uint32_t d = (t - ost + mhz_ / 2) / mhz_;
+        // reszta z zaokrąglenia przechodzi na następny bajt
+        ost += d * mhz_;
+        b[n] = x, dt[n++] = d > 255 ? 255 : d;
+      }
+      szybki_stop_();
+    }
+    GPIO.pin[scl_].pad_driver = 1;
+    return n;
+  }
+  static void czekaj_us(uint32_t us) { esphome::delayMicroseconds(us); }
   static void czekaj(int ms) { esphome::delay(ms); }
   bool czytaj(uint8_t adres, uint8_t rejestr, uint16_t &v) {
     start_();
@@ -147,6 +183,43 @@ class MiekkieI2C {
     takt_(!dalej);
     return b;
   }
+  // czasy w setnych us
+  void pauza_(uint32_t od, uint32_t cus) const {
+    while (esphome::arch_get_cpu_cycle_count() - od < cus * mhz_ / 100) {}
+  }
+  bool szybki_(bool bit, uint32_t nisko, uint32_t caly) {
+    const uint32_t t = esphome::arch_get_cpu_cycle_count();
+    if (bit) GPIO.out_w1ts = 1UL << sda_;
+    else GPIO.out_w1tc = 1UL << sda_;
+    pauza_(t, nisko);
+    GPIO.out_w1ts = 1UL << scl_;
+    pauza_(t, caly);
+    const bool v = GPIO.in >> sda_ & 1;
+    GPIO.out_w1tc = 1UL << scl_;
+    return v;
+  }
+  void szybki_start_() {
+    GPIO.out_w1ts = 1UL << sda_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 150);
+    GPIO.out_w1ts = 1UL << scl_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 80);
+    GPIO.out_w1tc = 1UL << sda_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 80);
+    GPIO.out_w1tc = 1UL << scl_;
+  }
+  void szybki_stop_() {
+    GPIO.out_w1tc = 1UL << sda_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 150);
+    GPIO.out_w1ts = 1UL << scl_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 80);
+    GPIO.out_w1ts = 1UL << sda_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 150);
+  }
+  bool szybki_bajt_(uint8_t b) {  // zapis: dłuższy stan niski, bo dane podnosi samo podciąganie
+    for (int i = 7; i >= 0; i--) szybki_(b >> i & 1, 190, 260);
+    return !szybki_(true, 190, 260);
+  }
+  uint32_t mhz_ = 240;
   int sda_, scl_;
   Pin a_, b_;
 };

@@ -15,7 +15,7 @@ import sys
 MOD = pathlib.Path(__file__).resolve().parents[1] / "firmware" / "moduly"
 CEL = MOD / "zmiany_dane.h"
 OGONKI = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°–„”", "acelnoszzACELNOSZZ -\"\"")
-SKROT = 3
+SKROT = 2
 
 
 def wersje(plik="changelog.txt"):

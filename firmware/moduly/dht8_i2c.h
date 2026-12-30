@@ -1,0 +1,173 @@
+#pragma once
+// DHT22 na MCP23017 (v0.95): odczyt co 30 s, każdy port osobno (ok. 8 ms). Logika: dht8_lista.h.
+// Tylko MCP23017: PCF8574 rozmawia najwyżej 100 kHz, za wolno na bity czujnika. A7 i B7 nie nadają się na wejścia.
+// Na czas odczytu układ dostaje IOCON.BANK = 1 i SEQOP = 1 (ciągłe czytanie jednego rejestru), potem wraca do 0.
+#ifdef Z_BME
+#include "dht8_lista.h"
+#include "wy_i2c.h"
+
+namespace kolaj {
+
+class Dht8 {
+ public:
+  static const int ILE = WyjLista::ILE;
+  WyjLista &l = dht8_l;
+  float t[ILE], h[ILE];
+  uint32_t kiedy[ILE] = {};               // ostatni dobry odczyt
+  uint16_t dobre[ILE] = {}, zle[ILE] = {};
+  DhtWynik wynik[ILE] = {};
+  uint8_t co_us = 0;                      // średni odstęp próbek, do sprawdzania
+  WejLista::Uklad u = {};                 // układ, na którym szukamy
+  int szukam = 0, znalazl = -1;           // ile prób zostało; ile nowych (-1 = nie szukano)
+  void (*podaj)(int i) = nullptr;         // nowy odczyt albo koniec szukania (i = -1)
+
+  Dht8() {
+    for (int i = 0; i < ILE; i++) t[i] = h[i] = NAN;
+  }
+  void wczytaj() {
+    size_t r = sizeof(l.z);
+    nvs_handle_t n;
+    if (pogoda::pamiec.otworz("kolaj_urz", NVS_READONLY, &n) != ESP_OK) return;
+    if (nvs_get_blob(n, "dht8", &l.z, &r) != ESP_OK || r != sizeof(l.z) || !l.poprawny()) l.z = {};
+    nvs_close(n);
+  }
+  void zapisz() {
+    nvs_handle_t n;
+    if (pogoda::pamiec.otworz("kolaj_urz", NVS_READWRITE, &n) != ESP_OK) return;
+    if (nvs_set_blob(n, "dht8", &l.z, sizeof(l.z)) == ESP_OK) nvs_commit(n);
+    nvs_close(n);
+    wej.piny();
+  }
+  bool wl() const { return l.ile() > 0; }
+  void usun(int i) {
+    l.usun(i);
+    t[i] = h[i] = NAN, kiedy[i] = 0, dobre[i] = zle[i] = 0;
+    zapisz();
+    wej.zwolnij();
+    if (podaj) podaj(i);
+  }
+  void szukaj() { szukam = 3, znalazl = 0, nast_ = esphome::millis() + 300; }
+
+  void tick(uint32_t ms) {
+    if (ms < 2000) return;
+    if (!naprawione_) {  // restart w środku odczytu zostawiłby układ z BANK = 1; musi być przed pierwszym zapisem wyjść
+      naprawione_ = true;
+      for (const auto &x : l.z.uk)
+        if (x.rodzaj && !WyjI2C::zajete(x)) bank0_(x);
+    }
+    if (ms < 6000 || (nast_ && (int32_t) (ms - nast_) < 0)) return;
+    if (szukam) {
+      nast_ = (ms + 2500) | 1;
+      szukaj_();
+      if (!--szukam && podaj) podaj(-1);
+      return;
+    }
+    if (!wl()) return;
+    // po nieudanym czujnik potrzebuje 2 s przerwy; najwyżej 3 próby na odczyt
+    uint8_t zle = 0;
+    for (int k = 0; k < WyjLista::UKLADOW; k++) {
+      if (!l.z.uk[k].rodzaj) continue;
+      uint16_t m = 0;
+      for (int i = 0; i < ILE; i++)
+        if (l.z.w[i].uk == k + 1 && (!proba_ || braki_ >> i & 1)) m |= 1 << l.z.w[i].noga;
+      if (m) zle |= odczyt_(k, m, ms);
+    }
+    braki_ = zle;
+    proba_ = zle && proba_ < 2 ? proba_ + 1 : 0;
+    nast_ = (ms + (proba_ ? 2500 : 30000)) | 1;
+    for (int i = 0; i < ILE; i++)
+      if (kiedy[i] && ms - kiedy[i] > 300000) {
+        t[i] = h[i] = NAN, kiedy[i] = 0;
+        koc.log(pogoda::K_UWAGA, std::string(l.z.w[i].nazwa) + TL(": czujnik nie odpowiada"));
+        if (podaj) podaj(i);
+      }
+  }
+
+ private:
+  struct Pomiar {
+    DhtWynik w = DW_CISZA;
+    float t = NAN, h = NAN;
+  };
+  static bool bank0_(const WejLista::Uklad &u) {
+    #ifndef POKAZ_WWW
+    MiekkieI2C m(u.sda, u.scl);
+    for (int i = 0; i < 5; i++)
+      if (m.pisz1(u.adres, 0x05, 0)) return true;  // BANK = 1: IOCON; BANK = 0: przerwania, których nie używamy
+    #endif
+    return false;
+  }
+  // p[noga] dla nóg z maski; false = układ nie odpowiada
+  bool port_(const WejLista::Uklad &u, uint16_t maska, Pomiar *p) {
+    #ifdef POKAZ_WWW
+    for (int i = 0; i < 16; i++)
+      if (maska >> i & 1 && i % 8 < 4) p[i] = {DW_OK, 21.4f + i * 0.7f, 46.0f + i};
+    return true;
+    #else
+    if (WyjI2C::zajete(u)) return false;
+    for (int s = 0; s < 2; s++) {
+      const uint8_t m8 = maska >> (8 * s);
+      if (!m8) continue;
+      uint8_t b[DHT_PROBEK], dt[DHT_PROBEK];
+      int n = 0;
+      {
+        MiekkieI2C m(u.sda, u.scl);
+        n = dht_port(m, u.adres, s, m8, b, dt);
+      }
+      const bool wrocil = bank0_(u);
+      naprawione_ = wrocil;
+      if (!n || !wrocil) return false;
+      int suma = 0;
+      for (int i = 1; i < n; i++) suma += dt[i];
+      co_us = n > 1 ? suma / (n - 1) : 0;
+      for (int i = 0; i < 8; i++)
+        if (m8 >> i & 1) p[8 * s + i].w = dht_rozbierz(b, dt, n, i, p[8 * s + i].t, p[8 * s + i].h);
+    }
+    return true;
+    #endif
+  }
+  uint8_t odczyt_(int k, uint16_t maska, uint32_t ms) {  // wynik: numery czujników bez odczytu, jako bity
+    Pomiar p[16];
+    const bool jest = port_(l.z.uk[k], maska, p);
+    uint8_t zle_b = 0;
+    for (int i = 0; i < ILE; i++) {
+      if (l.z.w[i].uk != k + 1 || !(maska >> l.z.w[i].noga & 1)) continue;
+      const Pomiar &x = p[l.z.w[i].noga];
+      wynik[i] = jest ? x.w : DW_CISZA;
+      if (!jest || x.w != DW_OK) {
+        zle_b |= 1 << i, zle[i]++;
+        continue;
+      }
+      t[i] = x.t, h[i] = x.h, kiedy[i] = ms | 1, dobre[i]++;
+      if (podaj) podaj(i);
+    }
+    return zle_b;
+  }
+  void szukaj_() {
+    if (u.rodzaj != UW_MCP) return;
+    uint16_t m = 0x7F7F;  // bez A7 i B7
+    for (int n = 0; n < 16; n++)
+      if (dht8_l.znajdz(dht8_l.uklad(u.sda, u.scl, u.adres), n) >= 0 || wej.l.znajdz(wej.l.uklad(u.sda, u.scl, u.adres), n) >= 0 || wyj.l.znajdz(wyj.l.uklad(u.sda, u.scl, u.adres), n) >= 0) m &= ~(1 << n);
+    Pomiar p[16];
+    if (!m || !port_(u, m, p)) return;
+    bool nowe = false;
+    for (int n = 0; n < 16; n++) {
+      if (!(m >> n & 1) || p[n].w != DW_OK) continue;
+      const int i = l.dodaj(u, n);
+      if (i < 0) {
+        koc.log(pogoda::K_UWAGA, TL("DHT22: brak miejsca (najwyzej 8)"));
+        break;
+      }
+      l.nazwij(i, "DHT " + std::to_string(i + 1));
+      t[i] = p[n].t, h[i] = p[n].h, kiedy[i] = esphome::millis() | 1, dobre[i] = 1, zle[i] = 0, wynik[i] = DW_OK;
+      znalazl++, nowe = true;
+    }
+    if (nowe) zapisz();
+  }
+  uint32_t nast_ = 0;
+  uint8_t braki_ = 0, proba_ = 0;
+  bool naprawione_ = false;
+};
+inline Dht8 dht8;
+
+}  // namespace kolaj
+#endif

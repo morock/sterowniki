@@ -422,7 +422,7 @@ Wejscia: drzwi, zalanie, ruch, przycisk. Wyjscia: przekazniki.	Inputs: door, lea
 Zablokuj ten ekspander	Lock this expander
 Ekspander	Expander
 Dotknij nogi, do ktorej idzie sterowanie przekaznika (IN). Samo dodanie niczego nie wlacza.	Tap the pin wired to the relay input (IN). Adding it does not switch anything.
-Wyroznione: juz uzywane. Szare: zajete przez wejscia.	Highlighted: already used. Grey: taken by inputs.
+Wyroznione: juz uzywane. Szare: zajete przez wejscia albo DHT22.	Highlighted: already used. Grey: taken by inputs or DHT22.
 Ekspander: nie wiem, jaki to uklad. Odlacz jego wejscia i sprobuj jeszcze raz.	Expander: unknown chip. Disconnect its inputs and try again.
 Wyjscia: brak miejsca (najwyzej 8)	Outputs: no room (8 at most)
 wybierz stan	choose the level
@@ -446,7 +446,7 @@ Sam, na IO27 i IO22, takze gdy SDA i SCL sa zamienione. Nowy modul: Podlaczone, 
 Podlaczone, lupa: szuka na IO27 i IO22, w obu kolejnosciach.	Connected, magnifier: searches IO27 and IO22, both ways round.
 temp., wilg.	temp., hum.
 temperatura	temperature
-Czujnik temperatury i wilgotnosci. Moga byc dwa.	Temperature and humidity sensor. You can use two.
+Czujnik temperatury i wilgotnosci. Moga byc dwa, a na ekspanderze MCP23017 jeszcze osiem.	Temperature and humidity sensor. You can use two, plus eight more on an MCP23017 expander.
 Zlacze CN1: plus do 3.3V, minus do GND, DATA do IO27 albo IO22. Goly czujnik bez plytki: rezystor 4,7 - 10 k miedzy DATA i 3.3V.	Connector CN1: plus to 3.3V, minus to GND, DATA to IO27 or IO22. Bare sensor without a board: 4.7 - 10 k resistor between DATA and 3.3V.
 Sam, na IO27 i IO22.	Automatically, on IO27 and IO22.
 Wodoszczelny czujnik temperatury, do 4 sztuk na jednym przewodzie.	Waterproof temperature sensor, up to 4 on one wire.
@@ -475,7 +475,7 @@ Ekspander: 8 nog na styki drzwi, czujnik zalania, przyciski albo przekazniki.	Ex
 Podlaczone, lupa: IO27 i IO22, adresy 0x20 - 0x27 i 0x38 - 0x3F. Potem dotknij go na liscie i odblokuj.	Connected, magnifier: IO27 and IO22, addresses 0x20 - 0x27 and 0x38 - 0x3F. Then tap it on the list and unlock it.
 Ekspander jak PCF8574, tylko 16 nog: P00 - P07 i P10 - P17.	Expander like PCF8574 but with 16 pins: P00 - P07 and P10 - P17.
 Podlaczone, lupa: IO27 i IO22, adresy 0x20 - 0x27. Potem dotknij go na liscie i odblokuj.	Connected, magnifier: IO27 and IO22, addresses 0x20 - 0x27. Then tap it on the list and unlock it.
-Ekspander 16 nog, najlepszy do przekaznikow. A7 i B7 tylko jako wyjscia. MCP23S17 (SPI) nie zadziala.	16-pin expander, the best one for relays. A7 and B7 only as outputs. MCP23S17 (SPI) will not work.
+Ekspander 16 nog, najlepszy do przekaznikow i czujnikow DHT22. A7 i B7 tylko jako wyjscia. MCP23S17 (SPI) nie zadziala.	16-pin expander, the best one for relays and DHT22 sensors. A7 and B7 only as outputs. MCP23S17 (SPI) will not work.
 Zlacze CN1: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. RESET do 3.3V, A0 - A2 do GND (adres 0x20).	Connector CN1: VCC to 3.3V, GND to GND, SDA to IO27, SCL to IO22. RESET to 3.3V, A0 - A2 to GND (address 0x20).
 z ekspandera	via expander
 Modul przekaznikow sterowany z ekranu albo z Home Assistanta: Czujniki, Wyjscia.	Relay module controlled from the screen or Home Assistant: Sensors, Outputs.
@@ -512,3 +512,17 @@ Podlaczony teraz.	Connected now.
 Jak podlaczyc	How to connect
 Gdzie program szuka	Where the program looks
 Podlaczaj przy odlaczonym zasilaniu. Na piny plytki najwyzej 3,3 V.	Connect with the power off. 3.3 V at most on the board pins.
+Sam, na IO27 i IO22. Na MCP23017: Czujniki, 8 x DHT22.	Automatically, on IO27 and IO22. On an MCP23017: Sensors, 8 x DHT22.
+Czujniki DHT22	DHT22 sensors
+: czujnik nie odpowiada	: sensor not responding
+DHT22: brak miejsca (najwyzej 8)	DHT22: no room (8 at most)
+Szukam, ok. 8 sekund...	Searching, about 8 seconds...
+Nowych czujnikow: %d	New sensors: %d
+Szukaj czujnikow (przytrzymaj)	Find sensors (hold)
+Szukanie na chwile daje 0 na wolne nogi tego ekspandera. Odlacz od nich wszystko, co nie jest czujnikiem.	Searching briefly pulls the free pins of this expander to 0. Disconnect everything that is not a sensor from them.
+Dotknij MCP23017 na liscie, potem: Czujniki DHT22.	Tap the MCP23017 on the list, then: DHT22 sensors.
+Do 8 czujnikow DHT22 na nogach A0 - A6 i B0 - B6 ekspandera MCP23017: plus do 3.3V, minus do GND, DATA do nogi. Goly czujnik: rezystor 4,7 - 10 k miedzy DATA i 3.3V.	Up to 8 DHT22 sensors on pins A0 - A6 and B0 - B6 of an MCP23017 expander: plus to 3.3V, minus to GND, DATA to the pin. Bare sensor: 4.7 - 10 k resistor between DATA and 3.3V.
+W Home Assistancie nowe czujniki pojawia sie po restarcie modulu.	New sensors show up in Home Assistant after the device restarts.
+Odczyty dobre: %u, zle: %u. Probka co %u us.	Good readings: %u, bad: %u. Sample every %u us.
+Czujnik milczy: sprawdz zasilanie i przewod DATA.	The sensor is silent: check power and the DATA wire.
+Zaklocony odczyt: krotszy przewod albo mocniejszy rezystor (4,7 k do 3.3V).	Disturbed reading: use a shorter wire or a stronger resistor (4.7 k to 3.3V).
