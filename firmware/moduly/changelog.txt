@@ -30,6 +30,9 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.93 - 2026-12-30 (testowa)
+  - GPS i Kompas sa teraz w Ustawienia, Czujniki, bateria.
+
 v0.92 - 2026-12-30 (testowa)
   - Podlaczone: dotknij urzadzenia, a pokaze odczyty. Piny karty SD.
   - Wyswietlacz LCD 20x4 / 16x2 (PCF8574) jako drugi ekran.

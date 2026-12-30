@@ -1366,6 +1366,7 @@ inline void buduj_menu(lv_obj_t *l) {
   // v0.42: ekran, dźwięk, Wi-Fi i restart są w Ustawieniach, dziennik i Info też (v0.64), Webasto i rekuperator w Ustaw funkcje
   static const Przycisk P[] = {{"Ustawienia", A_USTAWIENIA, 0}, {"Gry", A_GRY, 0}, {"Domownicy", A_DOM, 0},
                                  {"Blokada", A_DOTYK_BLOK, 0}, {"Wygas ekran", A_EKRAN_WYLACZ, 0}};
+  // v0.93: GPS i kompas tylko w Ustawienia -> Czujniki, bateria
   // v0.62: całość na jednej stronie; "Dom z daleka" jest w "Wybierz modul", tak jak radio
   static const int ILE = sizeof(P) / sizeof(P[0]);
   const bool ciasno = ILE > 6 || kui.co == V_KOCIOL || kui.co == V_AKWARIUM || kui.co == V_REKUPERACJA;  // dodatkowy rząd klawiszy
@@ -1373,14 +1374,8 @@ inline void buduj_menu(lv_obj_t *l) {
   Przycisk G[ILE + 4];
   std::copy(P, P + ILE, G);
   int ile = ILE;
-  #ifdef Z_GPS
-  if (jazda.wl()) G[ile++] = {"GPS", A_GPS, 0};
-  #endif
   #ifdef Z_LICZNIK
   if (liczniki[0].wl() || liczniki[1].wl()) G[ile++] = {"Licznik", A_LICZNIKI, 0};
-  #endif
-  #ifdef Z_BME
-  if (ruch.jest()) G[ile++] = {ruch.zyro() ? "Przechyl" : "Kompas", A_RUCH, 0};
   #endif
   #ifdef Z_CAN
   if (can.wl()) G[ile++] = {"CAN", A_CAN, 0};
@@ -2942,6 +2937,9 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     #ifdef Z_GPS
     if (kui.dzial == 4) dodaj("GPS", A_GPS);
     #endif
+    #ifdef Z_BME
+    if (kui.dzial == 4 && ruch.jest()) dodaj(ruch.zyro() ? "Przechyl" : "Kompas", A_RUCH);
+    #endif
     #ifdef Z_CAN
     if (kui.dzial == 4) dodaj("Nasluch CAN", A_CAN);
     #endif
@@ -3246,7 +3244,7 @@ inline int poprzedni_() {
     case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
     case E_CISWYK: return kui.skad == E_CZUJNIKI ? E_CZUJNIKI : 0;
     #ifdef Z_BME
-    case E_RUCH: return kui.skad == E_MENU || kui.skad == E_CZUJNIKI ? kui.skad : 0;
+    case E_RUCH: return kui.skad == E_MENU || kui.skad == E_CZUJNIKI || kui.skad == E_USTAWIENIA ? kui.skad : 0;
     #endif
     #ifdef Z_CAN
     case E_CAN: return kui.skad == E_MENU || kui.skad == E_USTAWIENIA ? kui.skad : 0;
