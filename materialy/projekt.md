@@ -260,7 +260,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **Logo:** `narzedzia/logo.py LOGO.png` robi `strona/bociek.png` i `firmware/moduly/logo.h`; bocian w Pokazie: `narzedzia/pokaz_obrazy.py`.
   Program próbny `firmware/gps` korzysta z tego samego `gps.h`. Test: `narzedzia/test_gps.cpp`.
 - **RAM na 2,8" (pomiar z pliku programu 0.74, bez zmian w kodzie):** na stałe 81-82 kB z ok. 180 kB (biblioteki ESP-IDF i Wi-Fi ok. 31, stos pętli 8, encje ESPHome ok. 11, dane stałe w RAM ok. 19); reszta to sterta:
-  Wi-Fi i jego bufory, ekran LVGL, połączenia z HA, https (jednorazowo ponad 16 kB w jednym kawałku). Osobno leży ok. 46 kB niewykorzystanej pamięci kodu (IRAM), dostępnej tylko całymi słowami; pomysły w `pomysly.md`, do uzgodnienia.
+  Wi-Fi i jego bufory, ekran LVGL, połączenia z HA, https (jednorazowo ponad 16 kB w jednym kawałku). Automat sprawdza stronę dopiero przy zapasie RAM-u (`ram_na_strone()` w `nowosci.h`, 0.94.6); 28p ma 4 stałe bufory Wi-Fi (`generuj_moduly.py`). Osobno leży ok. 46 kB niewykorzystanej pamięci kodu (IRAM), dostępnej tylko całymi słowami; pomysły w `pomysly.md`, do uzgodnienia.
 - **Bateria na 4,3":** płytka nie ma znanego pinu pomiaru. Od 43.07 INA219 / INA3221 na złączu nr 9: IO26 = SDA, IO27 = SCL, GND; VCC z 3,3 V, nie z 5 V na tym złączu (podciągnięcia SDA/SCL). IO26/IO27 to na ESP32-P4 domyślnie drugie USB: przed użyciem `gpio_func_sel(..., PIN_FUNC_GPIO)`.
 - **Karta SD:** pierwszy zapis po starcie bywa błędny (errno 5), program ponawia. Przyczyna nieznana.
 - **Polskie litery:** ekrany pokazują tekst bez ogonków (`bez_ogonkow`).

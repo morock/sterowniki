@@ -40,6 +40,8 @@ int main() {
   sprawdz(!kiedy_pytac(0, true, 30000) && kiedy_pytac(0, true, 91000), "pierwsze sprawdzenie dopiero 90 s po starcie");
   sprawdz(!kiedy_pytac(91000, false, 91000 + 3600000) && kiedy_pytac(91000, false, 91000 + 6 * 3600000 + 1), "potem co 6 godzin");
   sprawdz(!kiedy_pytac(91000, true, 91000 + 600000) && kiedy_pytac(91000, true, 91000 + 900001), "po nieudanym co 15 minut");
+  sprawdz(ram_na_strone(45000, 0) && !ram_na_strone(40000, 0) && ram_na_strone(40000, 700000), "sprawdzenie strony czeka na zapas RAM-u");
+  sprawdz(!ram_na_strone(30000, 7000000) && ram_na_strone(30000, 7300000), "po 2 godzinach pyta mimo malego RAM-u");
   PytanieAkt y;
   sprawdz(!y.czeka(1000, 0), "bez pytania automat dziala jak dotad");
   y.zadaj(1000);

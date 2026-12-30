@@ -228,6 +228,9 @@ if PLYTKA == "28p":  # program awaryjny też aktualizuje się ze strony (awaryjn
 # strona WWW zawsze włączona: tam ustawia się klucz, hasło i zdalny dostęp (Ustawienia -> RAM)
 src = zamien(src, '  ram_wyl: "0"', '  ram_wyl: "16"')
 src = zamien(src, '  koc_razem_kg: "505.9"', '  koc_razem_kg: "0.0"')
+if PLYTKA == "28p":  # v0.95: 2 bufory Wi-Fi mniej na stałe = 3,2 kB RAM; reszta jest przydzielana na chwilę
+    p28 = OUT_DIR / "pogodynka.yaml"
+    p28.write_text(zamien(p28.read_text(encoding="utf-8"), 'CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "6"', 'CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "4"'), encoding="utf-8")
 src = zamien(src, '  koc_razem_imp: "24092"', '  koc_razem_imp: "0"')
 src = zamien(src, "    name: esptool.kociol28\n", f"    name: {PROJEKT}\n")
 src = zamien(src, '            sync_modul.klucz = "${klucz_synchro}";\n',

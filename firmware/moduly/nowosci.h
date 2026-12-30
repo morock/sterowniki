@@ -77,6 +77,12 @@ inline bool kiedy_pytac(uint32_t pytane, bool nieznane, uint32_t ms) {
   return ms - pytane > (nieznane ? 900000u : 6u * 3600000u);
 }
 
+// v0.95: samo sprawdzenie strony zabiera na chwilę ok. 31 kB (Mobilna1: z 33 zostały 2), więc automat czeka na zapas RAM-u.
+// Po 10 minutach czekania wystarcza mniejszy, a po 2 godzinach pyta mimo wszystko, żeby moduł nie został bez aktualizacji.
+inline bool ram_na_strone(uint32_t wolny, uint32_t czekam) {
+  return wolny >= (czekam > 2 * 3600000u ? 0u : czekam > 600000 ? 37u * 1024 : 42u * 1024);
+}
+
 // v0.82: gdy ktoś sam sprawdził stronę, moduł pyta "Aktualizowac?" i nie zaczyna bez odpowiedzi. "Pozniej" = automat za 6 godzin;
 // bez odpowiedzi automat wraca po 10 minutach bez dotykania ekranu.
 struct PytanieAkt {
@@ -167,7 +173,8 @@ class Nowosci {
     if (!sprawdza_ && stan_ != INSTALUJE && kiedy_pytac(pytane_, stan_ == NIEZNANY || nieudane_, ms) && chwila) {
       if (!czeka_ms_) czeka_ms_ = ms | 1;
       const int c = chwila();
-      if (c == 2 || (c == 1 && ms - czeka_ms_ > 600000)) pytaj_(ms);
+      const uint32_t czekam = (int32_t) (ms - czeka_ms_) > 0 ? ms - czeka_ms_ : 0;
+      if ((c == 2 || (c == 1 && czekam > 600000)) && ram_na_strone(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), czekam)) pytaj_(ms);
     }
     const bool czeka = pyt_.czeka(ms, lv_display_get_inactive_time(nullptr));
     if (nowsza() && stan_ != INSTALUJE && !czeka && !(powiem_ && pogl_.wl) && !zajete_() && autom() && !czeka_na_prad() && !proby_.za(wersja_.c_str(), ms)) wgraj_(ms, false);
