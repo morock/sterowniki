@@ -1,0 +1,16 @@
+Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
+
+v0.94
+  - New: Settings, Updates. Shows what changes before you update.
+  - Relays on an I2C expander: switched from the screen or Home Assistant, always off after a restart.
+  - Supported modules: what they do and how to connect them.
+  - A new expander is locked until you confirm nothing dangerous is behind it.
+  - Settings, Home: Home Assistant connection and Home from afar.
+
+v0.93
+  - GPS and Compass moved to Settings, Sensors, battery.
+  - Named inputs: door, leak, motion, button.
+
+v0.92
+  - Connected: tap a device to see its readings. SD card pins.
+  - 20x4 / 16x2 character LCD (PCF8574) as a second screen.

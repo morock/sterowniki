@@ -436,7 +436,7 @@ Kolejność prac:
 - Przetwornica LTC3780 góra-dół (5-32 V na 1-30 V, ograniczenie prądu, odcięcie przy niskim napięciu).
 
 ### Plan ustalony 30.12
-- 0.93: rozpoznanie MCP23017 i PCF8574, wejścia z nazwami, czujnik ruchu na IO35 (na razie bez lutowania, GPS odłączony). 0.94: wyjścia i przekaźniki (włącza tylko użytkownik, po restarcie wyłączone) oraz próba 8 × DHT22 wprost na nogach MCP23017 (bez 74HC4051: szybki odczyt portu przy 400 kHz; 74HC4051 jako plan B).
+- 0.93: rozpoznanie MCP23017 i PCF8574, wejścia z nazwami, czujnik ruchu na IO35 (na razie bez lutowania, GPS odłączony). 0.94: wyjścia i przekaźniki (włącza tylko użytkownik, po restarcie wyłączone) (zrobione); 0.95: próba 8 × DHT22 wprost na nogach MCP23017 (bez 74HC4051: szybki odczyt portu przy 400 kHz; 74HC4051 jako plan B).
 - Radio 433 MHz na samym końcu: odbiór IO35, nadawanie IO4, GPS na czas prób odłączony. Tylko lampy i gniazdka, bez bram i zamków.
 - Na przyszłość: piny diody RGB (IO4, 16, 17) i fotorezystora (IO34) jako dodatkowe wejścia i wyjścia.
 

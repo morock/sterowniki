@@ -30,6 +30,13 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.94 - 2026-12-30 (testowa)
+  - Ustawienia, Aktualizacje: przed wgraniem widac, co sie zmieni.
+  - Wyjscia: przekazniki na ekspanderze, z ekranu i Home Assistanta. Po restarcie wylaczone.
+  - Obslugiwane: lista modulow i jak je podlaczyc.
+  - Nowy ekspander jest zablokowany, dopoki nie potwierdzisz, ze nic groznego za nim nie ma.
+  - Ustawienia, Dom: polaczenie z Home Assistantem i Dom z daleka.
+
 v0.93 - 2026-12-30 (testowa)
   - GPS i Kompas sa teraz w Ustawienia, Czujniki, bateria.
 - Wejscia z nazwami: drzwi, zalanie, ruch, przycisk.

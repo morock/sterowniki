@@ -396,3 +396,119 @@ puszczony	released
 : zajete przez inna funkcje, wejscia nie dzialaja	: used by another function, inputs do not work
 : znowu odpowiada	: responding again
 Wejscia: brak miejsca (najwyzej 8)	Inputs: no room (8 at most)
+Nazwa wyjscia	Output name
+Wi-Fi, prognoza	Wi-Fi, forecast
+Home Assistant, raport	Home Assistant, report
+Aktualizacje	Updates
+wersja, co nowego	version, what's new
+info, kafelki, RAM	info, tiles, RAM
+Obslugiwane	Supported
+Wyjscia	Outputs
+Wyjscie	Output
+Polaczony	Connected
+Nazwa modulu: 	Device name: 
+Adres: 	Address: 
+Zeby klawisze domownikow mogly sterowac domem: Home Assistant, Urzadzenia i uslugi, ESPHome, ten modul, Konfiguruj, zezwol na wykonywanie akcji.	To let household keys control your home: Home Assistant, Devices & services, ESPHome, this device, Configure, allow it to perform actions.
+Home Assistant, Ustawienia, Urzadzenia i uslugi: modul zwykle czeka tam jako odkryty. Jesli nie: Dodaj integracje, ESPHome i wpisz adres.	Home Assistant, Settings, Devices & services: the device is usually waiting there as discovered. If not: Add integration, ESPHome, enter the address.
+Co zmieni aktualizacja:	What the update changes:
+Aktualizuj automatycznie: TAK	Update automatically: YES
+Aktualizuj automatycznie: NIE	Update automatically: NO
+. Ten program nie aktualizuje sie ze strony.	. This build does not update from the website.
+Co nowego: historia zmian	What's new: change history
+ZABLOKOWANE: za ekspanderem moga byc przekazniki, grzalki, silowniki albo brama. Proba LCD i wyjscia moga je przelaczyc.	LOCKED: there may be relays, heaters, actuators or a gate behind the expander. The LCD test and outputs could switch them.
+Odlacz im zasilanie albo upewnij sie, ze przelaczenie niczego nie zepsuje. Potem przytrzymaj:	Cut their power or make sure switching them does no harm. Then hold:
+Nic niebezpiecznego, odblokuj	Nothing dangerous, unlock
+Wejscia: drzwi, zalanie, ruch, przycisk. Wyjscia: przekazniki.	Inputs: door, leak, motion, button. Outputs: relays.
+Zablokuj ten ekspander	Lock this expander
+Ekspander	Expander
+Dotknij nogi, do ktorej idzie sterowanie przekaznika (IN). Samo dodanie niczego nie wlacza.	Tap the pin wired to the relay input (IN). Adding it does not switch anything.
+Wyroznione: juz uzywane. Szare: zajete przez wejscia.	Highlighted: already used. Grey: taken by inputs.
+Ekspander: nie wiem, jaki to uklad. Odlacz jego wejscia i sprobuj jeszcze raz.	Expander: unknown chip. Disconnect its inputs and try again.
+Wyjscia: brak miejsca (najwyzej 8)	Outputs: no room (8 at most)
+wybierz stan	choose the level
+Dotknij nazwy, zeby wlaczyc albo wylaczyc. Po restarcie modulu wszystko jest wylaczone.	Tap a name to switch it on or off. After a restart everything is off.
+Dotknij ekspandera na liscie, potem: Wyjscia. W Home Assistancie nowe wyjscie pojawi sie po restarcie modulu.	Tap the expander on the list, then: Outputs. A new output shows up in Home Assistant after the device restarts.
+Gdy modul sie zawiesi, ekspander trzyma ostatni stan. Nie podlaczaj grzalek, bram ani niczego, co bez dozoru moze zrobic szkode.	If the device hangs, the expander keeps the last state. Do not connect heaters, gates or anything harmful when unattended.
+Jaki stan wlacza przekaznik? Zwykle niski (0): zworka L albo opis low level trigger. Zworka H to wysoki (1). Do wyboru noga zostaje nietknieta.	Which level turns the relay on? Usually low (0): jumper L or low level trigger. Jumper H means high (1). Until you choose, the pin is left alone.
+Wlacza: niski (0)	Turns on: low (0)
+Wlacza: wysoki (1)	Turns on: high (1)
+PCF daje przy 1 bardzo maly prad i ma 1 zaraz po wlaczeniu zasilania. Taki przekaznik moze nie zadzialac albo wlaczyc sie na chwile.	A PCF gives very little current at 1 and starts at 1 on power-up. Such a relay may not work or may switch on for a moment.
+Samo gasnie: nie	Auto off: no
+Samo gasnie: 1 s	Auto off: 1 s
+Samo gasnie: 10 s	Auto off: 10 s
+Samo gasnie: 1 min	Auto off: 1 min
+Samo gasnie: 10 min	Auto off: 10 min
+Samo gasnie: 1 h	Auto off: 1 h
+: znowu odpowiada, wyjscia sa wylaczone	: responding again, outputs are off
+: brak lacznosci albo zanik zasilania, wylaczam wyjscia	: no response or power loss, turning outputs off
+Zlacze CN1: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. Kilka modulow I2C moze siedziec na tych samych przewodach, kazdy z innym adresem.	Connector CN1: VCC to 3.3V, GND to GND, SDA to IO27, SCL to IO22. Several I2C modules can share the same wires, each with its own address.
+Sam, na IO27 i IO22, takze gdy SDA i SCL sa zamienione. Nowy modul: Podlaczone, lupa.	Automatically, on IO27 and IO22, even with SDA and SCL swapped. New module: Connected, magnifier.
+Podlaczone, lupa: szuka na IO27 i IO22, w obu kolejnosciach.	Connected, magnifier: searches IO27 and IO22, both ways round.
+temp., wilg.	temp., hum.
+temperatura	temperature
+Czujnik temperatury i wilgotnosci. Moga byc dwa.	Temperature and humidity sensor. You can use two.
+Zlacze CN1: plus do 3.3V, minus do GND, DATA do IO27 albo IO22. Goly czujnik bez plytki: rezystor 4,7 - 10 k miedzy DATA i 3.3V.	Connector CN1: plus to 3.3V, minus to GND, DATA to IO27 or IO22. Bare sensor without a board: 4.7 - 10 k resistor between DATA and 3.3V.
+Sam, na IO27 i IO22.	Automatically, on IO27 and IO22.
+Wodoszczelny czujnik temperatury, do 4 sztuk na jednym przewodzie.	Waterproof temperature sensor, up to 4 on one wire.
+Zlacze CN1: czerwony do 3.3V, czarny do GND, zolty do IO27 albo IO22. Rezystor 4,7 k miedzy zoltym i 3.3V.	Connector CN1: red to 3.3V, black to GND, yellow to IO27 or IO22. 4.7 k resistor between yellow and 3.3V.
+cis., wilg.	press., hum.
+cisnienie	pressure
+Cisnienie, temperatura i wilgotnosc. BMP280 jest taki sam, tylko bez wilgotnosci.	Pressure, temperature and humidity. BMP280 is the same without humidity.
+Cisnienie i temperatura. BMP085 dziala tak samo.	Pressure and temperature. BMP085 works the same way.
+Polozenie, predkosc, trasa na karte SD. Plytki z SDA i SCL maja tez kompas.	Position, speed, track on the SD card. Boards with SDA and SCL also have a compass.
+VCC do 3.3V, GND do GND, TX modulu do IO27 albo IO22 (zlacze CN1). RX zostaje wolny.	VCC to 3.3V, GND to GND, module TX to IO27 or IO22 (connector CN1). Leave RX open.
+Sam na IO27 i IO22. Recznie (ekran GPS): IO35 na zlaczu P3 albo IO4 po wylutowaniu diody LED.	Automatically on IO27 and IO22. By hand (GPS screen): IO35 on connector P3 or IO4 after removing the LED.
+kompas	compass
+Kompas HMC5883L albo QMC5883. Po podlaczeniu trzeba go skalibrowac: Czujniki, Kompas.	HMC5883L or QMC5883 compass. Calibrate it after connecting: Sensors, Compass.
+przechyl	tilt
+Zyroskop i czujnik przyspieszenia: przechyl w samochodzie.	Gyroscope and accelerometer: tilt in the car.
+prad, 1 kan.	current, 1 ch
+prad, 3 kan.	current, 3 ch
+Miernik napiecia i pradu, do 26 V. Bateria modulu albo obce urzadzenie.	Voltage and current meter, up to 26 V. The device battery or something else.
+Zasilanie i dane: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. Prad plynie od VIN+ do VIN-.	Power and data: VCC to 3.3V, GND to GND, SDA to IO27, SCL to IO22. Current flows from VIN+ to VIN-.
+Sam na IO27 i IO22 oraz na pinach karty SD: IO23 z IO19, IO22 albo IO27.	Automatically on IO27 and IO22, and on the SD card pins: IO23 with IO19, IO22 or IO27.
+Miernik napiecia i pradu, trzy kanaly do 26 V ze wspolna masa.	Voltage and current meter, three channels up to 26 V with a common ground.
+Zasilanie i dane: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. Kanal: IN+ od zasilania, IN- do urzadzenia.	Power and data: VCC to 3.3V, GND to GND, SDA to IO27, SCL to IO22. Channel: IN+ from the supply, IN- to the load.
+8 wej. / wyj.	8 in / out
+16 wej. / wyj.	16 in / out
+Ekspander: 8 nog na styki drzwi, czujnik zalania, przyciski albo przekazniki.	Expander: 8 pins for door contacts, a leak sensor, buttons or relays.
+Podlaczone, lupa: IO27 i IO22, adresy 0x20 - 0x27 i 0x38 - 0x3F. Potem dotknij go na liscie i odblokuj.	Connected, magnifier: IO27 and IO22, addresses 0x20 - 0x27 and 0x38 - 0x3F. Then tap it on the list and unlock it.
+Ekspander jak PCF8574, tylko 16 nog: P00 - P07 i P10 - P17.	Expander like PCF8574 but with 16 pins: P00 - P07 and P10 - P17.
+Podlaczone, lupa: IO27 i IO22, adresy 0x20 - 0x27. Potem dotknij go na liscie i odblokuj.	Connected, magnifier: IO27 and IO22, addresses 0x20 - 0x27. Then tap it on the list and unlock it.
+Ekspander 16 nog, najlepszy do przekaznikow. A7 i B7 tylko jako wyjscia. MCP23S17 (SPI) nie zadziala.	16-pin expander, the best one for relays. A7 and B7 only as outputs. MCP23S17 (SPI) will not work.
+Zlacze CN1: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. RESET do 3.3V, A0 - A2 do GND (adres 0x20).	Connector CN1: VCC to 3.3V, GND to GND, SDA to IO27, SCL to IO22. RESET to 3.3V, A0 - A2 to GND (address 0x20).
+z ekspandera	via expander
+Modul przekaznikow sterowany z ekranu albo z Home Assistanta: Czujniki, Wyjscia.	Relay module controlled from the screen or Home Assistant: Sensors, Outputs.
+IN do nogi ekspandera, GND wspolne. Modul 5 V z osobnym JD-VCC: VCC do 3.3V, JD-VCC do 5 V, zworka zdjeta. Zasilany tylko z 5 V moze sie nie wylaczac.	IN to an expander pin, common GND. 5 V module with a separate JD-VCC: VCC to 3.3V, JD-VCC to 5 V, jumper removed. Powered from 5 V only, it may not switch off.
+Nie da sie go wykryc. Dodaj noge ekspandera recznie: Wyjscia.	Cannot be detected. Add the expander pin by hand: Outputs.
+albo 16x2	or 16x2
+Wyswietlacz znakowy z plytka I2C z tylu, jako drugi ekran.	Character display with an I2C board on the back, as a second screen.
+Zlacze CN1: VCC do 3.3V, GND do GND, SDA do IO27, SCL do IO22. Przy 5 V potrzebny jest konwerter poziomow. Kontrast: potencjometr z tylu.	Connector CN1: VCC to 3.3V, GND to GND, SDA to IO27, SCL to IO22. At 5 V you need a level shifter. Contrast: the trimmer on the back.
+Podlaczone, lupa, dotknij ekspandera, odblokuj, potem: Sprawdz, czy to LCD.	Connected, magnifier, tap the expander, unlock it, then: check if it is an LCD.
+ruch	motion
+Maly czujnik ruchu: zapala ekran. HC-SR501 tez, bo ma na wyjsciu 3,3 V, ale zasila sie go z 5 V.	Small motion sensor: wakes the screen. HC-SR501 works too, its output is 3.3 V, but it needs a 5 V supply.
+Plus do 3.3V na CN1, minus do GND, OUT do IO35 na zlaczu P3. Mozna tez do nogi ekspandera.	Plus to 3.3V on CN1, minus to GND, OUT to IO35 on connector P3. An expander pin works too.
+Nie da sie go wykryc. Czujniki, Wejscia, Dodaj czujnik ruchu na IO35.	Cannot be detected. Sensors, Inputs, add a motion sensor on IO35.
+CAN w aucie	CAN in a car
+Podsluch szyny CAN w samochodzie. Modul niczego nie nadaje.	Listens to the CAN bus in a car. The device never transmits.
+3V3 i GND z CN1, CRX do IO35 (zlacze P3), CTX do 3.3V, CANH i CANL do auta. Rezystor 120 om na module wylutuj.	3V3 and GND from CN1, CRX to IO35 (connector P3), CTX to 3.3V, CANH and CANL to the car. Remove the 120 ohm resistor on the module.
+Nie da sie go wykryc. Wlacz w: Czujniki, Nasluch CAN.	Cannot be detected. Turn it on in: Sensors, CAN listening.
+Przeplywomierz, czujnik Halla, kontaktron: litry, kilogramy, metry, obroty.	Flow meter, Hall sensor, reed switch: litres, kilograms, metres, turns.
+Sygnal do IO35 (P3) z rezystorem 10 k do 3.3V albo do IO27 / IO22 (CN1). Najwyzej 3,3 V, sygnal 12 / 24 V tylko przez transoptor.	Signal to IO35 (P3) with a 10 k resistor to 3.3V, or to IO27 / IO22 (CN1). 3.3 V at most, 12 / 24 V signals only through an optocoupler.
+Nie da sie go wykryc. Menu, Funkcja modulu, Licznik.	Cannot be detected. Menu, Device function, Counter.
+Dokladny czujnik temperatury i wilgotnosci. Na razie sam odczyt po dotknieciu na liscie Podlaczone.	Accurate temperature and humidity sensor. For now only a reading when tapped on the Connected list.
+swiatlo	light
+Czujnik swiatla. Na razie sam odczyt po dotknieciu na liscie Podlaczone. ADDR do 3.3V (adres 0x5C).	Light sensor. For now only a reading when tapped on the Connected list. ADDR to 3.3V (address 0x5C).
+Zegar z bateryjka. Na razie sam odczyt po dotknieciu na liscie Podlaczone.	Clock with a battery. For now only a reading when tapped on the Connected list.
+microSD do 32 GB, format FAT32: historia, trasy, kopia ustawien.	microSD up to 32 GB, FAT32: history, tracks, settings backup.
+Gniazdo na plytce.	The slot on the board.
+Sam, po wlozeniu. Piny: CS IO5, SCK IO18, MISO IO19, MOSI IO23.	Automatically, once inserted. Pins: CS IO5, SCK IO18, MISO IO19, MOSI IO23.
+dzwieki	sounds
+Maly glosnik 8 om, 1 - 2 W: budzik, alarmy, dzwieki gier.	Small 8 ohm speaker, 1 - 2 W: alarm clock, alerts, game sounds.
+Zlacze SPEAK na plytce (IO26, wzmacniacz juz jest).	The SPEAK connector on the board (IO26, amplifier included).
+Nie da sie go wykryc. Ustawienia, Dzwiek.	Cannot be detected. Settings, Sound.
+Dotknij modulu: co robi, jak go podlaczyc i gdzie program go szuka. Wyroznione: podlaczone teraz.	Tap a module: what it does, how to connect it and where the program looks for it. Highlighted: connected now.
+Podlaczony teraz.	Connected now.
+Jak podlaczyc	How to connect
+Gdzie program szuka	Where the program looks
+Podlaczaj przy odlaczonym zasilaniu. Na piny plytki najwyzej 3,3 V.	Connect with the power off. 3.3 V at most on the board pins.

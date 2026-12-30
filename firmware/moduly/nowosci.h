@@ -94,6 +94,28 @@ struct PytanieAkt {
   }
 };
 
+// v0.94: co zmieniają wersje nowsze od naszej. s = "summary" z manifestu (narzedzia/zmiany.py): wiersze "v0.94: tekst"
+// i dalsze punkty tej samej wersji, najnowsza pierwsza; po "#en" to samo po angielsku.
+inline std::string zmiany_od(const std::string &s, const char *moja, bool en) {
+  std::string w;
+  const size_t g = s.find("\n#en\n");
+  size_t a = 0, koniec = std::min(g, s.size());
+  if (en && g != std::string::npos) a = g + 5, koniec = s.size();
+  for (bool bierz = false; a < koniec;) {
+    const size_t b = std::min(s.find('\n', a), koniec);
+    const std::string x = s.substr(a, b - a);
+    const size_t d = x.find(": ");
+    if (x.size() > 2 && x[0] == 'v' && x[1] >= '0' && x[1] <= '9' && d != std::string::npos && d < 14) {
+      if (!(bierz = wersja_nowsza(x.substr(1, d - 1).c_str(), moja))) break;
+      w += x.substr(0, d) + "\n" + x.substr(d + 2) + "\n";
+    } else if (bierz && !x.empty()) {
+      w += x + "\n";
+    }
+    a = b + 1;
+  }
+  return w;
+}
+
 #ifndef NOWOSCI_SAMA_LOGIKA
 class Nowosci {
  public:
@@ -121,12 +143,18 @@ class Nowosci {
     nvs_close(h);
   }
   // po każdym udanym sprawdzeniu i przy zmianie stanu
-  void stan(int s, const std::string &wersja) {
+  void stan(int s, const std::string &wersja, [[maybe_unused]] const std::string &opis = "") {
     stan_ = (Stan) s;
     zmiana_ = esphome::millis();
     if (s != INSTALUJE) wersja_ = wersja, koniec_(), nieudane_ = false;
     if (s != INSTALUJE && z_reki_ && nowsza()) pyt_.zadaj(zmiana_);
     if (s != INSTALUJE) z_reki_ = false;
+#ifdef Z_REK_OT
+    if (s != INSTALUJE && !opis.empty()) {
+      zmiany_ = nowsza() ? zmiany_od(opis, moja_, jezyk() == 1) : std::string();
+      if (przerysuj) przerysuj();
+    }
+#endif
     if (nowsza() && powiedziane_ != wersja_) powiem_ = 3;
   }
   void tick(uint32_t ms) {
@@ -187,6 +215,25 @@ class Nowosci {
     odswiez_(ms);
   }
 #ifdef Z_REK_OT
+  void (*przerysuj)() = nullptr;
+  void (*zmien_auto)() = [] {};
+  // Ustawienia -> Aktualizacje (v0.94)
+  void buduj_dzial(lv_obj_t *l) {
+    buduj(l);
+    if (nowsza() && !zmiany_.empty()) {
+      u_opis(l, "Co zmieni aktualizacja:", 0x8FD3FF);
+      zm_wiersze(l, zmiany_);
+    }
+    if (sa()) {
+      const bool a = autom();
+      u_przycisk_szer(l, a ? "Aktualizuj automatycznie: TAK" : "Aktualizuj automatycznie: NIE", LV_EVENT_CLICKED, A_AKT_AUTO, a ? 0x1E88E5 : 0);
+      u_przycisk_szer(l, pogl_.wl ? "Nowosci miedzy modulami: TAK" : "Nowosci miedzy modulami: NIE", LV_EVENT_CLICKED, A_NOWOSCI_SIEC, pogl_.wl ? 0x1E88E5 : 0);
+      u_opis(l, "TAK: modul, ktory pierwszy znajdzie nowa wersje na stronie, powie o niej pozostalym. NIE: kazdy sprawdza sam, po starcie i co 6 godzin.");
+    } else {
+      u_opis(l, (std::string(TL("Masz wersje ")) + kui.wersja + TL(". Ten program nie aktualizuje sie ze strony.")).c_str());
+    }
+    u_przycisk_szer(l, "Co nowego: historia zmian", LV_EVENT_CLICKED, A_CONOWEGO);
+  }
   void pozniej(uint32_t ms) {
     pyt_.pozniej(ms);
     odswiez_(ms);
@@ -299,6 +346,7 @@ class Nowosci {
   bool nieudane_ = false;
   lv_obj_t *opis_ = nullptr, *przycisk_ = nullptr;
 #ifdef Z_REK_OT
+  std::string zmiany_;  // od naszej wersji do tej ze strony
   lv_obj_t *pozniej_ = nullptr;
 #endif
 };

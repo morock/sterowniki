@@ -2003,7 +2003,7 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   if (wpis.co == W_LICZBA) return tytul = std::string(TL(lic_par_nazwa(wpis.nr))) + lic_par_jm(wpis.nr), tytul.c_str();
   #endif
   #ifdef Z_BME
-  if (wpis.co == W_WEJSCIE) return TL("Nazwa wejscia");
+  if (wpis.co == W_WEJSCIE) return wpis.nr >= 100 ? TL("Nazwa wyjscia") : TL("Nazwa wejscia");
   #endif
   tytul = wpis.co == W_NAZWA ? TL("Nazwa modulu") : wpis.co == W_OPIS ? TL("Opis modulu") : wpis.co == W_CZUJNIK ? TL("Nazwa czujnika")
           : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_KOD ? TL("Kod z komputera") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
@@ -2879,7 +2879,12 @@ inline void odswiez_baterie() {
 //  Ustawienia: grupy jako siatka przycisków, w grupie wiersze
 // ---------------------------------------------------------------------
 // v0.62: grupy w sześciu działach; grupa spoza list trafia do ostatniego działu
+// v0.94: osobny dział "Aktualizacje" (przed ostatnim); na zwykłej 2,8" nie ma na niego miejsca
+#ifdef Z_REK_OT
+constexpr int DZIALOW = 7, DZ_AKT = 5;
+#else
 constexpr int DZIALOW = 6;
+#endif
 struct Dzial {
   const char *nazwa, *opis;
   const char *grupy[4];
@@ -2887,10 +2892,15 @@ struct Dzial {
 static const Dzial DZIALY[DZIALOW] = {
     {"Ekran", "jasnosc, motyw, dotyk", {"Ekran", "Oszczedzanie", "Dotyk, dioda"}},
     {"Dzwiek i alarmy", "glosnosc, ostrzezenia", {"Dzwiek", "Alarmy"}},
-    {"Dom", "raport, przypomnienia", {"Raport dnia", "Przypomnienia", "Rekuperator"}},
-    {"Siec i pogoda", "Wi-Fi, dom z daleka", {"Dom z daleka"}},
+    {"Dom", "Home Assistant, raport", {"Dom z daleka", "Raport dnia", "Przypomnienia", "Rekuperator"}},
+    {"Siec i pogoda", "Wi-Fi, prognoza", {}},
     {"Czujniki, bateria", "korekty, karta SD", {"Czujniki", "Karta SD"}},
+    #ifdef Z_REK_OT
+    {"Aktualizacje", "wersja, co nowego", {}},
+    {"Modul", "info, kafelki, RAM", {}},
+    #else
     {"Modul", "aktualizacje, info, RAM", {}},
+    #endif
 };
 inline int dzial_grupy(const char *g) {
   for (int d = 0; d < DZIALOW; d++)
@@ -2898,7 +2908,8 @@ inline int dzial_grupy(const char *g) {
       if (x && strcmp(x, g) == 0) return d;
   return DZIALOW - 1;
 }
-inline void (*dzial_modul)(lv_obj_t *) = nullptr;  // v0.67: to samo na górze działu Modul
+inline void (*dzial_modul)(lv_obj_t *) = nullptr;  // aktualizacje: dział Aktualizacje albo góra działu Modul (nowosci.h)
+inline void (*dzial_dom)(lv_obj_t *) = nullptr;  // v0.94: Home Assistant
 inline void (*dzial_siec)(lv_obj_t *) = nullptr;  // v0.64: aktualizacja ze strony pod klawiszami działu (nowosci.h)
 inline void buduj_ustawienia(lv_obj_t *l) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
@@ -2925,14 +2936,25 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     };
     if (kui.dzial == 1) dodaj("Budziki", A_BUDZIKI);
     if (kui.dzial == DZIALOW - 1) {
-      if (dzial_modul) dzial_modul(l);
       #ifdef Z_REK_OT
       kafle_klawisze(l);
-      #endif
+      dodaj("Info", A_INFO), dodaj("Dziennik zdarzen", A_DZIENNIK);
+      #else
+      if (dzial_modul) dzial_modul(l);
       dodaj("Info", A_INFO), dodaj("Co nowego", A_CONOWEGO), dodaj("Dziennik zdarzen", A_DZIENNIK);
+      #endif
     }
+    #ifdef Z_REK_OT
+    if (kui.dzial == DZ_AKT && dzial_modul) dzial_modul(l);
+    #endif
     if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
     if (kui.dzial == 4) dodaj("Podlaczone", A_URZ);
+    #ifdef Z_BME
+    if (kui.dzial == 4) dodaj("Obslugiwane", A_OBS);
+    #endif
+    #ifdef Z_REK_OT
+    if (kui.dzial == 2 && dzial_dom) dzial_dom(l), dodaj("Domownicy", A_DOM);
+    #endif
     if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
     #if defined(POBOR_ZEWN) && !defined(Z_LICZNIK)
     if (kui.dzial == 4 && !bateria.wl) dodaj("Test poboru", A_POBOR);
@@ -2941,7 +2963,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     if (kui.dzial == 4) dodaj("GPS", A_GPS);
     #endif
     #ifdef Z_BME
-    if (kui.dzial == 4) dodaj("Wejscia", A_WEJ);
+    if (kui.dzial == 4) dodaj("Wejscia", A_WEJ), dodaj("Wyjscia", A_WYJ);
     if (kui.dzial == 4 && ruch.jest()) dodaj(ruch.zyro() ? "Przechyl" : "Kompas", A_RUCH);
     #endif
     #ifdef Z_CAN
@@ -3052,6 +3074,10 @@ inline void buduj_urzadzenia(lv_obj_t *l);  // urzadzenia.h
 #ifdef Z_BME
 inline std::string buduj_urz1(lv_obj_t *l);  // urz_ekran.h
 #ifdef Z_BME  // we_ekran.h
+inline void buduj_wyj(lv_obj_t *);
+inline void buduj_wyj1(lv_obj_t *);
+inline void buduj_obs(lv_obj_t *);
+inline std::string buduj_obs1(lv_obj_t *);
 inline void buduj_wej(lv_obj_t *l);
 inline void buduj_wejnogi(lv_obj_t *l);
 inline void buduj_wej1(lv_obj_t *l);
@@ -3126,6 +3152,13 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     #ifdef Z_BME
     case E_WEJ: buduj_wej(lista); return TL("Wejscia");
     case E_WEJNOGI: buduj_wejnogi(lista); return TL("Dotknij nogi");
+    case E_OBS: buduj_obs(lista); return TL("Obslugiwane");
+    case E_OBS1: {
+      static std::string t;
+      return (t = buduj_obs1(lista)).c_str();
+    }
+    case E_WYJ: buduj_wyj(lista); return TL("Wyjscia");
+    case E_WYJ1: buduj_wyj1(lista); return TL("Wyjscie");
     case E_WEJ1: buduj_wej1(lista); return TL("Wejscie");
     case E_URZ1: {
       static std::string t;
@@ -3227,7 +3260,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_WEJ1) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_OBS1) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3282,6 +3315,9 @@ inline int poprzedni_() {
     #ifdef Z_BME
     case E_WEJ: return E_USTAWIENIA;
     case E_WEJNOGI: return E_URZ1;
+    case E_WYJ: case E_OBS: return E_USTAWIENIA;
+    case E_OBS1: return E_OBS;
+    case E_WYJ1: return E_WYJ;
     case E_WEJ1: return wej_skad();
     #endif
     case E_URZ: return E_USTAWIENIA;

@@ -2,7 +2,7 @@
 // Ekran jednego podłączonego urządzenia (v0.92): co to jest, gdzie siedzi i wszystkie jego odczyty na żywo.
 // Dotknięcie wiersza na ekranie "Podlaczone". Tu też strony wyświetlacza LCD (lcd_i2c.h). Włączany na końcu urzadzenia.h.
 #ifdef Z_BME
-#include "lcd_i2c.h"
+#include "wy_i2c.h"
 
 namespace kolaj {
 
@@ -201,8 +201,8 @@ inline std::string buduj_urz1(lv_obj_t *l) {
   const Urz &x = urz_e.x;
   const bool moj = lcd_zn.to(x.a, x.b, x.x);
   urz_e.n = urz_e.w = urz_e.lcd = nullptr;
-  const bool eks = !moj && x.rodzaj == U_INNE && pcf_adres(x.x), we = eks && wej.l.uklad(x.a, x.b, x.x) >= 0;
-  if (eks && !we) u_opis(l, "UWAGA: za ekspanderem moga byc przekazniki, silowniki albo inne urzadzenia. Szukanie i wejscia nic nie przelaczaja, ale proba LCD tak: najpierw odlacz im zasilanie.", 0xFFD166);
+  const bool eks = !moj && x.rodzaj == U_INNE && pcf_adres(x.x), we = eks && (wej.l.uklad(x.a, x.b, x.x) >= 0 || wyj.l.uklad(x.a, x.b, x.x) >= 0), zgoda = eks_zgoda(x.a, x.b, x.x);
+  if (eks && !zgoda) u_opis(l, "ZABLOKOWANE: za ekspanderem moga byc przekazniki, grzalki, silowniki albo brama. Proba LCD i wyjscia moga je przelaczyc.", 0xFFD166);
   u_opis(l, (std::string(TL(urz_opis(x))) + "\n" + Urzadzenia::gdzie(x)).c_str(), 0xC8D0D8);
   lv_obj_t *k = u_rzad(l, LV_SIZE_CONTENT, &st_karta);
   lv_obj_set_flex_align(k, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -227,10 +227,15 @@ inline std::string buduj_urz1(lv_obj_t *l) {
     para(s.c_str(), A_LCD_STRONA, lcd_zn.swiatlo() ? "Zgas podswietlenie" : "Zapal podswietlenie", A_LCD_SWIATLO, LV_EVENT_CLICKED, 0);
     para(lcd_zn.male() ? "Zmien na 20x4" : "Zmien na 16x2", lcd_zn.male() ? A_LCD_DUZE : A_LCD_MALE, "Wylacz LCD", A_LCD_WYL, LV_EVENT_LONG_PRESSED, 0xB23A3A);
     u_opis(l, "Czerwone: przytrzymaj. Swieci, ale nie widac liter: pokrec niebieskim potencjometrem z tylu.");
+  } else if (eks && !zgoda) {
+    u_opis(l, "Odlacz im zasilanie albo upewnij sie, ze przelaczenie niczego nie zepsuje. Potem przytrzymaj:");
+    u_przycisk_szer(l, "Nic niebezpiecznego, odblokuj", LV_EVENT_LONG_PRESSED, A_EKS_ZGODA, 0xB23A3A, F12);
   } else if (we) {
-    u_przycisk_szer(l, "Wejscia z nazwami", LV_EVENT_CLICKED, A_WEJ_NOGI, 0x2E7D32, F12);
+    para("Wejscia", A_WEJ_NOGI, "Wyjscia", A_WYJ_NOGI, LV_EVENT_CLICKED, 0x2E7D32);
   } else if (eks) {
-    u_przycisk_szer(l, "Wejscia: drzwi, zalanie, ruch, przycisk", LV_EVENT_CLICKED, A_WEJ_NOGI, 0x2E7D32, F12);
+    para("Wejscia", A_WEJ_NOGI, "Wyjscia", A_WYJ_NOGI, LV_EVENT_CLICKED, 0x2E7D32);
+    u_opis(l, "Wejscia: drzwi, zalanie, ruch, przycisk. Wyjscia: przekazniki.");
+    u_przycisk_szer(l, "Zablokuj ten ekspander", LV_EVENT_CLICKED, A_EKS_COFNIJ, 0, F12);
     if (Urzadzenia::jaki(x.x) > UW_PCF8574) return odswiez_urz1(), Urzadzenia::nazwa(x);  // wyświetlacz siedzi na PCF8574
     u_opis(l, lcd_zn.wl() ? "Drugi wyswietlacz: wybor zastapi poprzedni." : urz_e.poznany == 1 ? "Tak, to wyswietlacz LCD. Przytrzymaj jego rozmiar:" : "Jest za nim wyswietlacz LCD? Przytrzymaj jego rozmiar:", urz_e.poznany == 1 ? 0x81C995 : 0x8A949E);
     if (urz_e.poznany < 1) u_przycisk_szer(l, "Sprawdz, czy to LCD", LV_EVENT_LONG_PRESSED, A_LCD_POZNAJ, 0, F12);
@@ -251,7 +256,11 @@ inline bool urz_wybierz(int i) {  // 0-11 = ostatnie szukanie, 12-23 = zapisane
 }
 inline void lcd_akcja(int a) {
   const Urz &x = urz_e.x;
-  if (x.rodzaj == U_INNE && (Urzadzenia::jaki(x.x) > UW_PCF8574 || wej.l.uklad(x.a, x.b, x.x) >= 0)) return;
+  if (a == A_EKS_ZGODA || a == A_EKS_COFNIJ) {
+    wyj.zgody.zmien(x.a, x.b, x.x, a == A_EKS_ZGODA);
+    return wyj.zapisz();
+  }
+  if (x.rodzaj == U_INNE && (Urzadzenia::jaki(x.x) > UW_PCF8574 || wej.l.uklad(x.a, x.b, x.x) >= 0 || wyj.l.uklad(x.a, x.b, x.x) >= 0 || !eks_zgoda(x.a, x.b, x.x))) return;
   if (a == A_LCD_SWIATLO) lcd_zn.zmien_swiatlo();
   else if (a == A_LCD_STRONA) lcd_zn.zmien_strone();
   else if (a == A_LCD_WYL) lcd_zn.wylacz();
@@ -268,7 +277,7 @@ inline void lcd_akcja(int a) {
 
 inline bool lcd_tu(int io, std::string &t) {  // ekran Podlaczenia
   if (!(lcd_zn.na_pinie(io) || wej.na_pinie(io)) || (bateria.miernik() && (bateria.sda == io || bateria.scl == io))) return false;
-  if (!lcd_zn.na_pinie(io)) return t = TL("Ekspander, wejscia"), true;
+  if (!lcd_zn.na_pinie(io)) return t = TL("Ekspander"), true;
   t = std::string(lcd_zn.nazwa()) + (lcd_zn.sda() == io ? " (SDA)" : " (SCL)");
   return true;
 }

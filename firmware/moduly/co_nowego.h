@@ -38,6 +38,24 @@ inline int zm_szukaj(const char *wersja) {
 
 #ifndef ZMIANY_SAMA_LOGIKA
 inline lv_obj_t *u_kafel_opis(lv_obj_t *r, int w, int h, const std::string &n, const std::string &o, int akcja, bool wybrany);  // ekrany.h
+// opis zmian w wierszach; sam numer wersji ("v0.94") to nagłówek
+inline void zm_wiersze(lv_obj_t *l, const std::string &t) {
+  for (size_t a = 0; a < t.size();) {
+    const size_t b = std::min(t.find('\n', a), t.size());
+    const std::string x = t.substr(a, b - a);
+    a = b + 1;
+    if (x.size() < 12 && x[0] == 'v' && x[1] >= '0' && x[1] <= '9') {
+      u_napis(l, x.c_str(), &lv_font_montserrat_14, 0x81C995);
+      continue;
+    }
+    lv_obj_t *r = u_pole(l, &st_wiersz);
+    lv_obj_set_size(r, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_all(r, 6, 0);
+    lv_obj_t *n = u_napis(r, x.c_str(), &lv_font_montserrat_12, 0xE0E6EC);
+    lv_obj_set_width(n, lv_pct(100));
+    lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);
+  }
+}
 class CoNowego {
  public:
   static const int NA_STRONIE = 12;
@@ -55,6 +73,10 @@ class CoNowego {
       if (nvs_get_str(h, "widziana", byla, &n) != ESP_OK) strcpy(byla, stary ? "?" : "");
       nvs_close(h);
     }
+#ifdef ZMIANY_WSZYSTKIE
+    const int b = zm_szukaj(byla);
+    if (ta_ >= 0 && b > ta_) wiele_ = std::min(b - ta_, 10);
+#endif
     czeka_ = byla[0] && strcmp(byla, moja_) != 0 && ta_ >= 0;
     if (!czeka_ && strcmp(byla, moja_) != 0) zapisz_();
   }
@@ -64,22 +86,17 @@ class CoNowego {
     zapisz_();
     otwarta = ta_;
   }
-  void lista() { otwarta = -1, strona = 0; }
+  void lista() { otwarta = -1, strona = 0, wiele_ = 1; }
   void kartka(int o) { strona = std::max(0, std::min((ZM_ILE - 1) / NA_STRONIE, strona + o)); }
   std::string tytul() const { return otwarta < 0 ? TL("Co nowego") : std::string("v") + ZM_WERSJE[otwarta][0] + "   " + ZM_WERSJE[otwarta][1]; }
   void buduj(lv_obj_t *l) {
     if (otwarta >= 0) {
-      const std::string t = zm_tekst(otwarta);
-      for (size_t a = 0; a < t.size();) {
-        const size_t b = std::min(t.find('\n', a), t.size());
-        lv_obj_t *r = u_pole(l, &st_wiersz);
-        lv_obj_set_size(r, lv_pct(100), LV_SIZE_CONTENT);
-        lv_obj_set_style_pad_all(r, 6, 0);
-        lv_obj_t *n = u_napis(r, t.substr(a, b - a).c_str(), &lv_font_montserrat_12, 0xE0E6EC);
-        lv_obj_set_width(n, lv_pct(100));
-        lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);
-        a = b + 1;
-      }
+#ifdef ZMIANY_WSZYSTKIE
+      if (wiele_ > 1 && otwarta == ta_)  // zaraz po aktualizacji: wszystko od poprzedniej wersji
+        for (int i = ta_; i < ta_ + wiele_; i++) zm_wiersze(l, std::string("v") + ZM_WERSJE[i][0] + "\n" + zm_tekst(i));
+      else
+#endif
+        zm_wiersze(l, zm_tekst(otwarta));
       return;
     }
     lv_obj_t *r = nullptr;
@@ -111,7 +128,7 @@ class CoNowego {
     nvs_close(h);
   }
   char moja_[12] = "";
-  int ta_ = -1;
+  int ta_ = -1, wiele_ = 1;  // wiele_: ile wersji doszło przy ostatniej aktualizacji
   bool czeka_ = false;
 };
 inline CoNowego co_nowego;

@@ -195,7 +195,16 @@ src = zamien(src, "            kolaj::panel_www.wedlug_ustawien();\n", """      
             kolaj::nowosci.blad = []() -> bool { return id(aktualizacja).status_has_error(); };
             kolaj::nowosci.autom = []() -> bool { return id(auto_aktualizacja).state; };
             kolaj::nowosci.start("${wersja}");
-            id(aktualizacja).add_on_state_callback([] { kolaj::nowosci.stan((int) id(aktualizacja).state, id(aktualizacja).update_info.latest_version); });
+            id(aktualizacja).add_on_state_callback([] { 
+              auto &info = id(aktualizacja).update_info;
+              kolaj::nowosci.stan((int) id(aktualizacja).state, info.latest_version, info.summary);
+              #ifdef Z_REK_OT  // lista zmian jest już u nas (nowosci.h); Home Assistant i tak bierze 255 znaków
+              if (info.summary.size() > 250) const_cast<std::string &>(info.summary) = info.summary.substr(0, 250);
+              #endif
+            });
+            #ifdef Z_REK_OT
+            kolaj::nowosci.zmien_auto = [] { id(auto_aktualizacja).toggle(); };
+            #endif
 """)
 if PLYTKA == "28p":  # program awaryjny też aktualizuje się ze strony (awaryjny_nowy.h)
     src = zamien(src, "    - nowosci.h\n", "    - nowosci.h\n    - awaryjny_nowy.h\n")

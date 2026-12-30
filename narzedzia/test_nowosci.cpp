@@ -47,5 +47,10 @@ int main() {
   sprawdz(y.czeka(500000, 900000) && !y.czeka(700000, 650000), "bez odpowiedzi wraca automat po 10 minutach");
   y.zadaj(1000), y.pozniej(2000);
   sprawdz(!y.pyta && y.czeka(2000 + 5 * 3600000, 9000000) && !y.czeka(2002 + 6 * 3600000, 0), "pozniej = 6 godzin");
+  const std::string z = "v0.94: Aktualizacje: opis\nWyjscia\nv0.93: Wejscia\nv0.92: LCD\n#en\nv0.94: Updates\nv0.93: Inputs";
+  sprawdz(zmiany_od(z, "0.92", false) == "v0.94\nAktualizacje: opis\nWyjscia\nv0.93\nWejscia\n", "zmiany od naszej wersji do nowej");
+  sprawdz(zmiany_od(z, "0.93-35r.01", true) == "v0.94\nUpdates\n", "to samo po angielsku");
+  sprawdz(zmiany_od(z, "0.94", false).empty() && zmiany_od("Bociek 0.94", "0.90", false).empty() && zmiany_od("", "0.90", true).empty(), "ta sama wersja, dawny opis i brak opisu: nic");
+  sprawdz(wersja_nowsza("0.94", "0.93.2") && wersja_nowsza("0.93.2", "0.93"), "numery prob: 0.93 < 0.93.2 < 0.94");
   puts("Wszystko OK");
 }

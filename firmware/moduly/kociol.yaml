@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.93"
+  wersja: "0.93.1"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -161,8 +161,12 @@ esphome:
     - lcd_i2c.h
     - we_lista.h
     - we_i2c.h
+    - wy_lista.h
+    - wy_i2c.h
     - urzadzenia.h
     - urz_ekran.h
+    - obslugiwane.h
+    - wy_ekran.h
     - we_ekran.h
     - gry.h
     - wyniki.h
@@ -227,12 +231,34 @@ esphome:
         - lambda: |-
             kolaj::panel_www.wedlug_ustawien();
             pogoda::info_naglowek = [](lv_obj_t *l) { kolaj::u_przycisk_szer(l, "Dziennik zdarzen", LV_EVENT_CLICKED, kolaj::A_DZIENNIK); };
+            #ifdef Z_REK_OT
+            kolaj::dzial_modul = [](lv_obj_t *l) {
+              kolaj::nowosci.buduj_dzial(l);
+              #ifdef Z_AWARYJNYM
+              kolaj::u_opis(l, (std::string(kolaj::TL("Program awaryjny")) + ": " + kolaj::TL(kolaj::aw_wersja().c_str())).c_str());
+              #endif
+            };
+            kolaj::dzial_dom = [](lv_obj_t *l) {
+              using namespace kolaj;
+              const bool jest = api::global_api_server->is_connected();
+              lv_obj_t *k = u_karta(l, "Home Assistant", 0x8FD3FF);
+              u_napis(k, jest ? "Polaczony" : "Brak polaczenia", &lv_font_montserrat_16, jest ? 0x81C995 : 0xFFD166);
+              u_opis(k, (std::string(TL("Nazwa modulu: ")) + App.get_name().c_str() + "\n" + TL("Adres: ") + id(wifi_ip).state + ", port 6053").c_str(), 0xE0E6EC);
+              u_opis(l, jest ? "Zeby klawisze domownikow mogly sterowac domem: Home Assistant, Urzadzenia i uslugi, ESPHome, ten modul, Konfiguruj, zezwol na wykonywanie akcji."
+                             : "Home Assistant, Ustawienia, Urzadzenia i uslugi: modul zwykle czeka tam jako odkryty. Jesli nie: Dodaj integracje, ESPHome i wpisz adres.");
+            };
+            kolaj::nowosci.przerysuj = [] {
+              if (id(ekran) == kolaj::E_USTAWIENIA && kolaj::kui.dzial == kolaj::DZ_AKT && kolaj::kui.grupa < 0) lv_async_call(kolaj::przebuduj, nullptr);
+            };
+            #else
             kolaj::dzial_modul = [](lv_obj_t *l) { kolaj::nowosci.buduj(l); };
+            #endif
             kolaj::co_nowego.start("${wersja}");
             kolaj::dzial_siec = [](lv_obj_t *l) {
-              kolaj::nowosci.buduj_siec(l);
               #ifdef Z_REK_OT
               kolaj::klucz_www.buduj(l, id(wifi_ip).state);
+              #else
+              kolaj::nowosci.buduj_siec(l);
               #endif
             };
             #ifdef Z_REK_OT
@@ -662,7 +688,9 @@ esphome:
             kui.dodaj_poz({"Historia pomiarow", nullptr, nullptr, nullptr, "!", nullptr, "Wyczysc", A_HISTORIA});
             kui.dodaj_poz({"Uruchom ponownie", nullptr, nullptr, nullptr, "!", nullptr, "Restart", A_RESTART});
             #ifdef Z_AWARYJNYM
+            #ifndef Z_REK_OT  // Ustawienia -> Aktualizacje
             kui.dodaj_poz({"Program awaryjny", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string { return TL(aw_wersja().c_str()); }});
+            #endif
             kui.dodaj_poz({"Tryb awaryjny (przytrzymaj)", nullptr, nullptr, nullptr, "!", nullptr, "Wejdz", A_AWARYJNY});
             kui.dodaj_poz({"Osobny maly program: diagnostyka, testy plytki i wgrywanie. Wraca sam po 15 minutach.", nullptr, nullptr, nullptr, "?"});
             #endif
@@ -2283,7 +2311,7 @@ script:
               return tytul(TL("Szukam..."));
             #ifdef Z_BME
             case A_URZ_INFO0 ... A_URZ_INFO_OST: if (urz_wybierz(a - A_URZ_INFO0)) otworz(E_URZ1); return;
-            case A_LCD_DUZE: case A_LCD_MALE: case A_LCD_WYL: case A_LCD_SWIATLO: case A_LCD_STRONA: case A_LCD_POZNAJ: lcd_akcja(a); otworz(E_URZ1); return;
+            case A_LCD_DUZE: case A_LCD_MALE: case A_LCD_WYL: case A_LCD_SWIATLO: case A_LCD_STRONA: case A_LCD_POZNAJ: case A_EKS_ZGODA: case A_EKS_COFNIJ: lcd_akcja(a); otworz(E_URZ1); return;
             #endif
             case A_URZ_SZUKAJ: id(urz_szukaj).execute(); return tytul(TL("Szukam..."));
             case A_URZ_ZAPISZ: {
@@ -2339,6 +2367,11 @@ script:
             #endif
             case A_WEJ: otworz(E_WEJ); return;
             case A_WEJ_NOGI ... A_WEJ_OST: if (const int e = wej_akcja(a)) otworz(e); return;
+            case A_OBS: otworz(E_OBS); return;
+            case A_OBS0 ... A_OBS_OST: ob_nr = std::min(a - (int) A_OBS0, OB_ILE - 1); otworz(E_OBS1); return;
+            case A_WYJ: otworz(E_WYJ); return;
+            case A_WYJ_NOGI: if (const int e = wej_akcja(a)) otworz(e); return;
+            case A_WYJ_NISKI ... A_WYJ_OST: if (const int e = wyj_akcja(a)) otworz(e); return;
             case A_RUCH: kui.skad = id(ekran); otworz(E_RUCH); return;
             case A_RUCH_KAL: case A_RUCH_N: case A_RUCH_ODWR: case A_RUCH_POZIOM: case A_RUCH_OBROC: case A_RUCH_DRUGI: ruch_akcja(a); return;
             #endif
@@ -2457,6 +2490,10 @@ script:
               }
               #endif
               #ifdef Z_BME
+              if (wpis.co == W_WEJSCIE && wpis.nr >= 100) {
+                if (wyj.l.jest(wpis.nr - 100)) wyj.l.nazwij(wpis.nr - 100, wpis.t), wyj.zapisz();
+                return otworz(E_WYJ1);
+              }
               if (wpis.co == W_WEJSCIE) {
                 if (wej.l.jest(wpis.nr)) wej.l.nazwij(wpis.nr, wpis.t), wej.zapisz();
                 return otworz(E_WEJ1);
@@ -2564,7 +2601,10 @@ script:
             #endif
             case A_POKAZ: case A_POKAZ_KOLO: pokaz.start(a == A_POKAZ_KOLO, millis()); return;
             case A_NOWOSCI_SIEC: nowosci.modulom(); id(koc_otworz).execute(E_USTAWIENIA); return;
-            case A_NOWOSCI: nowosci.klik(millis()); return;  // Ustawienia -> Modul albo Siec i pogoda
+            case A_NOWOSCI: nowosci.klik(millis()); return;  // Ustawienia -> Aktualizacje
+            #ifdef Z_REK_OT
+            case A_AKT_AUTO: nowosci.zmien_auto(); id(koc_otworz).execute(E_USTAWIENIA); return;
+            #endif
             case A_CONOWEGO: kui.skad = id(ekran); co_nowego.lista(); otworz(E_CONOWEGO); return;
             case A_ZM_NOWSZE: case A_ZM_STARSZE: co_nowego.kartka(a == A_ZM_STARSZE ? 1 : -1); otworz(E_CONOWEGO); return;
             case A_INFO:

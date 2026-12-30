@@ -20,6 +20,7 @@
 #include "ruch.h"
 #include "lcd_i2c.h"
 #include "we_i2c.h"
+#include "wy_i2c.h"
 #include "ekrany.h"
 #include "lista_urz.h"
 #include "wejscia.h"
@@ -229,6 +230,8 @@ class Urzadzenia {
   static uint8_t jaki(uint8_t x) {
     for (const auto &u : wej.l.z.uk)
       if (u.rodzaj && u.rodzaj != UW_PIN && u.adres == x) return u.rodzaj;
+    for (const auto &u : wyj.l.z.uk)
+      if (u.rodzaj && u.adres == x) return u.rodzaj;
     return uklad[x & 15].adres == x ? uklad[x & 15].rodzaj : 0;
   }
   #endif
@@ -381,3 +384,4 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
 }  // namespace kolaj
 #include "urz_ekran.h"
 #include "we_ekran.h"
+#include "obslugiwane.h"

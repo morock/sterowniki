@@ -15,13 +15,13 @@ import sys
 MOD = pathlib.Path(__file__).resolve().parents[1] / "firmware" / "moduly"
 CEL = MOD / "zmiany_dane.h"
 OGONKI = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°–„”", "acelnoszzACELNOSZZ -\"\"")
-SKROT = 4
+SKROT = 3
 
 
-def wersje():
-    s = (MOD / "changelog.txt").read_text(encoding="utf-8")
+def wersje(plik="changelog.txt"):
+    s = (MOD / plik).read_text(encoding="utf-8")
     for c in re.split(r"\n(?=(?:v\d|Program awaryjny|Moduł przen))", s):
-        m = re.match(r"v(\S+) - \d{4}-(\d\d)-(\d\d)[ (]*([^\n]*?)\)?(?:\n|$)", c)
+        m = re.match(r"v(\S+)(?: - \d{4}-(\d\d)-(\d\d)[ (]*([^\n]*?)\)?)?(?:\n|$)", c)
         if not m:
             continue
         t = c[m.end():].strip("\n") or m.group(4)  # sam tytuł
@@ -70,14 +70,36 @@ def tablice(w):
             f"inline const uint8_t ZM_DANE[] = {{\n{lin(dane)}}};\n"), len(dane) + 2 * len(pary) + 10 * len(w)
 
 
-w = list(wersje())
-pelny, ile = tablice(w)
-krotki, ile_k = tablice(w[:SKROT])
-tekst = ("// WYGENEROWANE przez narzedzia/zmiany.py z changelog.txt\n#pragma once\n#include <cstdint>\nnamespace kolaj {\n"
-         "#ifdef ZMIANY_WSZYSTKIE\n" + pelny + "#else\n" + krotki + "#endif\n}  // namespace kolaj\n")
-if "--sprawdz" in sys.argv:
-    if CEL.read_text(encoding="utf-8") != tekst:
-        sys.exit("zmiany.py: zmiany_dane.h nieaktualny, uruchom: python3 narzedzia/zmiany.py")
-else:
-    CEL.write_text(tekst, encoding="utf-8")
-    print(f"{len(w)} wersji, pełna historia {ile} B, {SKROT} ostatnich {ile_k} B")
+# "summary" w manifeście: moduł pokazuje z tego, co zmieni aktualizacja (zmiany_od w moduly/nowosci.h).
+# Najnowsze wersje, ile się zmieści w `ile` bajtach na język; bez opisu angielskiego zostaje polski.
+def streszczenie(ile=1500):
+    en = {a: t for a, _, t in wersje("changelog_en.txt")}
+
+    def zloz(teksty):
+        x, n = [], 0
+        for a, t in teksty:
+            n += len(a) + len(t) + 4
+            if x and n > ile:
+                break
+            x.append(f"v{a}: {t}")
+        return "\n".join(x)
+    w = list(wersje())
+    return zloz((a, t) for a, _, t in w) + "\n#en\n" + zloz((a, en.get(a, t)) for a, _, t in w)
+
+
+def main():
+    w = list(wersje())
+    pelny, ile = tablice(w)
+    krotki, ile_k = tablice(w[:SKROT])
+    tekst = ("// WYGENEROWANE przez narzedzia/zmiany.py z changelog.txt\n#pragma once\n#include <cstdint>\nnamespace kolaj {\n"
+             "#ifdef ZMIANY_WSZYSTKIE\n" + pelny + "#else\n" + krotki + "#endif\n}  // namespace kolaj\n")
+    if "--sprawdz" in sys.argv:
+        if CEL.read_text(encoding="utf-8") != tekst:
+            sys.exit("zmiany.py: zmiany_dane.h nieaktualny, uruchom: python3 narzedzia/zmiany.py")
+    else:
+        CEL.write_text(tekst, encoding="utf-8")
+        print(f"{len(w)} wersji, pełna historia {ile} B, {SKROT} ostatnich {ile_k} B")
+
+
+if __name__ == "__main__":
+    main()

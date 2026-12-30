@@ -24,6 +24,7 @@ p.add_argument("--yaml", default="bociek.yaml")
 p.add_argument("--chip", default="ESP32-S3")
 p.add_argument("--nazwa", default="Bociek")
 p.add_argument("--prefiks", default="bociek")
+p.add_argument("--zmiany", action="store_true", help="w opisie aktualizacji lista zmian (narzedzia/zmiany.py)")
 a = p.parse_args()
 
 build = pathlib.Path(a.build).resolve()
@@ -54,6 +55,12 @@ o_name = f"{a.prefiks}-{wersja}.ota.bin"
 shutil.copy2(factory, out / f_name)
 shutil.copy2(ota, out / o_name)
 
+opis = f"{a.nazwa} {wersja}"
+if a.zmiany:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "narzedzia"))
+    sys.dont_write_bytecode = True
+    from zmiany import streszczenie
+    opis = streszczenie()
 manifest = {
     "name": a.nazwa,
     "version": wersja,
@@ -65,7 +72,7 @@ manifest = {
         "ota": {
             "path": o_name,
             "md5": hashlib.md5((out / o_name).read_bytes()).hexdigest(),
-            "summary": f"{a.nazwa} {wersja}",
+            "summary": opis,
         },
     }],
 }

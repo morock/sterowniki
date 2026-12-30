@@ -34,6 +34,12 @@ esphome:
               wej_zdarzenie(i, stan, pierwszy);
               if (id(ekran) == E_WEJ) lv_async_call(przebuduj, nullptr);
             };
+            wyj.zmiana = [](int i) {
+              static template_::TemplateSwitch *const S[WyjLista::ILE] = {id(wyj1), id(wyj2), id(wyj3), id(wyj4), id(wyj5), id(wyj6), id(wyj7), id(wyj8)};
+              S[i]->publish_state(wyj.l.wl[i]);
+              if (id(ekran) == E_WYJ) lv_async_call(przebuduj, nullptr);
+            };
+            wyj.start();
             wej.start();
     # nieużywane wejścia nie pokazują się w Home Assistancie (nowe pojawi się po restarcie modułu)
     - priority: 590
@@ -41,12 +47,18 @@ esphome:
         - lambda: |-
             using namespace kolaj;
             wej.wczytaj();
+            wyj.wczytaj();
+            template_::TemplateSwitch *const W[WyjLista::ILE] = {id(wyj1), id(wyj2), id(wyj3), id(wyj4), id(wyj5), id(wyj6), id(wyj7), id(wyj8)};
+            for (int i = 0; i < WyjLista::ILE; i++)
+              if (!wyj.l.jest(i)) W[i]->set_internal(true);
             binary_sensor::BinarySensor *const S[WejLista::ILE] = {id(wej1), id(wej2), id(wej3), id(wej4), id(wej5), id(wej6), id(wej7), id(wej8)};
             for (int i = 0; i < WejLista::ILE; i++)
               if (!wej.l.jest(i)) S[i]->set_internal(true);
             if (!wej.wl()) id(wej_opis).set_internal(true);
   on_shutdown:
-    - lambda: 'kolaj::bme.w.zapisz();'
+    - lambda: |-
+        kolaj::wyj.wylacz();
+        kolaj::bme.w.zapisz();
 
 interval:
   - interval: 1s
@@ -64,11 +76,15 @@ interval:
           lcd_zn.tick(millis());
           if (id(ekran) == E_WEJNOGI) odswiez_wejnogi();
           if (id(ekran) == E_WEJ1) odswiez_wej1();
+          if (id(ekran) == E_WYJ1) odswiez_wyj1();
           static int n = 0;
           if (++n % 5 == 0 && id(ekran) == E_URZ1) odswiez_urz1();
   - interval: 100ms
     then:
-      - lambda: 'if (id(koc_gotowy)) kolaj::wej.tick(millis());'
+      - lambda: |-
+          if (!id(koc_gotowy)) return;
+          kolaj::wej.tick(millis());
+          kolaj::wyj.tick(millis());
 
 binary_sensor:
   - { platform: template, id: wej1, name: "Wejście 1", web_server: { sorting_group_id: grp_pogoda, sorting_weight: 31 } }
@@ -99,3 +115,70 @@ sensor:
     accuracy_decimals: 1
     update_interval: never
     web_server: { sorting_group_id: grp_pogoda, sorting_weight: 15 }
+
+# v0.94: przekaźniki na ekspanderze; stan po restarcie zawsze wyłączony (wy_i2c.h)
+switch:
+  - platform: template
+    id: wyj1
+    name: "Wyjście 1"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[0];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(0, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(0, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 41 }
+  - platform: template
+    id: wyj2
+    name: "Wyjście 2"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[1];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(1, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(1, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 42 }
+  - platform: template
+    id: wyj3
+    name: "Wyjście 3"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[2];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(2, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(2, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 43 }
+  - platform: template
+    id: wyj4
+    name: "Wyjście 4"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[3];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(3, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(3, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 44 }
+  - platform: template
+    id: wyj5
+    name: "Wyjście 5"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[4];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(4, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(4, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 45 }
+  - platform: template
+    id: wyj6
+    name: "Wyjście 6"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[5];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(5, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(5, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 46 }
+  - platform: template
+    id: wyj7
+    name: "Wyjście 7"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[6];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(6, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(6, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 47 }
+  - platform: template
+    id: wyj8
+    name: "Wyjście 8"
+    restore_mode: DISABLED
+    lambda: 'return kolaj::wyj.l.wl[7];'
+    turn_on_action: [ lambda: 'kolaj::wyj.ustaw(7, true);' ]
+    turn_off_action: [ lambda: 'kolaj::wyj.ustaw(7, false);' ]
+    web_server: { sorting_group_id: grp_pogoda, sorting_weight: 48 }

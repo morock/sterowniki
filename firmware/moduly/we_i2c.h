@@ -13,6 +13,7 @@ class WejI2C {
  public:
   WejLista l;
   void (*zdarzenie)(int i, int stan, bool pierwszy) = nullptr;  // stan -1 = układ nie odpowiada
+  static inline bool (*tez)(int io) = nullptr;                  // te same przewody mają wyjścia (wy_i2c.h)
   bool (*io35)() = nullptr;                                     // true = IO35 jest wolne
 
   void wczytaj() {
@@ -32,8 +33,9 @@ class WejI2C {
   bool na_pinie(int io) const {
     for (const auto &u : l.z.uk)
       if (u.rodzaj && u.rodzaj != UW_PIN && (u.sda == io || u.scl == io)) return true;
-    return false;
+    return tez && tez(io);
   }
+  void piny() { piny_(); }  // po dodaniu wyjścia
   bool dziala(int k) const { return k >= 0 && k < WejLista::UKLADOW && ok_[k]; }
   void zapisz() {
     piny_();
@@ -44,16 +46,18 @@ class WejI2C {
     for (auto &x : ust_) x = 0;  // MCP: wybrane nogi mogły się zmienić
   }
   void usun(int i) {
-    const auto stary = l.z;
     l.usun(i);
-    for (const auto &u : stary.uk)
-      for (int p = 0; p < 2; p++) {
+    zapisz();
+    zwolnij();
+  }
+  void zwolnij() {  // przewody, na których nic już nie siedzi
+    for (int p = 0; p < 2; p++) {
         const int io = pogoda::czujniki.io(p);
-        if (u.rodzaj && (u.sda == io || u.scl == io) && !pogoda::czujniki.nasluch(p) && !(bateria.miernik() && (bateria.sda == io || bateria.scl == io)) &&
+        if (zajete_piny_ >> p & 1 && !na_pinie(io) && !pogoda::czujniki.nasluch(p) && !(bateria.miernik() && (bateria.sda == io || bateria.scl == io)) &&
             !bme.na_pinie(io) && !(CzujnikBme::obok && CzujnikBme::obok(io)))
           pogoda::czujniki.oddaj(p);
-      }
-    zapisz();
+        if (!na_pinie(io)) zajete_piny_ &= ~(1 << p);
+    }
   }
   // stan nóg jako bity (noga 0 = bit 0); nic nie przestawia
   static bool czytaj(MiekkieI2C &m, uint8_t rodzaj, uint8_t adres, uint16_t &v) {
@@ -164,10 +168,13 @@ class WejI2C {
     }
     return false;
   }
-  void piny_() const {
-    for (int p = 0; p < 2; p++)
+  void piny_() {
+    for (int p = 0; p < 2; p++) {
+      if (na_pinie(pogoda::czujniki.io(p))) zajete_piny_ |= 1 << p;
       if (na_pinie(pogoda::czujniki.io(p)) && !pogoda::czujniki.zajety(p) && !pogoda::czujniki.nasluch(p)) pogoda::czujniki.zajmij(p);
+    }
   }
+  uint8_t zajete_piny_ = 0;
   bool ok_[WejLista::UKLADOW] = {};
   uint8_t zle_[WejLista::UKLADOW] = {};
   uint32_t nast_[WejLista::UKLADOW] = {}, ust_[WejLista::UKLADOW] = {};

@@ -70,4 +70,4 @@ nazwa = f"modul28p-awaryjny-{wersja}-{awar[176:184].hex()[:8]}.ota.bin"
 cel = plik(BUILD, "firmware.factory.bin")
 cel.write_bytes(obraz)
 subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("manifest.py")), str(BUILD), str(OUT),
-                "--yaml", f"{NAZWA}.yaml", "--chip", "ESP32", "--nazwa", "Bociek Przenosny", "--prefiks", "modul28p-cyd28"], check=True)
+                "--yaml", f"{NAZWA}.yaml", "--chip", "ESP32", "--nazwa", "Bociek Przenosny", "--prefiks", "modul28p-cyd28", "--zmiany"], check=True)

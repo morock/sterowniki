@@ -2,12 +2,14 @@
 // Ekrany wejść z nazwami (v0.93): lista, wybór nogi na ekspanderze i ustawienia jednego wejścia. Sprzęt: we_i2c.h.
 #ifdef Z_BME
 #include "we_i2c.h"
+#include "wy_ekran.h"
 
 namespace kolaj {
 
 struct WejEkran {
   int i = 0, skad = E_WEJ;  // otwarte wejście i skąd
   uint8_t rodzaj = UW_BRAK;
+  bool wy = false;  // ekran nóg wybiera wyjście, nie wejście
   lv_obj_t *n[16] = {}, *stan = nullptr;
 };
 inline WejEkran wej_e;
@@ -48,16 +50,22 @@ inline void odswiez_wejnogi() {
 }
 inline void buduj_wejnogi(lv_obj_t *l) {
   const Urz &x = urz_e.x;
-  const int k = wej.l.uklad(x.a, x.b, x.x);
-  u_opis(l, "Styk miedzy noga i GND: zewrzyj go i patrz, ktora noga zmienia sie na 0. Potem jej dotknij.", 0xC8D0D8);
+  const int k = wej.l.uklad(x.a, x.b, x.x), kw = wyj.l.uklad(x.a, x.b, x.x);
+  const bool wy = wej_e.wy;
+  if (wy) u_opis(l, "Dotknij nogi, do ktorej idzie sterowanie przekaznika (IN). Samo dodanie niczego nie wlacza.", 0xC8D0D8);
+  else u_opis(l, "Styk miedzy noga i GND: zewrzyj go i patrz, ktora noga zmienia sie na 0. Potem jej dotknij.", 0xC8D0D8);
   lv_obj_t *r = nullptr;
   for (int i = 0; i < uw_nog(wej_e.rodzaj); i++) {
     if (i % 4 == 0) r = u_rzad(l, 34);
-    const bool moze = noga_we(wej_e.rodzaj, i);
-    lv_obj_t *b = u_przycisk(r, "", akcja_cb, LV_EVENT_CLICKED, moze ? A_WEJ_N0 + i : (int) A_NIC, !moze ? 0x3A3A3A : wej.l.znajdz(k, i) >= 0 ? 0x1E88E5 : 0);
+    const bool we = wej.l.znajdz(k, i) >= 0, uz = wyj.l.znajdz(kw, i) >= 0, moze = wy ? !we : noga_we(wej_e.rodzaj, i) && !uz;
+    lv_obj_t *b = u_przycisk(r, "", akcja_cb, LV_EVENT_CLICKED, moze ? A_WEJ_N0 + i : (int) A_NIC, !moze ? 0x3A3A3A : we || uz ? 0x1E88E5 : 0);
     lv_obj_set_size(b, 73, 34);
     wej_e.n[i] = lv_obj_get_child(b, 0);
     lv_obj_null_on_delete(&wej_e.n[i]);
+  }
+  if (wy) {
+    u_opis(l, "Wyroznione: juz uzywane. Szare: zajete przez wejscia.");
+    return odswiez_wejnogi();
   }
   u_opis(l, "Nie wybieraj nog, do ktorych sa podlaczone przekazniki albo inne wyjscia. Wyroznione: juz uzywane.", 0xFFD166);
   if (wej_e.rodzaj == UW_MCP) u_opis(l, "Szare A7 i B7 moga byc tylko wyjsciami.");
@@ -95,14 +103,17 @@ inline void buduj_wej1(lv_obj_t *l) {
 
 // wynik: ekran do otwarcia, 0 = żaden
 inline int wej_akcja(int a) {
-  if (a == A_WEJ_NOGI) {
+  if (a == A_WEJ_NOGI || a == A_WYJ_NOGI) {
     const Urz &x = urz_e.x;
-    if (x.rodzaj != U_INNE || !pcf_adres(x.x) || lcd_zn.to(x.a, x.b, x.x)) return 0;
+    if (x.rodzaj != U_INNE || !pcf_adres(x.x) || lcd_zn.to(x.a, x.b, x.x) || !eks_zgoda(x.a, x.b, x.x)) return 0;
+    wej_e.wy = a == A_WYJ_NOGI;
     wej_e.rodzaj = Urzadzenia::jaki(x.x);
     if (!wej_e.rodzaj) {
       MiekkieI2C m(x.a, x.b);
       wej_e.rodzaj = WejI2C::poznaj(m, x.x);
     }
+    // przy wyjściach nie zgadujemy: zły układ to zapis w złe miejsce
+    if (!wej_e.rodzaj && wej_e.wy) return koc.log(pogoda::K_UWAGA, TL("Ekspander: nie wiem, jaki to uklad. Odlacz jego wejscia i sprobuj jeszcze raz.")), 0;
     if (!wej_e.rodzaj) wej_e.rodzaj = UW_PCF8574;
     return E_WEJNOGI;
   }
@@ -113,8 +124,21 @@ inline int wej_akcja(int a) {
     return (int) E_WEJ1;
   };
   if (a == A_WEJ_RUCH35) return dodane(wej.l.dodaj({UW_PIN, 35, 0, 0}, 0, WR_RUCH), E_WEJ);
+  if (a >= A_WEJ_N0 && wej_e.wy) {
+    const Urz &x = urz_e.x;
+    const int n = a - A_WEJ_N0;
+    int i = wyj.l.znajdz(wyj.l.uklad(x.a, x.b, x.x), n);
+    if (i < 0) {
+      if (wej.l.znajdz(wej.l.uklad(x.a, x.b, x.x), n) >= 0) return 0;
+      i = wyj.l.dodaj({wej_e.rodzaj, x.a, x.b, x.x}, n);
+      if (i < 0) return koc.log(pogoda::K_UWAGA, TL("Wyjscia: brak miejsca (najwyzej 8)")), 0;
+      wyj.zapisz();
+    }
+    return wyj_e = i, (int) E_WYJ1;
+  }
   if (a >= A_WEJ_N0) {
     const Urz &x = urz_e.x;
+    if (wyj.l.znajdz(wyj.l.uklad(x.a, x.b, x.x), a - A_WEJ_N0) >= 0) return 0;
     const int k = wej.l.uklad(x.a, x.b, x.x), i = wej.l.znajdz(k, a - A_WEJ_N0);
     if (i >= 0) return wej_e.i = i, wej_e.skad = E_WEJNOGI, E_WEJ1;
     return dodane(wej.l.dodaj({wej_e.rodzaj, x.a, x.b, x.x}, a - A_WEJ_N0, WR_DRZWI), E_WEJNOGI);
