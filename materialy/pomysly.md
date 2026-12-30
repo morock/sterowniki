@@ -425,3 +425,12 @@ Kolejność prac:
 - Program czyta po kolei, jeden czujnik najwyżej co 2 s, więc każdy co kilkanaście-kilkadziesiąt sekund.
 - Odrzucone: wspólna linia danych i zasilanie każdego DHT z nogi ekspandera (wyłączone czujniki zasilają się przez linię danych, a PCF8574 w stanie wysokim daje ok. 0,1 mA).
 - Przy okazji: wejścia z nazwami na PCF8574 (drzwi, zalanie, przycisk); SC16IS750/752 jako dodatkowy UART; TCA9548A dla czujników I2C o tym samym adresie; SHT3x jako pełny czujnik.
+
+## Moduły w szufladzie (zdjęcia z 30.12) i do czego pasują
+
+- 2 × MCP23017 (16 wejść/wyjść, I2C 0x20-0x27): zielony QYF-881 i czarny na MCP23017/MCP23S17 (wersja S to SPI, trzeba sprawdzić). Te same adresy co PCF8574, więc szukanie dziś nazwie go PCF; do rozpoznania po rejestrach. Ma prawdziwe wyjścia 0/1 i podciąganie, więc lepszy od PCF do sterowania 74HC4051 (8 × DHT) i do wejść z nazwami.
+- PCF8574T HW-171 (zworki adresu), płytka LC Technology do LCD1602/2004 (układ podobny do PCF8574, kolejność nóg może być inna niż w HW-61).
+- INA3221 drugi egzemplarz, boczniki 0,1 Ω (do ok. 1,6 A na kanał), adres zworką 0x40-0x43.
+- Czujnik ruchu AM312 (wyjście 3 V): budzenie ekranu, alarm.
+- Radio 433 MHz: RX470C-V01 (dobry odbiornik) i nadajnik z kwarcem 13,56 MHz; FS1000A i MX-RM-5V (słaba para, odbiornik daje 5 V).
+- Przetwornica LTC3780 góra-dół (5-32 V na 1-30 V, ograniczenie prądu, odcięcie przy niskim napięciu).
