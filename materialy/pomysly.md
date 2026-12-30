@@ -439,3 +439,6 @@ Kolejność prac:
 - 0.93: rozpoznanie MCP23017 i PCF8574, wejścia z nazwami, czujnik ruchu na IO35 (na razie bez lutowania, GPS odłączony). 0.94: wyjścia i przekaźniki (włącza tylko użytkownik, po restarcie wyłączone) oraz próba 8 × DHT22 wprost na nogach MCP23017 (bez 74HC4051: szybki odczyt portu przy 400 kHz; 74HC4051 jako plan B).
 - Radio 433 MHz na samym końcu: odbiór IO35, nadawanie IO4, GPS na czas prób odłączony. Tylko lampy i gniazdka, bez bram i zamków.
 - Na przyszłość: piny diody RGB (IO4, 16, 17) i fotorezystora (IO34) jako dodatkowe wejścia i wyjścia.
+
+### Próby prosto z domowego komputera (od 0.94, ustalone 30.12)
+- `narzedzia/proba_m1.py`: komputer w domu buduje wersję z gałęzi i wgrywa ją na moduł do prób (raz po kablu program awaryjny ze stałym hasłem, potem Wi-Fi). Na GitHub trafiają dopiero sprawdzone wersje. Numery prób: 0.93.1, 0.93.2.
