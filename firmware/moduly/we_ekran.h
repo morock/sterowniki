@@ -45,6 +45,9 @@ inline void odswiez_wejnogi() {
   #else
   const bool ok = true;
   #endif
+  static uint32_t bylo = 0;  // do logu: stan nóg po każdej zmianie, A0 = najmłodszy bit
+  const uint32_t jest = ok ? 0x10000u | v : 1;
+  if (jest != bylo) bylo = jest, ESP_LOGI("wejscia", "Nogi 0x%02X: %s%04X", x.x, ok ? "" : "brak odpowiedzi ", v);
   for (int i = 0; i < uw_nog(wej_e.rodzaj); i++)
     if (wej_e.n[i]) u_txt(wej_e.n[i], noga_txt(wej_e.rodzaj, i) + ": " + (!ok ? "-" : v >> i & 1 ? "1" : "0"));
 }

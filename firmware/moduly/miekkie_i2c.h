@@ -115,6 +115,7 @@ class MiekkieI2C {
     GPIO.pin[scl_].pad_driver = 1;
     return n;
   }
+  uint32_t wolniej = 0;  // strumien(): dłuższy zegar, setne us na pół taktu (tylko do sprawdzania)
   uint32_t rosnie = 0;  // po strumien(): czas narastania SDA w setnych us
   static void czekaj_us(uint32_t us) { esphome::delayMicroseconds(us); }
   static void czekaj(int ms) { esphome::delay(ms); }
@@ -202,6 +203,7 @@ class MiekkieI2C {
     while (esphome::arch_get_cpu_cycle_count() - od < cus * mhz_ / 100) {}
   }
   bool szybki_(bool bit, uint32_t nisko, uint32_t caly) {
+    nisko += wolniej, caly += 2 * wolniej;
     const uint32_t t = esphome::arch_get_cpu_cycle_count();
     if (bit) GPIO.out_w1ts = 1UL << sda_;
     else GPIO.out_w1tc = 1UL << sda_;

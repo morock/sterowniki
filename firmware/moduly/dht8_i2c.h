@@ -92,6 +92,38 @@ class Dht8 {
     bool dht11 = false;
     int stanow = 0;
   };
+  // próba w spoczynku i zapis surowych bajtów: tylko do logu, przy szukaniu
+  static void surowe_(const char *co, int s, const uint8_t *b, const uint8_t *dt, int n) {
+    std::string o;
+    for (int i = 0, k; i < n && o.size() < 130; i = k) {  // bajt x ile razy pod rząd
+      for (k = i + 1; k < n && b[k] == b[i];) k++;
+      o += esphome::str_sprintf(k - i > 1 ? " %02Xx%d" : " %02X", b[i], k - i);
+    }
+    ESP_LOGI("dht8", "%s %c, %d:%s", co, 'A' + s, n, o.c_str());
+  }
+  void sprawdz_(const WejLista::Uklad &u) {
+    #ifndef POKAZ_WWW
+    if (WyjI2C::zajete(u)) return;
+    uint8_t b[40], dt[40];
+    for (int s = 0; s < 2; s++)
+      for (uint32_t w : {0u, 150u}) {
+        int n = 0;
+        uint16_t r[5] = {};
+        bool ok = true;
+        {
+          MiekkieI2C m(u.sda, u.scl);
+          const uint8_t rej[5] = {0x00, 0x0A, 0x0C, 0x12, 0x14};
+          for (int i = 0; i < 5; i++) ok &= m.czytaj(u.adres, rej[i], r[i]);
+          m.wolniej = w;
+          // nogi zostają takie, jakie są: kierunek A wpisujemy ten sam
+          if (ok && m.pisz1(u.adres, 0x0A, 0xA0)) n = m.strumien(u.adres, 0x00, r[0] >> 8, s ? 0x19 : 0x09, b, dt, 40, 5700);
+        }
+        bank0_(u);
+        if (!s && !w) ESP_LOGI("dht8", "uklad %d: kier %04X iocon %04X podc %04X stan %04X wyj %04X", ok, r[0], r[1], r[2], r[3], r[4]);
+        surowe_(w ? "spoczynek wolno" : "spoczynek", s, b, dt, n);
+      }
+    #endif
+  }
   static bool bank0_(const WejLista::Uklad &u) {
     #ifndef POKAZ_WWW
     MiekkieI2C m(u.sda, u.scl);
@@ -121,6 +153,7 @@ class Dht8 {
       }
       const bool wrocil = bank0_(u);
       naprawione_ = wrocil;
+      if (szukam) surowe_("szukanie", s, b, dt, n);
       if (n <= 0 || !wrocil) return rap_ = TL(n < 0 ? "ekspander nie odpowiada" : !n ? "ekspander nie nadaza: daj rezystor 4,7 k miedzy SDA i 3.3V" : "ekspander: zaklocony zapis"), false;
       int suma = 0;
       for (int i = 1; i < n; i++) suma += dt[i];
@@ -157,6 +190,7 @@ class Dht8 {
       if (dht8_l.znajdz(dht8_l.uklad(u.sda, u.scl, u.adres), n) >= 0 || wej.l.znajdz(wej.l.uklad(u.sda, u.scl, u.adres), n) >= 0 || wyj.l.znajdz(wyj.l.uklad(u.sda, u.scl, u.adres), n) >= 0) m &= ~(1 << n);
     Pomiar p[16];
     if (!m) return;
+    if (szukam == 3) sprawdz_(u);
     const bool dlugi = szukam == 2;  // druga próba: długi start, jak dla DHT11
     const bool jest = port_(u, m, p, dlugi ? 19000 : 1700);
     std::string o;
