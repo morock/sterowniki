@@ -69,7 +69,7 @@
  "moduly": [
   {
    "id": "cyd28",
-   "aplikacja": "modul28",
+   "aplikacja": "modul28p",
    "img": "img/cyd28-plytka.webp",
    "przygotuj": [
     {
@@ -1579,13 +1579,13 @@
   },
   {
    "id": "awaryjny",
-   "pl": "Moduł przenośny i tryb awaryjny",
-   "en": "Portable module and rescue mode",
+   "pl": "Tryb awaryjny (moduł 2,8\")",
+   "en": "Rescue mode (2.8\" module)",
    "testy": true,
    "kroki": [
     {
-     "pl": "Moduł przenośny 2,8\" ma w pamięci drugi, mały program. Włącza się sam, gdy główny nie działa. Możesz go też wywołać w <b>Ustawienia → Tryb awaryjny</b>",
-     "en": "The portable 2.8\" module keeps a second, small program in memory. It starts by itself when the main one does not work. You can also open it in <b>Ustawienia → Tryb awaryjny</b> (Settings → Rescue mode)"
+     "pl": "Moduł 2,8\" ma w pamięci drugi, mały program. Włącza się sam, gdy główny nie działa. Możesz go też wywołać w <b>Ustawienia → Tryb awaryjny</b>",
+     "en": "The 2.8\" module keeps a second, small program in memory. It starts by itself when the main one does not work. You can also open it in <b>Ustawienia → Tryb awaryjny</b> (Settings → Rescue mode)"
     },
     {
      "pl": "Ekran <b>Powód</b> mówi, co się stało i co moduł zrobi dalej. <b>Naprawa</b> pokazuje, jak wgrać program, a <b>Testy</b> sprawdzają ekran, dotyk, dźwięk i pamięć",
@@ -1611,8 +1611,8 @@
   },
   {
    "id": "zdaleka",
-   "pl": "Dom z daleka (moduł przenośny)",
-   "en": "Remote home (portable module)",
+   "pl": "Dom z daleka (moduł 2,8\")",
+   "en": "Remote home (2.8\" module)",
    "testy": true,
    "kroki": [
     {

@@ -330,7 +330,7 @@ def instrukcje_html(j):
             for m in D["moduly"]]
     out.append("</div>")
     for m in D["moduly"]:
-        i, ekran = m["id"], m["aplikacja"] in ("modul28", "modul35", "modul7", "panel43")
+        i, ekran = m["id"], m["aplikacja"] in ("modul28p", "modul35", "modul7", "panel43")
         wgr = [T["wgr_brak"]]
         if m["aplikacja"]:
             if (i, m["aplikacja"]) not in buildy:

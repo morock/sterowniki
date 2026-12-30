@@ -3,7 +3,7 @@
 
 Sprawdza sumę kontrolną. Każdy błąd inny niż „nie ma takiego programu” przerywa publikację, więc strona zostaje stara.
 
-    python3 strona/dociagnij.py _site
+    python3 strona/dociagnij.py _site [PROGRAM...]   # z nazwami: tylko te programy
 """
 import concurrent.futures
 import hashlib
@@ -63,6 +63,11 @@ def program(site, katalog):
 
 def main():
     site = pathlib.Path(sys.argv[1])
+    if sys.argv[2:]:
+        for n in sys.argv[2:]:
+            for k in ("firmware/", "beta/firmware/"):
+                print(program(site, k + n) or f"{k + n}: brak na stronie")
+        return
     repo = pathlib.Path(__file__).resolve().parent.parent
     nazwy = {b for b in BUILDY if b != "kociol"}
     nazwy |= {"czujniki-" + p.stem.removeprefix("bociek-czujniki-") for p in (repo / "firmware/czujniki").glob("bociek-czujniki-*.yaml")}
