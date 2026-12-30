@@ -271,4 +271,6 @@ IO35 stale niski: sprawdz 3.3V, CRX i CTX	IO35 always low: check 3.3V, CRX and C
 zglasza sie, ale nie daje sie odczytac	answers but cannot be read
 nieznany uklad	unknown chip
 pusta kalibracja (uszkodzony albo slaby styk)	empty calibration (faulty or bad contact)
-IO4: po wylutowaniu diody LED, gdy IO27 i IO22 zajmuja inne czujniki. Trzeba wybrac recznie.	IO4: after removing the LED, when IO27 and IO22 are used by other sensors. Select it by hand.
+Gdy IO27 i IO22 zajmuja inne czujniki: IO35 na zlaczu P3 (na zmiane z CAN i licznikiem) albo IO4 po wylutowaniu diody LED. Trzeba wybrac recznie.	When IO27 and IO22 are used by other sensors: IO35 on connector P3 (either GPS or CAN or a counter) or IO4 after removing the LED. Select it by hand.
+IO35 zajmuje CAN albo licznik	IO35 is used by CAN or a counter
+IO35 zajmuje GPS: zmien mu pin	IO35 is used by GPS: change its pin

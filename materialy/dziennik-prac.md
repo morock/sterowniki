@@ -291,3 +291,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12: na Mobilna1 0.88 działa, BMP180 i kompas GY-271 wykryte; BMP280 niewidoczny (kilka sztuk tak samo).
 - **30.12, 0.89 (gałąź):** nasłuch CAN przez VP230 (ekran, strona `/can`, zapis na SD ze znacznikami), tylko słucha; dziennik mówi, czemu BMP280 odrzucony, GPS także na IO4 zamiast diody LED. Logika sprawdzona testami, ekran w emulatorze; z prawdziwym VP230 i autem niesprawdzone.
 - 30.12: 0.89 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: VP230 na IO35, GPS na IO4, dziennik przy BMP280.
+- **30.12, 0.90 (gałąź):** GPS także na IO35 (złącze P3), bez lutowania, na zmianę z CAN i licznikiem impulsów. Na płytce niesprawdzone.

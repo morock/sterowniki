@@ -109,8 +109,9 @@ class Jazda {
   }
 
   // ---- ustawienia ----
-  void ustaw_pin(int io) {
-    if (io == u.pin || (io && io != AUTO && nr_(io) < 0)) return;
+  bool ustaw_pin(int io) {  // false = IO35 zajęte
+    if (io == u.pin || (io && io != AUTO && nr_(io) < 0)) return true;
+    if (io == 35 && wolny && !wolny(io)) return false;
     koniec_sluchania_();
     if (pin_ && io != AUTO) wylacz_();  // działający moduł przy przejściu na Auto zostaje
     u.pin = io;
@@ -118,6 +119,7 @@ class Jazda {
     if (io && io != AUTO) wlacz_(io);
     pisz_("ust", u);
     if (log) log(pogoda::K_INFO, io == AUTO ? std::string("GPS: Auto") : io ? esphome::str_sprintf("GPS: IO%d", io) : std::string(TL("GPS wylaczony")));
+    return true;
   }
   void trasa_zmien() { u.trasa = !u.trasa, pisz_("ust", u); }
   void wysylka_zmien() {
@@ -207,18 +209,19 @@ class Jazda {
       kui.a[1] = u_opis(l, "", 0xC8D0D8);
     } else {
       r = u_rzad(l, 32);
-      auto klawisz = [&](const char *n, int a, bool wybrany) { lv_obj_set_width(u_przycisk(r, n, akcja_cb, LV_EVENT_CLICKED, a, wybrany ? 0x1E88E5 : 0), 57); };
+      auto klawisz = [&](const char *n, int a, bool wybrany) { lv_obj_set_width(u_przycisk(r, n, akcja_cb, LV_EVENT_CLICKED, a, wybrany ? 0x1E88E5 : 0, F12), 46); };
       klawisz(TL("Sam"), A_GPS_AUTO, u.pin == AUTO);
       for (int i = 0; i < 2; i++) {
         const int io = pogoda::czujniki.io(i);
         if (pogoda::czujniki.zajety(i) && !pogoda::czujniki.gps(i)) continue;  // miernik baterii
         klawisz(esphome::str_sprintf("IO%d", io).c_str(), A_GPS_PIN0 + i, io == u.pin);
       }
+      klawisz("IO35", A_GPS_PIN0 + 3, u.pin == 35);
       klawisz("IO4", A_GPS_PIN0 + 2, u.pin == DIODA);
       klawisz(TL("Wylacz"), A_GPS_WYL, u.pin == 0);
       u_opis(l, "Sam: modul rozpoznaje, czy na pinie jest GPS, czy czujnik temperatury. Na jednym pinie dziala tylko jedno z nich.");
       u_opis(l, "GPS (np. NEO-6M): VCC do 3.3V, GND do GND, TX do IO27 albo IO22.");
-      u_opis(l, "IO4: po wylutowaniu diody LED, gdy IO27 i IO22 zajmuja inne czujniki. Trzeba wybrac recznie.");
+      u_opis(l, "Gdy IO27 i IO22 zajmuja inne czujniki: IO35 na zlaczu P3 (na zmiane z CAN i licznikiem) albo IO4 po wylutowaniu diody LED. Trzeba wybrac recznie.");
       u_przycisk_szer(l, u.wysylka ? "Trasy na moj komputer: TAK" : "Trasy na moj komputer: NIE", LV_EVENT_CLICKED, A_GPS_WYSYLKA, 0, F12);
       kui.a[1] = u_opis(l, "");
       if (!wys.kod.empty()) u_przycisk_szer(l, "Zmien kod komputera", LV_EVENT_CLICKED, A_GPS_KOD, 0, F12);
@@ -354,7 +357,7 @@ class Jazda {
   static int nr_(int io) {
     for (int i = 0; i < 2; i++)
       if (pogoda::czujniki.io(i) == io) return i;
-    return io == DIODA ? 2 : -1;
+    return io == DIODA || io == 35 ? 2 : -1;
   }
   // Moduł GPS nadaje co sekundę sam z siebie, a DHT i DS milczą, dopóki się ich nie zapyta. Jakiekolwiek bajty = próba GPS.
   void sluchaj_(uint32_t ms) {
@@ -403,7 +406,8 @@ class Jazda {
     if (uart_driver_install(PORT, bufor, 0, 0, nullptr, 0) != ESP_OK) return false;
     uart_param_config(PORT, &k);
     uart_set_pin(PORT, UART_PIN_NO_CHANGE, io, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    gpio_set_pull_mode((gpio_num_t) io, GPIO_PULLUP_ONLY);
+    if (io != 35) gpio_set_pull_mode((gpio_num_t) io, GPIO_PULLUP_ONLY);  // IO35 nie ma rezystora
+    pogoda::io35_gps = io == 35;
     return true;
   }
   void wylacz_() {
@@ -417,6 +421,7 @@ class Jazda {
     }
     if (szukanie_ok_ || !proba_) ESP_LOGI("gps", "IO%d wraca do czujnikow", pin_);
     pin_ = 0, proba_ = 0;
+    pogoda::io35_gps = false;
     szukanie_ok_ = false;
     d = gps::Dane();
     rmc_ = 0;

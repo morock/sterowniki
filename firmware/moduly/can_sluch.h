@@ -194,6 +194,7 @@ class CanSluch {
   void wlacz_() {
     if (dziala_) return;
     blad = nullptr;
+    if (pogoda::io35_gps) return void(blad = "IO35 zajmuje GPS: zmien mu pin");
     for (int i = 0; i < LICZNIKOW; i++)
       if (liczniki[i].wl() && liczniki[i].u.zrodlo == LZ_IO35) return void(blad = "IO35 zajmuje licznik: zmien mu wejscie");
     for (int w : wejscia.wejscie)

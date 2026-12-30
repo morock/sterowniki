@@ -12,7 +12,21 @@ esphome:
             jazda.pin_zmieniony = [](int nr, bool gps) {
               if (gps) (nr ? id(t2) : id(t1))->publish_state(NAN), (nr ? id(h2) : id(h1))->publish_state(NAN);
             };
-            jazda.wolny = [](int io) -> bool { return !(bateria.wl && !bateria.adc && (bateria.pin_scl == io || bateria.sda == io || bateria.scl == io)); };
+            jazda.wolny = [](int io) -> bool {
+              if (io == 35) {
+                #ifdef Z_CAN
+                if (can.wl()) return false;
+                #endif
+                #ifdef Z_LICZNIK
+                for (auto &l : liczniki)
+                  if (l.wl() && l.u.zrodlo == LZ_IO35) return false;
+                #endif
+                for (auto &w : wejscia.wejscie)
+                  if (w == WEJ_IO35) return false;
+                return true;
+              }
+              return !(bateria.wl && !bateria.adc && (bateria.pin_scl == io || bateria.sda == io || bateria.scl == io));
+            };
             jazda.start();
   on_shutdown:
     - lambda: 'kolaj::jazda.koniec();'

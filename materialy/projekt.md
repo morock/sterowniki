@@ -227,7 +227,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
 - **`on_boot` w plikach płytek musi być listą** (`- priority:`). Jako słownik kasuje `on_boot` z pakietów (S2 Mini 0.3.0 nie wchodziła do sieci modułów).
 - **`przygotuj35.py` korzysta z `przygotuj43.py`:** dodatki tylko dla 4,3" trzeba w nim usunąć; po zmianie w 4,3" kompilować też 3,5".
 - **GPS NEO-6M (od 0.74, `moduly/gps.yaml`, `gps.h`, `gps_ekran.h`):** tylko moduły 2,8" z podziałem awaryjnym. CN1: 3.3V, GND, TX modułu -> IO27 albo IO22 (Samochód: IO27 albo IO26), tylko odbiór.
-  Od 0.89 także IO4 (czerwona dioda LED, trzeba ją wylutować; tylko wybór ręczny w GPS, Ustaw): CN1 zostaje dla czujników I2C, a IO35 dla CAN. SDA/SCL na płytkach GPS z anteną to kompas (HMC5883L), nie GPS.
+  Od 0.89 także IO4 (czerwona dioda LED, trzeba ją wylutować; tylko wybór ręczny w GPS, Ustaw): CN1 zostaje dla czujników I2C, a IO35 dla CAN. Od 0.90 także IO35 (P3, bez lutowania, wybór ręczny), na zmianę z CAN i licznikiem: kto pierwszy, ten trzyma pin (`pogoda::io35_gps`). SDA/SCL na płytkach GPS z anteną to kompas (HMC5883L), nie GPS.
   Domyślnie Auto: po starcie i potem co minutę słucha przez 1,3 s pinu bez czujnika; są bajty = GPS, cisza = dalej szuka DHT22 / DS18B20. Na jednym pinie działa jedno z nich.
   Ok. 28 kB flash; bufor odbioru 2 kB tylko przy podłączonym GPS. Trasa: `trasy/RRRR-MM-DD_GG-MM.gpx` na SD, po każdym zapisie kompletna. Pozycji nie logować.
   Od 0.75 (`gps_wysylka.h`, `gps_siec.h`): miejsce auta w NVS `kolaj_gps`/`auto` (pierwszy postój 5 s po jeździe) oraz wysyłka tras na własny komputer, domyślnie wyłączona.

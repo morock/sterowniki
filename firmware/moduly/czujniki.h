@@ -23,6 +23,8 @@
 
 namespace pogoda {
 
+inline bool io35_gps = false;  // v0.90: IO35 (złącze P3) zajmuje GPS, nie licznik ani CAN
+
 enum TrybPinu : uint8_t { PIN_SZUKAM, PIN_DHT, PIN_DS };
 
 // ustawiane w filtrze temperatury DHT: czy ostatni odczyt się udał

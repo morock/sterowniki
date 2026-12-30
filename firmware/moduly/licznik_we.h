@@ -245,7 +245,7 @@ class LicWejscia {
     }
     if (stan[i] == WE_BURZA && ms - burza_[i] < 10000) return;
     stan[i] = WE_ZAJETY;
-    if (na_pinie(g) >= 0) return;
+    if (na_pinie(g) >= 0 || (g == 35 && pogoda::io35_gps)) return;
     for (auto &w : wejscia.wejscie)
       if (g == 35 && w == WEJ_IO35) return;  // podajnik, pompa albo zasilanie pieca
     if (nr >= 0) {

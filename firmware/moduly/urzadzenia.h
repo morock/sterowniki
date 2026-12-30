@@ -100,7 +100,7 @@ class Urzadzenia {
     return;
     #endif
     #ifdef Z_GPS
-    if (jazda.odpowiada() && jazda.u.pin == Jazda::DIODA) l.widze({U_GPS, Jazda::DIODA});
+    if (jazda.odpowiada() && (jazda.u.pin == Jazda::DIODA || jazda.u.pin == 35)) l.widze({U_GPS, jazda.u.pin});
     #endif
     bool wolny[2] = {false, false};
     for (int p = 0; p < 2; p++) {

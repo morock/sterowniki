@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.89"
+  wersja: "0.90"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -1898,6 +1898,7 @@ script:
               return id(koc_otworz).execute(E_PIN);
             }
             if (a == A_GPS_PIN0 + 2) jazda.ustaw_pin(Jazda::DIODA);
+            if (a == A_GPS_PIN0 + 3 && !jazda.ustaw_pin(35)) return lv_label_set_text(id(koc_tytul), TL("IO35 zajmuje CAN albo licznik"));
             if (a == A_GPS_PIN0 || a == A_GPS_PIN0 + 1) jazda.ustaw_pin(pogoda::czujniki.io(a - A_GPS_PIN0));
             if (a == A_GPS_WYL) jazda.ustaw_pin(0);
             if (a == A_GPS_AUTO) jazda.ustaw_pin(Jazda::AUTO);
