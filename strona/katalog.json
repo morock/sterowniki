@@ -188,17 +188,11 @@
       "uwaga_pl": "W testach. Nic nie trzeba podłączać: zasięg Wi-Fi na żywo, zegar i stan akumulatora (Li-Ion 3,7 V na złączu płytki). Dwa przyciski działają też w Home Assistancie.",
       "uwaga_en": "Testing. Nothing to connect: live Wi-Fi signal, clock and battery level (3.7 V Li-Ion on the board connector). Both buttons also work in Home Assistant."
     },
-    "modul28": {
-      "pl": "Moduł domowy 2,8\" (kocioł, rekuperacja, akwarium, zegar)",
-      "en": "Home module 2.8\" (boiler, ventilation, aquarium, clock)",
-      "uwaga_pl": "Sprawdzony na kilkunastu modułach autora. Wspólny program modułów: Pogodynka plus kocioł na ekogroszek (licznik podajnika, spalanie, prognoza zasypu), akwarium, rekuperacja, zegar z pogodą, synchronizacja z innymi modułami. Rolę wybierasz po instalacji w Ustawieniach. DHT22 na IO22, DS18B20 na IO27, ekspander PCF8575 na IO16 (SDA) / IO17 (SCL). Płytka CYD w wersji z dwoma gniazdami USB (ST7789).",
-      "uwaga_en": "Checked on more than a dozen of the author's modules. Common module program: the Weather station plus a coal boiler monitor (feeder counter, consumption, refill forecast), aquarium, ventilation, clock with weather, sync with other modules. Choose the role after installing, in Settings. DHT22 on IO22, DS18B20 on IO27, PCF8575 expander on IO16 (SDA) / IO17 (SCL). CYD board, the version with two USB ports (ST7789)."
-    },
     "modul28p": {
-      "pl": "Moduł przenośny 2,8\" (bateria, program awaryjny)",
-      "en": "Portable module 2.8\" (battery, rescue program)",
-      "uwaga_pl": "Tylko do testów. Wspólny program modułów dla płytki noszonej ze sobą: drugi, mały program awaryjny pobiera aktualizacje i naprawia główny, do tego dom z daleka przez internet, pilot do radia i angielski na ekranie. Miernik baterii INA219 albo INA3221: SDA na IO23, SCL na IO19. Nie używaj na module kotła. Płytka CYD w wersji z dwoma gniazdami USB (ST7789).",
-      "uwaga_en": "For testing only. The common module program for a board you carry with you: a second, small rescue program downloads updates and repairs the main one, plus remote home over the internet, a radio remote and English on the screen. INA219 or INA3221 battery meter: SDA on IO23, SCL on IO19. Do not use on the boiler module. CYD board, the version with two USB ports (ST7789)."
+      "pl": "Moduł domowy 2,8\" (zegar, pogoda, kocioł, akwarium, rekuperacja)",
+      "en": "Home module 2.8\" (clock, weather, boiler, aquarium, ventilation)",
+      "uwaga_pl": "W testach. Wspólny program modułów: zegar z pogodą i budzikami, kocioł na ekogroszek, akwarium, rekuperacja, synchronizacja z innymi modułami. Drugi, mały program awaryjny pobiera aktualizacje i naprawia główny. Do tego dom z daleka przez internet, pilot do radia i angielski na ekranie. Rolę wybierasz po instalacji w Ustawieniach. Miernik baterii INA219 albo INA3221: SDA na IO23, SCL na IO19. Płytka CYD w wersji z dwoma gniazdami USB (ST7789).",
+      "uwaga_en": "In testing. The common module program: clock with weather and alarms, coal boiler, aquarium, ventilation, sync with other modules. A second, small rescue program downloads updates and repairs the main one. Plus remote home over the internet, a radio remote and English on the screen. Choose the role after installing, in Settings. INA219 or INA3221 battery meter: SDA on IO23, SCL on IO19. CYD board, the version with two USB ports (ST7789)."
     },
     "modul7": {
       "pl": "Moduł domowy 7\" (kocioł, rekuperacja, akwarium, zegar)",
@@ -321,11 +315,6 @@
       "plytka": "cyd28",
       "aplikacja": "pogodynka",
       "manifest": "firmware/pogodynka-cyd28/manifest.json"
-    },
-    {
-      "plytka": "cyd28",
-      "aplikacja": "modul28",
-      "manifest": "firmware/modul28-cyd28/manifest.json"
     },
     {
       "plytka": "cyd28",

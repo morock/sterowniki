@@ -213,7 +213,9 @@
       var q = new URLSearchParams(location.search);
       if (buildyDla(q.get('plytka')).length) {
         plytka = q.get('plytka');
-        if (buildyDla(plytka).some(function (b) { return b.aplikacja === q.get('aplikacja'); })) aplikacja = q.get('aplikacja');
+        var chce = q.get('aplikacja');
+        if (chce === 'modul28') chce = 'modul28p';  // stare linki: zwykła wersja 2,8" wycofana 30.12.2026
+        if (buildyDla(plytka).some(function (b) { return b.aplikacja === chce; })) aplikacja = chce;
       }
       rysuj();
     });

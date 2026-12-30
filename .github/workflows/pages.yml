@@ -7,7 +7,8 @@ name: Publikacja strony
 # Nowa wersja stabilna: git tag v2026.12.14 && git push origin v2026.12.14
 # Strona WWW zawsze idzie z main.
 #
-# Szybka publikacja: dopisek [tylko 28p] w opisie commita na main (28, 28p, 7, 43, 35, 35r; kilka po spacji)
+# Szybka publikacja: dopisek [tylko 28p] w opisie commita na main (28p, 7, 43, 35, 35r; kilka po spacji)
+# (zwykła 2,8" „28” wycofana 30.12.2026: jej ostatnie pliki dociąga strona/dociagnij.py)
 # kompiluje tylko te moduły w kanale testowym, resztę bierze z obecnej strony (strona/dociagnij.py).
 # [tylko strona] nie kompiluje niczego. Bez dopisku, przy tagu i przy ręcznym uruchomieniu: wszystko.
 
@@ -445,14 +446,8 @@ jobs:
       fail-fast: false
       matrix:
         kanal: [stabilny, testowy]
-        plytka: ["28", "28p", "7", "43", "35", "35r"]
+        plytka: ["28p", "7", "43", "35", "35r"]
         include:
-          - plytka: "28"
-            ekran: 2,8"
-            chip: ESP32
-            yaml: bociek-modul28.yaml
-            nazwa: Bociek Modul 2.8
-            build: modul28-cyd28
           # przenośny: dwa programy (główny i awaryjny) złożone w jeden plik
           - plytka: "28p"
             ekran: 2,8" przenośny
@@ -667,6 +662,7 @@ jobs:
           else
             test -f kociol-out/kociol-stabilny/manifest.json || { echo "Brak stabilnego firmware kotła"; exit 1; }
             cp kociol-out/kociol-stabilny/* _site/firmware/
+            python3 strona/dociagnij.py _site modul28-cyd28   # wycofany: ostatnia wersja zostaje dla modułów, które ją mają
           fi
           [ -d kociol-out/kociol-testowy ] && cp kociol-out/kociol-testowy/* _site/beta/firmware/ || true
           for d in fw-out/fw-stabilny-*/; do [ -d "$d" ] || continue; n=$(basename "$d"); rm -rf "_site/firmware/${n#fw-stabilny-}"; cp -r "$d" "_site/firmware/${n#fw-stabilny-}"; done

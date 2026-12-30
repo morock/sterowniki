@@ -33,7 +33,7 @@ a moduły w jednej sieci widzą się nawzajem bez serwera.
 
 | Ekran | Płytka | Katalog | Stan |
 |---|---|---|---|
-| **2,8"** | ESP32-2432S028 „CYD” | `firmware/moduly` | **stabilna** |
+| **2,8"** | ESP32-2432S028 „CYD” | `firmware/moduly` | w testach (z programem awaryjnym) |
 | 3,5" pojemnościowy | Guition JC3248W535 (ESP32-S3) | `firmware/moduly/plytki/35` | w testach |
 | 3,5" rezystancyjny | ESP32-3248S035R (napis ESP32-035) | `firmware/moduly/plytki/35r` | w testach |
 | 4,3" z głośnikiem, radiem i MP3 z karty | Guition JC4880P443C-I-W (ESP32-P4 + C6) | `firmware/moduly/plytki/43` | w testach |
