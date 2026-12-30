@@ -215,7 +215,9 @@ Harmonogram	Schedule
 harmonogram	schedule
 Nie widac modulow do odczytu. Szukam - ogloszenia przychodza co 5 sekund.	No modules to read yet. Searching - they announce themselves every 5 seconds.
 POZOSTALE	OTHER
-CO ROBI TEN MODUL (przytrzymaj)	WHAT THIS MODULE DOES (hold)
+FUNKCJA (przytrzymaj, zeby zmienic)	FUNCTION (hold to change)
+CO JEST PODLACZONE	WHAT IS CONNECTED
+INNE URZADZENIA W DOMU	OTHER DEVICES AT HOME
 Brak	None
 brak	none
 PODLACZENIA I USTAWIENIA	WIRING AND SETTINGS
@@ -225,7 +227,6 @@ ekspander: brak	expander: none
 Ustawienia funkcji	Function settings
 Nazwa i opis	Name, note
 Szukaj	Search
-Bieg rekup.	Fan speed
 Rekuperator	HRV unit
 Nazwa	Name
 Glowny	Main
@@ -1702,3 +1703,4 @@ przewietrz	ventilate
 wietrzenie	airing
 milczy	silent
 Licz od nowa	Start over
+Zamiast snu czuwa	Standby instead of sleep

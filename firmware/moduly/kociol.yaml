@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.86"
+  wersja: "0.87"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -549,6 +549,10 @@ esphome:
               kui.dodaj_poz({"Bateria: przygasa po", nullptr, nullptr, nullptr, nullptr, &BD});
               kui.dodaj_poz({"Bateria: gasnie po", nullptr, nullptr, nullptr, nullptr, &BO});
               if (SEN_UMIE && rola == M_ODBIOR) {
+                #ifdef PLYTKA35R
+                static const UstProste CZ = {[] { return (float) oszczedzanie.czuwa(); }, [](float v) { oszczedzanie.u.czuwa = v > 0.5f ? 1 : 2; id(osz_zapis) = 3; }, 0, 1, 1, NIE_TAK};
+                kui.dodaj_poz({"Zamiast snu czuwa", nullptr, nullptr, nullptr, nullptr, &CZ});
+                #endif
                 kui.dodaj_poz({"Bateria: zasypia po", nullptr, nullptr, nullptr, nullptr, &BS});
                 kui.dodaj_poz({"We snie sprawdza co", nullptr, nullptr, nullptr, nullptr, &BK});
               }
@@ -1146,7 +1150,7 @@ interval:
             const bool mierzy = false;
             #endif
             const bool wolno = !mierzy && !monitor.trwa() && !uklad.dzwoni() && !uklad.drzemie() && !webasto.wl && !(jest_budzik && (!ok || budzik - ts < 900));
-            oszczedzanie.umie_spac = SEN_UMIE && sync_modul.rola == M_ODBIOR;
+            oszczedzanie.umie_spac = SEN_UMIE && sync_modul.rola == M_ODBIOR && !oszczedzanie.czuwa();
             if (bud_okno || pobor.trwa() || (byl >= 2 && swieci)) oszczedzanie.pokaz(ms);  // zapalił go dotyk, ostrzeżenie, budzik albo Home Assistant
             const int st = oszczedzanie.tick(ms, bezczynny, na_bat, id(wygaszanie).state, bateria.oszczedza(), wolno);
             pogoda::przygaszony = st == 1 ? oszczedzanie.u.jasnosc : 0;
@@ -1361,6 +1365,20 @@ interval:
                 esp_wifi_set_ps(ma_byc ? WIFI_PS_MAX_MODEM : bylo_ps);
                 App.set_loop_interval(ma_byc ? 50 : 16);
                 oszczedne = ma_byc;
+                #ifdef PLYTKA35R
+                static bool lcd_spi = false;  // sterownik ekranu: ok. 17 mA mniej
+                if (lcd_spi || (ma_byc && oszczedzanie.czuwa())) {
+                  auto lcd_kod = [](uint8_t k) {
+                    gpio_set_level(GPIO_NUM_2, 0);
+                    id(lcd).enable();
+                    id(lcd).write_byte(k);
+                    id(lcd).disable();
+                  };
+                  if (!lcd_spi) lcd_kod(0x28), lcd_kod(0x10);
+                  else lcd_kod(0x11), delay(120), lcd_kod(0x29);
+                  lcd_spi = !lcd_spi;
+                }
+                #endif
               }
             }
             #endif
@@ -1605,7 +1623,7 @@ interval:
           // v0.63: dopóki trwa monitor sieci, po 90 s bez dotyku wraca jego ekran, a nie główny
           pogoda::zostan = monitor.trwa() && !domownicy.dzieci() && !domownicy.zamkniete(E_MONITOR);
           #ifdef Z_GPS
-          const bool gps_zostaje = !pogoda::zostan && id(ekran) == E_GPS && jazda.wl();
+          const bool gps_zostaje = !pogoda::zostan && id(ekran) == E_GPS && jazda.wl() && funkcja() != F_SAMOCHOD;
           if (gps_zostaje) pogoda::zostan = true, ekran_od = millis();
           #endif
           if (millis() - ekran_od > 90000 && lv_display_get_inactive_time(nullptr) > 90000) {
@@ -1824,6 +1842,12 @@ script:
     then:
       - lambda: |-
           using namespace kolaj;
+          // jeden klawisz: rekuperator z sieci modułów, a bez niego sterowanie przez jego stronę
+          if (a == A_REK_DOM) a = sync_modul.znajdz(M_REKUPERACJA) ? A_UST_REK : A_REK_HTTP;
+          #ifdef Z_LICZNIK
+          if (a == A_UST_FUNKCJI && funkcja() == F_LICZNIK) a = A_LICZNIKI;
+          if (a == A_UST_FUNKCJI && funkcja() == F_SAMOCHOD) a = A_GPS_K0 + 4;
+          #endif
           auto ds = [](int nr) { if (nr >= 0) przejdz([nr] { id(otworz_szczegoly).execute(pogoda::DS_PIERWSZY + nr); }); };
           if (a == A_NIC) return;
           if (domownicy.dzieci() && !Domownicy::akcja_dla_dzieci(a)) return;  // tryb dla dzieci: tylko zegar, pogoda i gry
@@ -1849,6 +1873,11 @@ script:
             if (a == A_GPS) {
               kui.skad = id(ekran);
               jazda.karta = 0;
+              return id(koc_otworz).execute(E_GPS);
+            }
+            if (a >= A_GPS_K0 && a < A_GPS_K0 + 5 && id(ekran) != E_GPS) {  // z ekranu głównego Samochód
+              kui.skad = id(ekran);
+              jazda.karta = a - A_GPS_K0;
               return id(koc_otworz).execute(E_GPS);
             }
             if (a >= A_GPS_K0 && a < A_GPS_K0 + 5) {
@@ -2071,13 +2100,33 @@ script:
           if (a >= A_NAZWA_CZ0 && a < A_GLOWNY_CZ0) { wpis_otworz(W_CZUJNIK, a - A_NAZWA_CZ0); otworz(E_WPIS); return; }
           if (a >= A_SZCZ0 && a < A_NAZWA_CZ0) { int nr = a - A_SZCZ0; przejdz([nr] { id(otworz_szczegoly).execute(nr); }); return; }
           if (a >= A_ROLA0 && a < A_SZCZ0) {  // funkcja modułu: zmiana po 5 s, razem z restartem
+            #ifdef Z_LICZNIK
+            const int licz = std::max(0, a - A_ROLA0 - (int) M_ROL + 1), bylo = funkcja();  // v0.87: licznik i samochód, w sieci rola zostaje Odbior
+            const int nowa = licz ? (int) M_ODBIOR : a - A_ROLA0;
+            #else
+            const int licz = 0, bylo = 0;
             const int nowa = a - A_ROLA0;
+            #endif
             auto c = id(rola_modulu).make_call();
             c.set_index(nowa);
             c.perform();
-            if (nowa == sync_modul.rola) return tytul(TL("Bez zmian"));
-            uklad.u.glowny = nowa == M_ODBIOR ? G_ZEGAR : G_WLASNY;
+            if (nowa == sync_modul.rola && licz == bylo) return tytul(TL("Bez zmian"));
+            uklad.u.fun = licz;
+            uklad.u.glowny = nowa == M_ODBIOR && !licz ? G_ZEGAR : G_WLASNY;
             uklad.zmien();
+            #ifdef Z_GPS
+            if (licz == F_SAMOCHOD && !jazda.u.pin) jazda.ustaw_pin(Jazda::AUTO);
+            #endif
+            if (nowa == sync_modul.rola) {  // licznik, samochód albo brak: bez restartu
+              #ifdef Z_LICZNIK
+              if (licz == F_LICZNIK && !liczniki[0].wl() && !liczniki[1].wl()) {  // od razu: co liczyć
+                kui.co = V_LICZNIK, lic_nr = 0, lic_dom = lic_glowny = true;
+                return otworz(E_LICPROFIL);
+              }
+              #endif
+              lv_async_call([](void *) { id(pokaz_modul).execute(widok_glowny()); }, nullptr);
+              return;
+            }
             return tytul(TL("Restart za 5 s..."));
           }
           if (a >= A_GLOWNY0 && a < A_ROLA0) {

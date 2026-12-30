@@ -30,6 +30,10 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.87 - 2026-12-30 (testowa)
+  - Licznik i Samochod jako funkcja modulu z wlasnym ekranem glownym.
+  - Funkcja modulu: wszystkie funkcje w jednym miejscu, jeden klawisz Rekuperator.
+
 v0.86 - 2026-12-30 (testowa, miernik prądu)
   - Licznik ma profil Miernik INA: prąd, napięcie i moc na żywo, zużyte Ah i Wh, statystyki dni, koszt i na ile wystarczy bateria.
   - Test miernikiem od 1 minuty do 24 godzin: wykres z etapami, własne nazwy etapów i zapis na kartę SD.

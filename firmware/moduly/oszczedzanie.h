@@ -35,7 +35,9 @@ struct OszUst {
   uint8_t s_dim, s_off;          // bez baterii i na ładowarce
   uint8_t jasnosc;               // przygaszony ekran, %
   uint8_t kontrola;              // co ile budzić się i sprawdzać ostrzeżenia, numer w OSZ_MIN (0 = nigdy)
-  uint8_t wifi, rez[3];          // oszczędne Wi-Fi przy zgaszonym ekranie
+  uint8_t wifi;                  // oszczędne Wi-Fi przy zgaszonym ekranie
+  uint8_t czuwa;                 // v0.87: 0 = wg płytki, 1 = zamiast snu tylko czuwa, 2 = śpi
+  uint8_t rez[2];
 };
 
 class Oszczedzanie {
@@ -43,6 +45,14 @@ class Oszczedzanie {
   static const uint32_t MAGIC = 0x4F535A31;  // "OSZ1"
   static const uint32_t PO_ZDARZENIU = 300000, KONTROLA = 90000;
   OszUst u{};
+  // Zasilanie baterii w 35r odcina prąd przy małym poborze (30.12: 20 mA, po ok. 32 s) i moduł sam już nie wstaje.
+  // Czuwanie: ekran i jego sterownik uśpione, Wi-Fi rzadziej, ok. 99 mA; moduł zostaje w sieci i od razu reaguje na dotyk.
+  #ifdef PLYTKA35R
+  static const bool CZUWA = true;
+  #else
+  static const bool CZUWA = false;
+  #endif
+  bool czuwa() const { return u.czuwa ? u.czuwa == 1 : CZUWA; }
   bool umie_spac = false;  // płytka i funkcja modułu pozwalają na głęboki sen
 
   // bat = ustawienie baterii w nowym module, gasnie = dotychczasowe "Gasnie po" w minutach (60 = nie zmieniane)
@@ -58,6 +68,7 @@ class Oszczedzanie {
   void popraw() {  // po wczytaniu: numery spoza listy
     for (uint8_t *p : {&u.b_dim, &u.b_off, &u.b_sen, &u.s_dim, &u.s_off, &u.kontrola}) *p = std::min<uint8_t>(*p, OSZ_CZASOW - 1);
     u.bateria = std::min<uint8_t>(u.bateria, OB_NIE_MA);
+    if (u.czuwa > 2) u.czuwa = 0;
     u.jasnosc = std::max<uint8_t>(1, std::min<uint8_t>(u.jasnosc, 100));
   }
   // wykryta = miernik widzi ogniwo, z_niej = miernik widzi, że prąd płynie z baterii

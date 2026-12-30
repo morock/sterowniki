@@ -97,6 +97,14 @@ inline std::string nazwa_modulu(const Modul &m) {
 inline int widok_roli(uint8_t r) {
   return r == M_KOCIOL ? V_KOCIOL : r == M_AKWARIUM ? V_AKWARIUM : r == M_REKUPERACJA ? V_REKUPERACJA : V_CZUJNIKI;
 }
+// v0.87: licznik i samochód jako funkcja modułu. W sieci to nadal moduł bez funkcji (rola Odbior), starsze wersje nie znałyby nowej roli.
+inline int funkcja() {
+  #ifdef Z_LICZNIK
+  if (sync_modul.rola == M_ODBIOR && uklad.u.fun <= F_SAMOCHOD) return uklad.u.fun;
+  #endif
+  return F_ROLA;
+}
+inline const char *funkcja_txt() { return funkcja() == F_LICZNIK ? "Licznik" : funkcja() == F_SAMOCHOD ? "Samochod" : FUNKCJA_TXT[sync_modul.rola]; }
 // co ma pokazywać ekran główny wg ustawień
 inline int widok_glowny() {
   if (uklad.u.glowny == G_ZEGAR) return V_ZEGAR;
@@ -109,14 +117,14 @@ inline int widok_glowny() {
     const uint8_t r = m ? m->rola : uklad.u.odczyt;
     return r == M_ODBIOR || (r == sync_modul.rola && uklad.u.zrodlo[0]) ? V_ZDALNE : widok_roli(r);
   }
-  return widok_roli(sync_modul.rola);
+  return funkcja() == F_LICZNIK ? V_LICZNIK : funkcja() == F_SAMOCHOD ? V_SAMOCHOD : widok_roli(sync_modul.rola);
 }
 
 // --- własne czujniki ---
 // co ten moduł pokazuje - krótko, na listę w innych modułach
 inline std::string co_pokazuje() {
   if (uklad.u.glowny == G_ZEGAR) return TL("zegar");
-  if (uklad.u.glowny == G_WLASNY) return sync_modul.rola == M_ODBIOR ? TL("czujniki") : TL("wlasny");
+  if (uklad.u.glowny == G_WLASNY) return funkcja() == F_LICZNIK ? TL("licznik") : funkcja() == F_SAMOCHOD ? TL("samochod") : sync_modul.rola == M_ODBIOR ? TL("czujniki") : TL("wlasny");
   if (uklad.u.zrodlo[0] == '@') return "Radio";
   const Modul *m = sync_modul.wybrany_modul();
   if (!m) m = sync_modul.znajdz(uklad.u.odczyt);
@@ -1180,12 +1188,26 @@ inline void dane_widoku(Strona &s) {
   else if (kui.co == V_ZDALNE) dane_zdalne(s);
   else dane_zegar(s);
 }
+#ifdef Z_LICZNIK
+inline void lic_gl_buduj(lv_obj_t *s);  // licznik_ekran.h
+inline void lic_gl_odswiez();
+inline void sam_buduj(lv_obj_t *s);
+inline void sam_odswiez();
+#endif
 inline void utworz_glowna() {
   if (!kui.strona || kui.jest == kui.co) return;
   usun_glowna();
   style_przygotuj();
   kui.jest = kui.co;
   if (kui.co == V_REKUPERACJA) return utworz_rekuperacje(kui.strona);
+  #ifdef Z_LICZNIK
+  if (kui.co == V_LICZNIK || kui.co == V_SAMOCHOD) {
+    naglowek(kui.strona, true);
+    kui.co == V_LICZNIK ? lic_gl_buduj(kui.strona) : sam_buduj(kui.strona);
+    u_zebatka(kui.strona);
+    return;
+  }
+  #endif
   #ifdef PILOT_RADIA
   if (kui.co == V_RADIO) {
     naglowek(kui.strona, true);
@@ -1202,6 +1224,10 @@ inline void odswiez_glowna() {
   if (kui.jest == V_BRAK || kui.jest != kui.co) return;
   podpisz_osobe();
   if (kui.co == V_REKUPERACJA) return odswiez_rekuperacje();
+  #ifdef Z_LICZNIK
+  if (kui.co == V_LICZNIK) return lic_gl_odswiez();
+  if (kui.co == V_SAMOCHOD) return sam_odswiez();
+  #endif
   #ifdef PILOT_RADIA
   if (kui.co == V_RADIO) {
     u_txt(kui.nazwa, std::string("Radio ") + (uklad.u.zrodlo[0] == '@' ? uklad.u.zrodlo + 1 : ""));
@@ -1351,7 +1377,7 @@ inline void buduj_menu(lv_obj_t *l) {
   u_kafel_opis(r, 98, 42, TL("Zegar"), TL("i pogodynka"), A_GLOWNY0 + G_ZEGAR, uklad.u.glowny == G_ZEGAR);
   u_kafel_opis(r, 98, 42, TL("Odczyt"), m ? nazwa_modulu(*m) : uklad.u.zrodlo[0] == '@' ? std::string("Radio ") + (uklad.u.zrodlo + 1) : uklad.u.zrodlo[0] ? std::string(uklad.u.zrodlo) : std::string(TL(FUNKCJA_TXT[uklad.u.odczyt % M_ROL])), A_GLOWNY0 + G_ODCZYT,
                uklad.u.glowny == G_ODCZYT);
-  u_kafel_opis(r, 98, 42, TL("Wlasny"), sync_modul.rola == M_ODBIOR ? TL("czujniki") : FUNKCJA_TXT[sync_modul.rola], A_GLOWNY0 + G_WLASNY,
+  u_kafel_opis(r, 98, 42, TL("Wlasny"), sync_modul.rola == M_ODBIOR && !funkcja() ? TL("czujniki") : TL(funkcja_txt()), A_GLOWNY0 + G_WLASNY,
                uklad.u.glowny == G_WLASNY);
   static const Przycisk U[3] = {{"Ustaw zegar", A_BUDZIKI, 0}, {"Wybierz modul", A_MODULY, 0}, {"Ustaw funkcje", A_FUNKCJA, 0}};
   u_menu(l, U, 3, ciasno ? 30 : 42, &lv_font_montserrat_12);
@@ -1482,36 +1508,47 @@ inline bool magistrala_wlasna() {
   return !sync_modul.podglad || sync_modul.rola == M_REKUPERACJA;
 }
 inline void buduj_funkcje(lv_obj_t *l) {
-  u_napis(l, "CO ROBI TEN MODUL (przytrzymaj)", &lv_font_montserrat_12, 0xFFD166);
-  lv_obj_t *r = u_rzad(l, 30);
-  static const char *const T[M_ROL] = {"Kociol", "Brak", "Akwarium", "Rekuper."};
-  for (int i : {(int) M_ODBIOR,
-#ifndef BEZ_KOTLA
-                (int) M_KOCIOL,
+  u_napis(l, "FUNKCJA (przytrzymaj, zeby zmienic)", &lv_font_montserrat_12, 0xFFD166);
+  static const char *const T[M_ROL + 2] = {"Kociol", "Brak", "Akwarium", "Rekuperator", "Licznik", "Samochod"};
+  static const uint8_t F[] = {M_ODBIOR,
+#ifdef Z_LICZNIK
+                              M_ROL,  // licznik
 #endif
-                (int) M_AKWARIUM, (int) M_REKUPERACJA})
-    lv_obj_set_size(u_przycisk(r, T[i], akcja_cb, LV_EVENT_LONG_PRESSED, A_ROLA0 + i, sync_modul.rola == i ? 0x1E88E5 : 0, &lv_font_montserrat_12), 73, 30);
-  u_napis(l, "PODLACZENIA I USTAWIENIA", &lv_font_montserrat_12, 0xFFD166);
+                              M_REKUPERACJA,
+#ifdef Z_LICZNIK
+                              M_ROL + 1,  // samochód
+#endif
+                              M_AKWARIUM,
+#ifndef BEZ_KOTLA
+                              M_KOCIOL,  // pełny sterownik kotła; samo liczenie węgla jest w liczniku
+#endif
+  };
+  lv_obj_t *r = nullptr;
+  const int ile = sizeof(F), kol = ile == 4 ? 2 : 3, teraz = funkcja() ? M_ROL + funkcja() - F_LICZNIK : (int) sync_modul.rola;
+  for (int i = 0; i < ile; i++) {
+    if (i % kol == 0) r = u_rzad(l, 30);
+    lv_obj_set_size(u_przycisk(r, T[F[i]], akcja_cb, LV_EVENT_LONG_PRESSED, A_ROLA0 + F[i], teraz == F[i] ? 0x1E88E5 : 0, &lv_font_montserrat_12),
+                    kol == 2 ? 149 : ile == 5 && i > 2 ? 149 : 98, 30);
+  }
+  r = u_rzad(l, 40);
+  u_kafel_opis(r, 149, 40, TL("Ustawienia funkcji"), TL(funkcja_txt()), A_UST_FUNKCJI, false);
+  u_kafel_opis(r, 149, 40, TL("Nazwa i opis"), uklad.u.nazwa, A_NAZWA, false);
+  u_napis(l, "CO JEST PODLACZONE", &lv_font_montserrat_12, 0xFFD166);
   int cz = 0;
   for (int i = 0; i < pogoda::CZUJNIKI; i++) cz += cz_jest(i);
   r = u_rzad(l, 40);
   u_kafel_opis(r, 149, 40, TL("Czujniki"), esphome::str_sprintf("dzialaja: %d", cz), A_CZUJNIKI, false);
   u_kafel_opis(r, 149, 40, TL("Magistrala"), !magistrala_wlasna() ? std::string(TL("nieuzywana")) : wejscia.adres ? esphome::str_sprintf("ekspander 0x%02X", (unsigned) wejscia.adres) : std::string(TL("ekspander: brak")), A_MAG, false);
-  r = u_rzad(l, 40);
-  u_kafel_opis(r, 149, 40, TL("Ustawienia funkcji"), FUNKCJA_TXT[sync_modul.rola], A_UST_FUNKCJI, false);
-  u_kafel_opis(r, 149, 40, TL("Nazwa i opis"), uklad.u.nazwa, A_NAZWA, false);
   r = u_rzad(l, 28);
   lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_SZUKAJ_CZ), 149, 28);
   lv_obj_set_size(u_przycisk(r, "Podlaczenia", akcja_cb, LV_EVENT_CLICKED, A_PODLACZ), 149, 28);
-  static const Przycisk S[] = {{"Webasto", A_WEBASTO, 0}, {"Bieg rekup.", A_REK_HTTP, 0}, {"Rekuperator", A_UST_REK, 0},
   #ifdef Z_LICZNIK
-                               {"Licznik: paliwo, woda, prad, droga...", A_LICZNIKI, 0},
+  if (sync_modul.rola != M_ODBIOR)  // ten moduł ma inną funkcję, a liczyć może obok niej
+    lv_obj_set_size(u_przycisk(u_rzad(l, 28), "Licznik obok tej funkcji", akcja_cb, LV_EVENT_CLICKED, A_LICZNIKI), lv_pct(100), 28);
   #endif
-  };
-  u_menu(l, S, sizeof(S) / sizeof(S[0]));
-  #ifdef Z_LICZNIK
-  lv_obj_set_width(lv_obj_get_child(lv_obj_get_child(l, -1), 0), lv_pct(100));
-  #endif
+  u_napis(l, "INNE URZADZENIA W DOMU", &lv_font_montserrat_12, 0xFFD166);
+  static const Przycisk S[] = {{"Webasto", A_WEBASTO, 0}, {"Rekuperator", A_REK_DOM, 0}};
+  u_menu(l, S, 2);
 }
 
 // lista czujników: odczyt, zmiana nazwy, wybór głównego
@@ -3132,7 +3169,7 @@ inline int poprzedni_() {
     case E_PODLACZ: return kui.skad == E_FUNKCJA ? E_FUNKCJA : 0;
     case E_WPS: case E_MONITOR: return E_WIFI;
     case E_DODAJ: return E_ZASYP;
-    case E_GPS: return kui.skad == E_USTAWIENIA ? E_USTAWIENIA : E_MENU;
+    case E_GPS: return kui.skad == E_USTAWIENIA || kui.skad == E_FUNKCJA || !kui.skad ? kui.skad : E_MENU;
     case E_MONPLIKI: return mon_plik.empty() ? monitor.trwa() ? E_MONITOR : E_WIFI : E_MONPLIKI;
     case E_CONOWEGO: return kui.skad != E_USTAWIENIA ? 0 : co_nowego.otwarta >= 0 ? E_CONOWEGO : E_USTAWIENIA;
     case E_CISWYK: return kui.skad == E_CZUJNIKI ? E_CZUJNIKI : 0;
@@ -3146,7 +3183,7 @@ inline int poprzedni_() {
     case E_LICZNIKI: return lic_skad;
     case E_LICZNIK: return lic_glowny ? 0 : E_LICZNIKI;
     case E_LICPROFIL: return lic().wl() ? E_LICUST : lic_glowny ? 0 : E_LICZNIKI;
-    case E_LICUST: case E_LICTANK: case E_LICWYK: case E_LICTEST: return E_LICZNIK;
+    case E_LICUST: case E_LICTANK: case E_LICWYK: case E_LICTEST: return lic_dom ? 0 : E_LICZNIK;
     case E_LICKAL: case E_LICSYG: return E_LICUST;
     #endif
     case E_SIECWYK: return kui.skad == E_WIFI || kui.skad == E_USTAWIENIA ? kui.skad : 0;

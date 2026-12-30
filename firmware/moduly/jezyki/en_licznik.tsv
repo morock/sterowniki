@@ -3,7 +3,6 @@ licznik	meter
 Liczniki	Meters
 Ustawienia licznika	Meter settings
 Co liczymy?	What to measure?
-Licznik: paliwo, woda, prad, droga...	Meter: fuel, water, power, distance...
 Wylaczony	Off
 Webasto	=
 Pojazd	Vehicle
@@ -12,7 +11,7 @@ Palnik	Burner
 Gaz	Gas
 Prad	Power
 Odleglosc	Distance
-Reczny +1	Manual +1
+Klikacz +1	Tap +1
 ekspander	expander
 klawisz +1	+1 key
 impulsy	pulses
@@ -190,3 +189,22 @@ ETAPY (dotknij wykresu, zeby wybrac)	STAGES (tap the chart to select)
 \nBez karty SD wynik zniknie po restarcie.	\nWithout an SD card the result is lost after a restart.
 modul wstaje	module wakes up
 Ten modul ma byc zasilany przez miernik INA innego modulu. Tam otworz Licznik, Test i wybierz: z badanego modulu.\nKazda czesc jest wlaczona 35 sekund. Od polowy testu modul znika z sieci, na koncu zasnie i sam wstanie: razem ok. 8 minut. Dotkniecie przerywa.	This module should be powered through another module's INA meter. There open Counter, Test and choose: from the tested module.\nEach part runs for 35 seconds. Halfway the module leaves the network, at the end it sleeps and wakes by itself: about 8 minutes in total. A tap stops it.
+Licznik obok tej funkcji	Meter next to this function
+Licznik nie ma jeszcze ustawione,\nco ma liczyc: paliwo, wode, prad,\nwegiel, droge, baterie...	The meter is not set up yet:\nfuel, water, electricity,\ncoal, distance, battery...
+Wybierz, co liczyc	Choose what to count
+Samochod	Car
+samochod	car
+predkosc, 6 minut	speed, 6 minutes
+Gdzie auto	Find car
+Ponad 2 h jazdy, zrob przerwe	Over 2 h of driving, take a break
+Postoj	Stopped
+Nie slychac modulu GPS	No GPS module heard
+Modul GPS nie odpowiada	GPS module not responding
+Ten program nie ma GPS	This program has no GPS
+srednio %.0f, najwiecej %.0f	average %.0f, max %.0f
+, moze byc slisko	, may be slippery
+Na dworze 	Outside 
+wysokosc 	altitude 
+zasieg 	range 
+dzis 	today 
+wilgotnosc %.0f%%	humidity %.0f%%

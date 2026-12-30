@@ -41,6 +41,10 @@ interval:
               id(koc_otworz).execute(a);
             } else if (sscanf(p.c_str(), "L %d %d", &a, &b) == 2) {
               kolaj::lic_we.udawaj(a & 1, b % kolaj::LP_ILE);
+            } else if (sscanf(p.c_str(), "F %d", &a) == 1) {  // funkcja modułu: 1 = licznik, 2 = samochód
+              kolaj::uklad.u.fun = a;
+              kolaj::uklad.u.glowny = a ? kolaj::G_WLASNY : kolaj::G_ZEGAR;
+              id(pokaz_modul).execute(kolaj::widok_glowny());
             } else if (p == "K") {
               pokaz_www::klawisze(id(ekran));
             } else if (p == "H") {

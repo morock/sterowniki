@@ -239,7 +239,7 @@ class Jazda {
     if (karta == 0 && kui.a[5]) {
       const bool stoi = ok && d.predk < gps::Przejazd::RUCH;
       u_txt(kui.a[1], !ok ? std::string("--") : esphome::str_sprintf("%.0f", stoi ? 0 : d.predk));
-      u_txt(kui.a[2], !ok || stoi || std::isnan(d.kurs) ? std::string("--") : std::string(strona_(d.kurs)) + esphome::str_sprintf(" %.0f°", d.kurs));
+      u_txt(kui.a[2], !ok || stoi || std::isnan(d.kurs) ? std::string("--") : std::string(strona(d.kurs)) + esphome::str_sprintf(" %.0f°", d.kurs));
       u_txt(kui.a[3], km(p.l.ostatni.m));
       u_txt(kui.a[4], czas(p.l.ostatni.s));
       u_txt(kui.a[5], !ok || std::isnan(d.wys) ? std::string("--") : esphome::str_sprintf("%.0f m", d.wys));
@@ -267,16 +267,16 @@ class Jazda {
     }
   }
   static std::string odleglosc_txt(double m) { return m < 995 ? esphome::str_sprintf("%.0f m", m < 20 ? m : round(m / 5) * 5) : esphome::str_sprintf("%.*f km", m < 9950 ? 2 : 1, m / 1000); }
+  static const char *strona(float k) {
+    static const char *const S[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+    return S[(int) lroundf(k / 45) & 7];
+  }
   static std::string km(double m) { return esphome::str_sprintf("%.*f km", m < 99950, m / 1000); }
   static std::string czas(uint32_t s) { return esphome::str_sprintf("%u:%02u h", (unsigned) (s / 3600), (unsigned) (s / 60 % 60)); }
 
  private:
   lv_obj_t *strzalka_ = nullptr;
   float kat_ = NAN;  // dokąd na ekranie, 0 = w górę
-  static const char *strona_(float k) {
-    static const char *const S[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
-    return S[(int) lroundf(k / 45) & 7];
-  }
   void odswiez_auto_() {
     const gps::Auto &a = parking.a;
     float kat = NAN;
@@ -294,7 +294,7 @@ class Jazda {
         const bool idzie = d.predk >= gps::Przejazd::RUCH && !std::isnan(d.kurs);
         t = odleglosc_txt(m);
         if (m < 12) o += TL("Jestes na miejscu");
-        else kat = idzie ? n - d.kurs : n, o += idzie ? TL("Idz tam, gdzie strzalka") : esphome::str_sprintf("Kierunek %s. Rusz, a strzalka obroci sie jak Ty.", strona_(n));
+        else kat = idzie ? n - d.kurs : n, o += idzie ? TL("Idz tam, gdzie strzalka") : esphome::str_sprintf("Kierunek %s. Rusz, a strzalka obroci sie jak Ty.", strona(n));
       } else {
         o += wl() ? TL("Czekam na pozycje z GPS") : TL("Podlacz modul GPS");
       }

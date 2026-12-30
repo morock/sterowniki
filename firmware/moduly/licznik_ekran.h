@@ -8,6 +8,8 @@
 inline int lic_nr = 0;            // który licznik jest otwarty
 inline bool lic_glowny = false;   // otwarty z kafelka: "Wroc" prowadzi na ekran główny
 inline int lic_skad = E_MENU;
+inline bool lic_dom = false;      // v0.87: licznik jest ekranem głównym, jego ekrany wracają prosto tam
+inline int lic_gl_nr = 0;         // który licznik jest na ekranie głównym
 inline float lic_x = 0;           // ilość wpisywana przy kalibracji (bazowa) i tankowaniu (bazowa)
 inline bool lic_waga = false;     // kalibracja paliwa na wadze, w gramach
 inline int lic_dzien = 0;         // wybrany dzień na wykresie, 0 = dziś
@@ -79,7 +81,7 @@ inline void buduj_licprofil(lv_obj_t *l) {
   const Licznik &x = lic();
   const bool dane = x.wl() && x.s.razem > 0;
   u_opis(l, dane ? "Zmiana zeruje ten licznik. Przytrzymaj wybrany klawisz." : "Profil ustawi jednostke i sposob liczenia.", dane ? 0xFFD166 : 0xC8D0D8);
-  static const uint8_t KOL[LP_ILE] = {LP_WEBASTO, LP_POJAZD, LP_GENERATOR, LP_KOCIOL, LP_PALNIK, LP_WODA, LP_GAZ, LP_PRAD, LP_MIERNIK, LP_DROGA, LP_RECZNY, LP_WLASNY, LP_WYL};
+  static const uint8_t KOL[LP_ILE] = {LP_MIERNIK, LP_KOCIOL, LP_POJAZD, LP_WEBASTO, LP_GENERATOR, LP_PALNIK, LP_PRAD, LP_WODA, LP_GAZ, LP_DROGA, LP_RECZNY, LP_WLASNY, LP_WYL};
   lv_obj_t *r = nullptr;
   for (int i = 0; i < LP_ILE; i++) {
     if (i % 3 == 0) r = u_rzad(l, 38);
@@ -118,7 +120,7 @@ inline void ina_rysuj(lv_event_t *e) {
     wyk_prost(l, px, py, px + 1, py + 1, 0x4FA3FF);
   }
 }
-inline const char *buduj_ina(lv_obj_t *l) {
+inline const char *buduj_ina(lv_obj_t *l, bool glowny) {  // glowny: ekran główny, klawisze są na dole osobno
   const lv_font_t *F12 = &lv_font_montserrat_12;
   kui.a[2] = u_opis(l, "", 0xFFD166);
   lv_obj_t *k = u_pole(l, &st_karta);
@@ -133,6 +135,7 @@ inline const char *buduj_ina(lv_obj_t *l) {
   lv_obj_set_size(k, lv_pct(100), 40);
   kui.wart[3] = u_napis_xy(k, 0, -3, "", F12, 0xFFFFFF);
   kui.wart[4] = u_napis_xy(k, 0, 13, "", F12, 0xC8D0D8);
+  if (glowny) return "";
   lv_obj_t *r = u_rzad(l, 32);
   lv_obj_set_size(u_przycisk(r, "Test", akcja_cb, LV_EVENT_CLICKED, A_LIC_TEST, 0x2E7D32), 72, 32);
   lv_obj_set_size(u_przycisk(r, "Statystyki", akcja_cb, LV_EVENT_CLICKED, A_LIC_WYK), 82, 32);
@@ -158,8 +161,8 @@ inline void odswiez_ina() {
   if (kui.a[1]) lv_obj_invalidate(kui.a[1]);
 }
 
-inline const char *buduj_licznik(lv_obj_t *l) {
-  if (lic().ina() >= 0) return buduj_ina(l);
+inline const char *buduj_licznik(lv_obj_t *l, bool glowny = false) {
+  if (lic().ina() >= 0) return buduj_ina(l, glowny);
   const lv_font_t *F12 = &lv_font_montserrat_12, *F20 = &lv_font_montserrat_20;
   Licznik &x = lic();
   auto dwa = [&](lv_obj_t *k, int nr, const lv_font_t *f, uint32_t kol, int h) {
@@ -185,6 +188,7 @@ inline const char *buduj_licznik(lv_obj_t *l) {
   if (x.ma_zbiornik()) kui.bar = u_pasek(k, 8);
   if (x.ma_zbiornik() || x.u.cena > 0 || (x.paliwo() && x.u.gps)) dwa(k, 8, F12, 0xC8D0D8, 15);
   dwa(k, 10, F12, 0xC8D0D8, 15);
+  if (glowny) return "";
   lv_obj_t *r = u_rzad(l, 32);
   if (x.u.zrodlo == LZ_KLAWISZ) {
     lv_obj_set_size(u_przycisk(r, "+1", akcja_cb, LV_EVENT_CLICKED, A_LIC_PLUS, 0x2E7D32, F20), 200, 32);
@@ -237,6 +241,85 @@ inline void odswiez_licznik() {
     u_txt(kui.wart[10], TL("od wyzerowania ") + lic_ile(j, x.s.od_zera));
   }
   u_txt(kui.wart[11], TL("razem ") + lic_ile(j, x.s.razem));
+}
+
+// ---------------------------------------------------------------------
+//  Licznik jako ekran główny (v0.87, funkcja modułu "Licznik"): bez "Wroc", zębatka w rogu
+// ---------------------------------------------------------------------
+struct LicGl {
+  int profil = -1;
+  lv_obj_t *wart[12] = {}, *a1 = nullptr, *a2 = nullptr, *bar = nullptr;
+};
+inline LicGl lic_gl;
+inline bool lic_drugi() { return liczniki[1 - lic_gl_nr].wl(); }
+inline void lic_gl_nowy() {  // ekran od nowa: inny licznik albo zmieniony profil
+  lv_async_call([](void *) {
+    if (kui.jest != V_LICZNIK) return;
+    usun_glowna();
+    utworz_glowna();
+    if (kui.po_budowie) kui.po_budowie();
+    odswiez_glowna();
+  }, nullptr);
+}
+inline void lic_gl_przelacz() {  // drugi licznik na ekranie głównym
+  if (lic_drugi()) lic_gl_nr = 1 - lic_gl_nr;
+  lic_gl_nowy();
+}
+inline void lic_gl_buduj(lv_obj_t *s) {
+  if (!liczniki[lic_gl_nr].wl() && lic_drugi()) lic_gl_nr = 1 - lic_gl_nr;
+  lic_nr = lic_gl_nr;
+  lic_dom = true;
+  lic_gl = {};
+  lic_gl.profil = lic().u.profil;
+  const lv_font_t *F14 = &lv_font_montserrat_14;
+  auto klawisz = [s](const char *t, int akcja, int x, int y, int w, int h, uint32_t kol = 0, lv_event_code_t co = LV_EVENT_CLICKED) {
+    lv_obj_t *b = u_przycisk(s, t, akcja_cb, co, akcja, kol);
+    lv_obj_set_pos(b, x, y);
+    lv_obj_set_size(b, w, h);
+  };
+  if (!lic().wl()) {
+    lv_obj_t *t = u_napis_xy(s, 12, 60, "Licznik nie ma jeszcze ustawione,\nco ma liczyc: paliwo, wode, prad,\nwegiel, droge, baterie...", F14, 0xC8D0D8);
+    lv_obj_set_width(t, 296);
+    return klawisz("Wybierz, co liczyc", A_LIC_OTW0 + lic_gl_nr, 12, 130, 240, 40, 0x2E7D32);
+  }
+  if (lic_drugi()) {  // stuknięcie w nazwę: drugi licznik
+    lv_obj_t *k = u_pole(s, &st_pusty);
+    lv_obj_set_pos(k, 0, 0);
+    lv_obj_set_size(k, 130, 30);
+    lv_obj_add_event_cb(k, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) A_LIC_DRUGI);
+  }
+  lv_obj_t *l = u_pole(s, &st_pusty);
+  lv_obj_set_pos(l, 4, 31);
+  lv_obj_set_size(l, 312, 149);
+  lv_obj_set_flex_flow(l, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_pad_row(l, 4, 0);
+  lv_obj_remove_flag(l, LV_OBJ_FLAG_SCROLLABLE);
+  buduj_licznik(l, true);
+  std::copy(kui.wart, kui.wart + 12, lic_gl.wart);
+  lic_gl.a1 = kui.a[1], lic_gl.a2 = kui.a[2], lic_gl.bar = kui.bar;
+  const Licznik &x = lic();
+  const bool ina = x.ina() >= 0, reczny = x.u.zrodlo == LZ_KLAWISZ;
+  if (ina) klawisz("Test", A_LIC_TEST, 4, 183, 125, 25, 0x2E7D32);
+  else if (reczny) klawisz("+1", A_LIC_PLUS, 4, 183, 125, 25, 0x2E7D32);
+  else if (x.ma_zbiornik()) klawisz(x.paliwo() ? "Tankowanie" : "Zasyp", A_LIC_TANK, 4, 183, 125, 25, 0x2E7D32);
+  else klawisz("Zeruj", A_LIC_ZERUJ, 4, 183, 254, 25, 0, LV_EVENT_LONG_PRESSED);
+  if (ina) klawisz("Zeruj", A_LIC_ZERUJ, 133, 183, 125, 25, 0, LV_EVENT_LONG_PRESSED);
+  else if (reczny) klawisz("-1", A_LIC_MINUS, 133, 183, 125, 25);
+  else if (x.ma_zbiornik()) klawisz("Zeruj", A_LIC_ZERUJ, 133, 183, 125, 25, 0, LV_EVENT_LONG_PRESSED);
+  klawisz(ina ? "Statystyki" : "Wykres", A_LIC_WYK, 4, 211, 125, 25);
+  klawisz("Ustaw", A_LIC_UST, 133, 211, 125, 25);
+}
+inline void lic_gl_odswiez() {  // tylko gdy ekran główny jest na wierzchu
+  if (kui.jest != V_LICZNIK) return;
+  lic_nr = lic_gl_nr;
+  lic_dom = true;
+  u_txt(kui.nazwa, lic().wl() ? lic_nazwa(lic_nr) : std::string(TL("Licznik")));
+  u_txt(kui.podnazwa, lic_drugi() ? LV_SYMBOL_REFRESH " " + lic_nazwa(1 - lic_nr) : std::string(kui.wersja) + "  " + TL("licznik"));
+  if (lic_gl.profil != lic().u.profil) return lic_gl.profil = lic().u.profil, lic_gl.wart[0] = nullptr, lic_gl_nowy();
+  if (!lic_gl.wart[0]) return;
+  std::copy(lic_gl.wart, lic_gl.wart + 12, kui.wart);
+  kui.a[1] = lic_gl.a1, kui.a[2] = lic_gl.a2, kui.bar = lic_gl.bar;
+  odswiez_licznik();
 }
 
 // ---------------------------------------------------------------------
@@ -857,14 +940,17 @@ inline void odswiez_lictest() {
 inline void lic_akcja(int a, const std::function<void(int)> &otworz, const std::function<void(const char *)> &tytul, bool z_glownego) {
   Licznik &l = lic();
   auto od_nowa = [] { lv_async_call(przebuduj, nullptr); };
+  auto odsw = [z_glownego] { z_glownego ? lic_gl_odswiez() : odswiez_podrzedna(); };
+  if (a == A_LIC_DRUGI) return lic_gl_przelacz();
   if (a == A_LICZNIKI) {
-    lic_glowny = false;
+    lic_glowny = lic_dom = false;
     if (kui.otwarty == E_FUNKCJA || kui.otwarty == E_MENU) lic_skad = kui.otwarty;
     return otworz(E_LICZNIKI);
   }
   if (a >= A_LIC_OTW0 && a < A_LIC_OTW0 + LICZNIKOW) {
     lic_nr = a - A_LIC_OTW0;
     lic_glowny = z_glownego;
+    lic_dom = z_glownego && kui.co == V_LICZNIK;
     return otworz(lic().wl() ? E_LICZNIK : E_LICPROFIL);
   }
   if (a >= A_LIC_PROF0 && a < A_LIC_PROF0 + LP_ILE) {
@@ -928,9 +1014,9 @@ inline void lic_akcja(int a, const std::function<void(int)> &otworz, const std::
     case A_LIC_ZERUJ:
       l.zeruj(koc.czas_ok ? (uint32_t) koc.teraz : 0);
       tytul(TL("Wyzerowany"));
-      return odswiez_podrzedna();
-    case A_LIC_PLUS: l.reczny(1); return odswiez_podrzedna();
-    case A_LIC_MINUS: l.reczny(-1); return odswiez_podrzedna();
+      return odsw();
+    case A_LIC_PLUS: l.reczny(1); return odsw();
+    case A_LIC_MINUS: l.reczny(-1); return odsw();
     case A_LIC_COFNIJ:
       l.cofnij();
       lic_we.zapisz(lic_nr, true);
@@ -983,5 +1069,149 @@ inline void lic_akcja(int a, const std::function<void(int)> &otworz, const std::
     case A_LIC_ZOSTAW: l.prop = NAN; return otworz(E_LICZNIK);
     default: return;
   }
+}
+
+// ---------------------------------------------------------------------
+//  Samochód jako ekran główny (v0.87, funkcja modułu "Samochod"): prędkość z GPS, przejazd, temperatura, paliwo
+// ---------------------------------------------------------------------
+struct Samochod {
+  static const int N = 90;       // 6 minut, punkt co 4 s
+  uint8_t v[N] = {};             // km/h + 1, 0 = brak
+  int i = 0;
+  uint32_t ms = 0;
+  lv_obj_t *wyk = nullptr, *predk = nullptr, *kier = nullptr, *max = nullptr, *stan = nullptr, *n[3] = {}, *w[3] = {}, *o[3] = {};
+};
+inline Samochod sam;
+inline bool sam_ok() {
+  #ifdef Z_GPS
+  return jazda.wl() && jazda.odpowiada() && jazda.p.dobry(jazda.d);
+  #else
+  return false;
+  #endif
+}
+inline float sam_kmh() {
+  #ifdef Z_GPS
+  if (sam_ok()) return jazda.d.predk < gps::Przejazd::RUCH ? 0 : jazda.d.predk;
+  #endif
+  return NAN;
+}
+inline void sam_krok(uint32_t ms) {
+  if (ms - sam.ms < 4000) return;
+  sam.ms = ms;
+  const float x = sam_kmh();
+  sam.v[sam.i] = std::isnan(x) ? 0 : (uint8_t) std::min(254.0f, x) + 1;
+  sam.i = (sam.i + 1) % Samochod::N;
+}
+inline int sam_licznik() {  // licznik paliwa auta albo -1
+  for (int i = 0; i < LICZNIKOW; i++)
+    if (liczniki[i].wl() && liczniki[i].u.profil == LP_POJAZD) return i;
+  return -1;
+}
+inline void sam_rysuj(lv_event_t *e) {
+  lv_layer_t *l = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+  int hi = 0;
+  for (uint8_t x : sam.v) hi = std::max(hi, (int) x);
+  const int y0 = a.y1 + 9, y1 = a.y2 - 5, x0 = a.x1 + 7;
+  if (hi <= 1) return wyk_napis(l, a.x1 + 4, (a.y1 + a.y2) / 2 - 8, 180, LV_TEXT_ALIGN_CENTER, TL("predkosc, 6 minut"), 0x8A949E);
+  hi = std::max(20, (hi + 9) / 10 * 10);
+  for (int k = 0; k < Samochod::N; k++) {
+    const int x = sam.v[(sam.i + k) % Samochod::N];
+    if (!x) continue;
+    const int px = x0 + k * 2, py = y1 - (x - 1) * (y1 - y0) / hi;
+    wyk_prost(l, px, py, px + 1, y1, 0x24507A);
+    wyk_prost(l, px, py, px + 1, py + 1, 0x4FA3FF);
+  }
+  wyk_napis(l, a.x1 + 5, a.y1 - 2, 60, LV_TEXT_ALIGN_LEFT, std::to_string(hi).c_str(), 0x8A949E);
+}
+inline void sam_buduj(lv_obj_t *s) {
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  auto kafel = [s](int x, int y, int w, int h, int akcja) {
+    lv_obj_t *k = u_kafel(s, x, y, w, h, akcja);
+    return k;
+  };
+  lv_obj_t *k = kafel(4, 31, 192, 80, A_GPS_K0);
+  sam.predk = u_napis(k, "--", &pogoda::cyfry_48, 0xFFFFFF);
+  lv_obj_align(sam.predk, LV_ALIGN_TOP_RIGHT, -72, -2);
+  lv_obj_align(u_napis(k, "km/h", &lv_font_montserrat_16, 0xC8D0D8), LV_ALIGN_TOP_LEFT, 116, 24);
+  sam.kier = u_napis(k, "", &lv_font_montserrat_20, 0xFFD166);
+  lv_obj_align(sam.kier, LV_ALIGN_TOP_LEFT, 116, -2);
+  sam.max = u_napis(k, "", F12, 0xC8D0D8);
+  lv_obj_align(sam.max, LV_ALIGN_BOTTOM_LEFT, 0, 4);
+  sam.wyk = kafel(4, 115, 192, 64, A_GPS_K0 + 1);
+  lv_obj_add_event_cb(sam.wyk, sam_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
+  const int g = cz_glowny(), nr = sam_licznik();
+  const int A[3] = {A_GPS_K0 + 1, cz_jest(g) ? A_SZCZ0 + g : A_CZUJNIKI, nr >= 0 ? A_LIC_OTW0 + nr : A_GPS_K0};
+  for (int i = 0; i < 3; i++) {
+    k = kafel(200, 31 + i * 50, 116, 48, A[i]);
+    sam.n[i] = u_napis_xy(k, 0, -6, "", F12, 0x8FD3FF);
+    sam.w[i] = u_napis_xy(k, 0, 7, "--", &lv_font_montserrat_16, 0xFFFFFF);
+    sam.o[i] = u_napis_xy(k, 0, 25, "", F12, 0xC8D0D8);
+    for (lv_obj_t *x : {sam.n[i], sam.w[i], sam.o[i]}) lv_obj_set_width(x, 106), lv_label_set_long_mode(x, LV_LABEL_LONG_CLIP);
+  }
+  sam.stan = u_napis_xy(s, 6, 184, "", F12, 0xC8D0D8);
+  lv_obj_set_width(sam.stan, 252);
+  lv_label_set_long_mode(sam.stan, LV_LABEL_LONG_CLIP);
+  static const Przycisk P[4] = {{"Trasa", A_GPS_K0 + 1, 0}, {"Gdzie auto", A_GPS_K0 + 2, 0}, {"Paliwo", A_LICZNIKI, 0}, {"GPS", A_GPS_K0 + 3, 0}};
+  static const int X[4] = {4, 62, 138, 200}, W[4] = {55, 73, 59, 58};
+  for (int i = 0; i < 4; i++) {
+    lv_obj_t *b = u_przycisk(s, P[i].t, akcja_cb, LV_EVENT_CLICKED, P[i].akcja, 0, F12);
+    lv_obj_set_pos(b, X[i], 204);
+    lv_obj_set_size(b, W[i], 32);
+  }
+}
+inline void sam_odswiez() {
+  if (kui.jest != V_SAMOCHOD) return;
+  u_txt(kui.nazwa, uklad.u.nazwa);
+  u_txt(kui.podnazwa, std::string(kui.wersja) + "  " + TL("samochod"));
+  const float v = sam_kmh();
+  u_txt(sam.predk, std::isnan(v) ? std::string("--") : esphome::str_sprintf("%.0f", v));
+  std::string kier, st = TL("Ten program nie ma GPS"), naj;
+  uint32_t ks = 0xC8D0D8;
+  std::string w[3] = {"--", "--", "--"}, o[3];
+  const char *n[3] = {TL("Przejazd"), TL("Temperatura"), TL("Dzis")};
+  #ifdef Z_GPS
+  const auto &d = jazda.d;
+  const auto &l = jazda.p.l;
+  if (v > 0 && !std::isnan(d.kurs)) kier = Jazda::strona(d.kurs);
+  naj = esphome::str_sprintf("srednio %.0f, najwiecej %.0f", l.ostatni.srednia(), l.ostatni.max);
+  w[0] = Jazda::km(l.ostatni.m), o[0] = Jazda::czas(l.ostatni.s);
+  w[2] = Jazda::km(l.dzis.m), o[2] = std::isnan(d.wys) || !sam_ok() ? TL("razem ") + Jazda::km(l.razem.m) : TL("wysokosc ") + esphome::str_sprintf("%.0f m", d.wys);
+  if (!jazda.wl()) st = TL("Nie slychac modulu GPS"), ks = 0xFFB74D;
+  else if (!jazda.odpowiada()) st = TL("Modul GPS nie odpowiada"), ks = 0xFF8A80;
+  else if (!sam_ok()) st = TL("Szuka satelitow, potrzebuje widoku nieba"), ks = 0xFFB74D;
+  else if (jazda.jedzie() && l.ostatni.s > 7200) st = TL("Ponad 2 h jazdy, zrob przerwe"), ks = 0xFFD166;
+  else st = (jazda.jedzie() ? TL("Jazda") : TL("Postoj")) + esphome::str_sprintf(", satelitow %d", d.uzyte), ks = 0x9BE38F;
+  #endif
+  // temperatura: główny czujnik, pod spodem drugi; w pobliżu zera ostrzeżenie o śliskiej drodze
+  const int g = cz_glowny();
+  if (cz_jest(g)) {
+    n[1] = pogoda::NAZWY[g];
+    w[1] = stopnie(kui.wt[g]);
+    if (!std::isnan(kui.wh[g])) o[1] = esphome::str_sprintf("wilgotnosc %.0f%%", kui.wh[g]);
+    for (int i = 0; i < pogoda::CZUJNIKI; i++)
+      if (i != g && cz_jest(i)) {
+        o[1] = std::string(pogoda::NAZWY[i]) + " " + stopnie(kui.wt[i]);
+        break;
+      }
+    for (int i = 0; i < pogoda::CZUJNIKI; i++)
+      if (cz_jest(i) && strncmp(pogoda::NAZWY[i], "Zew", 3) == 0 && kui.wt[i] <= 3) st = TL("Na dworze ") + stopnie(kui.wt[i]) + TL(", moze byc slisko"), ks = 0xFFD166;
+  } else {
+    o[1] = TL("podlacz DHT22");
+  }
+  if (const int nr = sam_licznik(); nr >= 0) {  // przepływ paliwa z licznika "Pojazd"
+    const Licznik &x = liczniki[nr];
+    const float sr = x.na_100(), teraz = v > 10 && x.na_s > 0 ? x.na_s * 360 / v : NAN;
+    n[2] = TL("Paliwo");
+    w[2] = std::isnan(teraz) && std::isnan(sr) ? lic_ile(x.u.jm, x.s.dni[0]) : esphome::str_sprintf("%.1f l/100", std::isnan(teraz) ? sr : teraz);
+    o[2] = x.ma_zbiornik() && sr > 0 ? TL("zasieg ") + esphome::str_sprintf("%.0f km", std::max(0.0f, x.s.zostalo / 10 / sr)) : TL("dzis ") + lic_ile(x.u.jm, x.s.dni[0]);
+  }
+  u_txt(sam.kier, kier);
+  u_txt(sam.max, naj);
+  u_txt(sam.stan, st);
+  u_kolor(sam.stan, ks);
+  for (int i = 0; i < 3; i++) u_txt(sam.n[i], n[i]), u_txt(sam.w[i], w[i]), u_txt(sam.o[i], o[i]);
+  lv_obj_invalidate(sam.wyk);
 }
 #endif

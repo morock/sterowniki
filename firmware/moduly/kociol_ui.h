@@ -39,7 +39,7 @@ enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_PORCJA = 8, E_USTAWIENIA = 9, E
                  E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_ZDALNY = 45, E_POBOR = 47, E_MONITOR = 48, E_MONPLIKI = 49, E_CONOWEGO = 50, E_POPIOL = 51, E_DODAJ = 52, E_GPS = 53, E_CISWYK = 55 /* 54 = ekran Kot */, E_REK_OT = 56, E_KAFLE = 57, E_KAFNAZWA = 58, E_PRACA = 59, E_PRACA1 = 60,
                  E_LICZNIK = 61, E_LICPROFIL = 62, E_LICUST = 63, E_LICKAL = 64, E_LICSYG = 65, E_LICTANK = 66, E_LICWYK = 67, E_LICZNIKI = 68, E_LICTEST = 69, E_SIECWYK = 44 };
 // co pokazuje strona główna
-enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE, V_RADIO };
+enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE, V_RADIO, V_LICZNIK, V_SAMOCHOD };
 
 // akcje przycisków - obsługa w YAML (kui.akcja)
 enum Akcja {
@@ -64,7 +64,7 @@ enum Akcja {
   A_CISWYK,  // czujnik_bme.h
   A_CONOWEGO, A_ZM_NOWSZE, A_ZM_STARSZE, A_ZM0, A_ZM_OST = A_ZM0 + 11,  // co_nowego.h
   A_EKRAN_WYLACZ, A_DOTYK_BLOK, A_DZIAL0, A_DZIAL_OST = A_DZIAL0 + 5,  // DZIAL0 + dział ustawień
-  A_UST_REK, A_REK_HIST_CZYSC, A_REK_OT, A_REK_HTTP, A_REK_HTTP0,
+  A_UST_REK, A_REK_HIST_CZYSC, A_REK_OT, A_REK_DOM, A_REK_HTTP, A_REK_HTTP0,
   // niżej każda pozycja to początek grupy numerów
   A_ZDALNY0 = A_REK_HTTP0 + 5,  // + przycisk na ekranie "Dom z daleka"
   A_DOM = A_ZDALNY0 + 6, A_DOM_SERWIS, A_DOM_PIN, A_DOM_WYLOGUJ, A_DOM_BLOKADA, A_DOM_DZIECI, A_DOM_WSPOLNE,  // domownicy.h
@@ -72,7 +72,7 @@ enum Akcja {
   A_DOM_IMIE0 = A_PANEL_N0 + 9, A_DOM_KASUJ0 = A_DOM_IMIE0 + 6,
   A_GLOWNY0 = A_DOM_KASUJ0 + 6, // + co pokazuje ekran główny (Glowny w uklad.h)
   A_ROLA0 = A_GLOWNY0 + 3,         // + funkcja modułu
-  A_SZCZ0 = A_ROLA0 + 4,           // + własny czujnik: wykres i szczegóły
+  A_SZCZ0 = A_ROLA0 + 6,           // + własny czujnik: wykres i szczegóły
   A_NAZWA_CZ0 = A_SZCZ0 + 6, A_GLOWNY_CZ0 = A_NAZWA_CZ0 + 6,
   A_BUDZIK0 = A_GLOWNY_CZ0 + 6, A_BUDZIK_WL0 = A_BUDZIK0 + 5,
   A_SIEC0 = A_BUDZIK_WL0 + 5, A_SIEC_USUN0 = A_SIEC0 + 8,
@@ -89,7 +89,7 @@ enum Akcja {
   A_LICZNIKI, A_LIC_OTW0, A_LIC_PROF0 = A_LIC_OTW0 + 2, A_LIC_U0 = A_LIC_PROF0 + 13, A_LIC_D0 = A_LIC_U0 + 20,
   A_LIC_PROFILE = A_LIC_D0 + 4, A_LIC_UST, A_LIC_WYK, A_LIC_SYG, A_LIC_SYG_ZERUJ, A_LIC_ZERUJ, A_LIC_PLUS, A_LIC_MINUS, A_LIC_COFNIJ, A_LIC_KAL,
   A_LIC_KAL_START, A_LIC_WAGA, A_LIC_GPS, A_LIC_KAL_ZAPISZ, A_LIC_WPISZ, A_LIC_TANK, A_LIC_PELNA, A_LIC_CZESC, A_LIC_POPRAW, A_LIC_ZOSTAW,
-  A_LIC_TEST, A_LIC_T_CZAS0, A_LIC_T_STOP = A_LIC_T_CZAS0 + 7, A_LIC_T_NOWY, A_LIC_T_NAZWA, A_LIC_OST
+  A_LIC_TEST, A_LIC_T_CZAS0, A_LIC_T_STOP = A_LIC_T_CZAS0 + 7, A_LIC_T_NOWY, A_LIC_T_NAZWA, A_LIC_DRUGI, A_LIC_OST
 };
 
 // zwykłe ustawienie trzymane w strukturze programu (bez encji Home Assistanta - oszczędność RAM)

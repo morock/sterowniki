@@ -51,6 +51,8 @@ interval:
           lic_we.tick(millis(), d, m);
           lic_test_tick(millis(), koc.czas_ok ? (uint32_t) koc.teraz : 0);
           if (id(ekran) >= E_LICZNIK && id(ekran) <= E_LICTEST) odswiez_podrzedna();
+          else if (id(ekran) == 0 && id(widok) == 0) lic_gl_odswiez(), sam_odswiez();
+          sam_krok(millis());
   - interval: 20s
     then:
       - lambda: |-

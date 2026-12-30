@@ -24,7 +24,7 @@ enum LicZrodlo : uint8_t { LZ_IO35, LZ_IO27, LZ_IO22, LZ_EKSP, LZ_KLAWISZ, LZ_IN
 enum LicSposob : uint8_t { LS_IMPULSY, LS_CZAS, LS_WTRYSK, LS_PRACA, LS_INA, LS_ILE };
 enum LicJedn : uint8_t { LJ_LITRY, LJ_MASA, LJ_M3, LJ_DROGA, LJ_KWH, LJ_SZT, LJ_GODZ, LJ_AH, LJ_ILE };  // te listy są w pamięci modułu: nowe pozycje tylko na końcu
 
-static const char *const LP_TXT[LP_ILE] = {"Wylaczony", "Webasto", "Pojazd", "Generator", "Kociol", "Palnik", "Woda", "Gaz", "Prad", "Odleglosc", "Reczny +1", "Wlasny", "Miernik INA"};
+static const char *const LP_TXT[LP_ILE] = {"Wylaczony", "Webasto", "Pojazd", "Generator", "Kociol", "Palnik", "Woda", "Gaz", "Prad", "Odleglosc", "Klikacz +1", "Wlasny", "Miernik INA"};
 static const char *const LZ_TXT[LZ_ILE] = {"IO35", "IO27", "IO22", "ekspander", "klawisz +1", "INA kanal 1", "INA kanal 2", "INA kanal 3"};
 static const char *const LS_TXT[LS_ILE] = {"impulsy", "czas sygnalu", "wtrysk", "godziny pracy", "miernik"};
 static const char *const LJ_TXT[LJ_ILE] = {"ml / l", "g / kg", "l / m3", "mm / m / km", "Wh / kWh", "sztuki", "godziny", "mAh / Ah"};

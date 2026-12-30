@@ -30,6 +30,7 @@
 
 namespace kolaj {
 
+enum Funkcja : uint8_t { F_ROLA, F_LICZNIK, F_SAMOCHOD };
 enum Glowny : uint8_t { G_ZEGAR, G_ODCZYT, G_WLASNY };
 enum PrawaZegara : uint8_t { Z_AUTO, Z_CZUJNIKI, Z_POGODA, Z_MODULY, Z_BUDZIKI, Z_ILE };
 static const char *const PRAWA_TXT[Z_ILE] = {"auto", "czujniki", "pogoda", "moduly", "budziki"};
@@ -44,7 +45,7 @@ struct EkrUst {
   uint32_t magic;
   uint8_t glowny, odczyt;      // odczyt = rola wybranego modułu
   uint8_t prawa, czujnik;      // czujnik główny 0..5, 255 = pierwszy działający
-  uint8_t bud_glos, bud_mel, drzemka, rez;  // drzemka w minutach, 0 = 10
+  uint8_t bud_glos, bud_mel, drzemka, fun;  // drzemka w minutach, 0 = 10; fun: v0.87, funkcja modułu bez roli w sieci
   Budzik bud[BUDZIKOW];
   char nazwa[20], opis[32];
   char miasto[24];             // pogoda z internetu
