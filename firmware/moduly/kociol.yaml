@@ -2315,7 +2315,7 @@ script:
             case A_CAN_WL: case A_CAN_ZAPIS: case A_CAN_ZNAK: case A_CAN_STRONA: case A_CAN_ZMIANY: case A_CAN_SAM: can_akcja(a); return;
             #endif
             case A_RUCH: kui.skad = id(ekran); otworz(E_RUCH); return;
-            case A_RUCH_KAL: case A_RUCH_N: case A_RUCH_ODWR: case A_RUCH_POZIOM: case A_RUCH_OBROC: ruch_akcja(a); return;
+            case A_RUCH_KAL: case A_RUCH_N: case A_RUCH_ODWR: case A_RUCH_POZIOM: case A_RUCH_OBROC: case A_RUCH_DRUGI: ruch_akcja(a); return;
             #endif
             case A_REK_OT: otworz(E_REK_OT); return;
             case A_SIECWYK: kui.skad = id(ekran); otworz(E_SIECWYK); return;

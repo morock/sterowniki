@@ -274,3 +274,6 @@ pusta kalibracja (uszkodzony albo slaby styk)	empty calibration (faulty or bad c
 Gdy IO27 i IO22 zajmuja inne czujniki: IO35 na zlaczu P3 (na zmiane z CAN i licznikiem) albo IO4 po wylutowaniu diody LED. Trzeba wybrac recznie.	When IO27 and IO22 are used by other sensors: IO35 on connector P3 (either GPS or CAN or a counter) or IO4 after removing the LED. Select it by hand.
 IO35 zajmuje CAN albo licznik	IO35 is used by CAN or a counter
 IO35 zajmuje GPS: zmien mu pin	IO35 is used by GPS: change its pin
+Kompas: 	Compass: 
+, zmien na 	, change to 
+Drugi kompas nie odpowiada	The other compass is not responding

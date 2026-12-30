@@ -32,6 +32,7 @@ Program awaryjny 1.1 (Mobilna1)
 
 v0.90 - 2026-12-30 (testowa)
   - GPS takze na IO35 (zlacze P3), na zmiane z CAN i licznikiem.
+  - Dwa kompasy naraz: wybor, kazdy z wlasna kalibracja.
 
 v0.89 - 2026-12-30 (testowa)
   - Nasluch CAN w aucie przez VP230: podglad na ekranie i stronie /can, zapis na karte SD.

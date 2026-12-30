@@ -77,6 +77,7 @@ inline const char *buduj_ruch(lv_obj_t *l) {
     static const Przycisk P[3] = {{"Kalibruj", A_RUCH_KAL, 0}, {"Polnoc / GPS", A_RUCH_N, 0}, {"Odwroc", A_RUCH_ODWR, 0}};
     u_menu(l, P, 3, 28, F12);
   }
+  if (ruch.drugi()) u_przycisk_szer(l, (std::string(TL("Kompas: ")) + ruch.uklad() + TL(", zmien na ") + ruch.drugi()).c_str(), LV_EVENT_CLICKED, A_RUCH_DRUGI, 0, F12);
   if (ruch.zyro()) {
     static const Przycisk P[2] = {{"Tu jest poziom", A_RUCH_POZIOM, 0}, {"Obroc przod", A_RUCH_OBROC, 0}};
     u_menu(l, P, 2, 28, F12);
@@ -119,6 +120,7 @@ inline void odswiez_ruch() {
 inline void ruch_akcja(int a) {
   ruch.wynik = nullptr;
   if (a == A_RUCH_KAL) ruch.kalibracja();
+  else if (a == A_RUCH_DRUGI) ruch.zmien();
   else if (a == A_RUCH_N) {
     float k = 0;
     #ifdef Z_GPS

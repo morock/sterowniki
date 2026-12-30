@@ -25,13 +25,31 @@ class Ruch {
   bool odwrocony() const { return z_.odwr; }
   bool na_pinie(int io) const { return jest() && (z_.sda == io || z_.scl == io); }
   int sda() const { return z_.sda; }
-  const char *uklad() const { return z_.mag == KP_HMC ? "HMC5883L" : z_.mag == KP_QMCP ? "QMC5883P" : "QMC5883L"; }
+  const char *uklad() const { return nazwa_(z_.mag); }
+  // v0.90: dwa kompasy różnych typów na tych samych przewodach (np. GY-271 i płytka GPS); każdy ma własną kalibrację
+  const char *drugi() const { return kompas() && nast_() ? nazwa_(nast_()) : nullptr; }
+  void zmien() {
+    const uint8_t t = drugi() ? nast_() : 0;
+    if (!t) return;
+    MiekkieI2C m(z_.sda, z_.scl);
+    if (!kompas_start(m, (KompasTyp) t)) {
+      widac_[t] = false, zwrot++, wynik = "Drugi kompas nie odpowiada";
+      return;
+    }
+    schowaj_(), wyjmij_(t);
+    kalibruje = false, kier = NAN, zwrot++;
+    zapisz_();
+    koc.log(pogoda::K_OK, std::string(TL("Kompas: ")) + uklad());
+  }
 
   void start() {
     CzujnikBme::obok = [](int io) { return ruch_pin(io); };
     size_t r = sizeof(z_);
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_urz", NVS_READONLY, &h) == ESP_OK) {
+      r = sizeof(k_);
+      if (nvs_get_blob(h, "kompasy", k_, &r) != ESP_OK || r != sizeof(k_)) for (auto &x : k_) x = {};
+      r = sizeof(z_);
       if (nvs_get_blob(h, "ruch", &z_, &r) != ESP_OK || r != sizeof(z_) || z_.wersja != 1) z_ = {};
       nvs_close(h);
     }
@@ -79,10 +97,12 @@ class Ruch {
     const bool g = !t && mpu_poznaj(m, adres);
     if (!t && !g) return 0;
     if (jest() && (z_.sda != d || z_.scl != c)) return t ? 1 : 2;  // drugi komplet na innych pinach: zostaje pierwszy
+    if (t && !widac_[t]) widac_[t] = true, zwrot++;
+    if (t && ok_m_ && z_.mag != t) return 1;  // drugi kompas czeka na wybór, pracuje pierwszy
     if ((t && ok_m_ && z_.mag == t) || (g && ok_z_ && z_.mpu == adres)) return t ? 1 : 2;
     if (t ? !kompas_start(m, t) : !mpu_start(m, adres)) return t ? 1 : 2;
     const bool nowe = z_.sda != d || z_.scl != c || (t ? z_.mag != t : z_.mpu != adres);
-    if (t && z_.mag != t) z_.kal_ok = 0, z_.kal = {}, z_.kor = 0;
+    if (t && z_.mag != t) schowaj_(), wyjmij_(t);
     if (nowe && (z_.sda != d || z_.scl != c) && !jest()) z_.mag = KP_BRAK, z_.mpu = 0;
     z_.wersja = 1, z_.sda = d, z_.scl = c;
     if (t) z_.mag = t, ok_m_ = true;
@@ -125,6 +145,7 @@ class Ruch {
 
   #ifdef POKAZ_WWW
   void udawaj(bool k, bool g) {
+    widac_[KP_HMC] = k && g;
     zwrot++;
     z_.mag = k ? KP_QMC : KP_BRAK, z_.mpu = g ? 0x68 : 0, z_.kal_ok = 1, z_.sda = 27, z_.scl = 22, ok_m_ = k, ok_z_ = g;
     kier = k ? 128 : NAN;
@@ -162,6 +183,7 @@ class Ruch {
     if (!d || d == c || !wolny_(d) || !wolny_(c)) return false;
     MiekkieI2C m(d, c);
     bool jest = false;
+    if (z_.mag && !ok_m_ && m.jest(kompas_adres((KompasTyp) z_.mag))) jest |= przyjmij(m, d, c, kompas_adres((KompasTyp) z_.mag)) > 0;  // wybrany ma pierwszeństwo
     for (uint8_t x : {(uint8_t) 0x1E, (uint8_t) 0x0D, (uint8_t) 0x2C, (uint8_t) 0x68, (uint8_t) 0x69})
       if (m.jest(x)) jest |= przyjmij(m, d, c, x) > 0;
     return jest;
@@ -178,6 +200,7 @@ class Ruch {
     for (int i = 0; i < 2; i++)
       if (moj_(i) && !pogoda::czujniki.gps(i) && !bme.na_pinie(pogoda::czujniki.io(i))) pogoda::czujniki.oddaj(i);
     ok_m_ = ok_z_ = kalibruje = false;
+    for (bool &w : widac_) w = false;
     kier = p.przod = p.bok = NAN;
     zwrot++;
     koc.log(pogoda::K_UWAGA, TL("Kompas / zyroskop: brak odpowiedzi"));
@@ -185,9 +208,30 @@ class Ruch {
   void zapisz_() {
     nvs_handle_t h;
     if (pogoda::pamiec.otworz("kolaj_urz", NVS_READWRITE, &h) != ESP_OK) return;
+    schowaj_();
+    nvs_set_blob(h, "kompasy", k_, sizeof(k_));
     if (nvs_set_blob(h, "ruch", &z_, sizeof(z_)) == ESP_OK) nvs_commit(h);
     nvs_close(h);
   }
+  struct Kal {
+    KompasKal kal;
+    float kor = 0;
+    uint8_t ok = 0, odwr = 0, wolne[2] = {};
+  };
+  static const char *nazwa_(uint8_t t) { return t == KP_HMC ? "HMC5883L" : t == KP_QMCP ? "QMC5883P" : "QMC5883L"; }
+  uint8_t nast_() const {  // następny widoczny kompas po bieżącym
+    for (int i = 1; i < 3; i++) {
+      const uint8_t t = (z_.mag - 1 + i) % 3 + 1;
+      if (widac_[t]) return t;
+    }
+    return 0;
+  }
+  void schowaj_() {
+    if (z_.mag && z_.mag < 4) k_[z_.mag] = {z_.kal, z_.kor, z_.kal_ok, z_.odwr};
+  }
+  void wyjmij_(uint8_t t) { z_.mag = t, z_.kal = k_[t].kal, z_.kor = k_[t].kor, z_.kal_ok = k_[t].ok, z_.odwr = k_[t].odwr, sx_ = sy_ = NAN; }
+  Kal k_[4];
+  bool widac_[4] = {};
   Zapis z_;
   KompasZbior zb_;
   bool ok_m_ = false, ok_z_ = false;
