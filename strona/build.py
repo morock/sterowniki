@@ -45,6 +45,7 @@ PLIKI = {
     "demo": ("demo.html", "demo.html"),
     "instalacja": ("instalacja.html", "install.html"),
     "instrukcje": ("instrukcje.html", "guides.html"),
+    "czujniki": ("czujniki.html", "sensors.html"),
     "obudowy": ("obudowy.html", "cases.html"),
     "plany": ("plany.html", "roadmap.html"),
     "wesprzyj": ("wesprzyj.html", "support.html"),
@@ -54,10 +55,10 @@ PLIKI = {
 # pozycje menu (klucz, który zostaje podświetlony też dla podstron)
 MENU = ["plytki", "instrukcje", "obudowy", "wiedza", "aplikacje", "instalacja", "plany", "wesprzyj"]
 NADRZEDNA = {"pogodynka": "aplikacje", "rekuperacja": "aplikacje", "kociol": "aplikacje", "radio": "aplikacje",
-             "pogodynka7": "aplikacje", "moduly28": "aplikacje", "demo": "aplikacje"}
+             "pogodynka7": "aplikacje", "moduly28": "aplikacje", "czujniki": "plytki", "demo": "aplikacje"}
 # przycisk „Dalej” na dole strony
 DALEJ = {
-    "plytki": "wiedza", "wiedza": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
+    "czujniki": "instrukcje", "plytki": "czujniki", "wiedza": "aplikacje", "aplikacje": "instalacja", "pogodynka": "rekuperacja",
     "rekuperacja": "kociol", "kociol": "radio", "radio": "pogodynka7", "pogodynka7": "moduly28", "moduly28": "instalacja", "instalacja": "plany", "plany": "wesprzyj",
 }
 # stare adresy -> nowe (tylko PL, strona była wcześniej tylko po polsku)
@@ -69,7 +70,7 @@ JEZYKI = {
         "menu": {"plytki": "Płytki", "instrukcje": "Instrukcje", "obudowy": "Obudowy", "wiedza": "Wiedza", "aplikacje": "Aplikacje", "instalacja": "Instalacja",
                  "plany": "Plany", "wesprzyj": "Wesprzyj", "start": "Start",
                  "pogodynka": "Pogodynka", "rekuperacja": "Rekuperacja", "kociol": "Kocioł", "radio": "Radio",
-                 "pogodynka7": "Pogodynka 7\"", "moduly28": "Moduły 2,8\"",
+                 "pogodynka7": "Pogodynka 7\"", "moduly28": "Moduły 2,8\"", "czujniki": "Moduły i czujniki",
                  "zmiany": "Co nowego"},
         "tytuly": {
             "start": ("Bociek – otwarte sterowniki dla domu na ESP32",
@@ -86,6 +87,7 @@ JEZYKI = {
             "demo": ("Demo modułu z ekranem – Bociek", "Poklikaj ekran modułu Bociek 2,8\" w przeglądarce: kocioł, rekuperacja, zegar i akwarium."),
             "instalacja": ("Instalacja z przeglądarki – Bociek", "Wgraj Boćka na płytkę prosto z przeglądarki i ustaw Wi-Fi."),
             "instrukcje": ("Instrukcje do modułów – Bociek", "Instrukcja krok po kroku do każdej płytki: wgranie programu, Wi-Fi, podłączenie czujników, obsługa i pomoc."),
+            "czujniki": ("Moduły i czujniki do ESP32 – Bociek", "LCD 20x4, PCF8574, MCP23017, INA3221, AM312, radio 433 MHz, LTC3780: zdjęcia, możliwości, podłączenie do CYD 2,8\" i schematy."),
             "obudowy": ("Kreator obudowy – Bociek", "Dobierz obudowę do druku 3D do swojej płytki i dodatków."),
             "plany": ("Plany rozwoju – Bociek", "Co dalej w projekcie Bociek."),
             "wesprzyj": ("Wesprzyj projekt – Bociek", "Jak pomóc w rozwoju darmowego projektu Bociek."),
@@ -108,7 +110,7 @@ JEZYKI = {
         "menu": {"plytki": "Boards", "instrukcje": "Guides", "obudowy": "Cases", "wiedza": "Know-how", "aplikacje": "Apps", "instalacja": "Install",
                  "plany": "Roadmap", "wesprzyj": "Support", "start": "Home",
                  "pogodynka": "Weather station", "rekuperacja": "Ventilation", "kociol": "Boiler", "radio": "Radio",
-                 "pogodynka7": "Weather station 7\"", "moduly28": "2.8\" modules",
+                 "pogodynka7": "Weather station 7\"", "moduly28": "2.8\" modules", "czujniki": "Add-on modules",
                  "zmiany": "What's new"},
         "tytuly": {
             "start": ("Bociek – open-source home controllers for ESP32",
@@ -125,6 +127,7 @@ JEZYKI = {
             "demo": ("Module screen demo – Bociek", "Click through the screen of a 2.8\" Bociek module in your browser: boiler, ventilation, clock and aquarium."),
             "instalacja": ("Install from your browser – Bociek", "Flash Bociek to your board straight from the browser and set up Wi-Fi."),
             "instrukcje": ("Module guides – Bociek", "Step-by-step guide for every board: installing, Wi-Fi, wiring sensors, everyday use and troubleshooting."),
+            "czujniki": ("Add-on modules and sensors for ESP32 – Bociek", "20x4 LCD, PCF8574, MCP23017, INA3221, AM312, 433 MHz radio, LTC3780: photos, features, wiring to the CYD 2.8\" board and diagrams."),
             "obudowy": ("Case finder – Bociek", "Find a 3D-printed case for your board and extras."),
             "plany": ("Roadmap – Bociek", "What is next for Bociek."),
             "wesprzyj": ("Support the project – Bociek", "How to help the free Bociek project grow."),
@@ -365,6 +368,63 @@ def instrukcje_html(j):
     return "\n".join(out)
 
 
+KOLORY = {"V": "#e5484d", "5": "#f08c00", "G": "#868e96", "D": "#3b82f6", "C": "#d4a106", "S": "#2f9e44"}
+
+
+def schemat_svg(s, j, en, tytul):
+    """Schemat połączeń: bloki obok siebie, przewody między sąsiednimi blokami."""
+    e = lambda x: html.escape(en.get(x, x) if j == "en" else x)
+    B, PRZERWA, W = 170, 80, 26
+    wys = 58 + W * max(max(len(b[1]), len(b[2])) for b in s["bloki"])
+    szer = len(s["bloki"]) * B + (len(s["bloki"]) - 1) * PRZERWA
+    y = lambda L, p: 54 + W * L.index(p)
+    o = [f'<svg viewBox="0 0 {szer} {wys}" style="min-width:{int(szer * .8)}px;max-width:{int(szer * 1.25)}px" role="img" aria-label="{html.escape(tytul)}">']
+    for n in range(len(s["bloki"]) - 1):
+        druty = [d for d in s["druty"] if d[0] == n]
+        for _, a, b, k in druty:
+            x1, x2 = n * (B + PRZERWA) + B, (n + 1) * (B + PRZERWA)
+            y1, y2 = y(s["bloki"][n][2], a), y(s["bloki"][n + 1][1], b)
+            o.append(f'<path d="M{x1} {y1}C{x1 + 40} {y1} {x2 - 40} {y2} {x2} {y2}" fill="none" stroke="{KOLORY[k]}" stroke-width="3" stroke-linejoin="round"/>')
+    for n, (naz, lewe, prawe) in enumerate(s["bloki"]):
+        x = n * (B + PRZERWA)
+        o.append(f'<rect x="{x + 1}" y="1" width="{B - 2}" height="{wys - 2}" rx="10" class="sch-blok"/><text x="{x + B / 2}" y="24" text-anchor="middle" class="sch-tyt">{html.escape(naz[j == "en"])}</text>')
+        for strona_, piny in ((0, lewe), (1, prawe)):
+            for p in piny:
+                px = x + B * strona_
+                o.append(f'<circle cx="{px + (-5 if strona_ else 5)}" cy="{y(piny, p)}" r="4" class="sch-pin"/><text x="{px + (-15 if strona_ else 15)}" y="{y(piny, p) + 4}" text-anchor="{"end" if strona_ else "start"}">{e(p)}</text>')
+    return "".join(o) + "</svg>"
+
+
+def czujniki_html(j):
+    """Strona Moduły i czujniki: z czujniki.json."""
+    D = json.loads((KATALOG / "czujniki.json").read_text(encoding="utf-8"))
+    T, en = D["teksty"][j], D["piny_en"]
+    e = html.escape
+    tx = lambda v: e(v[j] if isinstance(v, dict) else v)
+    lista = lambda L, t="ul": f"<{t}>" + "".join(f"<li>{tx(v)}</li>" for v in L) + f"</{t}>"
+    zdj = lambda p: f"{{{{root}}}}img/{p}.webp"
+    out = ['<div class="choices" id="wybor-instrukcji" data-moduly>']
+    out += [f'<a class="choice z-foto" href="#{m["id"]}"><img src="{zdj(m["img"].split()[0])}" alt="" loading="lazy" width="160" height="120"><b>{tx(m["nazwa"])}</b><small>{e(m["model"])}</small></a>' for m in D["moduly"]]
+    out.append("</div>")
+    legenda = "".join(f'<span><i style="background:{k}"></i>{e(n)}</span>' for k, n in zip(KOLORY.values(), T["kol"]))
+    for m in D["moduly"]:
+        foto = "".join(f'<figure class="photo"><img src="{zdj(p)}" alt="{tx(m["nazwa"])}, {e(m["model"])}: {T["tyl" if p.endswith("-tyl") else "przod"]}" width="960" height="640" loading="lazy">'
+                       f'<figcaption>{T["tyl" if p.endswith("-tyl") else "przod"].capitalize()}</figcaption></figure>' for p in m["img"].split())
+        sch = (f'<h3>{T["sch"]}</h3><div class="table-wrap schemat">{schemat_svg(m["schemat"], j, en, T["sch"] + ": " + m["model"])}</div><p class="sch-leg">{legenda}</p>') if m["schemat"] else ""
+        tab = "".join(f"<tr><td>{e(a)}</td><td>{tx(b)}</td></tr>" for a, b in m["piny"])
+        out.append(f"""<article class="instr" id="{m["id"]}">
+<div class="board-top"><h2>{tx(m["nazwa"])}</h2><span class="status {m["stan"]}">{T[m["stan"]]}</span></div><p class="board-model">{e(m["model"])}</p>
+<p>{tx(m["opis"])}</p>
+<div class="photos two">{foto}</div>
+<h3>{T["co"]}</h3>{lista(m["moze"])}
+<h3>{T["pod"]}</h3><div class="table-wrap"><table><thead><tr><th>{T["pin"]}</th><th>{T["do"]}</th></tr></thead><tbody>{tab}</tbody></table></div>
+{sch}
+<h3>{T["jak"]}</h3>{lista(m["kroki"], "ol")}
+<h3>{T["uw"]}</h3>{lista(m["uwagi"])}
+</article>""")
+    return "\n".join(out)
+
+
 def adres(jezyk, klucz, z_jezyka):
     """Adres podstrony `klucz` w języku `jezyk`, widziany ze strony w języku `z_jezyka`."""
     plik = PLIKI[klucz][0 if jezyk == "pl" else 1]
@@ -428,6 +488,7 @@ for jezyk, J in JEZYKI.items():
             "{{wiedza_rozmiary}}": wiedza_html(jezyk, "rozmiary") if klucz == "wiedza" else "",
             "{{wiedza_wpisy}}": wiedza_html(jezyk, "wpisy") if klucz == "wiedza" else "",
             "{{instrukcje}}": instrukcje_html(jezyk) if klucz == "instrukcje" else "",
+            "{{czujniki}}": czujniki_html(jezyk) if klucz == "czujniki" else "",
             "{{wiedza_stan}}": WIEDZA["stan"],
             "{{wersje_firmware}}": tabela_wersji(jezyk) if klucz == "zmiany" else "",
         }
