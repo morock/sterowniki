@@ -599,3 +599,13 @@ a.photo:hover img{filter:brightness(1.08)}
 .klikany-ruch button:disabled { opacity: .4; cursor: default; }
 .klikany-info { min-height: 1.6em; margin-top: 10px; }
 .demo-wybor .choice[hidden] { display: none; }
+
+/* Moduły i czujniki: schematy */
+.schemat { padding: 14px; }
+.schemat svg { display: block; width: 100%; height: auto; font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: var(--ink); }
+.sch-blok { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.sch-pin { fill: var(--muted); }
+.sch-tyt { font: 700 13px system-ui, sans-serif; }
+.sch-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .85rem; color: var(--muted); }
+.sch-leg i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+[data-moduly] .choice img { height: auto; aspect-ratio: 3/2; }

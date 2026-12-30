@@ -1,0 +1,1631 @@
+{
+ "_opis": "Strona Moduły i czujniki (build.py: czujniki_html). bloki: [nazwa PL, EN], piny z lewej, piny z prawej; druty: [od bloku, pin, pin następnego bloku, kolor V 3,3 V / 5 / G masa / D SDA / C SCL / S sygnał].",
+ "teksty": {
+  "pl": {
+   "ok": "działa",
+   "test": "w testach",
+   "plan": "w planach",
+   "co": "Co potrafi",
+   "pod": "Podłączenie",
+   "pin": "Pin modułu",
+   "do": "Dokąd",
+   "sch": "Schemat",
+   "jak": "Krok po kroku",
+   "uw": "Uwaga",
+   "przod": "przód",
+   "tyl": "tył",
+   "kol": [
+    "3,3 V",
+    "5 V i więcej",
+    "masa",
+    "SDA",
+    "SCL",
+    "sygnał"
+   ]
+  },
+  "en": {
+   "ok": "works",
+   "test": "in testing",
+   "plan": "planned",
+   "co": "What it can do",
+   "pod": "Wiring",
+   "pin": "Module pin",
+   "do": "Connects to",
+   "sch": "Diagram",
+   "jak": "Step by step",
+   "uw": "Note",
+   "przod": "front",
+   "tyl": "back",
+   "kol": [
+    "3.3 V",
+    "5 V and above",
+    "ground",
+    "SDA",
+    "SCL",
+    "signal"
+   ]
+  }
+ },
+ "piny_en": {
+  "styk 1": "contact 1",
+  "styk 2": "contact 2",
+  "styk": "contact",
+  "wspólny": "common",
+  "bateria +": "battery +",
+  "odbiornik +": "load +",
+  "minusy": "minuses",
+  "wejście": "input",
+  "wyjście": "output",
+  "masa": "ground",
+  "+ (bezpiecznik)": "+ (fuse)"
+ },
+ "moduly": [
+  {
+   "id": "lcd2004",
+   "img": "modul-lcd2004-przod modul-lcd2004-tyl",
+   "stan": "ok",
+   "nazwa": {
+    "pl": "Ekran LCD 20×4",
+    "en": "20×4 LCD"
+   },
+   "model": "LCD 2004 + HW-61 (PCF8574), I²C",
+   "opis": {
+    "pl": "Duży, czytelny ekran tekstowy: 4 linie po 20 znaków. Z tyłu ma przylutowaną płytkę I²C, więc wystarczą cztery przewody.",
+    "en": "A large, easy-to-read text display: 4 lines of 20 characters. An I²C board is soldered on the back, so four wires are enough."
+   },
+   "moze": [
+    {
+     "pl": "Drugi ekran modułu 2,8\": zegar, temperatury i stan domu",
+     "en": "A second screen for the 2.8\" module: clock, temperatures and home status"
+    },
+    {
+     "pl": "Ekran sterownika KC868-A16",
+     "en": "The screen of the KC868-A16 controller"
+    },
+    {
+     "pl": "Kontrast ustawia niebieski potencjometr z tyłu",
+     "en": "Contrast is set with the blue trimmer on the back"
+    }
+   ],
+   "piny": [
+    [
+     "GND",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ],
+    [
+     "VCC",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "SDA",
+     "IO27"
+    ],
+    [
+     "SCL",
+     "IO22"
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "CYD 2,8\" · CN1",
+       "CYD 2.8\" · CN1"
+      ],
+      [],
+      [
+       "3.3V",
+       "GND",
+       "IO27",
+       "IO22"
+      ]
+     ],
+     [
+      [
+       "HW-61 + LCD",
+       "HW-61 + LCD"
+      ],
+      [
+       "VCC",
+       "GND",
+       "SDA",
+       "SCL"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "3.3V",
+      "VCC",
+      "V"
+     ],
+     [
+      0,
+      "GND",
+      "GND",
+      "G"
+     ],
+     [
+      0,
+      "IO27",
+      "SDA",
+      "D"
+     ],
+     [
+      0,
+      "IO22",
+      "SCL",
+      "C"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Odłącz zasilanie płytki i połącz przewody według schematu.",
+     "en": "Disconnect power and wire it as in the diagram."
+    },
+    {
+     "pl": "Włącz zasilanie, dotknij: Ustawienia → Czujniki, bateria → Podłączone → lupa. Moduł sam szuka układu na IO27 i IO22, także gdy SDA i SCL są zamienione.",
+     "en": "Power on and tap: Settings → Sensors, battery → Connected → magnifier. The module looks for the chip on IO27 and IO22, also with SDA and SCL swapped."
+    },
+    {
+     "pl": "Dotknij znalezionego ekspandera i wybierz „Sprawdź, czy to LCD” (od 0.94 najpierw trzeba go odblokować przytrzymaniem). Gdy na ekranie pojawi się napis, potwierdź.",
+     "en": "Tap the expander found and choose “Check if it is an LCD” (from 0.94 unlock it first by holding). When text appears on the display, confirm."
+    },
+    {
+     "pl": "Nie widać liter albo widać same prostokąty? Powoli obracaj niebieski potencjometr.",
+     "en": "No letters, or only solid blocks? Turn the blue trimmer slowly."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Zasilaj z 3,3 V. Przy 5 V płytka podciąga SDA i SCL do 5 V, a ESP32 tego nie toleruje.",
+     "en": "Power it from 3.3 V. At 5 V the board pulls SDA and SCL up to 5 V, which the ESP32 does not tolerate."
+    },
+    {
+     "pl": "U nas działa z 3,3 V. Jeśli Twój egzemplarz jest zbyt blady, potrzebuje 5 V i konwertera poziomów I²C.",
+     "en": "Ours works at 3.3 V. If yours is too faint, it needs 5 V and an I²C level shifter."
+    }
+   ]
+  },
+  {
+   "id": "lcd1602",
+   "img": "modul-lcd16 modul-lcd16-tyl",
+   "stan": "test",
+   "nazwa": {
+    "pl": "Płytka I²C do ekranu LCD",
+    "en": "I²C board for LCD screens"
+   },
+   "model": "LC Technology LCD1602",
+   "opis": {
+    "pl": "Przylutowana do ekranu LCD 16×2 albo 20×4 zamienia 16 pinów na cztery przewody.",
+    "en": "Soldered to a 16×2 or 20×4 LCD, it turns 16 pins into four wires."
+   },
+   "moze": [
+    {
+     "pl": "Pasuje do typowych ekranów z rzędem 16 pinów",
+     "en": "Fits common displays with a single row of 16 pins"
+    },
+    {
+     "pl": "Sterowanie podświetleniem i regulacja kontrastu",
+     "en": "Backlight control and contrast trimmer"
+    }
+   ],
+   "piny": [
+    [
+     "GND",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ],
+    [
+     "SCL",
+     "IO22"
+    ],
+    [
+     "SDA",
+     "IO27"
+    ],
+    [
+     "VCC",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "CYD 2,8\" · CN1",
+       "CYD 2.8\" · CN1"
+      ],
+      [],
+      [
+       "3.3V",
+       "GND",
+       "IO27",
+       "IO22"
+      ]
+     ],
+     [
+      [
+       "Płytka I²C",
+       "I²C board"
+      ],
+      [
+       "VCC",
+       "GND",
+       "SDA",
+       "SCL"
+      ],
+      [
+       "1–16"
+      ]
+     ],
+     [
+      [
+       "Ekran LCD",
+       "LCD screen"
+      ],
+      [
+       "1–16"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "3.3V",
+      "VCC",
+      "V"
+     ],
+     [
+      0,
+      "GND",
+      "GND",
+      "G"
+     ],
+     [
+      0,
+      "IO27",
+      "SDA",
+      "D"
+     ],
+     [
+      0,
+      "IO22",
+      "SCL",
+      "C"
+     ],
+     [
+      1,
+      "1–16",
+      "1–16",
+      "S"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Przylutuj płytkę do ekranu: otwór 1 do pinu 1 (VSS), otwór 16 do pinu 16.",
+     "en": "Solder the board to the display: hole 1 to pin 1 (VSS), hole 16 to pin 16."
+    },
+    {
+     "pl": "Odłącz zasilanie płytki i połącz przewody według schematu.",
+     "en": "Disconnect power and wire it as in the diagram."
+    },
+    {
+     "pl": "Włącz zasilanie, dotknij: Ustawienia → Czujniki, bateria → Podłączone → lupa. Moduł sam szuka układu na IO27 i IO22, także gdy SDA i SCL są zamienione.",
+     "en": "Power on and tap: Settings → Sensors, battery → Connected → magnifier. The module looks for the chip on IO27 and IO22, also with SDA and SCL swapped."
+    },
+    {
+     "pl": "Dalej tak samo jak przy ekranie LCD 20×4.",
+     "en": "Then continue as with the 20×4 LCD."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Kolejność pinów jest inna niż w HW-61: GND, SCL, SDA, VCC. Patrz na napisy, nie na kolory przewodów.",
+     "en": "The pin order differs from the HW-61: GND, SCL, SDA, VCC. Follow the labels, not wire colours."
+    },
+    {
+     "pl": "Tego egzemplarza jeszcze nie sprawdziliśmy z ekranem.",
+     "en": "We have not tested this one with a display yet."
+    }
+   ]
+  },
+  {
+   "id": "pcf8574",
+   "img": "modul-hw171 modul-hw171-tyl",
+   "stan": "test",
+   "nazwa": {
+    "pl": "Ekspander 8 pinów",
+    "en": "8-pin expander"
+   },
+   "model": "PCF8574T (HW-171), I²C",
+   "opis": {
+    "pl": "Dodaje 8 pinów, gdy na płytce z ekranem brakuje wolnych. Dobry na styki drzwi, przyciski i czujnik zalania.",
+    "en": "Adds 8 pins when the display board runs out. Good for door contacts, buttons and a leak sensor."
+   },
+   "moze": [
+    {
+     "pl": "8 wejść z własnymi nazwami, widocznych na ekranie i w Home Assistancie",
+     "en": "8 named inputs, shown on the screen and in Home Assistant"
+    },
+    {
+     "pl": "Kilka modułów na tych samych przewodach: czarno-żółte zworki A0–A2 zmieniają adres (0x20–0x27)",
+     "en": "Several modules on the same wires: jumpers A0–A2 change the address (0x20–0x27)"
+    },
+    {
+     "pl": "Przekaźniki z ekranu: w przygotowaniu",
+     "en": "Relays from the screen: coming"
+    }
+   ],
+   "piny": [
+    [
+     "VCC",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "GND",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ],
+    [
+     "SDA",
+     "IO27"
+    ],
+    [
+     "SCL",
+     "IO22"
+    ],
+    [
+     "P0–P7",
+     {
+      "pl": "styki, drugi przewód do GND",
+      "en": "contacts, other wire to GND"
+     }
+    ],
+    [
+     "INT",
+     {
+      "pl": "niepodłączone",
+      "en": "not connected"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "CYD 2,8\" · CN1",
+       "CYD 2.8\" · CN1"
+      ],
+      [],
+      [
+       "3.3V",
+       "GND",
+       "IO27",
+       "IO22"
+      ]
+     ],
+     [
+      [
+       "HW-171",
+       "HW-171"
+      ],
+      [
+       "VCC",
+       "GND",
+       "SDA",
+       "SCL"
+      ],
+      [
+       "P0",
+       "P1",
+       "GND"
+      ]
+     ],
+     [
+      [
+       "Styk drzwi, przycisk",
+       "Door contact, button"
+      ],
+      [
+       "styk 1",
+       "styk 2",
+       "wspólny"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "3.3V",
+      "VCC",
+      "V"
+     ],
+     [
+      0,
+      "GND",
+      "GND",
+      "G"
+     ],
+     [
+      0,
+      "IO27",
+      "SDA",
+      "D"
+     ],
+     [
+      0,
+      "IO22",
+      "SCL",
+      "C"
+     ],
+     [
+      1,
+      "P0",
+      "styk 1",
+      "S"
+     ],
+     [
+      1,
+      "P1",
+      "styk 2",
+      "S"
+     ],
+     [
+      1,
+      "GND",
+      "wspólny",
+      "G"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Odłącz zasilanie płytki i połącz przewody według schematu.",
+     "en": "Disconnect power and wire it as in the diagram."
+    },
+    {
+     "pl": "Włącz zasilanie, dotknij: Ustawienia → Czujniki, bateria → Podłączone → lupa. Moduł sam szuka układu na IO27 i IO22, także gdy SDA i SCL są zamienione.",
+     "en": "Power on and tap: Settings → Sensors, battery → Connected → magnifier. The module looks for the chip on IO27 and IO22, also with SDA and SCL swapped."
+    },
+    {
+     "pl": "Dotknij PCF8574 na liście i wybierz „Wejścia”. Zewrzyj styk: noga, która zmieniła się na 0, to właśnie ta. Dotknij jej i nadaj nazwę.",
+     "en": "Tap PCF8574 on the list and choose “Inputs”. Close the contact: the pin that changed to 0 is the one. Tap it and give it a name."
+    },
+    {
+     "pl": "Uruchom moduł ponownie, żeby nowe wejście pojawiło się w Home Assistancie.",
+     "en": "Restart the module so the new input appears in Home Assistant."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "MCP23017 używa tych samych adresów. Gdy podłączasz oba, na jednym przestaw A0.",
+     "en": "The MCP23017 uses the same addresses. When you connect both, change A0 on one of them."
+    },
+    {
+     "pl": "Czujników DHT22 nie da się przez niego odczytać, bo jest za wolny.",
+     "en": "It is too slow to read DHT22 sensors."
+    }
+   ]
+  },
+  {
+   "id": "mcp23017",
+   "img": "modul-mcpz modul-mcpz-tyl",
+   "stan": "test",
+   "nazwa": {
+    "pl": "Ekspander 16 pinów",
+    "en": "16-pin expander"
+   },
+   "model": "MCP23017 (QYF-881), I²C",
+   "opis": {
+    "pl": "Dodaje 16 pinów i mocniejsze wyjścia niż PCF8574. Nasz wybór do przekaźników.",
+    "en": "Adds 16 pins with stronger outputs than the PCF8574. Our pick for relays."
+   },
+   "moze": [
+    {
+     "pl": "Do 14 wejść: PA0–PA6 i PB0–PB6 (PA7 i PB7 tylko jako wyjścia)",
+     "en": "Up to 14 inputs: PA0–PA6 and PB0–PB6 (PA7 and PB7 are outputs only)"
+    },
+    {
+     "pl": "Przekaźniki włączane z ekranu i z Home Assistanta: w przygotowaniu",
+     "en": "Relays switched from the screen and Home Assistant: coming"
+    },
+    {
+     "pl": "Do 8 czujników DHT22: w przygotowaniu, jeszcze nie działa na płytce",
+     "en": "Up to 8 DHT22 sensors: coming, not working on hardware yet"
+    }
+   ],
+   "piny": [
+    [
+     "VCC",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "GND",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ],
+    [
+     "SCL",
+     "IO22"
+    ],
+    [
+     "SDA",
+     "IO27"
+    ],
+    [
+     "RST",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "ITA, ITB",
+     {
+      "pl": "niepodłączone",
+      "en": "not connected"
+     }
+    ],
+    [
+     "PA0–PA7, PB0–PB7",
+     {
+      "pl": "wejścia i wyjścia",
+      "en": "inputs and outputs"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "CYD 2,8\" · CN1",
+       "CYD 2.8\" · CN1"
+      ],
+      [],
+      [
+       "3.3V",
+       "GND",
+       "IO27",
+       "IO22"
+      ]
+     ],
+     [
+      [
+       "MCP23017",
+       "MCP23017"
+      ],
+      [
+       "VCC",
+       "RST",
+       "GND",
+       "SDA",
+       "SCL"
+      ],
+      [
+       "PA0",
+       "GND"
+      ]
+     ],
+     [
+      [
+       "Styk drzwi, przycisk",
+       "Door contact, button"
+      ],
+      [
+       "styk",
+       "wspólny"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "3.3V",
+      "VCC",
+      "V"
+     ],
+     [
+      0,
+      "GND",
+      "GND",
+      "G"
+     ],
+     [
+      0,
+      "IO27",
+      "SDA",
+      "D"
+     ],
+     [
+      0,
+      "IO22",
+      "SCL",
+      "C"
+     ],
+     [
+      0,
+      "3.3V",
+      "RST",
+      "V"
+     ],
+     [
+      1,
+      "PA0",
+      "styk",
+      "S"
+     ],
+     [
+      1,
+      "GND",
+      "wspólny",
+      "G"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Odłącz zasilanie płytki i połącz przewody według schematu.",
+     "en": "Disconnect power and wire it as in the diagram."
+    },
+    {
+     "pl": "Włącz zasilanie, dotknij: Ustawienia → Czujniki, bateria → Podłączone → lupa. Moduł sam szuka układu na IO27 i IO22, także gdy SDA i SCL są zamienione.",
+     "en": "Power on and tap: Settings → Sensors, battery → Connected → magnifier. The module looks for the chip on IO27 and IO22, also with SDA and SCL swapped."
+    },
+    {
+     "pl": "Dotknij MCP23017 na liście i wybierz „Wejścia”. Dalej jak przy PCF8574.",
+     "en": "Tap MCP23017 on the list and choose “Inputs”. Then as with the PCF8574."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Zasilaj z 3,3 V, wtedy SDA i SCL są bezpieczne dla ESP32.",
+     "en": "Power it from 3.3 V, so SDA and SCL are safe for the ESP32."
+    },
+    {
+     "pl": "Adres zmieniają małe pola A0–A2 z prawej strony układu.",
+     "en": "The address is set by the small A0–A2 pads to the right of the chip."
+    }
+   ]
+  },
+  {
+   "id": "mcp-czarny",
+   "img": "modul-mcpc modul-mcpc-tyl",
+   "stan": "plan",
+   "nazwa": {
+    "pl": "Ekspander 16 pinów, mała płytka",
+    "en": "16-pin expander, small board"
+   },
+   "model": "MCP23017 / MCP23S17",
+   "opis": {
+    "pl": "Ta sama płytka bywa sprzedawana z dwoma układami: MCP23017 (I²C) albo MCP23S17 (SPI). Bociek obsługuje tylko pierwszy.",
+    "en": "The same board is sold with two chips: MCP23017 (I²C) or MCP23S17 (SPI). Bociek supports only the first one."
+   },
+   "moze": [
+    {
+     "pl": "Z układem MCP23017 działa tak samo jak zielona płytka powyżej",
+     "en": "With an MCP23017 it works just like the green board above"
+    },
+    {
+     "pl": "Piny A0–A2 wyprowadzone na bok, więc adres ustawiasz przewodem",
+     "en": "Pins A0–A2 are on the edge, so the address is set with a wire"
+    }
+   ],
+   "piny": [
+    [
+     "VCC",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "GND",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ],
+    [
+     "SCL/SCK",
+     "IO22"
+    ],
+    [
+     "SDA/SI",
+     "IO27"
+    ],
+    [
+     "RESET",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "A0, A1, A2",
+     {
+      "pl": "masa (adres 0x20)",
+      "en": "ground (address 0x20)"
+     }
+    ],
+    [
+     "NC/SO, NC/CS",
+     {
+      "pl": "niepodłączone",
+      "en": "not connected"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "CYD 2,8\" · CN1",
+       "CYD 2.8\" · CN1"
+      ],
+      [],
+      [
+       "3.3V",
+       "GND",
+       "IO27",
+       "IO22"
+      ]
+     ],
+     [
+      [
+       "MCP23017",
+       "MCP23017"
+      ],
+      [
+       "VCC",
+       "RESET",
+       "GND",
+       "A0–A2",
+       "SDA/SI",
+       "SCL/SCK"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "3.3V",
+      "VCC",
+      "V"
+     ],
+     [
+      0,
+      "GND",
+      "GND",
+      "G"
+     ],
+     [
+      0,
+      "IO27",
+      "SDA/SI",
+      "D"
+     ],
+     [
+      0,
+      "IO22",
+      "SCL/SCK",
+      "C"
+     ],
+     [
+      0,
+      "3.3V",
+      "RESET",
+      "V"
+     ],
+     [
+      0,
+      "GND",
+      "A0–A2",
+      "G"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Przeczytaj napis na układzie. „MCP23017” to I²C, „MCP23S17” to SPI.",
+     "en": "Read the marking on the chip. “MCP23017” is I²C, “MCP23S17” is SPI."
+    },
+    {
+     "pl": "Odłącz zasilanie płytki i połącz przewody według schematu.",
+     "en": "Disconnect power and wire it as in the diagram."
+    },
+    {
+     "pl": "Włącz zasilanie, dotknij: Ustawienia → Czujniki, bateria → Podłączone → lupa. Moduł sam szuka układu na IO27 i IO22, także gdy SDA i SCL są zamienione.",
+     "en": "Power on and tap: Settings → Sensors, battery → Connected → magnifier. The module looks for the chip on IO27 and IO22, also with SDA and SCL swapped."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Naszego egzemplarza jeszcze nie sprawdziliśmy.",
+     "en": "We have not tested ours yet."
+    }
+   ]
+  },
+  {
+   "id": "ina3221",
+   "img": "modul-ina modul-ina-tyl",
+   "stan": "ok",
+   "nazwa": {
+    "pl": "Miernik prądu, 3 kanały",
+    "en": "3-channel power meter"
+   },
+   "model": "INA3221, I²C",
+   "opis": {
+    "pl": "Mierzy napięcie i prąd trzech urządzeń naraz. Pokazuje baterię modułu albo pobór dowolnego urządzenia do 26 V.",
+    "en": "Measures voltage and current of three devices at once. Shows the module's battery or the consumption of any device up to 26 V."
+   },
+   "moze": [
+    {
+     "pl": "Napięcie, prąd i moc na ekranie i w Home Assistancie",
+     "en": "Voltage, current and power on the screen and in Home Assistant"
+    },
+    {
+     "pl": "Procent baterii i czas pracy",
+     "en": "Battery percentage and run time"
+    },
+    {
+     "pl": "Do ok. 1,6 A na kanał z rezystorami R100, jak na zdjęciu",
+     "en": "Up to about 1.6 A per channel with R100 resistors, as pictured"
+    }
+   ],
+   "piny": [
+    [
+     "VS",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "GND",
+     {
+      "pl": "masa, wspólna z mierzonym urządzeniem",
+      "en": "ground, shared with the measured device"
+     }
+    ],
+    [
+     "SCL",
+     "IO22"
+    ],
+    [
+     "SDA",
+     "IO27"
+    ],
+    [
+     "VIN1+",
+     {
+      "pl": "plus baterii",
+      "en": "battery plus"
+     }
+    ],
+    [
+     "VIN1−",
+     {
+      "pl": "plus odbiornika",
+      "en": "load plus"
+     }
+    ],
+    [
+     "VPU, PV, CRI, WAR, TC",
+     {
+      "pl": "niepodłączone",
+      "en": "not connected"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "CYD 2,8\" · CN1",
+       "CYD 2.8\" · CN1"
+      ],
+      [],
+      [
+       "3.3V",
+       "GND",
+       "IO27",
+       "IO22"
+      ]
+     ],
+     [
+      [
+       "INA3221",
+       "INA3221"
+      ],
+      [
+       "VS",
+       "GND",
+       "SDA",
+       "SCL"
+      ],
+      [
+       "VIN1+",
+       "VIN1−",
+       "GND"
+      ]
+     ],
+     [
+      [
+       "Bateria i odbiornik",
+       "Battery and load"
+      ],
+      [
+       "bateria +",
+       "odbiornik +",
+       "minusy"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "3.3V",
+      "VS",
+      "V"
+     ],
+     [
+      0,
+      "GND",
+      "GND",
+      "G"
+     ],
+     [
+      0,
+      "IO27",
+      "SDA",
+      "D"
+     ],
+     [
+      0,
+      "IO22",
+      "SCL",
+      "C"
+     ],
+     [
+      1,
+      "VIN1+",
+      "bateria +",
+      "5"
+     ],
+     [
+      1,
+      "VIN1−",
+      "odbiornik +",
+      "5"
+     ],
+     [
+      1,
+      "GND",
+      "minusy",
+      "G"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Odłącz zasilanie płytki i połącz przewody według schematu.",
+     "en": "Disconnect power and wire it as in the diagram."
+    },
+    {
+     "pl": "Miernik wstaw w przewód plusowy: bateria → VIN1+, VIN1− → odbiornik.",
+     "en": "Put the meter in the positive wire: battery → VIN1+, VIN1− → load."
+    },
+    {
+     "pl": "Włącz zasilanie, dotknij: Ustawienia → Czujniki, bateria → Podłączone → lupa. Moduł sam szuka układu na IO27 i IO22, także gdy SDA i SCL są zamienione.",
+     "en": "Power on and tap: Settings → Sensors, battery → Connected → magnifier. The module looks for the chip on IO27 and IO22, also with SDA and SCL swapped."
+    },
+    {
+     "pl": "Prąd ma zły znak? Zamień VIN+ z VIN− albo włącz „odwrotnie” w ustawieniach miernika.",
+     "en": "Wrong sign? Swap VIN+ and VIN− or turn on “reversed” in the meter settings."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Kanały mają wspólną masę i mierzą tylko w przewodzie plusowym. Do 230 V się nie nadaje.",
+     "en": "The channels share a ground and measure only in the positive wire. Not for mains voltage."
+    },
+    {
+     "pl": "Na innych egzemplarzach bywają rezystory R010 albo R005, wtedy trzeba zmienić ustawienie.",
+     "en": "Other boards may carry R010 or R005 resistors; then change the setting."
+    }
+   ]
+  },
+  {
+   "id": "am312",
+   "img": "modul-am",
+   "stan": "test",
+   "nazwa": {
+    "pl": "Czujnik ruchu",
+    "en": "Motion sensor"
+   },
+   "model": "AM312",
+   "opis": {
+    "pl": "Mały czujnik ruchu na podczerwień. Zapala ekran, gdy ktoś podejdzie.",
+    "en": "A small infrared motion sensor. It wakes the screen when someone comes near."
+   },
+   "moze": [
+    {
+     "pl": "Zapalanie ekranu po wykryciu ruchu",
+     "en": "Waking the screen on motion"
+    },
+    {
+     "pl": "Czujnik ruchu w Home Assistancie, np. do światła w korytarzu",
+     "en": "A motion sensor in Home Assistant, e.g. for hallway light"
+    },
+    {
+     "pl": "Działa z 3,3 V, wyjście bezpieczne dla ESP32",
+     "en": "Runs from 3.3 V, output safe for the ESP32"
+    }
+   ],
+   "piny": [
+    [
+     "+",
+     {
+      "pl": "3,3 V (złącze CN1)",
+      "en": "3.3 V (connector CN1)"
+     }
+    ],
+    [
+     "OUT",
+     {
+      "pl": "IO35 (złącze P3)",
+      "en": "IO35 (connector P3)"
+     }
+    ],
+    [
+     "−",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "CYD 2,8\" · CN1, P3",
+       "CYD 2.8\" · CN1, P3"
+      ],
+      [],
+      [
+       "3.3V (CN1)",
+       "IO35 (P3)",
+       "GND"
+      ]
+     ],
+     [
+      [
+       "AM312",
+       "AM312"
+      ],
+      [
+       "+",
+       "OUT",
+       "−"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "3.3V (CN1)",
+      "+",
+      "V"
+     ],
+     [
+      0,
+      "IO35 (P3)",
+      "OUT",
+      "S"
+     ],
+     [
+      0,
+      "GND",
+      "−",
+      "G"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Odłącz zasilanie płytki i połącz przewody według schematu.",
+     "en": "Disconnect power and wire it as in the diagram."
+    },
+    {
+     "pl": "Zwolnij IO35: wyłącz GPS, licznik i nasłuch CAN, jeśli z niego korzystają.",
+     "en": "Free IO35: turn off GPS, the counter and CAN listening if they use it."
+    },
+    {
+     "pl": "Ustawienia → Czujniki, bateria → Wejścia → „Dodaj czujnik ruchu na IO35”.",
+     "en": "Settings → Sensors, battery → Inputs → “Add a motion sensor on IO35”."
+    },
+    {
+     "pl": "Odczekaj około minuty, aż czujnik się rozgrzeje, i pomachaj ręką.",
+     "en": "Wait about a minute for the sensor to warm up, then wave your hand."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Czujnika nie da się wykryć automatycznie, trzeba go dodać ręcznie.",
+     "en": "The sensor cannot be detected automatically, add it by hand."
+    },
+    {
+     "pl": "Na złączu P3 nie ma 3,3 V, dlatego plus bierzemy z CN1.",
+     "en": "Connector P3 has no 3.3 V, so take the plus from CN1."
+    }
+   ]
+  },
+  {
+   "id": "rx470",
+   "img": "modul-rx470 modul-rx470-tyl",
+   "stan": "plan",
+   "nazwa": {
+    "pl": "Odbiornik radiowy 433 MHz",
+    "en": "433 MHz radio receiver"
+   },
+   "model": "RX470C-V01",
+   "opis": {
+    "pl": "Nowszy, czuły odbiornik pilotów z kwarcem i anteną sprężynką. Pracuje z 3,3 V, więc pasuje wprost do ESP32.",
+    "en": "A newer, sensitive remote-control receiver with a crystal and a spring antenna. Runs from 3.3 V, so it fits the ESP32 directly."
+   },
+   "moze": [
+    {
+     "pl": "Odbiór zwykłych pilotów do lamp i gniazdek",
+     "en": "Receives ordinary lamp and socket remotes"
+    },
+    {
+     "pl": "Dalszy zasięg niż MX-RM-5V",
+     "en": "Longer range than the MX-RM-5V"
+    }
+   ],
+   "piny": [
+    [
+     "GND",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ],
+    [
+     "DATA",
+     {
+      "pl": "sygnał, 2 połączone piny; w planach IO35",
+      "en": "signal, 2 joined pins; planned for IO35"
+     }
+    ],
+    [
+     "VCC",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "ANT",
+     {
+      "pl": "antena sprężynka",
+      "en": "spring antenna"
+     }
+    ]
+   ],
+   "schemat": null,
+   "kroki": [
+    {
+     "pl": "Przylutuj antenę sprężynkę do pola ANT.",
+     "en": "Solder the spring antenna to the ANT pad."
+    },
+    {
+     "pl": "Obsługa w programie na płytki z ekranem jest w planach. Schemat dodamy po sprawdzeniu.",
+     "en": "Support in the display-board program is planned. We will add a diagram once tested."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Kolejność pinów sprawdź na swojej płytce, bywa różna.",
+     "en": "Check the pin order on your board, it varies."
+    }
+   ]
+  },
+  {
+   "id": "tx433",
+   "img": "modul-tx470 modul-tx470-tyl",
+   "stan": "plan",
+   "nazwa": {
+    "pl": "Nadajnik 433 MHz z kwarcem",
+    "en": "433 MHz transmitter with a crystal"
+   },
+   "model": "433.92 MHz (13.56 MHz × 32)",
+   "opis": {
+    "pl": "Para do RX470C. Kwarc pilnuje częstotliwości, więc nadaje dokładniej niż FS1000A.",
+    "en": "The partner for the RX470C. The crystal keeps the frequency, so it is more accurate than the FS1000A."
+   },
+   "moze": [
+    {
+     "pl": "Włączanie lamp i gniazdek na pilota",
+     "en": "Switching remote-controlled lamps and sockets"
+    }
+   ],
+   "piny": [
+    [
+     "−",
+     {
+      "pl": "masa",
+      "en": "ground"
+     }
+    ],
+    [
+     "+",
+     {
+      "pl": "3,3 V",
+      "en": "3.3 V"
+     }
+    ],
+    [
+     "DAT",
+     {
+      "pl": "sygnał; w planach IO4",
+      "en": "signal; planned for IO4"
+     }
+    ],
+    [
+     "EN",
+     {
+      "pl": "włączenie nadajnika",
+      "en": "transmitter enable"
+     }
+    ],
+    [
+     "OUT",
+     {
+      "pl": "antena sprężynka",
+      "en": "spring antenna"
+     }
+    ]
+   ],
+   "schemat": null,
+   "kroki": [
+    {
+     "pl": "Przylutuj antenę do pola OUT.",
+     "en": "Solder the antenna to the OUT pad."
+    },
+    {
+     "pl": "Obsługa w programie jest w planach.",
+     "en": "Support in the program is planned."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Bez anteny nadajnik prawie nie działa.",
+     "en": "Without an antenna the transmitter barely works."
+    },
+    {
+     "pl": "Używaj go tylko do własnych lamp i gniazdek, nie do bram, zamków ani ogrzewania.",
+     "en": "Use it only for your own lamps and sockets, not for gates, locks or heating."
+    }
+   ]
+  },
+  {
+   "id": "fs1000a",
+   "img": "modul-fs modul-fs-tyl modul-mx modul-mx-tyl",
+   "stan": "test",
+   "nazwa": {
+    "pl": "Zestaw radiowy 433 MHz",
+    "en": "433 MHz radio pair"
+   },
+   "model": "FS1000A + MX-RM-5V",
+   "opis": {
+    "pl": "Najtańsza para: mały nadajnik i odbiornik z zieloną cewką. Do sterownika KC868-A16.",
+    "en": "The cheapest pair: a small transmitter and a receiver with a green coil. For the KC868-A16 controller."
+   },
+   "moze": [
+    {
+     "pl": "Odbiór pilotów na KC868-A16: sprawdzony",
+     "en": "Receiving remotes on the KC868-A16: tested"
+    },
+    {
+     "pl": "Nadawanie: jeszcze niesprawdzone",
+     "en": "Transmitting: not tested yet"
+    }
+   ],
+   "piny": [
+    [
+     "FS1000A: DATA, VCC, GND",
+     {
+      "pl": "sygnał, 5 V, masa",
+      "en": "signal, 5 V, ground"
+     }
+    ],
+    [
+     "MX-RM-5V: VCC, DATA, DATA, GND",
+     {
+      "pl": "5 V, sygnał (dwa piny połączone), masa",
+      "en": "5 V, signal (two joined pins), ground"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "MX-RM-5V",
+       "MX-RM-5V"
+      ],
+      [],
+      [
+       "VCC",
+       "DATA",
+       "GND"
+      ]
+     ],
+     [
+      [
+       "Dzielnik 10 k + 20 k",
+       "Divider 10 k + 20 k"
+      ],
+      [
+       "5 V",
+       "wejście",
+       "masa"
+      ],
+      [
+       "wyjście",
+       "masa"
+      ]
+     ],
+     [
+      [
+       "Płytka ESP32",
+       "ESP32 board"
+      ],
+      [
+       "GPIO",
+       "GND"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "VCC",
+      "5 V",
+      "5"
+     ],
+     [
+      0,
+      "DATA",
+      "wejście",
+      "S"
+     ],
+     [
+      0,
+      "GND",
+      "masa",
+      "G"
+     ],
+     [
+      1,
+      "wyjście",
+      "GPIO",
+      "S"
+     ],
+     [
+      1,
+      "masa",
+      "GND",
+      "G"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Na KC868-A16 podłącz moduły do gniazd radiowych. Przed wgrywaniem programu po USB wyjmij je.",
+     "en": "On the KC868-A16 plug the modules into the radio headers. Remove them before flashing over USB."
+    },
+    {
+     "pl": "Na gołym ESP32 odbiornik potrzebuje dzielnika: 10 kΩ od DATA do GPIO i 20 kΩ od GPIO do masy.",
+     "en": "On a bare ESP32 the receiver needs a divider: 10 kΩ from DATA to GPIO and 20 kΩ from GPIO to ground."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Odbiornik pracuje z 5 V i podaje na wyjściu do 5 V. Nie łącz go wprost z ESP32.",
+     "en": "The receiver runs from 5 V and outputs up to 5 V. Do not connect it directly to an ESP32."
+    }
+   ]
+  },
+  {
+   "id": "ltc3780",
+   "img": "modul-ltc modul-ltc-tyl",
+   "stan": "plan",
+   "nazwa": {
+    "pl": "Przetwornica napięcia",
+    "en": "Voltage converter"
+   },
+   "model": "LTC3780 (HT20160504SJ)",
+   "opis": {
+    "pl": "Podnosi albo obniża napięcie, zależnie od potrzeby. Zrobi stałe 5 V z akumulatora 12 V, także przy rozruchu auta.",
+    "en": "Steps voltage up or down as needed. Makes a steady 5 V from a 12 V battery, even while the car is cranking."
+   },
+   "moze": [
+    {
+     "pl": "Zasilanie modułów w samochodzie i na działce",
+     "en": "Powering modules in a car or a cabin"
+    },
+    {
+     "pl": "Według sprzedawców: wejście 5–32 V, wyjście 1–30 V",
+     "en": "According to sellers: 5–32 V in, 1–30 V out"
+    },
+    {
+     "pl": "Regulowane napięcie, ograniczenie prądu i odcięcie przy słabym akumulatorze",
+     "en": "Adjustable voltage, current limit and low-battery cut-off"
+    }
+   ],
+   "piny": [
+    [
+     "IN+ / IN−",
+     {
+      "pl": "akumulator, przez bezpiecznik",
+      "en": "battery, through a fuse"
+     }
+    ],
+    [
+     "OUT+ / OUT−",
+     {
+      "pl": "5 V i masa płytki",
+      "en": "board 5 V and ground"
+     }
+    ],
+    [
+     "VOUT-SET",
+     {
+      "pl": "napięcie wyjściowe",
+      "en": "output voltage"
+     }
+    ],
+    [
+     "CC-SET",
+     {
+      "pl": "ograniczenie prądu",
+      "en": "current limit"
+     }
+    ],
+    [
+     "UV-SET",
+     {
+      "pl": "odcięcie przy niskim napięciu",
+      "en": "low-voltage cut-off"
+     }
+    ]
+   ],
+   "schemat": {
+    "bloki": [
+     [
+      [
+       "Akumulator 12 V",
+       "12 V battery"
+      ],
+      [],
+      [
+       "+ (bezpiecznik)",
+       "−"
+      ]
+     ],
+     [
+      [
+       "LTC3780",
+       "LTC3780"
+      ],
+      [
+       "IN+",
+       "IN−"
+      ],
+      [
+       "OUT+",
+       "OUT−"
+      ]
+     ],
+     [
+      [
+       "Moduł 5 V",
+       "5 V module"
+      ],
+      [
+       "5 V",
+       "GND"
+      ],
+      []
+     ]
+    ],
+    "druty": [
+     [
+      0,
+      "+ (bezpiecznik)",
+      "IN+",
+      "5"
+     ],
+     [
+      0,
+      "−",
+      "IN−",
+      "G"
+     ],
+     [
+      1,
+      "OUT+",
+      "5 V",
+      "5"
+     ],
+     [
+      1,
+      "OUT−",
+      "GND",
+      "G"
+     ]
+    ]
+   },
+   "kroki": [
+    {
+     "pl": "Najpierw nie podłączaj modułu. Podłącz tylko akumulator i miernik do wyjścia.",
+     "en": "Do not connect the module yet. Connect only the battery, and a multimeter to the output."
+    },
+    {
+     "pl": "Powoli kręć VOUT-SET, aż miernik pokaże 5,0 V.",
+     "en": "Turn VOUT-SET slowly until the multimeter shows 5.0 V."
+    },
+    {
+     "pl": "Odłącz zasilanie, podłącz moduł do wyjścia i dopiero wtedy włącz.",
+     "en": "Disconnect power, connect the module to the output, and only then switch on."
+    }
+   ],
+   "uwagi": [
+    {
+     "pl": "Fabrycznie ustawione napięcie może być dużo wyższe niż 5 V i spalić moduł.",
+     "en": "The factory setting may be far above 5 V and destroy the module."
+    },
+    {
+     "pl": "Naszej przetwornicy jeszcze nie sprawdziliśmy z modułami. Program nią nie steruje.",
+     "en": "We have not tested ours with the modules yet. The program does not control it."
+    }
+   ]
+  }
+ ]
+}
