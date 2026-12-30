@@ -1101,6 +1101,12 @@ interval:
             if (!sen_opisany) {
               sen_opisany = true;
               #ifdef PELNY_POBOR
+              #ifdef PLYTKA35R
+              if (bat_sen.test == 2) {  // v0.86: test z miernikiem w innym module, wyniki są tam
+                bat_sen.test = 0;
+                koc.log(K_INFO, TL("Test poboru gotowy"));
+              }
+              #endif
               if (bat_sen.test) {  // moduł właśnie wstał z krótkiego snu na końcu pełnego testu poboru
                 bat_sen.test = 0;
                 pobor.w.ma[P_GLEBOKI] = bat_sen.prad;
@@ -1245,6 +1251,14 @@ interval:
               }
               const auto wynik = pobor.tick(ms, bezczynny, prad, pogoda::sd.ok());
               const int e = pobor.etap;
+              #ifdef PLYTKA35R
+              if (pobor.zewn && e >= 0 && e == etap) {  // automat jasności i krótka melodia nie mogą zmienić długiego etapu
+                static uint32_t gra = 0;
+                if (e <= P_CIEMNY) swiec(e == P_EKRAN100 ? 1 : e == P_EKRAN50 ? 0.5f : e == P_EKRAN10 ? 0.1f : 0);
+                if (e == P_GLOSNIK && ms - gra > 6000) gra = ms, dzwieki.graj(30, "pobor:d=1,o=5,b=60:c,e,g,c,e,g");
+              }
+              if (pobor.zewn && e != etap && e >= 0) ESP_LOGI("pobor", "etap %d: %s", e, POBOR_TXT[e]);
+              #endif
               if (e != etap) {
                 if (etap < 0) esp_wifi_get_ps(&ps);
                 pobor_pracuj(e == P_NADAJE ? 1 : e == P_PROCESOR ? 2 : 0);
@@ -1263,6 +1277,24 @@ interval:
                   dzwieki.graj(30, "pobor:d=1,o=5,b=60:c,e,g,c,e,g");
                 }
                 if (e == P_BEZ_KARTY) pogoda::sd.odmontuj();
+                #ifdef PLYTKA35R
+                if (e == P_LEKKI && pobor.zewn) {  // ok. 64 s lekkiego snu w kawałkach (watchdog), potem 90 s głębokiego
+                  for (int k = 0; k < 4; k++) {
+                    App.feed_wdt();
+                    gpio_hold_en(SEN_PODSWIETLENIE);
+                    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+                    esp_sleep_enable_timer_wakeup(16 * 1000000ULL);
+                    esp_light_sleep_start();
+                    gpio_hold_dis(SEN_PODSWIETLENIE);
+                  }
+                  App.feed_wdt();
+                  App.run_safe_shutdown_hooks();
+                  App.run_powerdown_hooks();
+                  bat_sen = {};
+                  bat_sen.test = 2;
+                  sen_start();
+                }
+                #endif
                 if (e == P_LEKKI) {
                   App.feed_wdt();
                   pobor.wpisz(millis(), bateria.lekki_sen());

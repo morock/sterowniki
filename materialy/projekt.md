@@ -173,6 +173,8 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   Nie dawać `-Wa,--text-section-literals` w `build_flags`: zmienia też asembler ESP-IDF.
 - **Piny miernika (v0.85, `szukaj_` w `bateria.h`):** IO23 z IO19 / IO22, potem całe złącze CN1 (IO27, IO22), zawsze w obu kolejnościach, tylko gdy na pinie nie ma DHT22, GPS ani licznika. BMP280 może być na tej samej parze.
   Do 0.84 na CN1 znajdowało go tylko ręczne Szukaj, a po zgubieniu już nie wracał. Test: `narzedzia/test_miernik_piny.cpp`.
+- **Test poboru z miernikiem w innym module (v0.86, na razie tylko 35r):** badany moduł zasilany przez INA innego modułu, akcja API `test_poboru(sekundy)`: 13 etapów z `pobor.h` po tyle sekund (po dotknięciu koniec),
+  potem 4 × 16 s lekkiego snu i 90 s głębokiego. Wartości czyta się z logu `bateria` modułu z miernikiem (co 10 s), etapy po czasie, bo od „bez Wi-Fi” badany moduł jest poza siecią.
 - **Nauka baterii (v0.48, `ogniwo.h`):** pojemność, opór, krzywa napięcia, cykle i testy, tylko z INA219 / INA3221. Zapis w NVS `kolaj_bat`/`nauka`; zmiana rozmiaru `BatNauka`
   zeruje naukę, więc nowe pola dodawać rozważnie. Miernik widzi prąd baterii, nie ładowarki: część prądu ładowarki bierze sam moduł. Logikę sprawdza `narzedzia/test_ogniwo.cpp` (symulowane ogniwo).
 - **Aktualizacja ze strony** (`nowosci.h`, tylko wersja publiczna): ESPHome uruchamia `on_update_available` tylko przy przejściu w stan "jest aktualizacja", po błędzie już nie,

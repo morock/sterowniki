@@ -10,6 +10,18 @@ static void sprawdz(bool ok, const char *co) {
 }
 static std::string czas(int m) { return std::to_string(m / 60) + " h"; }
 int main() {
+  {  // v0.86: miernik w innym module - brak własnego prądu nie przerywa, etapy trwają podany czas
+    PelnyTest z;
+    z.start(0, 60000);
+    bool nic = true;
+    for (uint32_t s = 1; s < 60; s++) nic &= z.tick(s * 1000, s * 1000 + 5000, NAN, true) == PelnyTest::TRWA && z.etap == 0;
+    sprawdz(nic, "miernik obok: pierwszy etap trwa minute");
+    uint32_t s = 60;
+    for (; z.trwa() && z.etap < P_LEKKI && s < 2000; s++) z.tick(s * 1000, s * 1000 + 5000, NAN, true);
+    sprawdz(z.etap == P_LEKKI && s >= 780 && s <= 800, "miernik obok: 13 etapow po minucie, potem sen");
+    z.start(0, 60000);
+    sprawdz(z.tick(10000, 100, NAN, true) == PelnyTest::DOTYK, "miernik obok: dotyk przerywa");
+  }
   static const float MA[P_ILE] = {280, 200, 145, 130, 124, 210, 90, 60, 95, 85, 72, 75, 59, 14, 6.5f};
   PelnyTest t;
   uint32_t ms = 100000;

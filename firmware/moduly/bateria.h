@@ -82,7 +82,7 @@ inline void pobor_dodaj(int st, float ma) {
   bat_pobor.ma[st] += (ma - bat_pobor.ma[st]) / n;
 }
 inline uint64_t sen_us() {  // na ile zasnąć
-  if (bat_sen.test) return PelnyTest::SEN_S * 1000000ULL;
+  if (bat_sen.test) return (bat_sen.test == 2 ? 90 : PelnyTest::SEN_S) * 1000000ULL;  // 2 = mierzy inny moduł
   if (!bat_sen.oszcz) return 600ULL * 1000000ULL;
   return osz_drzemka(::time(nullptr), bat_sen.pobudka, bat_sen.kontrola, bat_sen.adres != 0) * 1000000ULL;
 }

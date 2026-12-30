@@ -31,8 +31,10 @@ class PelnyTest {
   enum Koniec { TRWA, NASTEPNY, DOTYK, LADOWARKA };
   PoborWynik w{};
   int etap = -1;
+  uint32_t zewn = 0;  // v0.86: prąd mierzy inny moduł; długość etapu w ms, 0 = własny miernik
 
-  void start(uint32_t ms) {
+  void start(uint32_t ms, uint32_t zewn_ms = 0) {
+    zewn = zewn_ms;
     w.magic = MAGIC;
     w.czas = 0;
     for (float &x : w.ma) x = NAN;
@@ -47,10 +49,10 @@ class PelnyTest {
   Koniec tick(uint32_t ms, uint32_t bezczynny, float i, bool jest_karta) {
     if (!trwa() || etap >= P_LEKKI) return TRWA;
     if (ms - start_ > 3000 && bezczynny + 1500 < ms - start_) return etap = -1, DOTYK;
-    bez_ = std::isnan(i) || i < 3 ? bez_ + 1 : 0;  // pojedynczy zły odczyt nie przerywa
+    bez_ = !zewn && (std::isnan(i) || i < 3) ? bez_ + 1 : 0;  // pojedynczy zły odczyt nie przerywa
     if (bez_ >= 3) return etap = -1, LADOWARKA;
-    if (ms - od_ >= USTALA && !bez_) suma_ += i, ile_++;
-    if (ms - od_ < ETAP) return TRWA;
+    if (!zewn && ms - od_ >= USTALA && !bez_) suma_ += i, ile_++;
+    if (ms - od_ < (zewn ? zewn : ETAP)) return TRWA;
     wpisz(ms, ile_ ? suma_ / ile_ : NAN);
     if ((etap == P_KARTA || etap == P_BEZ_KARTY) && !jest_karta) etap++;
     return NASTEPNY;
