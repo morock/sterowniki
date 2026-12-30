@@ -287,3 +287,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - **30.12, 0.87 (gałąź, kanał testowy):** Licznik i Samochód jako funkcje modułu z własnym ekranem głównym, uporządkowany ekran „Funkcja modułu” (jeden Rekuperator, kocioł w „Co liczymy”), 35r czuwa zamiast spać. Ekrany obejrzane w emulatorze, na płytkach niesprawdzone.
 - 30.12: 0.87 w kanale testowym (28p) i na 35r. Na stronę dodana obudowa CYD 2,8" z UPS 2×18650 (`materialy/obudowa-cyd-ups`), jeszcze niesprawdzona wydrukiem.
 - **30.12, 0.88 (gałąź):** BMP180 i dwa czujniki ciśnienia naraz, kompas GY-271, żyroskop MPU6050 (ekran „Kompas i przechył”, klawisz w Samochodzie), ciśnienie na ekranach głównych. Przeliczenia sprawdzone testami, ekrany w emulatorze; z prawdziwymi czujnikami niesprawdzone.
+- 30.12: 0.88 za zgodą właściciela do kanału testowego (tylko 28p). Do sprawdzenia na Mobilna1: BMP180 i BMP280 razem, kompas i jego kalibracja.
