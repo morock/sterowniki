@@ -24,7 +24,6 @@ godziny	hours
 %.1f szt	%.1f pcs
 szt	pcs
 IO%d jest zajete	IO%d is in use
-ekspander nie odpowiada	expander not responding
 za duzo zaklocen na wejsciu	too much noise on input
 sprawdz	check
 Licznik %d: wylaczony	Meter %d: off
@@ -526,3 +525,9 @@ W Home Assistancie nowe czujniki pojawia sie po restarcie modulu.	New sensors sh
 Odczyty dobre: %u, zle: %u. Probka co %u us.	Good readings: %u, bad: %u. Sample every %u us.
 Czujnik milczy: sprawdz zasilanie i przewod DATA.	The sensor is silent: check power and the DATA wire.
 Zaklocony odczyt: krotszy przewod albo mocniejszy rezystor (4,7 k do 3.3V).	Disturbed reading: use a shorter wire or a stronger resistor (4.7 k to 3.3V).
+piny zajete przez GPS albo licznik	pins used by GPS or the counter
+ekspander nie nadaza: daj rezystor 4,7 k miedzy SDA i 3.3V	expander cannot keep up: add a 4.7 k resistor between SDA and 3.3V
+ekspander: zaklocony zapis	expander: disturbed write
+Probka co %u us, SDA %.1f us. 	Sample every %u us, SDA %.1f us. 
+Inne nogi milcza.	Other pins are silent.
+Zle odczyty:	Bad readings:

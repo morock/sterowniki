@@ -88,8 +88,34 @@ async def _api(u, awaryjny=False):
             pass
 
 
+def _www(u):
+    import requests
+    from requests.auth import HTTPDigestAuth
+
+    r = requests.get(f"http://{u['adres']}/events", stream=True, timeout=8, auth=HTTPDigestAuth("admin", u["haslo"]))
+    od = time.time()
+    for w in r.iter_lines(chunk_size=256):
+        m = re.search(r'"value":"(Bociek [^"]* v[0-9][^"]*)"', w.decode("utf-8", "replace"))
+        if m:
+            return m.group(1)
+        if time.time() - od > 8:
+            break
+    return ""
+
+
+def _przycisk_awaryjny(u):
+    import requests
+    from requests.auth import HTTPDigestAuth
+
+    r = requests.post(f"http://{u['adres']}/button/Tryb%20awaryjny/press", data="", timeout=8, auth=HTTPDigestAuth("admin", u["haslo"]))
+    if r.status_code != 200:
+        koniec(f"przycisk Tryb awaryjny: {r.status_code}")
+
+
 def wersja_modulu(u):
     try:
+        if not u.get("klucz_api"):  # bez klucza API czytamy ze strony modulu
+            return _www(u)
         return asyncio.run(_api(u))
     except Exception:
         return ""
@@ -111,7 +137,7 @@ def wifi(u, plik):
             return 0
 
     if tryb() != 200:
-        asyncio.run(_api(u, awaryjny=True))
+        asyncio.run(_api(u, awaryjny=True)) if u.get("klucz_api") else _przycisk_awaryjny(u)
         for _ in range(30):
             time.sleep(2)
             if tryb():

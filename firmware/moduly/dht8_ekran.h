@@ -19,6 +19,7 @@ inline void buduj_dht8(lv_obj_t *l) {
   if (!dht8.wl()) u_opis(l, "Nic tu jeszcze nie ma.");
   if (dht8.szukam) u_opis(l, "Szukam, ok. 8 sekund...", 0xFFD166);
   else if (dht8.znalazl >= 0) u_opis(l, esphome::str_sprintf("Nowych czujnikow: %d", dht8.znalazl).c_str(), dht8.znalazl ? 0x81C995 : 0xFFD166);
+  if (!dht8.szukam && dht8.znalazl >= 0 && !dht8.raport.empty()) u_opis(l, dht8.raport.c_str(), 0xC8D0D8);
   if (dht8.u.rodzaj == UW_MCP) {
     if (!dht8.szukam) u_przycisk_szer(l, "Szukaj czujnikow (przytrzymaj)", LV_EVENT_LONG_PRESSED, A_DHT8_SZUKAJ, 0x2E7D32, &lv_font_montserrat_12);
     u_opis(l, "Szukanie na chwile daje 0 na wolne nogi tego ekspandera. Odlacz od nich wszystko, co nie jest czujnikiem.", 0xFFD166);

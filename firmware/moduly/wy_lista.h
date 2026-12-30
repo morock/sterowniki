@@ -10,7 +10,7 @@
 
 namespace kolaj {
 
-enum FlagaWy : uint8_t { YF_JEDEN = 1, YF_GOTOWE = 2 };  // włącza je 1 (inaczej 0); użytkownik wybrał stan włączający
+enum FlagaWy : uint8_t { YF_JEDEN = 1, YF_GOTOWE = 2, YF_DHT11 = 4 };  // YF_DHT11: dht8_i2c.h  // włącza je 1 (inaczej 0); użytkownik wybrał stan włączający
 static const int WY_CZASOW = 6;
 static const uint32_t WY_CZAS[WY_CZASOW] = {0, 1, 10, 60, 600, 3600};  // samo gaśnie po tylu sekundach, 0 = nie
 

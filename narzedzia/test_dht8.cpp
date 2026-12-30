@@ -84,6 +84,13 @@ int main() {
   sprawdz(dht_rozbierz(b, dt, n, 2, t, h) == DW_CISZA, "wolna noga = cisza");
   for (int i = 0; i < n; i++) b[i] &= ~4;
   sprawdz(dht_rozbierz(b, dt, n, 2, t, h) == DW_CISZA, "noga zwarta do masy = cisza");
+  {
+    Czujnik c(20, 50);  // DHT11: 45 %, 23,4 C
+    c = Czujnik(0x1704 / 10.0f, 0x2D00 / 10.0f);
+    n = probkuj({c}, 18, 0.5);
+    bool d11 = false;
+    sprawdz(dht_rozbierz(b, dt, n, 0, t, h, &d11) == DW_OK && d11 && h == 45 && std::fabs(t - 23.4f) < 0.01f, "DHT11 rozpoznany");
+  }
   for (int i = 0; i < n; i++) b[i] = los();
   int ok = 0;
   for (int i = 0; i < 8; i++) ok += dht_rozbierz(b, dt, n, i, t, h) == DW_OK;

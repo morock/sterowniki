@@ -1,5 +1,6 @@
 #pragma once
 // Miernik baterii INA219 / INA3221: magistrala i zapis ustawień wspólne dla programu głównego (bateria.h) i awaryjnego.
+#include <algorithm>
 #include "driver/gpio.h"
 #include "soc/gpio_periph.h"
 #include "soc/gpio_struct.h"
@@ -76,6 +77,18 @@ class MiekkieI2C {
     int n = 0;
     esphome::InterruptLock blokada;
     GPIO.pin[scl_].pad_driver = 0;
+    // jak szybko podciąganie podnosi SDA (zegar w dole, więc nikt tego nie weźmie za START); do tego dobieramy tempo
+    GPIO.out_w1tc = 1UL << scl_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 100);
+    GPIO.out_w1tc = 1UL << sda_;
+    pauza_(esphome::arch_get_cpu_cycle_count(), 150);
+    const uint32_t r0 = esphome::arch_get_cpu_cycle_count();
+    GPIO.out_w1ts = 1UL << sda_;
+    uint32_t r1 = r0;
+    while (!(GPIO.in >> sda_ & 1) && r1 - r0 < 20 * mhz_) r1 = esphome::arch_get_cpu_cycle_count();
+    rosnie = (r1 - r0) * 100 / mhz_;
+    pis_ = std::max<uint32_t>(190, rosnie + 60);
+    const uint32_t odc = std::min<uint32_t>(230, std::max<uint32_t>(195, rosnie + 110));  // powyżej 22 us na bajt bity się zlewają
     szybki_start_();
     bool ok = szybki_bajt_(adres << 1) && szybki_bajt_(rej) && szybki_bajt_(v);
     szybki_stop_();
@@ -88,10 +101,10 @@ class MiekkieI2C {
       uint32_t ost = od;
       for (bool koniec = !ok; !koniec;) {
         uint8_t x = 0;
-        for (int i = 0; i < 8; i++) x = x << 1 | szybki_(true, 125, 195);
+        for (int i = 0; i < 8; i++) x = x << 1 | szybki_(true, 125, odc);
         const uint32_t t = esphome::arch_get_cpu_cycle_count();
         koniec = n + 1 >= ile || t - od > us * mhz_;
-        szybki_(koniec, 125, 195);
+        szybki_(koniec, 125, odc);
         const uint32_t d = (t - ost + mhz_ / 2) / mhz_;
         // reszta z zaokrąglenia przechodzi na następny bajt
         ost += d * mhz_;
@@ -102,6 +115,7 @@ class MiekkieI2C {
     GPIO.pin[scl_].pad_driver = 1;
     return n;
   }
+  uint32_t rosnie = 0;  // po strumien(): czas narastania SDA w setnych us
   static void czekaj_us(uint32_t us) { esphome::delayMicroseconds(us); }
   static void czekaj(int ms) { esphome::delay(ms); }
   bool czytaj(uint8_t adres, uint8_t rejestr, uint16_t &v) {
@@ -200,7 +214,7 @@ class MiekkieI2C {
   }
   void szybki_start_() {
     GPIO.out_w1ts = 1UL << sda_;
-    pauza_(esphome::arch_get_cpu_cycle_count(), 150);
+    pauza_(esphome::arch_get_cpu_cycle_count(), pis_);
     GPIO.out_w1ts = 1UL << scl_;
     pauza_(esphome::arch_get_cpu_cycle_count(), 80);
     GPIO.out_w1tc = 1UL << sda_;
@@ -216,10 +230,10 @@ class MiekkieI2C {
     pauza_(esphome::arch_get_cpu_cycle_count(), 150);
   }
   bool szybki_bajt_(uint8_t b) {  // zapis: dłuższy stan niski, bo dane podnosi samo podciąganie
-    for (int i = 7; i >= 0; i--) szybki_(b >> i & 1, 190, 260);
-    return !szybki_(true, 190, 260);
+    for (int i = 7; i >= 0; i--) szybki_(b >> i & 1, pis_, pis_ + 70);
+    return !szybki_(true, pis_, pis_ + 70);
   }
-  uint32_t mhz_ = 240;
+  uint32_t mhz_ = 240, pis_ = 190;
   int sda_, scl_;
   Pin a_, b_;
 };

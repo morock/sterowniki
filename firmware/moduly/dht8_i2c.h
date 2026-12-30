@@ -18,6 +18,8 @@ class Dht8 {
   DhtWynik wynik[ILE] = {};
   uint8_t co_us = 0;                      // średni odstęp próbek, do sprawdzania
   WejLista::Uklad u = {};                 // układ, na którym szukamy
+  std::string raport;                     // co wyszło z ostatniej próby szukania
+  uint32_t rosnie = 0;                    // narastanie SDA, setne us
   int szukam = 0, znalazl = -1;           // ile prób zostało; ile nowych (-1 = nie szukano)
   void (*podaj)(int i) = nullptr;         // nowy odczyt albo koniec szukania (i = -1)
 
@@ -87,6 +89,8 @@ class Dht8 {
   struct Pomiar {
     DhtWynik w = DW_CISZA;
     float t = NAN, h = NAN;
+    bool dht11 = false;
+    int stanow = 0;
   };
   static bool bank0_(const WejLista::Uklad &u) {
     #ifndef POKAZ_WWW
@@ -97,13 +101,14 @@ class Dht8 {
     return false;
   }
   // p[noga] dla nóg z maski; false = układ nie odpowiada
-  bool port_(const WejLista::Uklad &u, uint16_t maska, Pomiar *p) {
+  bool port_(const WejLista::Uklad &u, uint16_t maska, Pomiar *p, uint32_t start_us) {
     #ifdef POKAZ_WWW
     for (int i = 0; i < 16; i++)
       if (maska >> i & 1 && i % 8 < 4) p[i] = {DW_OK, 21.4f + i * 0.7f, 46.0f + i};
     return true;
     #else
-    if (WyjI2C::zajete(u)) return false;
+    rap_.clear();
+    if (WyjI2C::zajete(u)) return rap_ = TL("piny zajete przez GPS albo licznik"), false;
     for (int s = 0; s < 2; s++) {
       const uint8_t m8 = maska >> (8 * s);
       if (!m8) continue;
@@ -111,23 +116,26 @@ class Dht8 {
       int n = 0;
       {
         MiekkieI2C m(u.sda, u.scl);
-        n = dht_port(m, u.adres, s, m8, b, dt);
+        n = dht_port(m, u.adres, s, m8, b, dt, start_us);
+        rosnie = m.rosnie;
       }
       const bool wrocil = bank0_(u);
       naprawione_ = wrocil;
-      if (!n || !wrocil) return false;
+      if (n <= 0 || !wrocil) return rap_ = TL(n < 0 ? "ekspander nie odpowiada" : !n ? "ekspander nie nadaza: daj rezystor 4,7 k miedzy SDA i 3.3V" : "ekspander: zaklocony zapis"), false;
       int suma = 0;
       for (int i = 1; i < n; i++) suma += dt[i];
       co_us = n > 1 ? suma / (n - 1) : 0;
       for (int i = 0; i < 8; i++)
-        if (m8 >> i & 1) p[8 * s + i].w = dht_rozbierz(b, dt, n, i, p[8 * s + i].t, p[8 * s + i].h);
+        if (m8 >> i & 1) p[8 * s + i].w = dht_rozbierz(b, dt, n, i, p[8 * s + i].t, p[8 * s + i].h, &p[8 * s + i].dht11, &p[8 * s + i].stanow);
     }
     return true;
     #endif
   }
   uint8_t odczyt_(int k, uint16_t maska, uint32_t ms) {  // wynik: numery czujników bez odczytu, jako bity
     Pomiar p[16];
-    const bool jest = port_(l.z.uk[k], maska, p);
+    bool d11 = false;
+    for (int i = 0; i < ILE; i++) d11 |= l.z.w[i].uk == k + 1 && maska >> l.z.w[i].noga & 1 && l.z.w[i].flagi & YF_DHT11;
+    const bool jest = port_(l.z.uk[k], maska, p, d11 ? 19000 : 1700);
     uint8_t zle_b = 0;
     for (int i = 0; i < ILE; i++) {
       if (l.z.w[i].uk != k + 1 || !(maska >> l.z.w[i].noga & 1)) continue;
@@ -148,7 +156,15 @@ class Dht8 {
     for (int n = 0; n < 16; n++)
       if (dht8_l.znajdz(dht8_l.uklad(u.sda, u.scl, u.adres), n) >= 0 || wej.l.znajdz(wej.l.uklad(u.sda, u.scl, u.adres), n) >= 0 || wyj.l.znajdz(wyj.l.uklad(u.sda, u.scl, u.adres), n) >= 0) m &= ~(1 << n);
     Pomiar p[16];
-    if (!m || !port_(u, m, p)) return;
+    if (!m) return;
+    const bool dlugi = szukam == 2;  // druga próba: długi start, jak dla DHT11
+    const bool jest = port_(u, m, p, dlugi ? 19000 : 1700);
+    std::string o;
+    for (int n = 0; n < 16; n++)
+      if (m >> n & 1 && p[n].w == DW_BLAD) o += " " + noga_txt(u.rodzaj, n) + "(" + std::to_string(p[n].stanow) + ")";
+    raport = !jest ? rap_ : esphome::str_sprintf("Probka co %u us, SDA %.1f us. ", (unsigned) co_us, rosnie / 100.0f) + (o.empty() ? std::string(TL("Inne nogi milcza.")) : TL("Zle odczyty:") + o);
+    koc.log(pogoda::K_INFO, std::string("DHT ") + (dlugi ? "19 ms: " : "2 ms: ") + raport);
+    if (!jest) return;
     bool nowe = false;
     for (int n = 0; n < 16; n++) {
       if (!(m >> n & 1) || p[n].w != DW_OK) continue;
@@ -159,10 +175,12 @@ class Dht8 {
       }
       l.nazwij(i, "DHT " + std::to_string(i + 1));
       t[i] = p[n].t, h[i] = p[n].h, kiedy[i] = esphome::millis() | 1, dobre[i] = 1, zle[i] = 0, wynik[i] = DW_OK;
+      if (p[n].dht11) l.z.w[i].flagi |= YF_DHT11;
       znalazl++, nowe = true;
     }
     if (nowe) zapisz();
   }
+  std::string rap_;
   uint32_t nast_ = 0;
   uint8_t braki_ = 0, proba_ = 0;
   bool naprawione_ = false;

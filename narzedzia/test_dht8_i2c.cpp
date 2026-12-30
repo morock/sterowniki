@@ -106,18 +106,26 @@ struct Mcp {
   bool zacznij = false;
 };
 static Mcp mcp;
+static double rosnie = 0, puszczona = -1e9;  // podciąganie podnosi SDA dopiero po takim czasie
 bool linia(int p) {
-  if (p == SDA) return GPIO.stan[SDA] && !mcp.trzyma;
+  if (p == SDA) return GPIO.stan[SDA] && !mcp.trzyma && us() - puszczona >= rosnie;
   return GPIO.stan[p];
 }
-static bool w_ruchu = false;
+static bool w_ruchu = false, bylo_nisko = false;
+static void puszczenie() {
+  const bool nisko = !GPIO.stan[SDA] || mcp.trzyma;
+  if (bylo_nisko && !nisko) puszczona = us();
+  bylo_nisko = nisko;
+}
 void zmiana() {
   if (w_ruchu) return;
   w_ruchu = true;
+  puszczenie();
   // START: pierwszy spadek zegara po nim nie jest bitem
   const bool s = linia(SDA), c = GPIO.stan[SCL];
   if (c && mcp.pc && mcp.ps && !s) mcp.ruch(s, c), mcp.zacznij = true;
   else mcp.ruch(s, c);
+  puszczenie();
   mcp.ps = linia(SDA);
   w_ruchu = false;
 }
@@ -150,8 +158,17 @@ int main() {
     const int n = dht_port(m, 0x20, 1, 0x7E, b, dt);
     sprawdz(dht_rozbierz(b, dt, n, 1, t, h) == DW_OK && std::fabs(t - mcp.d[9].t) < 0.06f && dht_rozbierz(b, dt, n, 6, t, h) == DW_OK && dht_rozbierz(b, dt, n, 2, t, h) == DW_CISZA, "port B: dwa czujniki i wolna noga");
     sprawdz(m.pisz1(0x20, 0x05, 0) && mcp.r[0x01] == 0xFE && mcp.r[0x15] == 1 && !(mcp.r[0x0A] & 0xA0), "przekaznik dalej wlaczony");
+    for (double r : {0.5, 1.0, 1.3, 2.5}) {
+      rosnie = r;
+      const int n = dht_port(m, 0x20, 0, 0x7F, b, dt);
+      const DhtWynik w = n > 0 ? dht_rozbierz(b, dt, n, 3, t, h) : DW_CISZA;
+      printf("   SDA rosnie %.1f us (zmierzone %.2f): probek %d, wynik %d\n", r, m.rosnie / 100.0, n, w);
+      sprawdz(r > 2 ? w != DW_OK : w == DW_OK && std::fabs(t - mcp.d[3].t) < 0.06f, "slabsze podciaganie");
+      sprawdz(m.pisz1(0x20, 0x05, 0) && !(mcp.r[0x0A] & 0xA0), "powrot");
+    }
+    rosnie = 0;
     mcp.jest = false;
-    sprawdz(dht_port(m, 0x20, 0, 0x7F, b, dt) == 0, "odlaczony ekspander");
+    sprawdz(dht_port(m, 0x20, 0, 0x7F, b, dt) == -1, "odlaczony ekspander");
   }
   puts("wszystko dobrze");
 }
