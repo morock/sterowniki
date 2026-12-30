@@ -78,7 +78,7 @@ class Dht8 {
     proba_ = zle && proba_ < 2 ? proba_ + 1 : 0;
     nast_ = (ms + (proba_ ? 2500 : 30000)) | 1;
     for (int i = 0; i < ILE; i++)
-      if (kiedy[i] && ms - kiedy[i] > 300000) {
+      if (dht_stary(kiedy[i], ms)) {
         t[i] = h[i] = NAN, kiedy[i] = 0;
         koc.log(pogoda::K_UWAGA, std::string(l.z.w[i].nazwa) + TL(": czujnik nie odpowiada"));
         if (podaj) podaj(i);
@@ -189,7 +189,7 @@ class Dht8 {
         continue;
       }
       skok_ &= ~(1 << i);
-      t[i] = x.t, h[i] = x.h, kiedy[i] = ms | 1, dobre[i]++;
+      t[i] = x.t, h[i] = x.h, kiedy[i] = dht_chwila(ms), dobre[i]++;
       if (podaj) podaj(i);
     }
     return zle_b;
@@ -219,7 +219,7 @@ class Dht8 {
         break;
       }
       l.nazwij(i, "DHT " + std::to_string(i + 1));
-      t[i] = p[n].t, h[i] = p[n].h, kiedy[i] = esphome::millis() | 1, dobre[i] = 1, zle[i] = 0, wynik[i] = DW_OK;
+      t[i] = p[n].t, h[i] = p[n].h, kiedy[i] = dht_chwila(esphome::millis()), dobre[i] = 1, zle[i] = 0, wynik[i] = DW_OK;
       if (p[n].dht11) l.z.w[i].flagi |= YF_DHT11;
       znalazl++, nowe = true;
     }

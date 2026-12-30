@@ -81,4 +81,8 @@ inline DhtWynik dht_rozbierz(const uint8_t *b, const uint8_t *dt, int ile, int n
   return DW_OK;
 }
 
+// chwila odczytu: 0 = nie było; nie "ms | 1", bo przy parzystym ms wyprzedza zegar i świeży odczyt wygląda na bardzo stary
+inline uint32_t dht_chwila(uint32_t ms) { return ms ? ms : 1; }
+inline bool dht_stary(uint32_t kiedy, uint32_t ms) { return kiedy && (int32_t) (ms - kiedy) > 300000; }
+
 }  // namespace kolaj

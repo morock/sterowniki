@@ -108,5 +108,8 @@ int main() {
   int ok = 0;
   for (int i = 0; i < 8; i++) ok += dht_rozbierz(b, dt, n, i, t, h) == DW_OK;
   sprawdz(!ok, "same zaklocenia odrzucone");
+  bool swiezy = !dht_stary(0, 400000);
+  for (uint32_t ms : {0u, 6000u, 6001u, 0xFFFFFFFEu}) swiezy &= !dht_stary(dht_chwila(ms), ms) && !dht_stary(dht_chwila(ms), ms + 299000) && dht_stary(dht_chwila(ms), ms + 301000);
+  sprawdz(swiezy, "odczyt nie znika zaraz po zapisaniu, dopiero po 5 min");
   puts("wszystko dobrze");
 }
