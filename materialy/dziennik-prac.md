@@ -284,4 +284,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 30.12, ok. 2:34: 0.86 w kanale testowym (28p), pliki sprawdzone.
 - 30.12, 2:16: test poboru 35r przez INA3221 innego modułu, jeden przebieg, 35 s na etap (ok. 4,25 V): ekran 100% 360 mA, 50% 160, 10% 125, zgaszony 127, wyświetlacz uśpiony 110, Wi-Fi wysyła 225, oszczędne Wi-Fi 99, bez Wi-Fi 88, procesor zajęty 146, lekki sen 20 (2 próbki).
   Ok. 32 s po zaśnięciu pobór spadł do 0,8 mA i moduł się nie obudził. Najpewniej układ zasilania z przełącznikiem odcina prąd przy małym poborze; na gałęzi krótszy sen, 12 + 16 s. Głęboki sen niezmierzony.
-- **30.12, 0.87 (gałąź, niewydane):** Licznik i Samochód jako funkcje modułu z własnym ekranem głównym, uporządkowany ekran „Funkcja modułu” (jeden Rekuperator, kocioł w „Co liczymy”), 35r czuwa zamiast spać. Ekrany obejrzane w emulatorze, na płytkach niesprawdzone.
+- **30.12, 0.87 (gałąź, kanał testowy):** Licznik i Samochód jako funkcje modułu z własnym ekranem głównym, uporządkowany ekran „Funkcja modułu” (jeden Rekuperator, kocioł w „Co liczymy”), 35r czuwa zamiast spać. Ekrany obejrzane w emulatorze, na płytkach niesprawdzone.
