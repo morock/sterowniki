@@ -2608,7 +2608,7 @@ inline void buduj_pobor(lv_obj_t *l) {
   #ifdef POBOR_ZEWN
   if (!bateria.jest())
     u_opis(l, "Ten modul ma byc zasilany przez miernik INA innego modulu. Tam otworz Licznik, Test i wybierz: z badanego modulu.\n"
-              "Kazda czesc jest wlaczona 35 sekund. Od polowy testu modul znika z sieci, na koncu zasnie i sam wstanie: razem ok. 11 minut. Dotkniecie przerywa.");
+              "Kazda czesc jest wlaczona 35 sekund. Od polowy testu modul znika z sieci, na koncu zasnie i sam wstanie: razem ok. 8 minut. Dotkniecie przerywa.");
   else
   #endif
   u_opis(l, "Modul po kolei wylacza i wlacza swoje czesci i mierzy prad z baterii. Ekran zgasnie, dioda zaswieci, glosnik cicho zagra. "

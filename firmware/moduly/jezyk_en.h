@@ -506,11 +506,11 @@ inline constexpr uint32_t LIC_SKROT[LIC_ILE] = {
   0x26CDFB15, 0x27718C15, 0x277B59CD, 0x278375AE, 0x27AB8E6D, 0x28C26501, 0x2A6D0C6C, 0x2C784902, 0x2CDA252E, 0x2CDA57EB, 0x2D69CF78, 0x30BB2440,
   0x318F80E3, 0x327B238F, 0x34C4B6F6, 0x3695E726, 0x36F8DDB5, 0x370490F2, 0x395928DA, 0x3CBB4DCA, 0x3D2685B3, 0x3F3FC6DB, 0x40C99AF2, 0x412834EF,
   0x4140B339, 0x41747025, 0x41DB5265, 0x426C45F5, 0x48193882, 0x496EDA38, 0x4A920698, 0x4AF4FD44, 0x4C97CC6D, 0x4CB118EF, 0x4D923A3E, 0x4E916464,
-  0x53175341, 0x539A3D9C, 0x53B5AF7D, 0x54F8AF73, 0x57A717C4, 0x58850572, 0x58E32700, 0x5913D2D1, 0x59BE7F19, 0x59E22292, 0x5A501F95, 0x5EC33036,
-  0x5FABA28B, 0x61ADBBC8, 0x625A50DE, 0x628FE299, 0x671A196F, 0x67B0023C, 0x688E3CCF, 0x6A2D7E78, 0x6CFD437D, 0x6D5106B9, 0x71B69963, 0x73453938,
-  0x73D4C806, 0x775F906B, 0x7885F019, 0x78E49A04, 0x7A155B5E, 0x7A34FFC8, 0x7B10707E, 0x7E37A33C, 0x7EDAE13E, 0x807CE3E9, 0x80EF263D, 0x8192B993,
-  0x82056DFD, 0x834D9917, 0x850733C1, 0x86CACB06, 0x87A3D0BC, 0x87E2433D, 0x8803A050, 0x892F2C1E, 0x8AE952B0, 0x8AFFBC20, 0x8B05B315, 0x8B893A8C,
-  0x8C9769A5, 0x8DDCCF48, 0x8E91A8CD, 0x925E08F9, 0x93E2787A, 0x94BEFD26, 0x950A91B9, 0x9674AB97, 0x9BF97D3D, 0x9DC96473, 0x9DD1D5A9, 0x9FF2CD02,
+  0x53175341, 0x539A3D9C, 0x53B5AF7D, 0x54F8AF73, 0x570BF845, 0x57A717C4, 0x58850572, 0x58E32700, 0x5913D2D1, 0x59BE7F19, 0x59E22292, 0x5A501F95,
+  0x5EC33036, 0x5FABA28B, 0x61ADBBC8, 0x625A50DE, 0x628FE299, 0x671A196F, 0x67B0023C, 0x688E3CCF, 0x6A2D7E78, 0x6CFD437D, 0x6D5106B9, 0x71B69963,
+  0x73453938, 0x73D4C806, 0x775F906B, 0x7885F019, 0x78E49A04, 0x7A155B5E, 0x7A34FFC8, 0x7B10707E, 0x7E37A33C, 0x7EDAE13E, 0x807CE3E9, 0x80EF263D,
+  0x8192B993, 0x82056DFD, 0x834D9917, 0x850733C1, 0x86CACB06, 0x87A3D0BC, 0x87E2433D, 0x8803A050, 0x892F2C1E, 0x8AE952B0, 0x8AFFBC20, 0x8B05B315,
+  0x8B893A8C, 0x8C9769A5, 0x8DDCCF48, 0x8E91A8CD, 0x93E2787A, 0x94BEFD26, 0x950A91B9, 0x9674AB97, 0x9BF97D3D, 0x9DC96473, 0x9DD1D5A9, 0x9FF2CD02,
   0xA2672FE1, 0xA2C5321C, 0xA4993B0A, 0xA5FCB4C3, 0xA7219394, 0xA748AF85, 0xAA38C701, 0xAA55E7CB, 0xAB32F58C, 0xABBB1D8D, 0xAC4E2CEE, 0xAC83613C,
   0xADAEA816, 0xAE2F55D0, 0xAED1DF14, 0xB19D835F, 0xB1B87D11, 0xB2070F27, 0xB4A1C92D, 0xB5079FAE, 0xB66AAEB0, 0xB80EABE0, 0xB8859FA6, 0xB9025464,
   0xB997455E, 0xBA895D71, 0xBB41903B, 0xC1F58603, 0xC3819CF2, 0xC39AC230, 0xC3DCAFB6, 0xC607C508, 0xC67EF0FE, 0xC6C08BAA, 0xC707C69B, 0xC729170C,
@@ -523,13 +523,13 @@ inline constexpr uint32_t LIC_SKROT[LIC_ILE] = {
 inline constexpr uint16_t LIC_GDZIE[LIC_ILE] = {
   0, 16, 25, 56, 73, 81, 123, 137, 145, 151, 219, 256, 262, 313, 339, 365, 530, 543, 145, 560, 583, 601, 768, 784,
   797, 813, 820, 825, 836, 903, 1006, 1031, 1037, 1083, 1095, 1110, 1117, 1123, 1146, 1170, 1194, 1214, 1239, 1301, 1439, 1446, 1498, 1505,
-  1521, 1551, 1558, 1564, 1569, 1575, 1587, 1593, 1600, 1611, 1617, 1624, 1634, 1650, 1700, 1838, 1850, 1861, 1866, 1880, 1885, 1214, 1982, 1989,
-  1997, 2009, 2021, 2053, 2109, 2118, 2138, 2145, 2195, 2206, 2223, 2231, 2246, 2260, 2290, 2319, 2326, 2339, 2350, 2358, 2366, 2463, 2541, 2562,
-  2577, 2587, 2594, 2618, 2630, 2676, 2686, 2701, 2707, 2717, 2729, 2751, 2761, 2770, 2788, 2798, 3080, 3090, 3123, 3144, 3164, 3173, 3185, 3194,
-  3203, 3234, 3245, 3254, 3268, 3278, 3293, 3388, 3418, 3435, 3450, 3455, 3467, 3475, 3479, 3492, 3518, 3545, 3563, 3567, 3583, 3596, 3602, 3629,
-  3641, 3705, 3724, 3738, 3744, 3753, 3770, 3785, 3799, 3810, 3832, 3846, 3895, 3907, 3921, 3930, 3965, 4013, 4023, 4032, 4059, 4182, 4205, 4223,
-  4246, 4250, 4257, 4264, 4276, 4287, 4298, 4449, 4464, 4494, 4506, 4514, 4522, 4538, 4556, 4561, 4570, 4579, 4606, 4645, 4649, 4663, 4675, 4739,
-  4769, 4773, 4778, 4794, 4799, 4814, 4962, 4975, 4992, 5101, 5128, 5141, 5147,
+  1521, 1551, 1558, 1564, 1569, 1575, 1587, 1593, 1600, 1611, 1617, 1624, 1634, 1650, 1700, 1838, 1850, 2131, 2142, 2147, 2161, 2166, 1214, 2263,
+  2270, 2278, 2290, 2302, 2334, 2390, 2399, 2419, 2426, 2476, 2487, 2504, 2512, 2527, 2541, 2571, 2600, 2607, 2620, 2631, 2639, 2647, 2744, 2822,
+  2843, 2858, 2868, 2875, 2899, 2911, 2957, 2967, 2982, 2988, 2998, 3010, 3032, 3042, 3051, 3069, 3079, 3089, 3122, 3143, 3163, 3172, 3184, 3193,
+  3202, 3233, 3244, 3253, 3267, 3277, 3292, 3387, 3417, 3434, 3449, 3454, 3466, 3474, 3478, 3491, 3517, 3544, 3562, 3566, 3582, 3595, 3601, 3628,
+  3640, 3704, 3723, 3737, 3743, 3752, 3769, 3784, 3798, 3809, 3831, 3845, 3894, 3906, 3920, 3929, 3964, 4012, 4022, 4031, 4058, 4181, 4204, 4222,
+  4245, 4249, 4256, 4263, 4275, 4286, 4297, 4448, 4463, 4493, 4505, 4513, 4521, 4537, 4555, 4560, 4569, 4578, 4605, 4644, 4648, 4662, 4674, 4738,
+  4768, 4772, 4777, 4793, 4798, 4813, 4961, 4974, 4991, 5100, 5127, 5140, 5146,
 };
 inline constexpr char LIC_TEKST[] =
   "Previous factor\000expander\000Pulses since you came here: %u\000enough for about\000Input: \000The profile sets the unit and the method.\000not run today\000Density\000meter"
@@ -544,29 +544,29 @@ inline constexpr char LIC_TEKST[] =
   "tion only through IO35, IO27 or IO22. While the module sleeps, the meter does not count.\000pieces\000The counter does not count while the module sleeps.\000Me"
   "ters\000230 V AC module\000Tap a bar to see another day.\000Input:\000hours\000Tank\000Power\000since full \000start\000: days\000step from \000Meter\000Refuel\000INA meter\000voltage present\000"
   "Tap the number in the middle to enter it exactly.\000Waiting for the tested module. On it open: Settings, Module, Battery or Power test, Start test. Both"
-  " modules must be on the same network.\000Leave as is\000Statistics\000 ohm\000Meter %d: off\000now \000Channel measures: another device does not affect this module's ba"
-  "ttery level, learning or sleep.\000so far\000Correct\000signal time\00030 days ago\000\012Pulses since you came here: %u\000\012Without an SD card the result is lost after a "
-  "restart.\000%.0f pcs\000CORRECT THE FACTOR\077\000\012Was: \000Tap the number in the middle to enter the amount.\000Stage name\000What to measure\077\000Vehicle\000     31 days: \000 las"
-  "ts about \000meter measures\012another device\000  (few pulses, not accurate)\000Burner\000Check signal\000since full\000not set\000ran for\000No measure needed: fill up and ent"
-  "er the litres in Refuel. The module will suggest a correction.\000Many too short pulses: lower Shortest pulse in Set or check the wire and GND.\000There wer"
-  "e no pulses\000Unit (resets!)\000injection\000, avg \000\012Too short, skipped: %u\000Test result\000%.0f%% less was added than the meter counted.\000%.2f PLN/\000another device"
-  "\000Used \000Injectors\000Real amount\000Last pulse lasted: --\000Manual +1\0007 days: \000Distance from GPS\000Signal on\000This module should be powered through another module"
-  "'s INA meter. There open Counter, Test and choose: from the tested module.\012Each part runs for 35 seconds. Halfway the module leaves the network, at th"
-  "e end it sleeps and wakes by itself: about 11 minutes in total. A tap stops it.\000Meter %d:\000STAGES (tap the chart to select)\000HOW MUCH WAS LOADED\077\000HOW MU"
-  "CH WAS ADDED\077\000Distance\000Calibration\000Injector\000: added \000\012Tap a bar to see another day.\000Name stage\000%.1f pcs\000: new factor \000Per pulse\000Signal present\000The shu"
-  "nt on an INA board is usually 0.1 ohm. With the value set now, the range ends at about \000Power test, metered elsewhere\000Channel measures\000IO%d is in use\000"
-  "Hold\000since reset\000: added\000ohm\000since reset \0001. DRIVE A KNOWN DISTANCE\0001. RUN FUEL INTO A MEASURE\000chart in a moment\000Gas\000module wakes up\000Amount added\000Pric"
-  "e\0002. HOW MUCH WAS IT REALLY\077\000Consumption\000Pulses are at the limit of the expander. IO35 is more reliable.\000Waiting for signal\000Opening delay\000most \000Will b"
-  "e:\000Enter the amount\000Meter settings\000INA channel 2\000\012Will be: \000this module's battery\000INA channel 3\000A change resets this meter. Hold the chosen key.\000Activ"
-  "e when\000INA channel 1\00031 days:\000This meter counts with the +1 key.\000\012No room for more stages, the last one goes on.\000run hours\000ran for \000Change profile or "
-  "turn off\000Two meters can run at once, e.g. petrol and LPG or water and power. Tile next to the clock: Settings, Module, Tile layout.\000From the tested mo"
-  "dule\000enough for about \000Too short, skipped: %u\000pcs\000   in \000+1 key\000: filled up\000Power test\000Meter test\000From the tested module: if you measure another Bocie"
-  "k module, start its power test. It names the stages and the measurement starts and ends by itself.\000Enter a number\000enter how much is in the tank\000%d day"
-  "s ago\000so far \0007 days:\000Pulses per turn\000Now in the tank: \000Unit\000Running \000%.0f rpm\000(few pulses, not accurate)\000Meter: fuel, water, power, distance...\000Off\000F"
-  "inish (hold)\000\357\200\214 Correct\000\012Enter the battery capacity in Set up to see how long it lasts.\000tap to choose what to measure\000now\000most\000\357\200\214 Save factor\000PLN/\000S"
-  "hortest pulse\000The meter works, but no channel is set as this module's battery.\012\012Results are in Counter. There, in Set up, you can change what a channe"
-  "l measures.\000Test running\000On the scale (g)\000Full: litres are optional. With litres the module compares them with the meter and suggests a better factor."
-  "\000Last pulse lasted: %.1f ms\000: filled up \000Reset\000Shunt resistor\000"
+  " modules must be on the same network.\000Leave as is\000This module should be powered through another module's INA meter. There open Counter, Test and choos"
+  "e: from the tested module.\012Each part runs for 35 seconds. Halfway the module leaves the network, at the end it sleeps and wakes by itself: about 8 min"
+  "utes in total. A tap stops it.\000Statistics\000 ohm\000Meter %d: off\000now \000Channel measures: another device does not affect this module's battery level, learni"
+  "ng or sleep.\000so far\000Correct\000signal time\00030 days ago\000\012Pulses since you came here: %u\000\012Without an SD card the result is lost after a restart.\000%.0f pcs\000C"
+  "ORRECT THE FACTOR\077\000\012Was: \000Tap the number in the middle to enter the amount.\000Stage name\000What to measure\077\000Vehicle\000     31 days: \000 lasts about \000meter mea"
+  "sures\012another device\000  (few pulses, not accurate)\000Burner\000Check signal\000since full\000not set\000ran for\000No measure needed: fill up and enter the litres in Re"
+  "fuel. The module will suggest a correction.\000Many too short pulses: lower Shortest pulse in Set or check the wire and GND.\000There were no pulses\000Unit (r"
+  "esets!)\000injection\000, avg \000\012Too short, skipped: %u\000Test result\000%.0f%% less was added than the meter counted.\000%.2f PLN/\000another device\000Used \000Injectors\000Re"
+  "al amount\000Last pulse lasted: --\000Manual +1\0007 days: \000Distance from GPS\000Signal on\000Meter %d:\000STAGES (tap the chart to select)\000HOW MUCH WAS LOADED\077\000HOW MUC"
+  "H WAS ADDED\077\000Distance\000Calibration\000Injector\000: added \000\012Tap a bar to see another day.\000Name stage\000%.1f pcs\000: new factor \000Per pulse\000Signal present\000The shun"
+  "t on an INA board is usually 0.1 ohm. With the value set now, the range ends at about \000Power test, metered elsewhere\000Channel measures\000IO%d is in use\000H"
+  "old\000since reset\000: added\000ohm\000since reset \0001. DRIVE A KNOWN DISTANCE\0001. RUN FUEL INTO A MEASURE\000chart in a moment\000Gas\000module wakes up\000Amount added\000Price"
+  "\0002. HOW MUCH WAS IT REALLY\077\000Consumption\000Pulses are at the limit of the expander. IO35 is more reliable.\000Waiting for signal\000Opening delay\000most \000Will be"
+  ":\000Enter the amount\000Meter settings\000INA channel 2\000\012Will be: \000this module's battery\000INA channel 3\000A change resets this meter. Hold the chosen key.\000Active"
+  " when\000INA channel 1\00031 days:\000This meter counts with the +1 key.\000\012No room for more stages, the last one goes on.\000run hours\000ran for \000Change profile or t"
+  "urn off\000Two meters can run at once, e.g. petrol and LPG or water and power. Tile next to the clock: Settings, Module, Tile layout.\000From the tested mod"
+  "ule\000enough for about \000Too short, skipped: %u\000pcs\000   in \000+1 key\000: filled up\000Power test\000Meter test\000From the tested module: if you measure another Bociek"
+  " module, start its power test. It names the stages and the measurement starts and ends by itself.\000Enter a number\000enter how much is in the tank\000%d days"
+  " ago\000so far \0007 days:\000Pulses per turn\000Now in the tank: \000Unit\000Running \000%.0f rpm\000(few pulses, not accurate)\000Meter: fuel, water, power, distance...\000Off\000Fi"
+  "nish (hold)\000\357\200\214 Correct\000\012Enter the battery capacity in Set up to see how long it lasts.\000tap to choose what to measure\000now\000most\000\357\200\214 Save factor\000PLN/\000Sh"
+  "ortest pulse\000The meter works, but no channel is set as this module's battery.\012\012Results are in Counter. There, in Set up, you can change what a channel"
+  " measures.\000Test running\000On the scale (g)\000Full: litres are optional. With litres the module compares them with the meter and suggests a better factor.\000"
+  "Last pulse lasted: %.1f ms\000: filled up \000Reset\000Shunt resistor\000"
   ;
 #endif
 }  // namespace kolaj

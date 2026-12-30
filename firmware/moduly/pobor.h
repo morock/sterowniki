@@ -28,6 +28,8 @@ class PelnyTest {
  public:
   static const uint32_t MAGIC = 0x50424F31, ETAP = 9000, USTALA = 4000;
   static const int SEN_S = 20;
+  // miernik w innym module: oba sny razem krócej niż ok. 32 s, bo przetwornica przy baterii (35r) odcina wtedy prąd i moduł nie wstaje
+  static const int ZEWN_LEKKI_S = 12, ZEWN_GLEBOKI_S = 16;
   enum Koniec { TRWA, NASTEPNY, DOTYK, LADOWARKA };
   PoborWynik w{};
   int etap = -1;
@@ -45,7 +47,7 @@ class PelnyTest {
   }
   bool trwa() const { return etap >= 0; }
   uint32_t w_etapie(uint32_t ms) const { return ms - od_; }
-  int zostalo_s(uint32_t ms) const { return trwa() ? (int) ((P_LEKKI - etap) * ((zewn ? zewn : ETAP) / 1000) + (zewn ? 154 : 4 + SEN_S)) - (int) ((ms - od_) / 1000) : 0; }
+  int zostalo_s(uint32_t ms) const { return trwa() ? (int) ((P_LEKKI - etap) * ((zewn ? zewn : ETAP) / 1000) + (zewn ? ZEWN_LEKKI_S + ZEWN_GLEBOKI_S : 4 + SEN_S)) - (int) ((ms - od_) / 1000) : 0; }
   // co sekundę; NASTEPNY = etap właśnie się zmienił. Lekki sen mierzy wywołujący (wpisz), głęboki czeka do przebudzenia.
   Koniec tick(uint32_t ms, uint32_t bezczynny, float i, bool jest_karta) {
     if (!trwa() || etap >= P_LEKKI) return TRWA;

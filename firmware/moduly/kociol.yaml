@@ -1268,7 +1268,7 @@ interval:
                   mowil = ms;
                   SyncEtap x;
                   x.etap = e < 0 ? etap : e, x.karta = pogoda::sd.ok(), x.przerwany = przerwany;
-                  x.sek = pobor.zewn / 1000, x.lekki = 64, x.gleboki = 90, x.trwa = e < 0 ? 0 : pobor.w_etapie(ms);
+                  x.sek = pobor.zewn / 1000, x.lekki = PelnyTest::ZEWN_LEKKI_S, x.gleboki = PelnyTest::ZEWN_GLEBOKI_S, x.trwa = e < 0 ? 0 : pobor.w_etapie(ms);
                   sync_modul.etap_wyslij(x);
                 }
               }
@@ -1298,15 +1298,13 @@ interval:
                 }
                 if (e == P_BEZ_KARTY) pogoda::sd.odmontuj();
                 #ifdef POBOR_ZEWN
-                if (e == P_LEKKI && pobor.zewn) {  // ok. 64 s lekkiego snu w kawałkach (watchdog), potem 90 s głębokiego
-                  for (int k = 0; k < 4; k++) {
-                    App.feed_wdt();
-                    gpio_hold_en(SEN_PODSWIETLENIE);
-                    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
-                    esp_sleep_enable_timer_wakeup(16 * 1000000ULL);
-                    esp_light_sleep_start();
-                    gpio_hold_dis(SEN_PODSWIETLENIE);
-                  }
+                if (e == P_LEKKI && pobor.zewn) {  // krótki lekki sen i zaraz głęboki, razem poniżej 32 s (pobor.h)
+                  App.feed_wdt();
+                  gpio_hold_en(SEN_PODSWIETLENIE);
+                  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+                  esp_sleep_enable_timer_wakeup(PelnyTest::ZEWN_LEKKI_S * 1000000ULL);
+                  esp_light_sleep_start();
+                  gpio_hold_dis(SEN_PODSWIETLENIE);
                   App.feed_wdt();
                   App.run_safe_shutdown_hooks();
                   App.run_powerdown_hooks();
