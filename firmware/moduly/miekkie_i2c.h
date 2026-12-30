@@ -41,6 +41,18 @@ class MiekkieI2C {
     stop_();
     return ok;
   }
+  // czy ktoś z zewnątrz trzyma linię w górze (zasilony moduł z rezystorami do 3,3 V); false = pusto albo zwarcie do masy
+  static bool podciaga(int p) {
+    Pin z;
+    wez_(p, z);
+    GPIO.enable_w1tc = 1UL << p;
+    REG_CLR_BIT(GPIO_PIN_MUX_REG[p], FUN_PU);
+    REG_SET_BIT(GPIO_PIN_MUX_REG[p], FUN_PD);
+    esphome::delayMicroseconds(100);
+    const bool v = GPIO.in >> p & 1;
+    oddaj_(p, z);
+    return v;
+  }
   static void czekaj(int ms) { esphome::delay(ms); }
   bool czytaj(uint8_t adres, uint8_t rejestr, uint16_t &v) {
     start_();
@@ -87,10 +99,15 @@ class MiekkieI2C {
     else GPIO.out_w1tc = 1UL << p;
     esphome::delayMicroseconds(3);
   }
+  void zegar_() {  // v0.91: linia ze słabym podciąganiem rośnie wolniej, czekamy na nią (najwyżej ok. 60 us)
+    poziom_(scl_, true);
+    for (int i = 0; i < 30 && !(GPIO.in >> scl_ & 1); i++) esphome::delayMicroseconds(2);
+    esphome::delayMicroseconds(1);
+  }
   bool sda() const { return GPIO.in >> sda_ & 1; }
   bool takt_(bool bit) {
     poziom_(sda_, bit);
-    poziom_(scl_, true);
+    zegar_();
     bool v = sda();
     poziom_(scl_, false);
     return v;

@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.90"
+  wersja: "0.91"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -630,7 +630,6 @@ esphome:
               kui.dodaj_poz({"Gra przy nowym ostrzezeniu z tego albo innego modulu (np. piec zgasl) i przypomina co 15 minut. W ciszy nocnej milczy i nie zapala ekranu.", nullptr, nullptr, nullptr, "?"});
             }
             kui.dodaj_poz({"CZUJNIKI", nullptr, nullptr, nullptr, "Czujniki"});
-            kui.dodaj_poz({"Szukaj urzadzen", nullptr, nullptr, nullptr, nullptr, nullptr, "Otworz", A_URZ});
             kui.dodaj_poz({"Zapisane urzadzenia", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, []() -> std::string {
               return urzadzenia.u.zapisane ? "tak (start bez szukania)" : "nie (szuka sam)"; }});
             kui.dodaj_poz({"Czujnik 1 - temp.", id(korekta_t1), nullptr, nullptr, "%+.1f"});
@@ -1843,6 +1842,14 @@ script:
                      (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
           }, nullptr);
 
+  - id: urz_szukaj  # ekran "Podlaczone": szukanie trwa do 3 s, najpierw ekran pokazuje "Szukam..."
+    mode: single
+    then:
+      - delay: 60ms
+      - lambda: |-
+          if (id(ekran) != kolaj::E_URZ) return;
+          kolaj::urzadzenia.szukaj();
+          id(koc_otworz).execute(kolaj::E_URZ);
   - id: koc_akcja
     parameters:
       a: int
@@ -2229,6 +2236,8 @@ script:
             case A_SZUKAJ_CZ: pogoda::czujniki.szukaj(); id(czytaj_czujniki).execute(); return tytul(TL("Szukam czujnikow..."));
             case A_ODSWIEZ:
               if (id(ekran) == E_POGODA) { internet.pobierz(uklad.u.lat, uklad.u.lon); return tytul(TL("Pobieram...")); }
+              if (id(ekran) == E_URZ) { id(urz_szukaj).execute(); return tytul(TL("Szukam...")); }
+              if (id(ekran) == E_CZUJNIKI || id(ekran) == E_PODLACZ) { pogoda::czujniki.szukaj(); id(czytaj_czujniki).execute(); return tytul(TL("Szukam czujnikow...")); }
               if (id(ekran) == E_WIFI) { if (szuka_wifi_od) return; wifi_szukaj(); }
               else sync_modul.szukaj_modulow();
               lv_async_call(przebuduj, nullptr);
@@ -2255,14 +2264,12 @@ script:
               return;
             }
             case A_KOPIA: otworz(E_KOPIA); return;
-            case A_URZ: otworz(E_URZ); return;
-            case A_URZ_SZUKAJ:
-              tytul(TL("Szukam..."));
-              lv_async_call([](void *) {
-                urzadzenia.szukaj();
-                id(koc_otworz).execute(E_URZ);
-              }, nullptr);
-              return;
+            case A_URZ:  // pierwsze wejście po starcie od razu szuka
+              otworz(E_URZ);
+              if (urzadzenia.szukano) return;
+              id(urz_szukaj).execute();
+              return tytul(TL("Szukam..."));
+            case A_URZ_SZUKAJ: id(urz_szukaj).execute(); return tytul(TL("Szukam..."));
             case A_URZ_ZAPISZ: {
               const bool ok = urzadzenia.zapisz(id(czas).now().is_valid() ? id(czas).now().timestamp : 0);
               koc.log(ok ? K_OK : K_UWAGA, ok ? TL("Zapisano podlaczone urzadzenia") : TL("Urzadzenia: blad zapisu"));

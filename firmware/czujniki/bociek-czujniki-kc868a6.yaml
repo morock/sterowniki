@@ -413,7 +413,7 @@ esphome:
         - lambda: |-
             rek_siec::rek.w_sieci = false;
             // A6 ma cztery DHT22 zamiast DS18B20: czerpnia, nawiew, wyciąg, wyrzut (zmiana w ustawieniach zostaje)
-            const uint8_t dht[4] = {2, 4, 1, 3};
+            const uint8_t dht[4] = {2, 1, 4, 3};
             memcpy(rek_siec::rek.domyslne, dht, sizeof(dht));
     - priority: 500
       then:

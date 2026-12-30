@@ -103,6 +103,13 @@ class CzujnikBme {
   // układ odpowiedział na tych pinach (także z ekranu Szukaj); m = otwarta magistrala na d, c
   // v0.89: dlaczego uklad pod tym adresem nie zostal przyjety
   const char *powod(uint8_t adres) const { return jest_ && adres == (z_.adres ^ 1) ? czip2_.powod : czip_.powod; }
+  void zglos(uint8_t x) {  // wpis do dziennika, tylko gdy powód się zmienił
+    static const char *bylo[2] = {};
+    const char *&b = bylo[x & 1];
+    if (!powod(x) || b == powod(x)) return;
+    b = powod(x);
+    koc.log(pogoda::K_UWAGA, esphome::str_sprintf("0x%02X (id 0x%02X): ", x, czip_.id) + TL(b));
+  }
   bool przyjmij(MiekkieI2C &m, int d, int c, uint8_t adres) {
     const bool to = z_.sda == d && z_.scl == c && z_.adres == adres;
     if (jest_ && z_.sda == d && z_.scl == c && adres == (z_.adres ^ 1)) return jest2_ || drugi_(m);
@@ -175,7 +182,10 @@ class CzujnikBme {
     if (d == c || !wolny_(d) || !wolny_(c)) return false;
     MiekkieI2C m(d, c);
     for (uint8_t x : {(uint8_t) 0x76, (uint8_t) 0x77})
-      if ((!adres || adres == x) && m.jest(x) && przyjmij(m, d, c, x)) return true;
+      if ((!adres || adres == x) && m.jest(x)) {
+        if (przyjmij(m, d, c, x)) return true;
+        zglos(x);
+      }
     return false;
   }
   void szukaj_() {

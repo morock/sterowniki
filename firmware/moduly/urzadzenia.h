@@ -39,6 +39,7 @@ class Urzadzenia {
   UrzUst u{};      // zapisane, do startu: wynika z listy
   ListaUrz l;      // zapisane i ostatnie szukanie
   bool szukano = false;
+  int linie = -1;  // v0.91: gdy nic nie odpowiada na IO27 / IO22: bit 1 = IO27 ma napięcie, bit 0 = IO22
 
   void wczytaj() {
     nvs_handle_t h;
@@ -96,6 +97,7 @@ class Urzadzenia {
     l.widze({U_INA3221, 23, 19, 0x40});
     if (u.zapisane) l.widze({U_BMP280, 23, 19, 0x76});
     l.widze({U_SD});
+    linie = u.zapisane ? -1 : 3;
     szukano = true;
     return;
     #endif
@@ -145,6 +147,9 @@ class Urzadzenia {
         if (d == c || uzyty[d] || uzyty[c] || (d == 19 && c != 23) || (c == 19 && d != 23)) continue;
         if (skanuj_i2c_(d, c)) uzyty[d] = uzyty[c] = true;
       }
+    #ifdef Z_BME
+    linie = uzyty[27] || uzyty[22] || !wolny[0] || !wolny[1] ? -1 : MiekkieI2C::podciaga(27) * 2 + MiekkieI2C::podciaga(22);
+    #endif
     // tylko własny ekspander (moduł z odczytem Kotła dostaje jego adres i stany wejść przez sieć)
     if (wejscia.uruchomione() && wejscia.adres) l.widze({U_EKSPANDER, 16, 17, (uint8_t) wejscia.adres});
     if (!w_.bat && bateria.miernik() && !(uzyty[bateria.sda] && uzyty[bateria.scl])) miernik_();  // działa, ale nie odpowiedział w tej chwili - zostaje
@@ -255,11 +260,7 @@ class Urzadzenia {
     if (x == 0x76 || x == 0x77) {
       const uint8_t id = m.czytaj(x, 0xD0, a) ? a >> 8 : 0;
       #ifdef Z_BME
-      if (id != 0x61 && !bme.przyjmij(m, d, c, x) && bme.powod(x)) {
-        static const char *bylo[2] = {};
-        const char *&b = bylo[x & 1];
-        if (b != bme.powod(x)) b = bme.powod(x), koc.log(pogoda::K_UWAGA, esphome::str_sprintf("0x%02X (id 0x%02X): ", x, id) + TL(b));
-      }
+      if (id != 0x61 && !bme.przyjmij(m, d, c, x)) bme.zglos(x);
       if (id == 0x55) return U_BMP180;
       if (id == 0x56 || id == 0x57) return U_BMP280;
       #endif
@@ -304,10 +305,17 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
   const bool z = urzadzenia.u.zapisane, sz = urzadzenia.szukano;
   const int nowe = s.ile_nowych(), brak = s.ile_brak();
   if (!sz) u_opis(l, z ? (TL("Zapisane ") + koc_data(urzadzenia.u.kiedy) + TL(". Szukaj sprawdzi, czy wszystko odpowiada.")).c_str()
-                       : "Stuknij Szukaj: modul sprawdzi wolne piny (ok. 1 s).", 0xC8D0D8);
+                       : "Szukam...", 0xC8D0D8);
   else if (!z) u_opis(l, s.ile_teraz ? "Znaleziono teraz:" : "Nic nie znaleziono.", 0xC8D0D8);
   else if (!nowe && !brak) u_opis(l, LV_SYMBOL_OK " Wszystko OK", 0x81C995);
   else u_opis(l, esphome::str_sprintf("Nowe: %d, nie odpowiada: %d", nowe, brak).c_str(), 0xFFD166);
+  #ifdef Z_BME
+  if (sz && urzadzenia.linie >= 0)
+    u_opis(l, urzadzenia.linie == 3   ? "IO27 i IO22: modul ma zasilanie, ale milczy. BMP280: CSB do 3,3 V (nie do masy), potem na chwile odlacz zasilanie."
+              : urzadzenia.linie == 2 ? "Napiecie tylko na IO27: sprawdz przewod SCL (IO22)."
+              : urzadzenia.linie == 1 ? "Napiecie tylko na IO22: sprawdz przewod SDA (IO27)."
+                                      : "IO27 i IO22: brak napiecia z modulu. Nic nie podlaczone, brak 3,3 V albo zimny lut.", 0xFFD166);
+  #endif
   if (sz)
     for (int i = 0; i < s.ile_teraz; i++) {
       if (z && !s.nowe(i)) continue;
@@ -319,11 +327,8 @@ inline void buduj_urzadzenia(lv_obj_t *l) {
       std::string st = !b ? (sz ? "- OK" : "") : s.odpowiada(i) ? esphome::str_sprintf("- odpowiada %d", s.odpowiada(i)) : std::string("- nie odpowiada");
       urz_wiersz_(l, s.z.w[i], st.c_str(), b ? 0xFF8A80 : 0xE0E6EC, b ? "Usun" : nullptr, A_URZ_USUN0 + i, true);
     }
-  lv_obj_t *r = u_rzad(l, 34);
-  lv_obj_set_style_pad_column(r, 6, 0);
-  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_URZ_SZUKAJ, 0x1E88E5, F12), 96, 30);
-  if (sz && !z && s.ile_teraz) lv_obj_set_size(u_przycisk(r, LV_SYMBOL_SAVE " Zapisz", akcja_cb, LV_EVENT_CLICKED, A_URZ_ZAPISZ, 0x2E7D32, F12), 96, 30);
-  if (z) lv_obj_set_size(u_przycisk(r, "Zapomnij", akcja_cb, LV_EVENT_LONG_PRESSED, A_URZ_ZAPOMNIJ, 0xB23A3A, F12), 96, 30);
+  if (sz && !z && s.ile_teraz) lv_obj_set_size(u_przycisk(u_rzad(l, 34), LV_SYMBOL_SAVE " Zapisz", akcja_cb, LV_EVENT_CLICKED, A_URZ_ZAPISZ, 0x2E7D32, F12), 96, 30);
+  if (z) lv_obj_set_size(u_przycisk(u_rzad(l, 34), "Zapomnij", akcja_cb, LV_EVENT_LONG_PRESSED, A_URZ_ZAPOMNIJ, 0xB23A3A, F12), 96, 30);
   u_opis(l, z ? "Usun i Zapomnij: przytrzymaj. To, co milczy, zostaje na liscie, az je usuniesz."
               : "Zapisz, gdy wszystko jest podlaczone. Nastepne szukanie powie, co doszlo, a co milczy.");
 }

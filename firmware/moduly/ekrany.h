@@ -1566,9 +1566,7 @@ inline void buduj_funkcje(lv_obj_t *l) {
   r = u_rzad(l, 40);
   u_kafel_opis(r, 149, 40, TL("Czujniki"), esphome::str_sprintf("dzialaja: %d", cz), A_CZUJNIKI, false);
   u_kafel_opis(r, 149, 40, TL("Magistrala"), !magistrala_wlasna() ? std::string(TL("nieuzywana")) : wejscia.adres ? esphome::str_sprintf("ekspander 0x%02X", (unsigned) wejscia.adres) : std::string(TL("ekspander: brak")), A_MAG, false);
-  r = u_rzad(l, 28);
-  lv_obj_set_size(u_przycisk(r, LV_SYMBOL_REFRESH " Szukaj", akcja_cb, LV_EVENT_CLICKED, A_SZUKAJ_CZ), 149, 28);
-  lv_obj_set_size(u_przycisk(r, "Podlaczenia", akcja_cb, LV_EVENT_CLICKED, A_PODLACZ), 149, 28);
+  u_przycisk_szer(l, "Podlaczenia", LV_EVENT_CLICKED, A_PODLACZ);
   #ifdef Z_LICZNIK
   if (sync_modul.rola != M_ODBIOR)  // ten moduł ma inną funkcję, a liczyć może obok niej
     lv_obj_set_size(u_przycisk(u_rzad(l, 28), "Licznik obok tej funkcji", akcja_cb, LV_EVENT_CLICKED, A_LICZNIKI), lv_pct(100), 28);
@@ -2392,8 +2390,8 @@ inline void buduj_podlaczenia(lv_obj_t *l) {
     lv_label_set_long_mode(kui.wart[i], LV_LABEL_LONG_CLIP);
     lv_obj_set_style_text_line_space(kui.wart[i], -2, 0);
   }
-  static const Przycisk B[3] = {{LV_SYMBOL_REFRESH " Szukaj", A_SZUKAJ_CZ, 0}, {"Czujniki", A_CZUJNIKI, 0}, {"Magistrala", A_MAG, 0}};
-  u_menu(l, B, 3, 26, &lv_font_montserrat_12);
+  static const Przycisk B[2] = {{"Czujniki", A_CZUJNIKI, 0}, {"Magistrala", A_MAG, 0}};
+  u_menu(l, B, 2, 26, &lv_font_montserrat_12);
 }
 inline std::string stopnie_bat() { return bateria.jest() ? esphome::str_sprintf("%.2f V, ", bateria.v) + bateria_proc_txt() : std::string(TL("nie odpowiada")); }
 inline void odswiez_podlaczenia() {
@@ -2928,6 +2926,7 @@ inline void buduj_ustawienia(lv_obj_t *l) {
       dodaj("Info", A_INFO), dodaj("Co nowego", A_CONOWEGO), dodaj("Dziennik zdarzen", A_DZIENNIK);
     }
     if (kui.dzial == 3) dodaj("Siec Wi-Fi", A_WIFI), dodaj("Pogoda", A_PROGNOZA), dodaj("Zasieg 7 dni", A_SIECWYK), dodaj("Monitoruj sieci", A_MONITOR);
+    if (kui.dzial == 4) dodaj("Podlaczone", A_URZ);
     if (kui.dzial == 4 && bateria.wl) dodaj("Bateria", A_BATERIA);
     #if defined(POBOR_ZEWN) && !defined(Z_LICZNIK)
     if (kui.dzial == 4 && !bateria.wl) dodaj("Test poboru", A_POBOR);
@@ -3105,7 +3104,7 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_LICTEST: return buduj_lictest(lista);
     #endif
     case E_KOPIA: buduj_kopie(lista); return TL("Kopia ustawien");
-    case E_URZ: buduj_urzadzenia(lista); return TL("Szukaj urzadzen");
+    case E_URZ: buduj_urzadzenia(lista); return TL("Podlaczone");
     case E_WPS: buduj_wps(lista); return TL("Laczenie przez WPS");
     case E_MONITOR: buduj_monitor(lista); return TL("Monitor sieci");
     case E_MONPLIKI: buduj_monpliki(lista); return TL("Zapisane");
@@ -3130,7 +3129,8 @@ inline const char *utworz_podrzedna(lv_obj_t *lista, int ekran) {
   kui.lista = lista;
   lv_obj_scroll_to_y(lista, 0, LV_ANIM_OFF);
   if (kui.odsw) {
-    if (ekran == E_MODULY || ekran == E_WIFI || ekran == E_POGODA) lv_obj_remove_flag(kui.odsw, LV_OBJ_FLAG_HIDDEN);
+    // wszędzie, gdzie moduł czegoś szuka, ta sama ikona w prawym górnym rogu
+    if (ekran == E_MODULY || ekran == E_WIFI || ekran == E_POGODA || ekran == E_URZ || ekran == E_CZUJNIKI || ekran == E_PODLACZ) lv_obj_remove_flag(kui.odsw, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(kui.odsw, LV_OBJ_FLAG_HIDDEN);
   }
   return buduj_ekran(lista, ekran);

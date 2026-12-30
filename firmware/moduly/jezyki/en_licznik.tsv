@@ -277,3 +277,7 @@ IO35 zajmuje GPS: zmien mu pin	IO35 is used by GPS: change its pin
 Kompas: 	Compass: 
 , zmien na 	, change to 
 Drugi kompas nie odpowiada	The other compass is not responding
+IO27 i IO22: modul ma zasilanie, ale milczy. BMP280: CSB do 3,3 V (nie do masy), potem na chwile odlacz zasilanie.	IO27 and IO22: the module has power but is silent. BMP280: CSB to 3.3 V (not to ground), then unplug the power for a moment.
+Napiecie tylko na IO27: sprawdz przewod SCL (IO22).	Voltage only on IO27: check the SCL wire (IO22).
+Napiecie tylko na IO22: sprawdz przewod SDA (IO27).	Voltage only on IO22: check the SDA wire (IO27).
+IO27 i IO22: brak napiecia z modulu. Nic nie podlaczone, brak 3,3 V albo zimny lut.	IO27 and IO22: no voltage from the module. Nothing connected, no 3.3 V or a cold solder joint.
