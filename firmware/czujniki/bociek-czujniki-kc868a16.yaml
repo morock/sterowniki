@@ -411,6 +411,7 @@ esphome:
     - ../moduly/rekuperacja.h
     - ../moduly/dzwieki.h
     - ../moduly/straznik.h
+    - ../moduly/lista_miejsc.h
     - ../moduly/synchro.h
     - ../moduly/wyniki.h
     - ../moduly/osoby.h

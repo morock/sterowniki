@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.94.7"
+  wersja: "0.94.8"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -107,6 +107,7 @@ esphome:
     - kociol.h
     - akwarium.h
     - rekuperacja.h
+    - lista_miejsc.h
     - synchro.h
     - dzwieki.h
     - uklad.h

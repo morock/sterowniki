@@ -24,6 +24,7 @@
 #include <cstring>
 #include <functional>
 #include <string>
+#include "lista_miejsc.h"
 #include "jezyk.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
@@ -149,7 +150,7 @@ class Synchro {
   uint8_t chce_rola = M_ROL;  // ekrany którego modułu są otwarte: M_AKWARIUM albo M_REKUPERACJA (M_ROL = żaden)
   int wykres_czujnik = -1;    // wykres którego czujnika (-1 = niepotrzebny)
   static const int MODULOW = 20;
-  Modul moduly[MODULOW] = {};
+  ListaMiejsc<Modul, MODULOW> moduly;  // v0.95: pamięć dopiero na znaleziony moduł (ok. 200 B), dawniej 3,6 kB na stałe
   std::function<void(SyncNazwa &)> przedstaw;   // YAML: nazwa i opis tego modułu
   // v0.66: "na stronie jest wersja X" od innego modułu. Bez podpisu, bo nic nie zmienia: słuchacz sam sprawdza stronę (nowosci.h)
   void (*nowosc)(const char *wersja) = nullptr;
@@ -482,7 +483,9 @@ class Synchro {
       if (!wolny || !x.ost || (wolny->ost && ms - x.ost > ms - wolny->ost)) wolny = wolny && !wolny->ost ? wolny : &x;
     }
     if (!m) {  // nowy: wolne miejsce albo najdawniej widziany
-      if (wolny->ost && obecny(*wolny)) return;
+      if (!wolny || wolny->ost)
+        if (Modul *x = moduly.dodaj()) wolny = x;
+      if (!wolny || (wolny->ost && obecny(*wolny))) return;
       m = wolny;
       *m = {};
       m->prognoza = -1;
