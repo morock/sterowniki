@@ -268,33 +268,32 @@ def bateria_h(t):
     return t
 
 
+P4_PINY = """#include "esp_private/gpio.h"
+// ESP32-P4: rejestry GPIO w strukturach (.val), a piny od IO32 mają osobny komplet (czujniki na IO32 / IO33)
+#define P4_ZAPIS(r, r1) inline void p4_##r(int p) { if (p < 32) GPIO.r.val = 1UL << p; else GPIO.r1.val = 1UL << (p - 32); }
+#define P4_ODCZYT(r, r1) inline bool p4_##r(int p) { return (p < 32 ? GPIO.r.val >> p : GPIO.r1.val >> (p - 32)) & 1; }
+P4_ZAPIS(out_w1ts, out1_w1ts)
+P4_ZAPIS(out_w1tc, out1_w1tc)
+P4_ZAPIS(enable_w1ts, enable1_w1ts)
+P4_ZAPIS(enable_w1tc, enable1_w1tc)
+P4_ODCZYT(out, out1)
+P4_ODCZYT(in, in1)
+P4_ODCZYT(enable, enable1)
+"""
+
+
 def miekkie_i2c_h(t):
+    # programowe I2C: te same rejestry co na ESP32, zapisane po swojemu (P4_PINY)
     z = lambda s, n, ile=1: zamien("miekkie_i2c.h", t, s, n, ile)
-    t = z('#include "driver/gpio.h"\n', '#include "driver/gpio.h"\n#ifdef PLYTKA43\n#include "esp_private/gpio.h"\n#endif\n')
-    # programowe I2C: ESP32-P4 ma inne rejestry GPIO - zwykłe funkcje sterownika (piny tylko dla miernika i czujników)
-    stare = re.search(r"  static void wez_\(int p, Pin &z\) \{\n.*?  bool sda\(\) const \{ return GPIO\.in >> sda_ & 1; \}\n", t, re.S)
-    if not stare:
-        sys.exit("przygotuj43.py: miekkie_i2c.h: nie znaleziono wez_ / oddaj_ / poziom_ / sda()")
-    t = t.replace(stare.group(0),
-                  "#ifdef PLYTKA43\n"
-                  "  static void wez_(int p, Pin &z) {\n"
-                  "    z = {0, 0, 0, false, (bool) gpio_get_level((gpio_num_t) p)};\n"
-                  "    gpio_func_sel((gpio_num_t) p, PIN_FUNC_GPIO);  // IO26 / IO27: odłącza też wbudowane USB\n"
-                  "    gpio_set_level((gpio_num_t) p, 1);\n"
-                  "    gpio_set_direction((gpio_num_t) p, GPIO_MODE_INPUT_OUTPUT_OD);\n"
-                  "    gpio_set_pull_mode((gpio_num_t) p, GPIO_PULLUP_ONLY);\n"
-                  "  }\n"
-                  "  static void oddaj_(int p, const Pin &z) {\n"
-                  "    gpio_set_direction((gpio_num_t) p, GPIO_MODE_INPUT);\n"
-                  "    gpio_set_level((gpio_num_t) p, z.out);\n"
-                  "  }\n"
-                  "  static void poziom_(int p, bool v) {\n"
-                  "    gpio_set_level((gpio_num_t) p, v);\n"
-                  "    esphome::delayMicroseconds(3);\n"
-                  "  }\n"
-                  "  bool sda() const { return gpio_get_level((gpio_num_t) sda_); }\n"
-                  "#else\n" + stare.group(0) + "#endif\n", 1)
-    return t
+    t = z('#include "soc/io_mux_reg.h"\n', '#include "soc/io_mux_reg.h"\n' + P4_PINY)
+    t, i = re.subn(r"GPIO\.(out_w1ts|out_w1tc|enable_w1ts|enable_w1tc) = 1UL << (\w+);", r"p4_\1(\2);", t)
+    t, k = re.subn(r"GPIO\.(in|out|enable) >> (\w+) & 1", r"p4_\1(\2)", t)
+    reszta = t.replace(P4_PINY, "")
+    if i < 15 or k < 5 or re.search(r"GPIO\.(?!func_out_sel_cfg|pin\b)", reszta):
+        sys.exit("przygotuj43.py: miekkie_i2c.h: rejestry GPIO inne niż dotąd")
+    # IO26 / IO27: gpio_func_sel odłącza też wbudowane USB
+    return z("    PIN_FUNC_SELECT(GPIO_PIN_MUX_REG[p], PIN_FUNC_GPIO);\n    p4_enable_w1ts(p);\n",
+             "    gpio_func_sel((gpio_num_t) p, PIN_FUNC_GPIO);\n    p4_enable_w1ts(p);\n")
 
 
 def ekrany_h(t):
