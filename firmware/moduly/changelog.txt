@@ -32,6 +32,7 @@ Program awaryjny 1.1 (Mobilna1)
 
 v0.94.9 - 2026-12-31
   - Kocioł na ekranie głównym: wykres z trzech dni zajmuje na dużych ekranach cały kafelek.
+  - PogPiwnica, pog-ST7789, Webasto, Rybki i Czarny: pełny program jak w modułach przenośnych (5 biegów rekuperatora, układ kafelków, ciśnieniomierz, licznik, GPS, CAN, pilot radia).
 
 v0.94.8 - 2026-12-30 (testowa)
   - Wiecej wolnej pamieci: mniejszy bufor ekranu i lista modulow na zadanie.
