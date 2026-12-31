@@ -448,3 +448,7 @@ Kolejność prac:
 - Po znalezieniu nowej wersji moduł pokazuje, co się zmieni: wszystkie wpisy od wersji posiadanej do nowej (np. 0.90 → 0.93 = zmiany 0.91, 0.92 i 0.93), najnowsze na górze. Dopiero pod spodem „Aktualizuj”.
 - Skąd dane: mały plik ze zmianami ostatnich wersji (PL i EN) obok manifest.json w tym samym kanale; robi go `narzedzia/zmiany.py`. Pobierany tylko po sprawdzeniu aktualizacji (jedno połączenie https, RAM), bez niego aktualizacja działa jak dotąd.
 - Zwykła płytka 2,8" nie ma na to miejsca (ok. 0,5 kB wolnego): tylko wersje z programem awaryjnym.
+
+## Przy następnej wersji na 3,5" i 4,3"
+
+- **Wykres trzech dni spalania na ekranie głównym** ma wypełnić cały kafelek (poprawka jest we wspólnym kodzie od 0.94.9, zrobiona dla 7"). Po wgraniu na 3,5" (oba rodzaje) i 4,3" obejrzeć na ekranie: szerokość trzech dni, napis z datą w jednej linii, słupki nie nachodzą na napis. To samo dla małego wykresu 24 h (akwarium, czujniki).

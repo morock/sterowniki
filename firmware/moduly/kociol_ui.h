@@ -1012,7 +1012,7 @@ inline void mini_rysuj(lv_event_t *e) {
   const Wykres &w = wyk();
   lv_area_t a;
   lv_obj_get_coords(lv_event_get_target_obj(e), &a);
-  const int x0 = a.x1 + 6, x1 = a.x2 - 6, y0 = a.y1 + 20, y1 = a.y2 - 6;
+  const int x0 = a.x1 + 6, x1 = a.x2 - 6, y0 = a.y1 + 5 + lv_font_get_line_height(&lv_font_montserrat_12), y1 = a.y2 - 6;
   wyk_prost(l, x0, y1, x1, y1, 0x56606B);
   if (w.ile <= 0 || w.max <= w.min) return;
   float lo = 0, hi = 0;  // skala do największego słupka, dla temperatury od najniższej

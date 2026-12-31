@@ -30,6 +30,9 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.94.9 - 2026-12-31
+  - Kocioł na ekranie głównym: wykres z trzech dni zajmuje na dużych ekranach cały kafelek.
+
 v0.94.8 - 2026-12-30 (testowa)
   - Wiecej wolnej pamieci: mniejszy bufor ekranu i lista modulow na zadanie.
   - Do 8 czujnikow DHT22 na ekspanderze MCP23017: modul sam je znajdzie, odczyty na ekranie i w Home Assistancie.

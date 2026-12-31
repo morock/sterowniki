@@ -1,5 +1,8 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.94.9
+  - Boiler on the main screen: the three-day chart fills the whole tile on large displays.
+
 v0.94.8
   - More free memory: smaller screen buffer, module list allocated on demand.
   - Up to 8 DHT22 sensors on an MCP23017 expander: found automatically, readings on the screen and in Home Assistant.

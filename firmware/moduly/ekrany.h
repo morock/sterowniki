@@ -392,19 +392,21 @@ inline void doby_rysuj(lv_event_t *e) {
   const int32_t pocz = (k.dzis() - 2) * 24 + k.ust.dzien_od;
   float mx = 0.05f;
   for (int i = 0; i < 72; i++) mx = std::max(mx, k.kg_godziny(pocz + i));
+  // szerokość doby i miejsce na napis z wielkości kafelka i czcionki (na 2,8": 83 i 19), żeby na dużych ekranach wypełnić kafelek
+  const int doba = (lv_area_get_width(&a) - 5) / 3, gora = 4 + lv_font_get_line_height(&lv_font_montserrat_12);
   for (int n = 0; n < 3; n++) {
-    const int x0 = a.x1 + 4 + n * 83, y1 = a.y2 - 4;
-    wyk_prost(l, x0, a.y1 + 3, x0 + 79, a.y2 - 3, 0x0E1217);
+    const int x0 = a.x1 + 4 + n * doba, y1 = a.y2 - 4;
+    wyk_prost(l, x0, a.y1 + 3, x0 + doba - 4, a.y2 - 3, 0x0E1217);
     const int32_t d = k.dzis() - 2 + n;
     std::string t = n == 2 ? TL("dzis") : std::string(dzien_tyg(d)) + " " + data_dnia(d);
-    wyk_napis(l, x0 + 4, a.y1 + 3, 74, LV_TEXT_ALIGN_LEFT, t.c_str(), n == 2 ? 0xFFD166 : 0xC8D0D8);
+    wyk_napis(l, x0 + 4, a.y1 + 3, doba - 9, LV_TEXT_ALIGN_LEFT, t.c_str(), n == 2 ? 0xFFD166 : 0xC8D0D8);
     for (int g = 0; g < 24; g++) {
       const int32_t nr = pocz + n * 24 + g;
-      const int x = x0 + 4 + g * 3;
-      wyk_prost(l, x, y1, x + 1, y1, 0x56606B);
+      const int x = x0 + 4 + g * (doba - 11) / 24, xb = x0 + 4 + (g + 1) * (doba - 11) / 24 - 2;
+      wyk_prost(l, x, y1, xb, y1, 0x56606B);
       if (!k.jest_godzina(nr)) continue;
-      const int h = (int) lroundf(k.kg_godziny(nr) / mx * (y1 - a.y1 - 19));
-      if (h > 0) wyk_prost(l, x, y1 - h, x + 1, y1 - 1, k.noc(nr % 24) ? 0x4FA3FF : 0xFF7A59);
+      const int h = (int) lroundf(k.kg_godziny(nr) / mx * (y1 - a.y1 - gora));
+      if (h > 0) wyk_prost(l, x, y1 - h, xb, y1 - 1, k.noc(nr % 24) ? 0x4FA3FF : 0xFF7A59);
     }
   }
 }
