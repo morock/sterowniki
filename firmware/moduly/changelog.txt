@@ -30,6 +30,10 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.98 - 2027-01-01 (próba)
+  - Domyślny wygląd: klawisze z połyskiem i krawędzią, kafelki z tekstem wklęsłe. Zapisany wcześniej wybór zostaje. Dawny wygląd: „Według motywu” w obu ustawieniach.
+  - Na 4,3" i 7" krawędzie klawiszy są dwa razy grubsze, żeby było je dobrze widać.
+
 v0.97 - 2027-01-01 (próba)
   - Ustawienie „Wygląd kafelków”: kafelki z tekstem mogą być płaskie, metaliczne, z połyskiem, z krawędzią, z obwódką, z połyskiem i krawędzią albo wklęsłe. Wybiera się je osobno od klawiszy.
 

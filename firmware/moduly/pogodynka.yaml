@@ -1831,7 +1831,7 @@ select:
       - "Z krawedzia"
       - "Z obwodka"
       - "Polysk z krawedzia"
-    initial_option: "Wedlug motywu"
+    initial_option: "Polysk z krawedzia"
     optimistic: true
     restore_value: true
     on_value: { then: [script.execute: motyw_zastosuj] }
@@ -1852,7 +1852,7 @@ select:
       - "Z obwodka"
       - "Polysk z krawedzia"
       - "Wklesle"
-    initial_option: "Wedlug motywu"
+    initial_option: "Wklesle"
     optimistic: true
     restore_value: true
     on_value: { then: [script.execute: motyw_zastosuj] }

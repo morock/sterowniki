@@ -1,5 +1,9 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.98
+  - Default look: glossy keys with an edge and sunken text tiles. A look you chose earlier is kept; "As in theme" brings back the old one.
+  - Thicker key edges on 4.3" and 7" screens.
+
 v0.97
   - New "Tile look" setting: text tiles can be flat, metallic, glossy, with an edge, with a rim, glossy with an edge, or sunken. Chosen separately from the keys.
 

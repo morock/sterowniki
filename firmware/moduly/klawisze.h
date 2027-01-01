@@ -10,6 +10,7 @@
 //  same, przez nakładkę na motyw LVGL (klawisze_start).
 // =====================================================================
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include "lvgl.h"
 #include "lvgl_private.h"
@@ -22,6 +23,12 @@ static const char *const KL_TXT[KL_ILE] = {"Wedlug motywu", "Plaskie", "Metalicz
 inline int klawisze = KL_MOTYW, kafelki = KL_MOTYW;
 
 inline bool kl_krawedz(int rodzaj = klawisze) { return rodzaj == KL_KRAWEDZ || rodzaj == KL_POLYSK_KR; }
+
+// grubości w pikselach ekranu 320x240; na 4,3" i 7" dwa razy większe
+inline int kl_px(int v) {
+  static const int S = std::max<int>(1, std::min(lv_display_get_horizontal_resolution(nullptr), lv_display_get_vertical_resolution(nullptr)) / 240);
+  return v * S;
+}
 
 // p < 0: ciemniej o -p %, p > 0: bliżej bieli o p %. Jasne kolory (jasne motywy) ciemnieją słabiej,
 // bo mają ciemny napis.
@@ -59,7 +66,7 @@ inline void kl_wierzch(lv_layer_t *war, const lv_area_t &a, lv_color_t c, int r,
     lv_draw_border_dsc_t b;
     lv_draw_border_dsc_init(&b);
     b.radius = r;
-    b.width = gr;
+    b.width = kl_px(gr);
     b.color = k;
     b.opa = opa;
     b.side = (lv_border_side_t) strony;
@@ -76,7 +83,7 @@ inline void kl_wierzch(lv_layer_t *war, const lv_area_t &a, lv_color_t c, int r,
   }
 }
 
-inline int kl_grubosc(int h) { return h < 24 ? 2 : h < 70 ? 3 : h < 120 ? 4 : 5; }
+inline int kl_grubosc(int h) { return kl_px(h < kl_px(24) ? 2 : h < kl_px(70) ? 3 : h < kl_px(120) ? 4 : 5); }
 
 inline void kl_rysuj(lv_event_t *e, const lv_obj_class_t *klasa, int rodzaj, bool tekst) {
   lv_obj_t *o = (lv_obj_t *) lv_event_get_current_target(e);
@@ -114,7 +121,7 @@ inline void kl_ruch(lv_event_t *e) {
   const lv_event_code_t c = lv_event_get_code(e);
   lv_obj_t *o = (lv_obj_t *) lv_event_get_current_target(e);
   if (c == LV_EVENT_PRESSED) {
-    if (kl_krawedz()) lv_obj_set_style_translate_y(o, 2, 0);
+    if (kl_krawedz()) lv_obj_set_style_translate_y(o, kl_px(2), 0);
   } else if (c == LV_EVENT_RELEASED || c == LV_EVENT_PRESS_LOST) {
     lv_obj_remove_local_style_prop(o, LV_STYLE_TRANSLATE_Y, 0);
   }
@@ -144,7 +151,7 @@ inline void kl_matryca_cb(lv_event_t *e) {
   const lv_color_t c = f->color;
   if (kl_krawedz()) {
     f->color = kl_odcien(c, -58);
-    a.y2 -= 2;
+    a.y2 -= kl_px(2);
   }
   kl_wierzch(f->base.layer, a, c, f->radius, f->opa, false);
 }
