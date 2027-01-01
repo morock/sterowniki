@@ -893,6 +893,7 @@ po	after
 Polaczono z modulem pieca	Connected to the boiler module
 Brak polaczenia z modulem pieca	No connection to the boiler module
 znowu w sieci	back online
+Malo pamieci: %d kB (ekran %d, polaczen %d)	Low memory: %d kB (screen %d, connections %d)
 Za malo pamieci (%u kB) - restart	Low memory (%u kB) - restarting
 Zmieniona rola modulu - restart	Module function changed - restarting
 Nie ma takiego ekranu	No such screen

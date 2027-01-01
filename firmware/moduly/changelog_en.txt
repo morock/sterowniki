@@ -1,5 +1,8 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.94.10
+  - Less memory held for delayed data on weak Wi-Fi; low memory is recorded in the event log.
+
 v0.94.9
   - Boiler on the main screen: the three-day chart fills the whole tile on large displays.
 

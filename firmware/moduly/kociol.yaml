@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.94.9"
+  wersja: "0.94.10"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -352,6 +352,9 @@ esphome:
               pogoda::loguj(k, t, c.is_valid() ? c.timestamp : 0);
             };
             pompa.log = koc.log;
+            ram_dolek.zapisz = [](int kb, int ekran, int polaczen) {
+              koc.log(K_UWAGA, str_sprintf("Malo pamieci: %d kB (ekran %d, polaczen %d)", kb, ekran, polaczen));
+            };
             sync_modul.nazwa = "${device_name}";
             sync_modul.program = "v${wersja}";
             sync_modul.klucz = "${klucz_synchro}";
@@ -898,7 +901,10 @@ light:
 # 10 wykres akwarium, 11 wybor modulu, 12 harmonogram, 13 menu, 14 funkcja, 16 Wi-Fi, 17 czujniki, 18 budziki, 23 magistrala,
 # 20 strona kotla, 21 akwarium, 22 rekuperacja, 24 zegar, 25 wlasne czujniki, 26 pogoda, 28 podlaczenia, 30 bateria, 31 ustawienia baterii, 32 kopia ustawien, 33 szukanie urzadzen
 api:
-  max_connections: 5
+  max_connections: 4
+  # Zaległości przy słabym Wi-Fi: 2 kB na miejsce, osobno dla każdego połączenia, a raz zajęte zostają do rozłączenia.
+  # Domyślne 8 = do 16 kB na połączenie, przy dwóch połączeniach więcej, niż zostaje na płytkach bez PSRAM.
+  max_send_queue: 4
   homeassistant_states: true   # stan przycisków w panelach domowników
   actions:
     - action: ekran
