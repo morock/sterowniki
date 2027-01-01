@@ -339,4 +339,6 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 
 ### 1.01.2027 późnym wieczorem: 0.98 w kanale testowym, 0.99 z przesuwanymi ekranami
 - 0.98 w kanale testowym dla 2,8" i 4,3".
-- **0.99:** ekrany przesuwane palcem: główny, Czujniki, Piec, Wentylacja, Pogoda. Pojawiają się same, gdy jest co pokazać; w RAM tylko widoczny. Emulator: przesuwanie w obie strony, motyw ciemny i jasny, polski i angielski. Edycja na ekranie (krok 3) i usunięcie starych układów później. Na płytce jeszcze niesprawdzone.
+- **0.99:** ekrany przesuwane palcem: główny, Czujniki, Piec, Wentylacja, Pogoda. Pojawiają się same, gdy jest co pokazać; w RAM tylko widoczny. Emulator: przesuwanie w obie strony, motyw ciemny i jasny, polski i angielski. Edycja na ekranie (krok 3) i usunięcie starych układów później. Wgrane na PogPiwnicę: 24/24 ustawień, wolne 64 kB, najmniej 30 kB, bez błędów; właściciel: przesuwanie reaguje od razu.
+- 0.98 także na obu 3,5" pojemn. i 7" (7": najmniej 10 kB, gdy właściciel biegał po menu i motywach, potem 60 kB).
+- **Fałszywy alarm o historii:** „DHT 102/168” w logu to dwa czujniki (DHT1 i DHT2), a nie 102 ze 168 godzin. Okno liczy się od ostatniego pomiaru, więc czujnik, który wrócił po 66 godzinach przerwy, pokazuje mniej.

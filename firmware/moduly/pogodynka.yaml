@@ -416,7 +416,7 @@ interval:
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
           ESP_LOGI("ekran", "Sterownik: %s; odpowiedzi: %s", pogoda::wyswietlacz.opis().c_str(), pogoda::wyswietlacz.surowe().c_str());
-          ESP_LOGI("historia", "Godziny w pamieci: DHT %d/%d, DS %d/%d/%d/%d", pogoda::historia.ile_godzin(0),
+          ESP_LOGI("historia", "Godziny w pamieci (z 168): DHT1 %d, DHT2 %d, DS %d, %d, %d, %d", pogoda::historia.ile_godzin(0),
                    pogoda::historia.ile_godzin(1), pogoda::historia.ile_godzin(2), pogoda::historia.ile_godzin(3),
                    pogoda::historia.ile_godzin(4), pogoda::historia.ile_godzin(5));
           if (!t.is_valid()) return;
