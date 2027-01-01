@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.95"
+  wersja: "0.96"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -583,6 +583,7 @@ esphome:
             const bool podglad = sync_modul.podglad;
             kui.dodaj_poz({"EKRAN", nullptr, nullptr, nullptr, "Ekran"});
             kui.dodaj_poz({"Motyw", nullptr, id(motyw_wybor)});
+            kui.dodaj_poz({"Klawisze", nullptr, id(klawisze_wybor)});  // v0.96: klawisze.h
             #ifdef JEZYK_EN
             static int jezyk_nowy = jezyk();  // v0.47: jezyk.h
             static const UstProste JZ = {[] { return (float) jezyk_nowy; },

@@ -2961,7 +2961,9 @@ inline void buduj_ustawienia(lv_obj_t *l) {
     if (kui.dzial < 0) {
       for (int d = 0; d < DZIALOW; d++) {
         if (d % 2 == 0) r = u_rzad(l, 42);
-        u_przycisk_kolor(u_kafel_opis(r, 149, 42, TL(DZIALY[d].nazwa), TL(DZIALY[d].opis), A_DZIAL0 + d, false), 0x37474F);  // jak klawisze w menu
+        lv_obj_t *k = u_kafel_opis(r, 149, 42, TL(DZIALY[d].nazwa), TL(DZIALY[d].opis), A_DZIAL0 + d, false);
+        u_przycisk_kolor(k, 0x37474F);  // jak klawisze w menu, więc napis biały także w jasnych motywach
+        for (int i = 0; i < 2; i++) lv_obj_set_style_text_color(lv_obj_get_child(k, i), i ? lv_color_hex(0xE0E6EC) : lv_color_white(), 0);
       }
       for (int i = 0; i < kui.spis(); i++)
         if (kui.poz[i].naglowek() && kui.poz[i].format && kui.poz[i].format[0] == '*') {

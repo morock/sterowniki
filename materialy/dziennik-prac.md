@@ -324,3 +324,9 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - **31.12, 0.94.9 wgrane:** 7", pog-ST7789, PogPiwnica, Webasto, Rybki. Czarny i Turkus zniknęły z sieci.
 - **1.01, próby RAM kotła:** do 3 dodatkowych połączeń API naraz (149 encji) bez restartu, wolne 38-50 kB. Porównanie 0.94.10 na Samochodzie (połączenia / kolejka 8/5 i 4/4): najgorszy spadek przy dwóch zablokowanych klientach 42 i 35 kB, przy jednym 25 i 30 kB, więc zmiana nie wystarcza; kocioł zostaje na 0.94.8, Samochód ma 0.94.10.
 - **1.01, 0.95 (gałąź):** nowy ekran zegara wybrany przez właściciela z makiety (układ A): duże kafle czujników z max i min z 24 godzin, pogoda, budzik tylko ustawiony, klikalne ikony SD, HA, zasięgu i baterii. Drugi komplet max i min od resetu z datą, kasowany osobno dla temperatury i wilgotności. Strzałki do rogów zamiast plusa. Test historii 36/36, emulator (2,8") dobry; na płytce i na 3,5"/4,3"/7" niesprawdzone.
+
+### 1.01.2027 wieczorem: 0.96, wybór klawiszy
+- 0.95 na module z pracy (kabel): start, 23 z 23 ustawień bez zmian, wolne 55-59 kB, najmniej 23 kB (sprawdzanie strony).
+- `klawisze.h`: siedem pozycji (Według motywu + sześć rodzajów), lista „Klawisze” pod „Motyw”. Rysowanie w klasie obiektu, bez dodatkowych stylów na klawisz; przyciski dostają ją przez nakładkę na motyw LVGL, kafelki przez `u_kafel`, klawiatura przez zdarzenie rysowania.
+- Przy okazji: w jasnych motywach biały napis na kafelkach działów ustawień i czytelna wilgotność na zegarze.
+- Emulator: wszystkie rodzaje, motywy jasne i ciemne, wciśnięcie, klawiatura. Skompilowane 2,8" i 4,3". Na płytce jeszcze niesprawdzone.

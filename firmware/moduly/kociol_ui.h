@@ -22,6 +22,7 @@
 #include "lvgl.h"
 #include "duze_cyfry.h"
 #include "motywy.h"
+#include "klawisze.h"
 #include "synchro.h"
 #include "przypomnienia.h"
 #include "dzwieki.h"
@@ -250,6 +251,7 @@ inline void style_kolory() {
   pogoda::motyw_styl(&st_karta, 0x1E2630);
   pogoda::motyw_styl(&st_wiersz, 0x2C3846);
   pogoda::motyw_styl(&st_btn, 0x37474F);
+  pogoda::klawisz_styl(&st_btn, 2);
 }
 inline void style_init() {
   for (auto *s : {&st_karta, &st_wiersz, &st_btn, &st_pusty}) {
@@ -318,6 +320,7 @@ inline lv_obj_t *u_kafel(lv_obj_t *r, int x, int y, int w, int h, int akcja) {
   lv_obj_set_size(o, w, h);
   lv_obj_set_style_bg_color(o, barwa(0x2C3846), LV_STATE_PRESSED);
   lv_obj_add_event_cb(o, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) akcja);
+  pogoda::klawisz(o);
   return o;
 }
 inline lv_obj_t *u_przycisk(lv_obj_t *r, const char *t, lv_event_cb_t cb, lv_event_code_t kiedy, int dane,

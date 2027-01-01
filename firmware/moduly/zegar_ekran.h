@@ -96,13 +96,14 @@ inline void utworz_dht(lv_obj_t *s, KafDht &k, int x, int y, int w, int h, int n
   lv_obj_set_size(o, w, h);
   lv_obj_set_style_bg_color(o, barwa(0x2C3846), LV_STATE_PRESSED);
   lv_obj_add_event_cb(o, akcja_nr_cb, LV_EVENT_CLICKED, (void *) (intptr_t) nr);
+  pogoda::klawisz(o);
   const bool maly = h < 100, szeroki = !maly && w > 200;
   k.szeroki = szeroki;
   k.n = u_napis_xy(o, 2, maly ? -2 : 0, "", maly ? F12 : F14, 0x8FD3FF);
   lv_obj_set_width(k.n, maly ? 92 : w - 14);
   lv_label_set_long_mode(k.n, LV_LABEL_LONG_CLIP);
   k.t = u_napis_xy(o, 0, maly ? 18 : szeroki ? 20 : 15, "--", maly ? &pogoda::cyfry_28 : &pogoda::cyfry_48, 0xFFFFFF);
-  k.h = u_napis_xy(o, szeroki ? 164 : 0, szeroki ? 20 : 89, "", maly ? F14 : szeroki ? &pogoda::cyfry_48 : &pogoda::cyfry_28, 0xA8D4FF);
+  k.h = u_napis_xy(o, szeroki ? 164 : 0, szeroki ? 20 : 89, "", maly ? F14 : szeroki ? &pogoda::cyfry_48 : &pogoda::cyfry_28, 0xB4E2FF);
   if (maly) lv_obj_align(k.h, LV_ALIGN_TOP_RIGHT, 0, -3);
   if (!maly && !szeroki) {  // kreska między temperaturą a wilgotnością
     lv_obj_t *l = k.kreska = u_pole(o, &st_pusty);

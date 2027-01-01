@@ -1,5 +1,9 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.96
+  - New "Keys" setting below the theme: flat, metallic, glossy, with an edge, with a rim, or glossy with an edge. Works with every theme; nothing changes until you choose.
+  - Keys with an edge sink when touched.
+
 v0.95
   - New clock on the main screen: large sensor tiles with the highest and lowest values of the last 24 hours, weather below. The alarm shows only when it is set.
   - Tap a tile for the chart; "Reset" there has a second set of highs and lows counted since you cleared it, with date and time.

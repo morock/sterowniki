@@ -453,7 +453,7 @@ Kolejność prac:
 
 - **Wykres trzech dni spalania na ekranie głównym** ma wypełnić cały kafelek (poprawka jest we wspólnym kodzie od 0.94.9, zrobiona dla 7"). Po wgraniu na 3,5" (oba rodzaje) i 4,3" obejrzeć na ekranie: szerokość trzech dni, napis z datą w jednej linii, słupki nie nachodzą na napis. To samo dla małego wykresu 24 h (akwarium, czujniki).
 
-## Rodzaje klawiszy (1.01.2027, uzgodnione jako wybor pod motywem)
+## Rodzaje klawiszy (1.01.2027, zrobione w 0.96, proba na module przed nami)
 
 - Ustawienie "Klawisze" zaraz pod "Motyw", osobne dla kazdego modulu, dziala z kazdym motywem.
 - Szesc rodzajow: Plaskie, Metaliczne (gora 100 %, dol 60 %), Polysk, Z krawedzia, Z obwodka, Polysk z krawedzia.

@@ -81,6 +81,7 @@ esphome:
     - jezyk_en.h
     - ekran.h
     - motywy.h
+    - klawisze.h
     - pogoda.h
     - duze_cyfry.h
     - strony.h
@@ -124,7 +125,7 @@ esphome:
             lv_obj_set_style_text_font(l, &pogoda::cyfry_28, 0);
       - lvgl.display.set_rotation: !lambda 'return id(orientacja) ? 270 : 90;'
       - lambda: 'pogoda::wyswietlacz.madctl(id(lcd), id(orientacja));'
-      - lambda: 'pogoda::motyw_gotowy = true;'
+      - lambda: 'pogoda::klawisze_start(); pogoda::motyw_gotowy = true;'
       - script.execute: motyw_zastosuj
       - lambda: |-
           lv_refr_now(nullptr);
@@ -690,11 +691,14 @@ script:
           if (pogoda::motyw_pokaz >= 0) nowy = pogoda::motyw_pokaz;
           lv_label_set_text(id(lbl_u_motyw), (std::string(TL("Motyw: ")) + TL(pogoda::MOTYW_TXT[nowy])).c_str());
           pogoda::motyw = nowy;
+          pogoda::klawisze = std::min<int>(id(klawisze_wybor).active_index().value_or(0), pogoda::KL_ILE - 1);
           pogoda::motyw_styl(id(tile), 0x1E2630);
           pogoda::motyw_styl(id(karta), 0x1E2630);
           pogoda::motyw_styl(id(wiersz), 0x1E2630);
           pogoda::motyw_styl(id(btn_szary), 0x37474F);
           pogoda::motyw_styl(id(btn_okres), 0x37474F);
+          pogoda::klawisz_styl(id(btn_szary), 2);
+          pogoda::klawisz_styl(id(btn_okres), 0);
           lv_obj_t *EK[5] = {id(strona_glowna)->obj, id(strona_szczegoly)->obj, id(strona_info)->obj,
                              id(strona_ustawienia)->obj, id(strona_dziennik)->obj};
           pogoda::motyw_przemaluj(EK, 5, stary);
@@ -1807,6 +1811,26 @@ select:
       - "Morski noc"
       - "Srebro noc"
     initial_option: "Zielony"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: motyw_zastosuj] }
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: klawisze_wybor
+    name: "Klawisze"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    # kolejność jak w klawisze.h (KL_TXT)
+    options:
+      - "Wedlug motywu"
+      - "Plaskie"
+      - "Metaliczne"
+      - "Polysk"
+      - "Z krawedzia"
+      - "Z obwodka"
+      - "Polysk z krawedzia"
+    initial_option: "Wedlug motywu"
     optimistic: true
     restore_value: true
     on_value: { then: [script.execute: motyw_zastosuj] }

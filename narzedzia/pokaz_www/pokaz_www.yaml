@@ -57,6 +57,11 @@ interval:
               id(odswiez_ekran).execute();
               kolaj::odswiez_glowna();
               kolaj::odswiez_ikony(true, true, true, b);
+            } else if (sscanf(p.c_str(), "V %d %d", &a, &b) == 2) {  // klawisze (klawisze.h), motyw
+              id(motyw_wybor).make_call().set_index(b).perform(), id(klawisze_wybor).make_call().set_index(a).perform();
+            } else if (sscanf(p.c_str(), "I %d %d", &a, &b) == 2) {  // klawisz pod punktem zostaje wciśnięty
+              lv_point_t pkt = {a, b};
+              if (lv_obj_t *o = lv_indev_search_obj(lv_screen_active(), &pkt)) lv_obj_add_state(o, LV_STATE_PRESSED), lv_obj_send_event(o, LV_EVENT_PRESSED, nullptr);
             } else if (p == "C") {
               kolaj::can.udawaj();
             } else if (sscanf(p.c_str(), "N %d", &a) == 1) {  // 1: jest nowa wersja, 2: brak nowej, inne: akcja przycisku o tym numerze
