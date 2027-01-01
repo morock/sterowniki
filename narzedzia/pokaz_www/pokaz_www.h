@@ -8,6 +8,7 @@
 #include "lvgl_private.h"
 #include "motywy.h"
 namespace pokaz_www {
+inline bool jeden = false;  // tylko pierwszy czujnik (polecenie P)
 inline void zegar() {  // zawsze ta sama minuta, żeby ten sam ekran dawał ten sam obraz
   pogoda::pokaz = true;
   const timeval t = {1798449840, 0};  // 28.12.2026 10:24

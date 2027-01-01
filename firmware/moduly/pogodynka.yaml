@@ -1159,7 +1159,7 @@ script:
     then:
       - lambda: |-
           pogoda::sz.czujnik = nr;
-          pogoda::sz.okres = 0;
+          pogoda::sz.okres = 2;  // 24h: to samo, co na kaflu
           pogoda::sz.wilg = false;
           id(ekran) = 1;
           pogoda::utworz_szczegoly(id(sz_wykres), id(sz_tabela), &lv_font_montserrat_12);
@@ -1186,7 +1186,7 @@ script:
           auto t = id(czas).now();
           if (!t.is_valid()) t = id(czas_ha).now();
           int s = pogoda::sz.czujnik;
-          lv_obj_t *B[6] = {id(okres0), id(okres1), id(okres2), id(okres3), id(okres4), id(okres5)};
+          lv_obj_t *B[7] = {id(okres0), id(okres1), id(okres2), id(okres3), id(okres4), id(okres5), id(okres6)};
           pogoda::odswiez_szczegoly(t.timestamp, t.is_valid(), T[s]->state, H[s] ? H[s]->state : NAN,
                                     id(lbl_sz_tytul), id(lbl_sz_teraz), id(lbl_sz_info), B);
 
@@ -2197,15 +2197,15 @@ lvgl:
                         height: 26
                         styles: btn_okres
                         checked: { bg_color: 0x1E88E5 }
-                        widgets: [label: { align: CENTER, text: "Dzis" }]
+                        widgets: [label: { align: CENTER, text: "Dzis", text_font: montserrat_12 }]
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 0 }] }
                     - button:
                         id: okres1
-                        flex_grow: 2
+                        flex_grow: 1
                         height: 26
                         styles: btn_okres
                         checked: { bg_color: 0x1E88E5 }
-                        widgets: [label: { align: CENTER, text: "Wczoraj" }]
+                        widgets: [label: { align: CENTER, text: "Wcz.", text_font: montserrat_12 }]
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 1 }] }
                     - button:
                         id: okres2
@@ -2213,7 +2213,7 @@ lvgl:
                         height: 26
                         styles: btn_okres
                         checked: { bg_color: 0x1E88E5 }
-                        widgets: [label: { align: CENTER, text: "24h" }]
+                        widgets: [label: { align: CENTER, text: "24h", text_font: montserrat_12 }]
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 2 }] }
                     - button:
                         id: okres3
@@ -2221,7 +2221,7 @@ lvgl:
                         height: 26
                         styles: btn_okres
                         checked: { bg_color: 0x1E88E5 }
-                        widgets: [label: { align: CENTER, text: "3d" }]
+                        widgets: [label: { align: CENTER, text: "3d", text_font: montserrat_12 }]
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 3 }] }
                     - button:
                         id: okres4
@@ -2229,7 +2229,7 @@ lvgl:
                         height: 26
                         styles: btn_okres
                         checked: { bg_color: 0x1E88E5 }
-                        widgets: [label: { align: CENTER, text: "7d" }]
+                        widgets: [label: { align: CENTER, text: "7d", text_font: montserrat_12 }]
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 4 }] }
                     - button:
                         id: okres5
@@ -2237,8 +2237,16 @@ lvgl:
                         height: 26
                         styles: btn_okres
                         checked: { bg_color: 0x1E88E5 }
-                        widgets: [label: { align: CENTER, text: "30d" }]
+                        widgets: [label: { align: CENTER, text: "30d", text_font: montserrat_12 }]
                         on_click: { then: [script.execute: { id: wybierz_okres, nr: 5 }] }
+                    - button:  # v0.95: max i min od skasowania
+                        id: okres6
+                        flex_grow: 1
+                        height: 26
+                        styles: btn_okres
+                        checked: { bg_color: 0x1E88E5 }
+                        widgets: [label: { align: CENTER, text: "Reset", text_font: montserrat_12 }]
+                        on_click: { then: [script.execute: { id: wybierz_okres, nr: 6 }] }
               # --- wykres + tabela (kliknięcie = temperatura <-> wilgotność) ---
               - obj:
                   width: 100%

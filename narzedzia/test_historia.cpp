@@ -184,7 +184,7 @@ int main() {
     };
     dni(40);
     ma(dobrze(), "30 dni: min, max, srednia, minuty i wykres jak policzone wprost");
-    ma(nvs_dane["pogoda_hist"].size() == 4 && nvs_dane["pogoda_hist"]["T0"].size() == sizeof(Miesiac), "zapis miesieczny " + std::to_string(sizeof(Miesiac)) + " B");
+    ma(nvs_dane["pogoda_hist"].size() == 5  /* z rekordami */ && nvs_dane["pogoda_hist"]["T0"].size() == sizeof(Miesiac), "zapis miesieczny " + std::to_string(sizeof(Miesiac)) + " B");
     x->zapisz();
     nvs_dane["pogoda_hist"].erase("T0"), nvs_dane["pogoda_hist"].erase("W0");
     wsz.erase(wsz.begin(), wsz.end() - 166 * 12);
@@ -196,6 +196,33 @@ int main() {
     ma(dobrze(), "i dalej rosnie");
     x->wyczysc();
     ma(!nvs_dane["pogoda_hist"].count("T0") && !x->zapytaj(0, z.start, z.koniec).t_ok, "czyszczenie obejmuje miesiac");
+  }
+  {  // v0.95: ostatnie 24 godziny i max / min od resetu
+    nvs_dane.clear();
+    rekordy = {};
+    for (bool zwarta : {true, false}) {
+      nvs_dane.clear();
+      rekordy = {};
+      auto x = start(zwarta);
+      const time_t r = 1798700400;  // pełna godzina
+      for (int m = 0; m < 60 * 48; m++) {  // minimum co dobę po 5 godzinach, drugiej doby wyżej
+        const int d = m / 1440, k = m % 1440;
+        x->dodaj(0, 20 + d + fabsf(k - 300) / 100.0f, 50, r + m * 60);
+      }
+      const time_t k = r + 48 * 3600 - 60;
+      const Wynik w = x->doba(0, k);
+      ma(w.t_ok && rowne(w.tmin, 21, 0.01f) && labs((long) (w.kiedy_tmin - (r + 29 * 3600))) <= 300 && w.od == r + 24 * 3600, "24 h: minimum z ostatniej doby i jego godzina");
+      const auto &e = rekordy.r[0];
+      ma(e.w[1] == 200 && labs((long) e.k[1] - (r + 5 * 3600)) <= 300 && e.w[0] == 324 && e.od[0] == r, "od poczatku: minimum z pierwszej doby");
+      rekordy.kasuj(0, false, 25.5f, 50, k);
+      ma(e.w[0] == 255 && e.w[1] == 255 && e.od[0] == (uint32_t) k && e.od[1] == r && e.w[2] == 500 && e.k[2], "kasowanie temperatury zostawia wilgotnosc");
+      x->dodaj(0, 24.1f, 51, k + 120), x->zapisz();
+      rekordy = {};
+      x = start(zwarta);
+      ma(e.w[1] == 241 && e.k[1] == (uint32_t) k + 120 && e.w[2] == 510 && e.od[0] == (uint32_t) k, "rekordy zostaja po restarcie");
+      x->wyczysc();
+      ma(!e.od[0] && !x->doba(0, k).t_ok, "czyszczenie historii obejmuje rekordy");
+    }
   }
   puts("Wszystko dobrze");
 }

@@ -50,6 +50,13 @@ interval:
             } else if (sscanf(p.c_str(), "W %d", &a) == 1) {  // LCD na ekspanderze: 1 = rozpoznany, 2 = włączony
               kolaj::lcd_akcja(kolaj::A_EKS_ZGODA), kolaj::lcd_akcja(a == 1 ? kolaj::A_LCD_POZNAJ : kolaj::A_LCD_DUZE);
               id(koc_otworz).execute(kolaj::E_URZ1);
+            } else if (sscanf(p.c_str(), "P %d %d", &a, &b) == 2) {  // ekran główny: bit 0 budzik, 1 trzy i cztery czujniki, 2 tylko jeden; zasięg w dBm
+              kolaj::uklad.u.bud[0] = {(uint8_t) (a & 1), 6, 30, 0x7F};
+              id(ds1).publish_state(a & 2 ? 41.3f : NAN), id(ds2).publish_state(a & 8 ? -12.6f : NAN);
+              pokaz_www::jeden = a & 4;
+              id(odswiez_ekran).execute();
+              kolaj::odswiez_glowna();
+              kolaj::odswiez_ikony(true, true, true, b);
             } else if (p == "C") {
               kolaj::can.udawaj();
             } else if (sscanf(p.c_str(), "N %d", &a) == 1) {  // 1: jest nowa wersja, 2: brak nowej, inne: akcja przycisku o tym numerze

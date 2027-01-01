@@ -53,6 +53,7 @@ struct Strona {
   int ad = A_NIC, adol = A_MODULY;  // co otwiera duża liczba i dół
   Karta l[2], p[5];
   int nl = 0, np = 0, dol = D_TEKST;
+  int ncz = 0, cz[4] = {};  // v0.95: duże kafle czujników zamiast wspólnego układu (zegar_ekran.h)
   Karta &lewa() { return l[nl < 2 ? nl++ : 1]; }
   Karta &prawa() { return p[np < 5 ? np++ : 4]; }
 };
@@ -144,6 +145,7 @@ inline int cz_glowny() {
   return -1;
 }
 inline pogoda::Wynik cz_dzis(int i) { return koc.czas_ok ? pogoda::historia.dzis(i, koc.teraz) : pogoda::Wynik{}; }
+inline pogoda::Wynik cz_doba(int i) { return koc.czas_ok ? pogoda::historia.doba(i, koc.teraz) : pogoda::Wynik{}; }
 inline std::string cz_zakres(int i) {  // "17.6 - 19.9"
   auto w = cz_dzis(i);
   return w.t_ok ? esphome::str_sprintf("%.1f - %.1f", w.tmin, w.tmax) : std::string("");
@@ -743,6 +745,46 @@ inline int kafle_teraz(uint8_t *t) {
 // ---------------------------------------------------------------------
 //  Zegar
 // ---------------------------------------------------------------------
+// v0.95: układ z dużymi kaflami - gdy jest własny czujnik, a prawa strona jest na "auto" i nikt jej nie ułożył sam
+inline bool zegar_duzy(Strona &s, int co, time_t budzik) {
+  if (co != Z_AUTO || sync_modul.rola != M_ODBIOR) return false;
+  #ifdef Z_REK_OT
+  if (kafle.wlasny()) return false;
+  #endif
+  for (int i = 0; i < pogoda::CZUJNIKI && s.ncz < 4; i++)
+    if (cz_jest(i)) s.cz[s.ncz++] = i;
+  if (!s.ncz) return false;
+  s.nl = s.np = 0;
+  s.l[0] = {};
+  s.tryb = "";
+  if (koc.czas_ok) {
+    struct tm a;
+    localtime_r(&koc.teraz, &a);
+    s.tryb = TL(DZIEN_TXT[a.tm_wday]);
+    s.stan = esphome::str_sprintf("%d ", a.tm_mday) + TL(MIES_TXT[a.tm_mon]);
+  }
+  if (budzik) {
+    struct tm a;
+    localtime_r(&budzik, &a);
+    Karta &k = s.lewa();
+    k.w = godz_txt(budzik);
+    k.o = TL(DZIEN_TXT[a.tm_wday]);
+  }
+  // dół: kłopot innego modułu, ubranie, pogoda, a bez niej opis innych modułów
+  s.adol = A_PROGNOZA;
+  uint32_t kol = 0xC8D0D8;
+  const std::string inne = inne_tekst(s.nl ? 1 : 3, M_ROL, kol);
+  if (tryb_dzieci() && internet.jest()) {
+    s.tekst = ubranie(internet.p.teraz, internet.p.max[0], internet.p.kod_dnia[0], internet.p.opad[0]);
+    s.kt = 0xFFD166;
+  } else if (kol == 0xFF5050 || !internet.jest()) {
+    s.tekst = inne;
+    s.kt = kol;
+    if (!inne.empty()) s.adol = A_MODULY;
+  }
+  if (s.nl && !s.tekst.empty()) s.nl = 0;  // budzik i długi opis się nie mieszczą
+  return true;
+}
 inline void dane_zegar(Strona &s) {
   s.nazwa = uklad.u.nazwa;
   s.tryb = TL("zegar");
@@ -783,8 +825,9 @@ inline void dane_zegar(Strona &s) {
     s.lewa() = {TL("Budzik"), "", TL("brak"), 0x8A949E};
     s.l[0].akcja = A_BUDZIKI;
   }
-  // prawa strona: czujniki, moduły albo budziki; "auto" = to, co jest
   int co = uklad.u.prawa;
+  if (zegar_duzy(s, co, b[0])) return;
+  // prawa strona: czujniki, moduły albo budziki; "auto" = to, co jest
   #ifdef Z_REK_OT
   if (kafle.wlasny() && co == Z_AUTO) {
     for (int m = 0; m < kafle.z.ile; m++)
@@ -844,6 +887,7 @@ inline void dane_zegar(Strona &s) {
 // ---------------------------------------------------------------------
 //  Budowa i odświeżanie wspólnego układu
 // ---------------------------------------------------------------------
+#include "zegar_ekran.h"
 inline void naglowek(lv_obj_t *s, bool zegar) {
   const lv_font_t *F12 = &lv_font_montserrat_12, *F14 = &lv_font_montserrat_14;
   kui.nazwa = u_napis_xy(s, 6, 0, "", F14, 0xFFFFFF);
@@ -860,13 +904,7 @@ inline void naglowek(lv_obj_t *s, bool zegar) {
   lv_obj_set_width(kui.osoba, zegar ? 50 : 96);
   lv_label_set_long_mode(kui.osoba, LV_LABEL_LONG_CLIP);
   if (!zegar) lv_obj_set_style_text_align(kui.osoba, LV_TEXT_ALIGN_RIGHT, 0);
-  kui.ik_sd = u_napis_xy(s, 244, 7, LV_SYMBOL_SD_CARD, F14, 0x56606B);
-  kui.ik_ha = u_napis_xy(s, 264, 7, LV_SYMBOL_HOME, F14, 0x56606B);
-  kui.ik_wifi = u_napis_xy(s, 292, 7, LV_SYMBOL_WIFI, F14, 0xFF5050);
-  lv_obj_t *k = u_pole(s, &st_pusty);  // v0.48: stuknięcie w antenkę = zasięg i wnioski
-  lv_obj_set_pos(k, 281, 0);
-  lv_obj_set_size(k, 39, 30);
-  lv_obj_add_event_cb(k, akcja_cb, LV_EVENT_CLICKED, (void *) (intptr_t) A_SIECWYK);
+  ikony_stanu(s, {241, 267, 293, -1}, 26, 7);
 }
 // v0.66: małe imię zalogowanego domownika pod datą (bez daty: na końcu drugiej linii)
 inline void podpisz_osobe() {
@@ -951,6 +989,8 @@ inline void odswiez_kafel(KafUI &k, const Karta &d, int nr) {
   u_kolor(k.w, d.kw);
 }
 inline void utworz_uklad(lv_obj_t *s, const Strona &d) {
+  if (d.ncz) return utworz_zegar(s, d);
+  kui.ncz = 0;
   kui.nl = d.nl;
   kui.np = d.np;
   kui.dol = d.dol;
@@ -1260,13 +1300,14 @@ inline void odswiez_glowna() {
   #endif
   Strona s;
   dane_widoku(s);
-  if (s.nl != kui.nl || s.np != kui.np || s.dol != kui.dol) {  // przybył albo ubył kafelek
+  if (s.nl != kui.nl || s.np != kui.np || s.dol != kui.dol || s.ncz != kui.ncz) {  // przybył albo ubył kafelek
     usun_glowna();
     kui.jest = kui.co;
     utworz_uklad(kui.strona, s);
     if (kui.po_budowie) kui.po_budowie();
     podpisz_osobe();
   }
+  if (s.ncz) return odswiez_zegar(s);
   podpisz_naglowek(s);
   odswiez_duze(s);
   for (int i = 0; i < s.nl; i++) odswiez_kafel(kui.kl[i], s.l[i], 1 + i);

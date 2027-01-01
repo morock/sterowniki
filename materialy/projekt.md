@@ -343,6 +343,7 @@ Pułapki przydatne innym dopisywać też do `strona/wiedza.json` (gałąź `main
   i reszta przez `pamiec.h`). Dlatego kocioł ma własny `podzial_kociol.csv` (`podzial_csv` w obu plikach `kociol28.yaml`); zwykły `podzial_awaryjny.csv` skasowałby jedno i drugie.
 
 ## Układ kafelków i praca czujników (0.83, tam, gdzie jest `Z_REK_OT`)
+- **Zegar z dużymi kaflami (v0.95):** `zegar_ekran.h`, dołączany w środku `ekrany.h`; włącza go `zegar_duzy()`. Max i min od resetu: `Rekordy` w `historia.h`, NVS `pogoda_hist`/`rekordy` (192 B), zapis raz na godzinę i po skasowaniu. W emulatorze polecenie `P budzik/czujniki zasieg`.
 - `kafelki.h` (logika), `praca_czujnikow.h` (logika), `kafelki_ekran.h` (ekrany 57-60, dołączany w środku `ekrany.h`). Test: `narzedzia/test_kafelki.cpp`. Zwykła 2,8" ze strony ich nie ma: zostało tam ok. 200 B.
 - Układ: NVS `kolaj_ekr`/`kafle`. Brak zapisu = ekran układa się sam, jak dawniej. Pierwsza zmiana zaczyna od tego, co widać (`kafle_teraz` powtarza zasady z `dane_zegar`; zmiana jednego wymaga zmiany drugiego). Własny układ działa przy ustawieniu „Obok: auto”; każda zmiana układu je przywraca.
 - Kafelki „Bieg rek.” i „CO2” obok zegara włączają odbiór danych rekuperatora (`chce_rola`), tylko przy świecącym ekranie.

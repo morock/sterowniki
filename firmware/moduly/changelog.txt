@@ -30,6 +30,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.95 - 2027-01-01 (próba)
+  - Nowy zegar na ekranie głównym: duże kafle czujników (temperatura i wilgotność) z max i min z ostatnich 24 godzin, pod nimi pogoda. Budzik widać tylko wtedy, gdy jest ustawiony.
+  - Stuknięcie w kafel: wykres, a pod „Reset” drugi komplet max i min, liczony od skasowania, z datą i godziną. Osobno kasuje się temperaturę i wilgotność.
+  - Ikony karty SD, Home Assistanta, zasięgu i baterii zmieniają kolor i kształt, a stuknięcie otwiera ich ustawienia.
+  - Wykres na cały ekran otwierają strzałki do rogów zamiast plusa.
+
 v0.94.10 - 2027-01-01 (próba)
   - Mniej pamięci na zaległe dane przy słabym Wi-Fi: najwyżej 8 kB na połączenie zamiast 16 i najwyżej 4 połączenia.
   - Gdy pamięci zostaje mniej niż 12 kB, dziennik zapisuje ile, na którym ekranie i przy ilu połączeniach.

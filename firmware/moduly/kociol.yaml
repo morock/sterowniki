@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.94.10"
+  wersja: "0.95"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -142,6 +142,7 @@ esphome:
     - praca_czujnikow.h
     - ekrany.h
     - kafelki_ekran.h
+    - zegar_ekran.h
     - can_dane.h
     - can_sluch.h
     - can_ekran.h
@@ -1757,9 +1758,8 @@ script:
           using namespace kolaj;
           u_txt(kui.czas, lv_label_get_text(id(lbl_czas)));
           u_txt(kui.data, lv_label_get_text(id(lbl_data)));
-          lv_obj_t *SKAD[3] = {id(lbl_sd), id(lbl_ha), id(lbl_wifi)}, *DOKAD[3] = {kui.ik_sd, kui.ik_ha, kui.ik_wifi};
-          for (int i = 0; i < 3 && DOKAD[i]; i++)
-            lv_obj_set_style_text_color(DOKAD[i], lv_obj_get_style_text_color(SKAD[i], LV_PART_MAIN), 0);
+          const bool wifi = id(wifi_comp).is_connected();
+          odswiez_ikony(wifi, id(czas).now().is_valid(), id(api_srv).is_connected(), wifi ? id(wifi_comp).wifi_rssi() : -127);
 
   # ustawienia Pogodynki są na liście ustawień kotła
   - id: !extend otworz_ustawienia

@@ -14,7 +14,7 @@
 //
 //  v0.52: starsze niż 7 dni zostają jako odcinki po 6 godzin (Miesiac, 1,2 KB na wielkość), tylko we flashu.
 //
-//  Okresy: Dziś (od północy), Wczoraj, 24h, 3 dni, 7 dni, 30 dni.
+//  Okresy: Dziś (od północy), Wczoraj, 24h, 3 dni, 7 dni, 30 dni; v0.95: max i min od resetu (Rekordy).
 // =====================================================================
 #pragma once
 #include <algorithm>
@@ -75,6 +75,71 @@ struct Wynik {
   time_t od = 0;  // najstarszy pomiar w okresie
 };
 
+// v0.95: max i min od ostatniego resetu na ekranie (osobno temperatura i wilgotność), z datą i godziną.
+// Zapis we flashu razem z historią, raz na godzinę, i od razu po resecie.
+class Rekordy {
+ public:
+  struct Wpis {
+    int16_t w[4];    // x10: max i min temperatury, max i min wilgotności
+    uint32_t k[4];   // kiedy; 0 = jeszcze nic
+    uint32_t od[2];  // od kiedy liczone: temperatura, wilgotność; 0 = nigdy nie liczone
+  };
+  Wpis r[CZUJNIKI] = {};
+  void init() {
+    nvs_handle_t h;
+    size_t n = sizeof(r);
+    if (pamiec.otworz("pogoda_hist", NVS_READONLY, &h) != ESP_OK) return;
+    if (nvs_get_blob(h, "rekordy", r, &n) != ESP_OK || n != sizeof(r)) memset(r, 0, sizeof(r));
+    nvs_close(h);
+  }
+  void zapisz() {
+    nvs_handle_t h;
+    if (!zmiana_ || pamiec.otworz("pogoda_hist", NVS_READWRITE, &h) != ESP_OK) return;
+    if (nvs_set_blob(h, "rekordy", r, sizeof(r)) == ESP_OK && nvs_commit(h) == ESP_OK) zmiana_ = false;
+    nvs_close(h);
+  }
+  bool nowy(int s) const { return !r[s].od[0]; }
+  // pierwszy raz: to, co pamięta historia z 7 dni
+  void zasiej(int s, const Wynik &w, time_t teraz) {
+    Wpis &x = r[s];
+    x = {};
+    x.od[0] = x.od[1] = w.od ? w.od : teraz;
+    if (w.t_ok) wpisz_(x, 0, w.tmax, w.kiedy_tmax), wpisz_(x, 1, w.tmin, w.kiedy_tmin);
+    if (w.h_ok) wpisz_(x, 2, w.hmax, w.kiedy_hmax), wpisz_(x, 3, w.hmin, w.kiedy_hmin);
+  }
+  void dodaj(int s, float t, float h, time_t teraz) {
+    for (int i = 0; i < 4; i++) {
+      const float v = i < 2 ? t : h;
+      Wpis &x = r[s];
+      if (std::isnan(v)) continue;
+      const int n = (int) lroundf(v * 10);
+      if (!x.k[i] || (i % 2 ? n < x.w[i] : n > x.w[i])) wpisz_(x, i, v, teraz);
+    }
+  }
+  // od teraz, zaczynając od bieżącego odczytu
+  void kasuj(int s, bool wilg, float t, float h, time_t teraz) {
+    Wpis &x = r[s];
+    x.od[wilg] = teraz;
+    x.k[wilg * 2] = x.k[wilg * 2 + 1] = 0;
+    dodaj(s, t, h, teraz);
+    zmiana_ = true;
+    zapisz();
+  }
+  void wyczysc() {
+    memset(r, 0, sizeof(r));
+    zmiana_ = true;
+  }
+
+ private:
+  void wpisz_(Wpis &x, int i, float v, time_t kiedy) {
+    x.w[i] = (int16_t) lroundf(v * 10);
+    x.k[i] = (uint32_t) kiedy;
+    zmiana_ = true;
+  }
+  bool zmiana_ = false;
+};
+inline Rekordy rekordy;
+
 // Zakres godzin: [start, start+godzin) na wykresie, statystyki z [start, koniec)
 struct Zakres {
   uint32_t start = 0;
@@ -127,6 +192,7 @@ class Historia {
  public:
   void init() {
     if (gotowe_) return;
+    rekordy.init();
     nvs_handle_t h;
     if (pamiec.otworz("pogoda_hist", NVS_READONLY, &h) == ESP_OK) {
       for (int s = 0; s < CZUJNIKI; s++) wczytaj_(h, s, s);
@@ -197,6 +263,7 @@ class Historia {
     if (ostatnia_godz_ != 0 && g != ostatnia_godz_) {  // minęła pełna godzina
       zapisz();
       for (auto &d : dzis_) d.od = 0;
+      for (auto &d : doba_) d.od = 0;
     }
     ostatnia_godz_ = g;
     if (std::isnan(t) && std::isnan(h)) return;
@@ -220,9 +287,12 @@ class Historia {
     }
     wpisz_(s, k);
     zmiany_ = true;
+    if (rekordy.nowy(s)) rekordy.zasiej(s, zapytaj(s, g - GODZIN + 1, g + 1), teraz);
+    else rekordy.dodaj(s, t, h, teraz);
   }
 
   void zapisz() {
+    if (gotowe_) rekordy.zapisz();
     if (!gotowe_ || !zmiany_) return;
     nvs_handle_t h;
     if (pamiec.otworz("pogoda_hist", NVS_READWRITE, &h) != ESP_OK) return;
@@ -267,6 +337,7 @@ class Historia {
       wyzeruj_(s);
     }
     if (ok) nvs_commit(h), nvs_close(h);
+    rekordy.wyczysc();
     zmiany_ = true;
     zapisz();
   }
@@ -294,20 +365,9 @@ class Historia {
   }
 
   // Dziś od północy. Pytają o to ekrany i role co chwilę, więc minione godziny są policzone raz.
-  Wynik dzis(int s, time_t teraz) const {
-    const uint32_t od = godz_polnocy(teraz), g = teraz / 3600;
-    if (!gotowe_ || s < 0 || s >= CZUJNIKI || !fl_[s]) return zapytaj(s, od, g + 1);
-    Dzis &d = dzis_[s];
-    if (d.od != od || d.do_g != g) {
-      d = {};
-      brak_ram_ = false;
-      for (uint32_t i = od; i < g; i++) dolicz_(d.x, wez_(s, i), i);
-      if (!brak_ram_) d.od = od, d.do_g = g;  // inaczej policzy następnym razem
-    }
-    Suma x = d.x;
-    dolicz_(x, wez_(s, g), g);
-    return wynik_(x);
-  }
+  Wynik dzis(int s, time_t teraz) const { return od_godziny_(dzis_, s, godz_polnocy(teraz), teraz); }
+  // v0.95: ostatnie 24 godziny (bieżąca i 23 poprzednie), jak okres "24h" na wykresie
+  Wynik doba(int s, time_t teraz) const { return od_godziny_(doba_, s, teraz / 3600 - 23, teraz); }
 
   // Serie min/max wykresu (wartości x10); zwraca false, gdy brak danych
   bool wykres(int s, const Zakres &z, bool wilg, int32_t *mins, int32_t *maxs, int32_t &lo, int32_t &hi) const {
@@ -380,6 +440,26 @@ class Historia {
       w.kiedy_hmin = x.k_hmin, w.kiedy_hmax = x.k_hmax;
     }
     return w;
+  }
+
+  struct Dzis {
+    uint32_t od = 0, do_g = 0;  // policzone godziny [od, do_g)
+    Suma x;
+  };
+  // pam = policzone wcześniej pełne godziny od chwili 'od'
+  Wynik od_godziny_(Dzis *pam, int s, uint32_t od, time_t teraz) const {
+    const uint32_t g = teraz / 3600;
+    if (!gotowe_ || s < 0 || s >= CZUJNIKI || !fl_[s]) return zapytaj(s, od, g + 1);
+    Dzis &d = pam[s];
+    if (d.od != od || d.do_g != g) {
+      d = {};
+      brak_ram_ = false;
+      for (uint32_t i = od; i < g; i++) dolicz_(d.x, wez_(s, i), i);
+      if (!brak_ram_) d.od = od, d.do_g = g;  // inaczej policzy następnym razem
+    }
+    Suma x = d.x;
+    dolicz_(x, wez_(s, g), g);
+    return wynik_(x);
   }
 
   // ---- v0.43: historia we flashu ----
@@ -541,7 +621,7 @@ class Historia {
     if (t_[s]) memset(t_[s], 0, sizeof(Zwarte));
     if (w_[s]) memset(w_[s], 0, sizeof(Zwarte));
     if (fl_[s]) zwolnij_wszystko_(), ma_t_[s] = ma_w_[s] = brudna_[s] = false, ost_[s] = 0, zal_[s] = {}, memset(sa_[s], 0, sizeof(sa_[s]));
-    dzis_[s] = {};
+    dzis_[s] = doba_[s] = {};
     biez_[s] = {};
   }
   uint32_t ostatnia_(int s) const {
@@ -701,11 +781,7 @@ class Historia {
   uint8_t sa_[CZUJNIKI][GODZIN / 8] = {};  // które godziny mają temperaturę
   Kubel zal_[CZUJNIKI] = {};
   uint32_t zwin_ost_[CZUJNIKI][2] = {};    // ostatni odcinek w zapisie miesięcznym
-  struct Dzis {
-    uint32_t od = 0, do_g = 0;  // policzone godziny [od, do_g)
-    Suma x;
-  };
-  mutable Dzis dzis_[CZUJNIKI];
+  mutable Dzis dzis_[CZUJNIKI], doba_[CZUJNIKI];
   mutable Kesz kesz_[4] = {};  // dwa czujniki DHT albo cztery DS18B20 na jednym wykresie
   mutable bool brak_ram_ = false;
   bool gotowe_ = false;
@@ -721,12 +797,18 @@ inline Historia historia;
 // ---------------------------------------------------------------------
 struct Szczegoly {
   int czujnik = 0;
-  int okres = 0;      // indeks w OKRESY_TXT
+  int okres = 0;      // indeks w OKRESY_TXT; OKRESOW = max i min od resetu
   bool wilg = false;  // wykres: false = temperatura, true = wilgotność
   lv_obj_t *chart = nullptr, *tytul = nullptr;
   lv_chart_series_t *s_max = nullptr, *s_min = nullptr;
   lv_obj_t *os_gora = nullptr, *os_dol = nullptr, *opis = nullptr;
   lv_obj_t *tab[6][3] = {};
+  // karty "od resetu" na miejscu wykresu i tabeli
+  lv_obj_t *reset = nullptr, *rek[4][2] = {}, *kasuj[2] = {}, *info = nullptr;
+  float t = NAN, h = NAN;
+  time_t teraz = 0;
+  uint32_t ms = 0, pyt_ms = 0;  // kiedy odświeżone; kiedy padło pytanie przed skasowaniem
+  int8_t pyt = -1;
 };
 inline Szczegoly sz;
 
@@ -752,13 +834,9 @@ inline std::string kiedy(time_t t, time_t teraz) {
   time_t wczoraj = teraz - 86400;
   localtime_r(&wczoraj, &c);
   char buf[24];
-  if (a.tm_yday == b.tm_yday && a.tm_year == b.tm_year)
-    strftime(buf, sizeof(buf), "dzis %H:%M", &a);
-  else if (a.tm_yday == c.tm_yday && a.tm_year == c.tm_year)
-    strftime(buf, sizeof(buf), "wczoraj %H:%M", &a);
-  else
-    strftime(buf, sizeof(buf), "%d.%m %H:%M", &a);
-  return buf;
+  const bool dzis = a.tm_yday == b.tm_yday && a.tm_year == b.tm_year, wcz = a.tm_yday == c.tm_yday && a.tm_year == c.tm_year;
+  strftime(buf, sizeof(buf), dzis || wcz ? " %H:%M" : "%d.%m %H:%M", &a);
+  return dzis ? std::string(TL("dzis")) + buf : wcz ? std::string(TL("wczoraj")) + buf : std::string(buf);
 }
 
 inline lv_obj_t *etykieta_(lv_obj_t *rodzic, int x, int y, uint32_t kolor, const lv_font_t *font) {
@@ -791,7 +869,7 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
   sz.s_max = lv_chart_add_series(c, barwa(0xFF7A59), LV_CHART_AXIS_PRIMARY_Y);
   sz.s_min = lv_chart_add_series(c, barwa(0x4FA3FF), LV_CHART_AXIS_PRIMARY_Y);
   sz.chart = c;
-  {  // v0.48: + rozwija wykres na cały ekran
+  {  // v0.48: wykres na cały ekran
     lv_obj_t *b = lv_button_create(box_t);
     lv_obj_remove_style_all(b);
     lv_obj_set_size(b, lv_pct(100), 28);
@@ -800,8 +878,7 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
     lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(b, 6, 0);
     lv_obj_add_event_cb(b, [](lv_event_t *e) { kolaj::duzy.otworz((lv_obj_t *) lv_event_get_user_data(e), sz.tytul); }, LV_EVENT_CLICKED, box_w);
-    lv_obj_center(etykieta_(b, 0, 0, 0xFFFFFF, maly));
-    lv_label_set_text(lv_obj_get_child(b, 0), LV_SYMBOL_PLUS);
+    lv_obj_add_event_cb(b, kolaj::rozwin_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
   }
   sz.os_gora = etykieta_(box_w, 0, 14, 0x8A949E, maly);
   sz.os_dol = etykieta_(box_w, 0, 0, 0x8A949E, maly);
@@ -824,8 +901,86 @@ inline void utworz_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t, const lv_font_t *
   lv_label_set_text(sz.tab[5][0], "sr.");
 }
 
+inline void odswiez_rekordy() {
+  if (!sz.reset) return;
+  const Rekordy::Wpis &x = rekordy.r[sz.czujnik];
+  const bool ds = sz.czujnik >= DS_PIERWSZY;
+  for (int i = 0; i < (ds ? 2 : 4); i++) {
+    const bool ok = x.k[i] && sz.teraz;
+    lv_label_set_text(sz.rek[i][0], ((i % 2 ? LV_SYMBOL_DOWN " " : LV_SYMBOL_UP " ") +
+                      (ok ? esphome::str_sprintf(i < 2 ? "%.1f°" : "%.0f%%", x.w[i] / 10.0f) : std::string("--"))).c_str());
+    lv_label_set_text(sz.rek[i][1], ok ? kiedy(x.k[i], sz.teraz).c_str() : "");
+  }
+  if (sz.pyt >= 0 && esphome::millis() - sz.pyt_ms > 6000) sz.pyt = -1;
+  for (int k = 0; k < 2; k++) {
+    if (!sz.kasuj[k]) continue;
+    lv_obj_set_style_bg_color(sz.kasuj[k], barwa(sz.pyt == k ? 0xB23A3A : 0x37474F), 0);
+    lv_label_set_text(lv_obj_get_child(sz.kasuj[k], 0), sz.pyt == k ? "Na pewno? Stuknij" : k ? "Kasuj wilgotnosc" : "Kasuj temperature");
+  }
+  if (!sz.info) return;
+  std::string t = sz.teraz && x.od[0] ? TL("Od ") + kiedy(x.od[0], sz.teraz) : std::string("");
+  if (!ds && sz.teraz && x.od[1] && x.od[1] != x.od[0]) t += TL(", wilgotnosc od ") + kiedy(x.od[1], sz.teraz);
+  lv_label_set_text(sz.info, t.c_str());
+}
+inline void kasuj_cb_(lv_event_t *e) {
+  const int k = (int) (intptr_t) lv_event_get_user_data(e);
+  const uint32_t ms = esphome::millis();
+  if (!sz.teraz) return;
+  if (sz.pyt == k && ms - sz.pyt_ms < 6000) {  // drugie stuknięcie potwierdza
+    sz.pyt = -1;
+    rekordy.kasuj(sz.czujnik, k, sz.t, sz.h, sz.teraz + (ms - sz.ms) / 1000);
+  } else {
+    sz.pyt = k;
+    sz.pyt_ms = ms;
+  }
+  odswiez_rekordy();
+}
+// dwie karty (czujnik DS18B20: jedna) na cały wiersz z wykresem i tabelą
+inline void pokaz_rekordy_(bool pokazuj) {
+  if (pokazuj == (sz.reset != nullptr) || !sz.chart) return;
+  if (!pokazuj) {
+    lv_obj_delete(sz.reset);
+    sz.reset = sz.kasuj[0] = sz.kasuj[1] = nullptr;
+    sz.pyt = -1;
+    return;
+  }
+  const lv_font_t *F12 = &lv_font_montserrat_12;
+  lv_obj_t *w = sz.reset = lv_obj_create(lv_obj_get_parent(lv_obj_get_parent(sz.chart)));
+  lv_obj_remove_style_all(w);
+  lv_obj_add_flag(w, LV_OBJ_FLAG_IGNORE_LAYOUT);
+  lv_obj_remove_flag(w, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_size(w, lv_pct(100), lv_pct(100));
+  lv_obj_set_style_bg_color(w, barwa(0x0E1217), 0);
+  lv_obj_set_style_bg_opa(w, LV_OPA_COVER, 0);
+  const int kart = sz.czujnik >= DS_PIERWSZY ? 1 : 2;
+  for (int k = 0; k < kart; k++) {
+    lv_obj_t *o = lv_obj_create(w);
+    lv_obj_remove_style_all(o);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(o, lv_pct(kart == 1 ? 100 : 49), lv_pct(100));
+    lv_obj_align(o, k ? LV_ALIGN_TOP_RIGHT : LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_obj_set_style_bg_color(o, barwa(0x1E2630), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(o, 8, 0);
+    lv_label_set_text(etykieta_(o, 8, 4, 0x8FD3FF, F12), k ? "Wilgotnosc" : "Temperatura");
+    for (int j = 0; j < 2; j++) {
+      sz.rek[k * 2 + j][0] = etykieta_(o, 8, 20 + j * 44, j ? 0x80C8FF : 0xFF9F80, &lv_font_montserrat_20);
+      sz.rek[k * 2 + j][1] = etykieta_(o, 8, 44 + j * 44, 0xC8D0D8, F12);
+    }
+    lv_obj_t *b = sz.kasuj[k] = lv_button_create(o);
+    lv_obj_remove_style_all(b);
+    lv_obj_set_size(b, lv_pct(92), 30);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -5);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(b, 6, 0);
+    lv_obj_add_event_cb(b, kasuj_cb_, LV_EVENT_CLICKED, (void *) (intptr_t) k);
+    lv_obj_center(etykieta_(b, 0, 0, 0xFFFFFF, F12));
+  }
+}
+
 // Wykres i tabela istnieją tylko przy otwartym ekranie szczegółów (oszczędność RAM).
 inline void usun_szczegoly(lv_obj_t *box_w, lv_obj_t *box_t) {
+  pokaz_rekordy_(false);
   if (!sz.chart) return;
   kolaj::duzy.zamknij();
   sz.chart = nullptr;
@@ -848,10 +1003,16 @@ inline void odswiez_szczegoly(time_t teraz, bool czas_ok, float t_teraz, float h
   std::string tn = std::isnan(t_teraz) ? std::string("--.-°C") : esphome::str_sprintf("%.1f°C", t_teraz);
   if (!ds) tn += std::isnan(h_teraz) ? std::string("  --%") : esphome::str_sprintf("  %.0f%%", h_teraz);
   lv_label_set_text(teraz_lbl, tn.c_str());
-  for (int i = 0; i < OKRESOW; i++) {
+  for (int i = 0; i <= OKRESOW; i++) {
     if (i == sz.okres) lv_obj_add_state(przyciski[i], LV_STATE_CHECKED);
     else lv_obj_remove_state(przyciski[i], LV_STATE_CHECKED);
   }
+  sz.t = t_teraz, sz.h = h_teraz;
+  sz.teraz = czas_ok ? teraz : 0;
+  sz.ms = esphome::millis();
+  sz.info = info;
+  pokaz_rekordy_(sz.okres == OKRESOW);
+  if (sz.okres == OKRESOW) return odswiez_rekordy();
   lv_label_set_text(sz.tab[0][2], ds ? "" : "Wilg.");
   // nagłówek wybranej kolumny = to, co widać na wykresie
   lv_obj_set_style_text_color(sz.tab[0][1], barwa(sz.wilg ? 0x8A949E : 0xFF9F80), 0);

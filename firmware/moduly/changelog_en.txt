@@ -1,5 +1,11 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.95
+  - New clock on the main screen: large sensor tiles with the highest and lowest values of the last 24 hours, weather below. The alarm shows only when it is set.
+  - Tap a tile for the chart; "Reset" there has a second set of highs and lows counted since you cleared it, with date and time.
+  - SD card, Home Assistant, signal and battery icons change colour and shape; tap one to open its settings.
+  - Corner arrows instead of a plus open the full-screen chart.
+
 v0.94.10
   - Less memory held for delayed data on weak Wi-Fi; low memory is recorded in the event log.
 

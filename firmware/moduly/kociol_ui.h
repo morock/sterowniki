@@ -137,6 +137,14 @@ struct KafUI {
   bool waski;
 };
 
+struct KafDht {  // duży kafel czujnika: nazwa, temperatura, wilgotność, max i min z 24 h
+  lv_obj_t *n, *t, *h, *kreska, *mm[4];
+  bool szeroki;
+};
+// ikony stanu: poziom z siły sygnału i z procentów
+inline int poziom_wifi(bool jest, int rssi) { return !jest ? -1 : rssi >= -60 ? 3 : rssi >= -70 ? 2 : rssi >= -80 ? 1 : 0; }
+inline int poziom_baterii(int proc) { return proc >= 88 ? 4 : proc >= 63 ? 3 : proc >= 38 ? 2 : proc >= 13 ? 1 : 0; }
+
 struct KocUI {
   Odczyty o;                // odczyty pieca (własne albo z sieci)
   float wt[pogoda::CZUJNIKI] = {NAN, NAN, NAN, NAN, NAN, NAN}, wh[pogoda::CZUJNIKI] = {NAN, NAN, NAN, NAN, NAN, NAN};  // własne czujniki
@@ -202,6 +210,12 @@ struct KocUI {
   uint32_t komunikat_do = 0;
   const char *wersja = "";
   lv_obj_t *czas = nullptr, *data = nullptr, *osoba = nullptr, *ik_sd = nullptr, *ik_ha = nullptr, *ik_wifi = nullptr;
+  lv_obj_t *ik_bat = nullptr, *ik_proc = nullptr;
+  int zasieg = -1;          // zapalone łuki antenki: -1 brak sieci, 0 sama kropka ... 3 wszystkie
+  // v0.95: zegar z dużymi kaflami czujników (zegar_ekran.h)
+  KafDht dht[4] = {};
+  lv_obj_t *data_dz = nullptr, *pog[3] = {}, *bud[2] = {};
+  int ncz = 0;
   // wspólny układ: nazwa na pasku, duża liczba, kafelki, dół
   lv_obj_t *nazwa = nullptr, *podnazwa = nullptr, *duze = nullptr, *jedn = nullptr, *stan = nullptr;
   KafUI kl[2] = {}, kp[5] = {};
@@ -379,7 +393,11 @@ inline void usun_glowna() {
   for (auto &o : kui.rb) o = nullptr;
   for (auto &k : kui.kl) k = {};
   for (auto &k : kui.kp) k = {};
-  for (lv_obj_t **o : {&kui.nazwa, &kui.podnazwa, &kui.czas, &kui.data, &kui.osoba, &kui.ik_sd, &kui.ik_ha, &kui.ik_wifi, &kui.duze, &kui.jedn, &kui.stan,
+  for (auto &k : kui.dht) k = {};
+  for (auto &o : kui.pog) o = nullptr;
+  kui.bud[0] = kui.bud[1] = nullptr;
+  kui.ncz = 0;
+  for (lv_obj_t **o : {&kui.nazwa, &kui.podnazwa, &kui.czas, &kui.data, &kui.osoba, &kui.ik_sd, &kui.ik_ha, &kui.ik_wifi, &kui.ik_bat, &kui.ik_proc, &kui.data_dz, &kui.duze, &kui.jedn, &kui.stan,
                        &kui.tekst, &kui.doby, &kui.bat, &kui.bat_bar, &kui.mini, &kui.mini_l, &kui.mini_p})
     *o = nullptr;
   // element 0 to pole tytułu z YAML (klik = Informacje) - zostaje
@@ -1162,7 +1180,8 @@ inline void buduj_wykres(lv_obj_t *l, int przyciskow) {
     lv_obj_set_height(b, 28);
     lv_obj_set_flex_grow(b, 1);
   }
-  lv_obj_t *b = u_przycisk(r, LV_SYMBOL_PLUS, duzy_cb, LV_EVENT_CLICKED, 0, 0x1E88E5);  // v0.48: na cały ekran
+  lv_obj_t *b = u_przycisk(r, "", duzy_cb, LV_EVENT_CLICKED, 0, 0x1E88E5);  // v0.48: na cały ekran
+  lv_obj_add_event_cb(b, rozwin_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
   lv_obj_set_size(b, 38, 28);
   kui.a[0] = u_napis(k, "", F12, 0xE0E6EC);
   lv_obj_t *w = kui.wykres = u_pole(k, &st_pusty);

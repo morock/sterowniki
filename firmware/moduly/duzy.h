@@ -7,6 +7,26 @@
 #include "lvgl.h"
 
 namespace kolaj {
+// v0.95: strzałki do dwóch rogów = "na cały ekran" (w czcionkach LVGL nie ma takiego znaku)
+inline void rozwin_rysuj(lv_event_t *e) {
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+  const int r = lv_area_get_height(&a) * 27 / 100, g = r * 2 / 3, x = (a.x1 + a.x2) / 2, y = (a.y1 + a.y2) / 2;
+  lv_draw_line_dsc_t d;
+  lv_draw_line_dsc_init(&d);
+  d.color = lv_color_white();
+  d.width = r / 4 + 1;
+  d.round_start = d.round_end = 1;
+  auto l = [&](int x1, int y1, int x2, int y2) {
+    d.p1.x = x + x1, d.p1.y = y + y1, d.p2.x = x + x2, d.p2.y = y + y2;
+    lv_draw_line(lv_event_get_layer(e), &d);
+  };
+  for (int z : {1, -1}) {  // prawy górny i lewy dolny róg
+    l(z * r / 4, -z * r / 4, z * r, -z * r);
+    l(z * r, -z * r, z * (r - g), -z * r);
+    l(z * r, -z * r, z * r, -z * (r - g));
+  }
+}
 class DuzyWykres {
  public:
   bool jest() const { return tlo_ != nullptr; }
