@@ -1,5 +1,10 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.99
+  - New screens beside the main one: swipe sideways, like Home Assistant dashboards. Sensors, Boiler, Ventilation and Weather appear when the module has something to show. Dashes at the bottom show how many there are and where you are.
+  - Tap a tile for its chart or the full boiler and ventilation view. After 90 seconds without touch the main screen returns.
+  - Weather has a picture: sun, clouds, rain, snow, fog or storm.
+
 v0.98
   - Default look: glossy keys with an edge and sunken text tiles. A look you chose earlier is kept; "As in theme" brings back the old one.
   - Thicker key edges on 4.3" and 7" screens.

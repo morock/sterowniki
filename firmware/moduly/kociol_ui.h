@@ -92,6 +92,7 @@ enum Akcja {
   A_AKW0 = A_KOP_WSZ0 + 8, A_MODUL0 = A_AKW0 + 8,  // A_AKW0 + czujnik, A_MODUL0 + miejsce na liście (0 = ten moduł)
   A_KLUCZ = A_MODUL0 + 100,  // klucz_www.h
   A_NOWOSCI_POZNIEJ,  // nowosci.h
+  A_KOMP_PELNY,  // kompozycje.h: pełny widok pieca albo rekuperatora
   // kafelki_ekran.h: + numer kafelka (kafelki.h) albo czujnika
   A_KAFLE, A_KAF_AUTO, A_KAF_G0, A_KAF_D0 = A_KAF_G0 + 14, A_KAF_W0 = A_KAF_D0 + 14, A_KAF_N0 = A_KAF_W0 + 14,
   A_KAFN_WPISZ = A_KAF_N0 + 14, A_KAFN_DOM, A_KAFN_GOT0, A_PRACA = A_KAFN_GOT0 + 6, A_PRACA_ZERUJ, A_PRACA0, A_PRACA_OST = A_PRACA0 + 6,
@@ -203,6 +204,7 @@ struct KocUI {
   lv_obj_t *strona = nullptr;
   int co = V_KOCIOL;   // wybrany widok
   int jest = V_BRAK;   // widok, który teraz istnieje na stronie
+  int komp = 0, komp_jest = 0;  // kompozycja przesuwana palcem (kompozycje.h), 0 = ekran główny
   lv_obj_t *at[4] = {}, *an[4] = {};  // rekuperacja: temperatury
   int akw_cz = 0;      // czujnik na wykresie
   lv_obj_t *rb[10] = {};  // rekuperacja: przyciski (2 rzędy po 5)

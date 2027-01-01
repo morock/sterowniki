@@ -30,6 +30,11 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v0.99 - 2027-01-01 (próba)
+  - Nowe ekrany obok głównego: przesuń palcem w bok, jak panele w Home Assistancie. Czujniki, Piec, Wentylacja i Pogoda pojawiają się same, gdy moduł ma co pokazać. Kreski na dole mówią, ile jest ekranów i który widać.
+  - Stuknięcie kafelka otwiera wykres albo pełny widok pieca i rekuperatora. Po 90 sekundach bez dotyku wraca ekran główny.
+  - Pogoda ma rysunek: słońce, chmury, deszcz, śnieg, mgła albo burza.
+
 v0.98 - 2027-01-01 (próba)
   - Domyślny wygląd: klawisze z połyskiem i krawędzią, kafelki z tekstem wklęsłe. Zapisany wcześniej wybór zostaje. Dawny wygląd: „Według motywu” w obu ustawieniach.
   - Na 4,3" i 7" krawędzie klawiszy są dwa razy grubsze, żeby było je dobrze widać.

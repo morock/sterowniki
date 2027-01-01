@@ -462,5 +462,5 @@ Kolejność prac:
 
 ## Nowe ekrany główne (1.01.2027, zatwierdzony układ A)
 1. **0.95:** zegar z dużymi kaflami czujników, max i min z 24 h i od resetu, ikony stanu, strzałki. Działa przy prawej stronie „auto” i bez własnych kafelków; reszta ma dotychczasowy układ.
-2. Kilka kompozycji (3-5) przesuwanych palcem jak panele Home Assistanta. Siatka 4 x 3 na 320x240: kafel 74x62, odstęp 4, pola 1x1, 2x1, 2x2, 4x1, 4x2. W RAM tylko ta, którą widać.
+2. **0.99, próba:** kilka kompozycji (3-5) przesuwanych palcem jak panele Home Assistanta. Siatka 4 x 3 na 320x240: kafel 74x62, odstęp 4, pola 1x1, 2x1, 2x2, 4x1, 4x2. W RAM tylko ta, którą widać.
 3. Edycja na ekranie i propozycje po wykryciu nowych modułów.

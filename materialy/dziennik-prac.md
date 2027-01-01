@@ -336,3 +336,7 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - Osobna lista „Wygląd kafelków” (`kafelki_wybor`): te same rodzaje co klawisze i dodatkowo Wklęsłe, przejścia pod tekstem łagodniejsze. Klasa `kl_karta` dla `u_pole` ze stylem karty albo wiersza oraz kafelków z YAML.
 - Koszt: ok. 100 B stałego RAM i 0,6 kB programu (pomiar z kompilacji 2,8"). Emulator dobry, na płytce niesprawdzone. Następne próby na module w piwnicy, bez kompilacji na inne moduły do słowa właściciela.
 - **0.98:** domyślnie klawisze „Połysk z krawędzią” i kafelki „Wklęsłe” (wybór właściciela), grubości krawędzi skalowane na 4,3" i 7". Wgrane na moduł z pracy, PogPiwnicę i 4,3": ustawienia bez zmian, bez błędów, wolne 58 / 70 / 257 kB. Właściciel obejrzał i zatwierdził, więc idzie do kanału testowego dla 2,8" i 4,3".
+
+### 1.01.2027 późnym wieczorem: 0.98 w kanale testowym, 0.99 z przesuwanymi ekranami
+- 0.98 w kanale testowym dla 2,8" i 4,3".
+- **0.99:** ekrany przesuwane palcem: główny, Czujniki, Piec, Wentylacja, Pogoda. Pojawiają się same, gdy jest co pokazać; w RAM tylko widoczny. Emulator: przesuwanie w obie strony, motyw ciemny i jasny, polski i angielski. Edycja na ekranie (krok 3) i usunięcie starych układów później. Na płytce jeszcze niesprawdzone.

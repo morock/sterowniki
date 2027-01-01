@@ -104,4 +104,49 @@ inline void klawisze(int ekran) {
   if (!l) l = lista(lv_screen_active());
   ESP_LOGI("www", "KONIEC %d %d", l ? (int) lv_obj_get_scroll_top(l) : 0, l ? (int) lv_obj_get_scroll_bottom(l) : 0);
 }
+// palec: 12 kroków po 20 ms, potem puszczenie
+inline void przesun(int x, int ile) {
+  static int x0, dx;
+  static uint32_t od;
+  static lv_indev_t *d = nullptr;
+  x0 = x, dx = ile, od = esphome::millis();
+  if (d) return;
+  d = lv_indev_create();
+  lv_indev_set_type(d, LV_INDEV_TYPE_POINTER);
+  lv_indev_set_read_cb(d, [](lv_indev_t *, lv_indev_data_t *w) {
+    const int t = esphome::millis() - od;
+    w->point = {(int32_t) (x0 + dx * std::min(t, 240) / 240), 80};
+    w->state = t < 300 ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+  });
+}
+// zmyślone moduły w sieci
+inline bool sa_moduly = false;
+inline void moduly() {
+  using namespace kolaj;
+  static const struct { uint8_t rola; const char *n, *w, *o; } T[3] = {{M_KOCIOL, "kociol", "Kociol", "pali 54.9°, wegiel 94 kg"}, {M_REKUPERACJA, "reku", "Rekuperator", "bieg 2, nawiew 21.0°"}, {M_AKWARIUM, "akwarium", "Akwarium", "w normie 25.1°"}};
+  for (const auto &t : T)
+    if (Modul *m = sync_modul.moduly.dodaj()) {
+      m->rola = t.rola;
+      strcpy(m->nazwa, t.n), strcpy(m->wysw, t.w), strcpy(m->opis, t.o);
+      m->prognoza = 12;
+    }
+  koc.przydziel();
+  sa_moduly = true;
+}
+inline void moduly_zyja() {
+  using namespace kolaj;
+  if (!sa_moduly) return;
+  for (auto &m : sync_modul.moduly) m.ost = esphome::millis() | 1;
+  auto &d = rek.d;
+  const float T[4] = {-2.4f, 18.6f, 22.1f, 3.8f};
+  for (int i = 0; i < 4; i++) d.p[i].t = T[i];
+  d.sprawnosc = 80, d.u.tryb = 2;
+  rek.ot_kiedy = esphome::millis() | 1, rek.ot.nawiew = 69, rek.ot.wywiew = 71, rek.ot.kod = 0, rek.ot.stan = 0, rek.ot.flagi = 1;
+  rek.dod.co2[0] = 1195 & 255, rek.dod.co2[1] = 1195 >> 8;
+  kui.o.woda = 54.9f, kui.o.powrot = 37.1f, kui.o.spaliny = 66;
+  koc.s->zasobnik_kg = 94.1f;
+  koc.s->dzien = 1798449840 / 86400, koc.g->ost = koc.s->dzien * 24 + 10;
+  koc.d->ost_tryb = T_PALI, koc.d->tryb_od = 1798449840 - 2520;
+  for (int i = 0; i < 72; i++) koc.g->dg[(koc.g->ost - i) % KOC_GODZ] = 3000 + 2600 * sinf(i / 4.0f) + i % 5 * 300;
+}
 }  // namespace pokaz_www

@@ -981,8 +981,12 @@ inline void odswiez_kafel(KafUI &k, const Karta &d, int nr) {
   // dwa wiersze małą czcionką; długie słowa nie mieszczą się w dużych cyfrach
   const lv_font_t *f = d.w.find('\n') != std::string::npos ? &lv_font_montserrat_12
                        : k.fw == &pogoda::cyfry_28 && d.w.find_first_of("abcdefghijklmnoprstuwyz") != std::string::npos ? &lv_font_montserrat_20 : k.fw;
-  // np. "1004 hPa" obok "Cisnienie" w kaflu szerokości 150
-  if (f == &lv_font_montserrat_20 && !k.waski && szer_tekstu(&lv_font_montserrat_12, d.n) + szer_tekstu(f, d.w) > lv_obj_get_style_width(lv_obj_get_parent(k.w), LV_PART_MAIN) - 16) f = &lv_font_montserrat_16;
+  // za szerokie obok nazwy i dopisku, np. "1004 hPa" przy "Cisnienie" albo "-3 / 12°" przy "deszcz 80%": mniejsze cyfry
+  if (!k.waski) {
+    const int miejsce = lv_obj_get_style_width(lv_obj_get_parent(k.w), LV_PART_MAIN) - 16 - std::max(szer_tekstu(&lv_font_montserrat_12, d.n), szer_tekstu(&lv_font_montserrat_12, d.o));
+    if (f == &pogoda::cyfry_28 && szer_tekstu(f, d.w) > miejsce) f = &lv_font_montserrat_20;
+    if (f == &lv_font_montserrat_20 && szer_tekstu(f, d.w) > miejsce) f = &lv_font_montserrat_16;
+  }
   if (lv_obj_get_style_text_font(k.w, LV_PART_MAIN) != f) lv_obj_set_style_text_font(k.w, f, 0);
   u_txt(k.w, d.w);
   u_kolor(k.n, d.kn);
@@ -1257,11 +1261,33 @@ inline void lic_gl_odswiez();
 inline void sam_buduj(lv_obj_t *s);
 inline void sam_odswiez();
 #endif
+inline void utworz_glowna();
+inline void odswiez_glowna();
+inline void odswiez_doby() {
+  if (!kui.doby) return;
+  const uint32_t suma = koc.g->ost * 4096u + (uint32_t) lroundf(koc.dzis_kg() * 50) + koc.dzis();
+  if (suma != kui.doby_suma) lv_obj_invalidate(kui.doby);
+  kui.doby_suma = suma;
+}
+#ifdef Z_REK_OT
+#include "kompozycje.h"
+#endif
+inline void utworz_strone();
 inline void utworz_glowna() {
-  if (!kui.strona || kui.jest == kui.co) return;
+  if (!kui.strona || (kui.jest == kui.co && kui.komp_jest == kui.komp)) return;
   usun_glowna();
   style_przygotuj();
   kui.jest = kui.co;
+  kui.komp_jest = kui.komp;
+  #ifdef Z_REK_OT
+  kmp = {};
+  kui.komp ? utworz_kompozycje(kui.strona) : utworz_strone();
+  komp_kreski(kui.strona);
+  #else
+  utworz_strone();
+  #endif
+}
+inline void utworz_strone() {
   if (kui.co == V_REKUPERACJA) return utworz_rekuperacje(kui.strona);
   #ifdef Z_LICZNIK
   if (kui.co == V_LICZNIK || kui.co == V_SAMOCHOD) {
@@ -1284,8 +1310,12 @@ inline void utworz_glowna() {
   utworz_uklad(kui.strona, s);
 }
 inline void odswiez_glowna() {
-  if (kui.jest == V_BRAK || kui.jest != kui.co) return;
+  if (kui.jest == V_BRAK || kui.jest != kui.co || kui.komp != kui.komp_jest) return;
   podpisz_osobe();
+  #ifdef Z_REK_OT
+  komp_kreski_odswiez();
+  if (kui.komp) return odswiez_kompozycje();
+  #endif
   if (kui.co == V_REKUPERACJA) return odswiez_rekuperacje();
   #ifdef Z_LICZNIK
   if (kui.co == V_LICZNIK) return lic_gl_odswiez();
@@ -1304,6 +1334,9 @@ inline void odswiez_glowna() {
     usun_glowna();
     kui.jest = kui.co;
     utworz_uklad(kui.strona, s);
+    #ifdef Z_REK_OT
+    komp_kreski(kui.strona);
+    #endif
     if (kui.po_budowie) kui.po_budowie();
     podpisz_osobe();
   }
@@ -1318,11 +1351,7 @@ inline void odswiez_glowna() {
     u_kolor(kui.tekst, s.kt);
   }
   odswiez_bat_pasek();
-  if (kui.doby) {
-    const uint32_t suma = koc.g->ost * 4096u + (uint32_t) lroundf(koc.dzis_kg() * 50) + koc.dzis();
-    if (suma != kui.doby_suma) lv_obj_invalidate(kui.doby);
-    kui.doby_suma = suma;
-  }
+  odswiez_doby();
   odswiez_mini();
 }
 
