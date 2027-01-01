@@ -94,7 +94,7 @@ class Domownicy {
   bool zamkniete(int ekran) const {
     if (!u.blokada || serwis() || serwisant() < 0) return false;
     #ifdef Z_REK_OT
-    if (ekran == E_KAFLE || ekran == E_KAFNAZWA) return true;
+    if (ekran == E_KAFLE || ekran == E_KAFNAZWA || ekran == E_EKRANY || ekran == E_KOMPDOD) return true;
     #endif
     #ifdef Z_LICZNIK
     if (ekran >= E_LICPROFIL && ekran <= E_LICSYG) return true;

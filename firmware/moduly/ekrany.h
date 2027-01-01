@@ -30,7 +30,7 @@
 #include "can_sluch.h"
 #include "rek_http.h"
 #include "raport.h"
-#include "kafelki.h"
+#include "kompozycje_dane.h"
 #include "praca_czujnikow.h"
 
 namespace kolaj {
@@ -1280,7 +1280,9 @@ inline void utworz_glowna() {
   kui.jest = kui.co;
   kui.komp_jest = kui.komp;
   #ifdef Z_REK_OT
+  free(kmp.ui);
   kmp = {};
+  if (!kui.komp) komp_ed = false;  // ekran główny (też po 90 s bez dotyku) kończy edycję
   kui.komp ? utworz_kompozycje(kui.strona) : utworz_strone();
   komp_kreski(kui.strona);
   #else
@@ -1387,6 +1389,9 @@ inline lv_obj_t *u_kafel_opis(lv_obj_t *r, int w, int h, const std::string &n, c
 }  // namespace kolaj
 #include "domownicy.h"  // panele domowników (używa u_menu)
 namespace kolaj {
+#ifdef Z_REK_OT
+#include "kompozycje_edycja.h"
+#endif
 // v0.49: dom z daleka (zdalny.h) - odczyty i przyciski z Home Assistanta
 inline std::string zdalny_stan(uint32_t &kolor) {
   static const char *const B[6] = {"", "Za malo wolnej pamieci", "Brak polaczenia z domem", "Zly adres", "Dom odrzucil zapytanie", "Zla odpowiedz"};
@@ -1979,7 +1984,7 @@ inline bool wiadomosci_okno() {
 // ---------------------------------------------------------------------
 //  Wpisywanie: nazwa modułu, opis, nazwa czujnika, sieć i hasło Wi-Fi
 // ---------------------------------------------------------------------
-enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD, W_LICZBA, W_WEJSCIE };
+enum CoWpis { W_NAZWA, W_OPIS, W_CZUJNIK, W_MIASTO, W_SIEC, W_HASLO, W_IMIE, W_KLAWISZ, W_KOD, W_LICZBA, W_WEJSCIE, W_KOMP };
 struct Wpis {
   int co = W_NAZWA, nr = 0, strona = 0, wroc = 0;  // wroc: ekran po "Zapisz" i "Wroc", 0 = zwykły
   size_t maks = 19;
@@ -2041,9 +2046,12 @@ inline void wpis_otworz(int co, int nr = 0, const std::string &siec = "") {
   wpis.co = co;
   wpis.nr = nr;
   wpis.siec = siec;
-  wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK || co == W_WEJSCIE ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : co == W_KOD ? 32 : 19;
+  wpis.maks = co == W_IMIE ? 15 : co == W_OPIS ? 31 : co == W_CZUJNIK || co == W_WEJSCIE || co == W_KOMP ? 11 : co == W_SIEC || co == W_MIASTO ? 32 : co == W_HASLO ? 64 : co == W_KOD ? 32 : 19;
   wpis.t = co == W_NAZWA ? uklad.u.nazwa : co == W_OPIS ? uklad.u.opis : co == W_CZUJNIK ? nazwa_do_zmiany(nr)
            : co == W_IMIE ? domownicy.u.o[nr].imie : co == W_KLAWISZ ? domownicy.przyciski(domownicy.osoba)[nr].napis : "";
+  #ifdef Z_REK_OT
+  if (co == W_KOMP) wpis.t = komp_do_zmiany();
+  #endif
 }
 inline const char *buduj_wpis(lv_obj_t *l) {
   lv_obj_t *r = u_rzad(l, 30);
@@ -2076,6 +2084,9 @@ inline const char *buduj_wpis(lv_obj_t *l) {
   #endif
   #ifdef Z_BME
   if (wpis.co == W_WEJSCIE) return wpis.nr >= 200 ? TL("Nazwa czujnika") : wpis.nr >= 100 ? TL("Nazwa wyjscia") : TL("Nazwa wejscia");
+  #endif
+  #ifdef Z_REK_OT
+  if (wpis.co == W_KOMP) return komp_zazn >= 0 ? TL("Nazwa kafelka") : TL("Nazwa ekranu");
   #endif
   tytul = wpis.co == W_NAZWA ? TL("Nazwa modulu") : wpis.co == W_OPIS ? TL("Opis modulu") : wpis.co == W_CZUJNIK ? TL("Nazwa czujnika")
           : wpis.co == W_IMIE ? TL("Imie (puste = usun)") : wpis.co == W_KLAWISZ ? TL("Nazwa przycisku") : wpis.co == W_KOD ? TL("Kod z komputera") : wpis.co == W_MIASTO ? TL("Szukaj miasta") : wpis.co == W_SIEC ? TL("Nazwa sieci") : TL("Haslo: ") + wpis.siec;
@@ -3212,6 +3223,8 @@ inline const char *buduj_ekran(lv_obj_t *lista, int ekran) {
     case E_KAFNAZWA: return buduj_kafnazwa(lista);
     case E_PRACA: buduj_prace(lista); return TL("Praca czujnikow");
     case E_PRACA1: return buduj_prace1(lista);
+    case E_EKRANY: return buduj_ekrany(lista);
+    case E_KOMPDOD: return buduj_kompdodaj(lista);
     #endif
     #ifdef Z_LICZNIK
     case E_LICZNIKI: buduj_liczniki(lista); return TL("Liczniki");
@@ -3338,7 +3351,7 @@ inline void odswiez_podrzedna() {
 // ten sam ekran od nowa (zmieniła się lista); po zakończeniu obsługi kliknięcia
 inline void przebuduj(void *) {
 #ifdef Z_REK_OT
-  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_DHT81) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
+  if ((kui.otwarty < E_LICZNIK || kui.otwarty > E_EKRANY) && kui.otwarty != E_USTAWIENIA && kui.otwarty != E_KAFLE && kui.otwarty != E_PRACA)  // klucz_www.h: adres strony ma zostać na widoku
 #endif
   if (kui.otwarty != E_MODULY && kui.otwarty != E_WIFI && kui.otwarty != E_CZUJNIKI && kui.otwarty != E_MIASTA &&
       kui.otwarty != E_GRY && kui.otwarty != E_WEBASTO && kui.otwarty != E_ZDALNY && kui.otwarty != E_MONPLIKI && kui.otwarty != E_GPS) return;
@@ -3378,6 +3391,8 @@ inline int poprzedni_() {
     case E_KAFLE: case E_PRACA: return E_USTAWIENIA;
     case E_KAFNAZWA: return E_KAFLE;
     case E_PRACA1: return E_PRACA;
+    case E_EKRANY: return komp_prop ? 0 : E_USTAWIENIA;
+    case E_KOMPDOD: return 0;
     #endif
     #ifdef Z_LICZNIK
     case E_LICZNIKI: return lic_skad;
@@ -3405,6 +3420,7 @@ inline int poprzedni_() {
     case E_WPIS:
       #ifdef Z_REK_OT
       if (wpis.wroc) return wpis.wroc;
+      if (wpis.co == W_KOMP) return 0;
       #endif
       return wpis.co == W_IMIE ? E_SERWIS : wpis.co == W_KLAWISZ ? E_PANEL : wpis.co == W_KOD ? 53 /* E_GPS */ : wpis.co == W_CZUJNIK ? E_CZUJNIKI : wpis.co == W_MIASTO ? E_POGODA : wpis.co >= W_SIEC ? E_WIFI : E_FUNKCJA;
     default: return 0;

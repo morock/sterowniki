@@ -105,18 +105,18 @@ inline void klawisze(int ekran) {
   ESP_LOGI("www", "KONIEC %d %d", l ? (int) lv_obj_get_scroll_top(l) : 0, l ? (int) lv_obj_get_scroll_bottom(l) : 0);
 }
 // palec: 12 kroków po 20 ms, potem puszczenie
-inline void przesun(int x, int ile) {
-  static int x0, dx;
+inline void przesun(int x, int ile, int y = 80, int trzymaj = 300) {
+  static int x0, dx, y0, czas;
   static uint32_t od;
   static lv_indev_t *d = nullptr;
-  x0 = x, dx = ile, od = esphome::millis();
+  x0 = x, dx = ile, y0 = y, czas = trzymaj, od = esphome::millis();
   if (d) return;
   d = lv_indev_create();
   lv_indev_set_type(d, LV_INDEV_TYPE_POINTER);
   lv_indev_set_read_cb(d, [](lv_indev_t *, lv_indev_data_t *w) {
     const int t = esphome::millis() - od;
-    w->point = {(int32_t) (x0 + dx * std::min(t, 240) / 240), 80};
-    w->state = t < 300 ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    w->point = {(int32_t) (x0 + dx * std::min(t, 240) / 240), y0};
+    w->state = t < czas ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
   });
 }
 // zmyślone moduły w sieci

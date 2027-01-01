@@ -38,7 +38,7 @@ enum EkranKotla { E_ZASYP = 6, E_SPALANIE = 7, E_PORCJA = 8, E_USTAWIENIA = 9, E
                  E_FUNKCJA = 14, E_WPIS = 15, E_WIFI = 16, E_CZUJNIKI = 17, E_BUDZIKI = 18, E_BUDZIK = 19, E_MAG = 23,
                  E_POGODA = 26, E_MIASTA = 27, E_PODLACZ = 28, E_WPS = 29, E_BATERIA = 30, E_BATUST = 31, E_KOPIA = 32, E_URZ = 33,
                  E_BATCYKLE = 34, E_BATWYKRES = 35, E_GRY = 36, E_WEBASTO = 37, E_REK_HTTP = 38, E_DOM = 39, E_PIN = 40, E_PANEL = 41, E_SERWIS = 42, E_ZDALNY = 45, E_POBOR = 47, E_MONITOR = 48, E_MONPLIKI = 49, E_CONOWEGO = 50, E_POPIOL = 51, E_DODAJ = 52, E_GPS = 53, E_CISWYK = 55 /* 54 = ekran Kot */, E_REK_OT = 56, E_KAFLE = 57, E_KAFNAZWA = 58, E_PRACA = 59, E_PRACA1 = 60,
-                 E_LICZNIK = 61, E_LICPROFIL = 62, E_LICUST = 63, E_LICKAL = 64, E_LICSYG = 65, E_LICTANK = 66, E_LICWYK = 67, E_LICZNIKI = 68, E_LICTEST = 69, E_RUCH = 70, E_CAN = 71, E_URZ1 = 72, E_WEJ = 73, E_WEJNOGI = 74, E_WEJ1 = 75, E_WYJ = 76, E_WYJ1 = 77, E_OBS = 78, E_OBS1 = 79, E_DHT8 = 80, E_DHT81 = 81, E_SIECWYK = 44 };
+                 E_LICZNIK = 61, E_LICPROFIL = 62, E_LICUST = 63, E_LICKAL = 64, E_LICSYG = 65, E_LICTANK = 66, E_LICWYK = 67, E_LICZNIKI = 68, E_LICTEST = 69, E_RUCH = 70, E_CAN = 71, E_URZ1 = 72, E_WEJ = 73, E_WEJNOGI = 74, E_WEJ1 = 75, E_WYJ = 76, E_WYJ1 = 77, E_OBS = 78, E_OBS1 = 79, E_DHT8 = 80, E_DHT81 = 81, E_EKRANY = 82, E_KOMPDOD = 83, E_SIECWYK = 44 };
 // co pokazuje strona główna
 enum Widok { V_BRAK, V_KOCIOL, V_AKWARIUM, V_REKUPERACJA, V_ZEGAR, V_CZUJNIKI, V_ZDALNE, V_RADIO, V_LICZNIK, V_SAMOCHOD };
 
@@ -100,7 +100,10 @@ enum Akcja {
   A_LICZNIKI, A_LIC_OTW0, A_LIC_PROF0 = A_LIC_OTW0 + 2, A_LIC_U0 = A_LIC_PROF0 + 13, A_LIC_D0 = A_LIC_U0 + 20,
   A_LIC_PROFILE = A_LIC_D0 + 4, A_LIC_UST, A_LIC_WYK, A_LIC_SYG, A_LIC_SYG_ZERUJ, A_LIC_ZERUJ, A_LIC_PLUS, A_LIC_MINUS, A_LIC_COFNIJ, A_LIC_KAL,
   A_LIC_KAL_START, A_LIC_WAGA, A_LIC_GPS, A_LIC_KAL_ZAPISZ, A_LIC_WPISZ, A_LIC_TANK, A_LIC_PELNA, A_LIC_CZESC, A_LIC_POPRAW, A_LIC_ZOSTAW,
-  A_LIC_TEST, A_LIC_T_CZAS0, A_LIC_T_STOP = A_LIC_T_CZAS0 + 7, A_LIC_T_NOWY, A_LIC_T_NAZWA, A_LIC_DRUGI, A_LIC_OST
+  A_LIC_TEST, A_LIC_T_CZAS0, A_LIC_T_STOP = A_LIC_T_CZAS0 + 7, A_LIC_T_NOWY, A_LIC_T_NAZWA, A_LIC_DRUGI, A_LIC_OST,
+  // kompozycje_edycja.h: + numer kompozycji; A_KOMP_DOD0 + rodzaj kafelka albo (od KK_ILE) miejsce modułu na liście
+  A_EKRANY, A_EKR_GOTOWE, A_KOMP_DODAJ, A_KOMP_NAZWA, A_EKR_ED0, A_EKR_WL0 = A_EKR_ED0 + 8, A_EKR_AUTO0 = A_EKR_WL0 + 8,
+  A_KOMP_DOD0 = A_EKR_AUTO0 + 8, A_KOMP_OST = A_KOMP_DOD0 + 127
 };
 
 // zwykłe ustawienie trzymane w strukturze programu (bez encji Home Assistanta - oszczędność RAM)
@@ -223,7 +226,7 @@ struct KocUI {
   lv_obj_t *nazwa = nullptr, *podnazwa = nullptr, *duze = nullptr, *jedn = nullptr, *stan = nullptr;
   KafUI kl[2] = {}, kp[5] = {};
   int nl = 0, np = 0, dol = 0;
-  int akc[9] = {};  // co otwiera: 0 duża liczba, 1-2 lewe, 3-7 prawe, 8 dół
+  int akc[14] = {};  // co otwiera: 0 duża liczba, 1-2 lewe, 3-7 prawe, 8 dół; kompozycje: 1 + kafelek
   lv_obj_t *tekst = nullptr, *doby = nullptr, *bat = nullptr, *bat_bar = nullptr;
   uint32_t doby_suma = 0;
   lv_obj_t *mini = nullptr, *mini_l = nullptr, *mini_p = nullptr;  // mały wykres z 24 h

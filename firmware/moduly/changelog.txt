@@ -30,6 +30,12 @@ Program awaryjny 1.1 (Mobilna1)
   - Sieć: wykres zasięgu na żywo i z 24 h / 7 / 30 dni, sieci w okolicy z radą co do kanału, test routera, internetu i DNS.
   - Nową wersję programu awaryjnego można wgrać przez Wi-Fi, sama przepisuje się na swoje miejsce.
 
+v1.00 - 2027-01-01 (próba)
+  - Ekrany przesuwane palcem układasz sam, wprost na ekranie: przytrzymaj kafelek. Zamień, Rozmiar, Nazwa, Usuń i „Dodaj kafelek”; zapisuje się od razu, a reszta kafelków sama się dosuwa.
+  - Piąty ekran „Mój ekran”: pusty, do ułożenia z czego chcesz, także z kafelków pieca, rekuperatora, pogody i innych modułów naraz.
+  - Ustawienia -> Moduł -> Ekrany przesuwane palcem: które pokazywać, zmiana kafelków i powrót do układu automatycznego.
+  - Gdy moduł wykryje coś nowego (piec, rekuperator, czujniki), raz zaproponuje gotowe ekrany.
+
 v0.99 - 2027-01-01 (próba)
   - Nowe ekrany obok głównego: przesuń palcem w bok, jak panele w Home Assistancie. Czujniki, Piec, Wentylacja i Pogoda pojawiają się same, gdy moduł ma co pokazać. Kreski na dole mówią, ile jest ekranów i który widać.
   - Stuknięcie kafelka otwiera wykres albo pełny widok pieca i rekuperatora. Po 90 sekundach bez dotyku wraca ekran główny.

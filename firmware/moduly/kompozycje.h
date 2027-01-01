@@ -5,65 +5,148 @@
 //  Siatka 4 x 3 na 320x240: kafel 75x65, odstęp 4, początek x 4, y 32. W RAM jest tylko ekran, który widać.
 //  kui.komp = rodzaj kompozycji (nie miejsce na liście), kui.co = skąd brać dane, więc wykresy i zapytania do modułów działają jak dotąd.
 // =====================================================================
-enum Komp : uint8_t { KP_GLOWNA, KP_CZUJNIKI, KP_PIEC, KP_WENT, KP_POGODA, KP_ILE };
-static const int KP_KAFLI = 6, KP_MODUL = 32;  // KP_MODUL + miejsce na liście modułów
+enum Komp : uint8_t { KP_GLOWNA, KP_CZUJNIKI, KP_PIEC, KP_WENT, KP_POGODA, KP_MOJ, KP_ILE };
+static const char *const KP_TXT[KP_ILE] = {"", "Czujniki", "Piec", "Wentylacja", "Pogoda", "Moj ekran"};
+struct KompUI {  // elementy jednego kafelka; który rysunek, zależy od rodzaju i rozmiaru
+  enum : uint8_t { MALY, ZWYKLY, DUZY, DHT, POGODA, WYKRES } rys;
+  union {
+    KafUI k;
+    KafDht d;
+  };
+  lv_obj_t *pas;
+};
 struct KompDane {
-  lv_obj_t *kreski = nullptr, *pas = nullptr, *ikona = nullptr, *duze = nullptr, *opis = nullptr, *wiatr = nullptr;
-  lv_obj_t *pt[REK_PUNKTOW] = {};
-  uint8_t kaf[KP_KAFLI] = {};
-  uint8_t ile = 0, dht = 0;  // kafle kompozycji Czujniki, w tym duże kafle DHT
+  lv_obj_t *kreski = nullptr, *ikona = nullptr;
+  KompUI *ui = nullptr;  // tylko na tyle kafelków, ile widać
   int8_t ikona_kod = -1;
 };
 inline KompDane kmp;
+inline KompEkran komp_e;    // układ ekranu, który widać albo jest edytowany
+inline int komp_e_nr = -1;  // której kompozycji jest komp_e
+inline bool komp_ed = false;  // trwa edycja (kompozycje_edycja.h)
+
+// ---- zapis: blob na każdy własny układ i jeden z ustawieniami wszystkich ----
+enum KompTryb : uint8_t { KT_AUTO, KT_UKRYTY, KT_WLASNY };
+struct KompUst {
+  uint8_t wersja = 1, tryb[KP_ILE] = {}, znane = 0;  // znane: o których ekranach była już propozycja
+};
+inline KompUst komp_u;
+inline bool komp_nvs(nvs_open_mode_t t, const std::function<void(nvs_handle_t)> &f) {
+  nvs_handle_t h;
+  if (pogoda::pamiec.otworz("kolaj_ekr", t, &h) != ESP_OK) return false;
+  f(h);
+  if (t == NVS_READWRITE) nvs_commit(h);
+  nvs_close(h);
+  return true;
+}
+inline std::string komp_klucz(int k) { return "ekran" + std::to_string(k); }
+inline void komp_wczytaj() {
+  komp_nvs(NVS_READONLY, [](nvs_handle_t h) {
+    KompUst x;
+    size_t r = sizeof(x);
+    if (nvs_get_blob(h, "ekrany", &x, &r) != ESP_OK || r != sizeof(x) || x.wersja != 1) return;
+    for (auto &t : x.tryb)
+      if (t > KT_WLASNY) t = KT_AUTO;
+    komp_u = x;
+  });
+}
+inline void komp_zapisz_ust() { komp_nvs(NVS_READWRITE, [](nvs_handle_t h) { nvs_set_blob(h, "ekrany", &komp_u, sizeof(komp_u)); }); }
+inline bool komp_wczytaj_uklad(int k, KompEkran &e) {
+  bool ok = false;
+  e = KompEkran();
+  komp_nvs(NVS_READONLY, [&](nvs_handle_t h) {
+    size_t r = sizeof(e);
+    ok = nvs_get_blob(h, komp_klucz(k).c_str(), &e, &r) == ESP_OK && r == sizeof(e);
+  });
+  if (!ok) return e = KompEkran(), false;
+  return e.napraw();
+}
+inline void komp_zapisz_uklad(int k) {  // komp_e po zmianie; ekran bez kafelków się chowa
+  komp_nvs(NVS_READWRITE, [k](nvs_handle_t h) { nvs_set_blob(h, komp_klucz(k).c_str(), &komp_e, sizeof(komp_e)); });
+  const uint8_t t = komp_e.ile ? KT_WLASNY : KT_UKRYTY;
+  if (komp_u.tryb[k] == t) return;
+  komp_u.tryb[k] = t;
+  komp_zapisz_ust();
+}
 
 // ---- co jest do pokazania ----
-inline int komp_czujniki(uint8_t *t) {
-  int n = 0;
-  for (int i = 0; i < pogoda::CZUJNIKI && n < KP_KAFLI; i++)
-    if (cz_jest(i)) t[n++] = i;
-  #ifdef Z_BME
-  if (bme.jest() && n < KP_KAFLI) t[n++] = KF_CIS;
-  #endif
-  #ifdef Z_LICZNIK
-  for (int i = 0; i < 2 && n < KP_KAFLI; i++)
-    if (liczniki[i].wl()) t[n++] = KF_LICZ1 + i;
-  #endif
-  for (int i = 0; i < Synchro::MODULOW && n < KP_KAFLI; i++) {
-    const Modul &m = sync_modul.moduly[i];
-    if (sync_modul.obecny(m) && m.rola != sync_modul.rola && strstr(m.opis, "°")) t[n++] = KP_MODUL + i;
+inline bool komp_z_czujnikiem(const Modul &m) { return sync_modul.obecny(m) && m.rola != sync_modul.rola && strstr(m.opis, "°"); }
+inline std::string nazwa_modulu(const Modul &m);
+inline int komp_miejsce(uint32_t kto) {  // moduł z kafelka na liście modułów w sieci
+  for (int i = 0; i < sync_modul.moduly.ile(); i++)
+    if (komp_skrot(sync_modul.moduly[i].nazwa) == kto) return i;
+  return -1;
+}
+inline int komp_czujniki(KompEkran &e) {
+  auto dodaj = [&](int typ, uint32_t kto = 0) { return e.dodaj(typ, KR_21, kto); };
+  for (int i = 0; i < pogoda::CZUJNIKI; i++)
+    if (cz_jest(i)) dodaj(i);
+  for (int k : {KF_CIS, KF_LICZ1, KF_LICZ2})
+    if (kafel_jest(k)) dodaj(k);
+  for (const auto &m : sync_modul.moduly)
+    if (komp_z_czujnikiem(m)) dodaj(KK_MODUL, komp_skrot(m.nazwa));
+  if (e.ile % 2) e.k[e.ile - 1].roz = KR_41;
+  return e.ile;
+}
+// układ, który moduł robi sam
+inline void komp_samo(int k, KompEkran &e) {
+  e = KompEkran();
+  switch (k) {
+    case KP_CZUJNIKI: komp_czujniki(e); break;
+    case KP_PIEC: e.dodaj(KK_WODA, KR_21), e.dodaj(KK_STAN, KR_21), e.dodaj(KK_ZASOBNIK, KR_41), e.dodaj(KK_WYKRES, KR_41); break;
+    case KP_WENT:
+      e.dodaj(sync_modul.swieze(M_REKUPERACJA) && !rek.co2() ? (int) KK_WILG : (int) KF_CO2, KR_21), e.dodaj(KF_BIEG, KR_21);
+      for (int i = 0; i < REK_PUNKTOW; i++) e.dodaj(KK_KAN0 + i, KR_11);
+      e.dodaj(KK_ODZYSK, KR_21), e.dodaj(KK_PRZEPLYW, KR_21);
+      break;
+    case KP_POGODA:
+      e.dodaj(KF_DWOR, KR_22);
+      for (int t : {(int) KF_DZIS, (int) KF_JUTRO, (int) KK_POJUTRZE, kafel_jest(KF_CIS) ? (int) KF_CIS : (int) KK_OPADY}) e.dodaj(t, KR_21);
+      break;
+    default: break;
   }
-  return n;
 }
 inline bool komp_modul(uint8_t rola) {
   for (const auto &m : sync_modul.moduly)
     if (sync_modul.obecny(m) && m.rola == rola) return true;
   return false;
 }
-inline bool komp_jest(int k) {
+inline bool komp_sa_dane(int k) {  // czy ekran układany sam ma co pokazać
   const int g = widok_glowny();
   if (k == KP_CZUJNIKI) {  // tylko wtedy, gdy jest coś, czego nie widać na ekranie głównym
-    uint8_t t[KP_KAFLI];
-    const int n = komp_czujniki(t);
+    KompEkran e;
+    const int n = komp_czujniki(e);
     int wlasnych = 0;
-    for (int i = 0; i < n; i++) wlasnych += t[i] < pogoda::CZUJNIKI;
+    for (int i = 0; i < n; i++) wlasnych += e.k[i].typ < pogoda::CZUJNIKI;
     return n > (g == V_CZUJNIKI ? wlasnych : g == V_ZEGAR ? std::min(wlasnych, 4) : 0);
   }
   if (k == KP_PIEC) return g != V_KOCIOL && komp_modul(M_KOCIOL);
   if (k == KP_WENT) return g != V_REKUPERACJA && (sync_modul.rola == M_REKUPERACJA || komp_modul(M_REKUPERACJA));
-  if (k == KP_POGODA) return internet.jest();
-  return true;
+  return k == KP_POGODA && internet.jest();
+}
+inline bool komp_jest(int k) { return !k || komp_u.tryb[k] == KT_WLASNY || (komp_u.tryb[k] == KT_AUTO && komp_sa_dane(k)); }
+inline std::string komp_tytul(int k) { return komp_e_nr == k && komp_e.nazwa[0] ? std::string(komp_e.nazwa) : std::string(TL(KP_TXT[k])); }
+// jakich danych z innych modułów potrzebują widoczne kafelki
+inline bool komp_rek(int t) { return t == KF_BIEG || t == KF_CO2 || (t >= KK_KAN0 && t <= KK_PRZEPLYW); }
+inline bool komp_piec(int t) { return t >= KK_WODA && t <= KK_WEGIEL; }
+inline bool komp_chce(bool (*jaki)(int)) {
+  if (!kui.komp || komp_e_nr != kui.komp) return false;
+  for (int i = 0; i < komp_e.ile; i++)
+    if (jaki(komp_e.k[i].typ)) return true;
+  return false;
 }
 // gdzie jesteśmy: pełny widok pieca albo rekuperatora liczy się jak jego kompozycja
 inline int komp_teraz() {
   if (kui.komp || kui.co == widok_glowny()) return kui.komp;
   return kui.co == V_KOCIOL ? KP_PIEC : kui.co == V_REKUPERACJA ? KP_WENT : KP_GLOWNA;
 }
+inline int komp_co(int k) { return k == KP_PIEC ? V_KOCIOL : k == KP_WENT ? V_REKUPERACJA : k ? V_ZEGAR : widok_glowny(); }
 inline int komp_nowa = -1;
 inline void komp_otworz(void *) {
   if (komp_nowa < 0 || kui.jest == V_BRAK) return;
   usun_glowna();
   kui.komp = komp_nowa;
-  kui.co = kui.komp == KP_PIEC ? V_KOCIOL : kui.komp == KP_WENT ? V_REKUPERACJA : kui.komp ? V_ZEGAR : widok_glowny();
+  kui.co = komp_co(kui.komp);
   komp_nowa = -1;
   utworz_glowna();
   if (kui.po_budowie) kui.po_budowie();
@@ -80,7 +163,7 @@ inline void komp_przesun(int kier) {
 }
 inline void komp_gest_cb(lv_event_t *) {
   lv_indev_t *d = lv_indev_active();
-  if (!d) return;
+  if (!d || komp_ed) return;
   const lv_dir_t k = lv_indev_get_gesture_dir(d);
   if (k != LV_DIR_LEFT && k != LV_DIR_RIGHT) return;
   lv_indev_wait_release(d);  // puszczenie palca nie otworzy już kafelka
@@ -177,171 +260,218 @@ inline void komp_ikona_rysuj(lv_event_t *e) {
 
 // ---- budowa ----
 inline int kx(int kol) { return 4 + kol * 79; }
-inline int ky(int rzad) { return 32 + rzad * 69; }
 inline int ksz(int kolumn) { return kolumn * 79 - 4; }
-inline KafUI &komp_kaf(int i) { return i < 5 ? kui.kp[i] : kui.kl[i - 5]; }
-// kafel z nazwą i dopiskiem po lewej, wartością po prawej; i = numer kafla na ekranie
-inline void komp_pole_xy(lv_obj_t *s, int i, int x, int y, int w, int h) {
-  utworz_kafel(s, komp_kaf(i), x, y, w, h, 1 + i);
-  pogoda::klawisz(lv_obj_get_parent(komp_kaf(i).n));  // każdy kafel coś otwiera, więc wystaje jak klawisz
-}
-inline void komp_pole(lv_obj_t *s, int i, int kol, int rzad, int kolumn) { komp_pole_xy(s, i, kx(kol), ky(rzad), ksz(kolumn), 65); }
-inline void komp_wpisz(int i, const Karta &k) { odswiez_kafel(komp_kaf(i), k, 1 + i); }
-inline void komp_doby(lv_obj_t *s, int rzad) {
-  lv_obj_t *k = kui.doby = u_kafel(s, kx(0), ky(rzad), ksz(4), 65, A_SPALANIE);
-  kui.doby_suma = 0;
-  lv_obj_add_event_cb(k, doby_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
-}
-inline void utworz_kompozycje(lv_obj_t *s) {
+inline void komp_kafel_cb(lv_event_t *e);  // kompozycje_edycja.h
+inline void komp_buduj_kafel(lv_obj_t *s, int i, int x, int y, int w, int h) {
   const lv_font_t *F12 = &lv_font_montserrat_12;
-  kui.nl = kui.np = kui.ncz = 0;
-  kui.dol = D_LINIA;
-  naglowek(s, true);
-  switch (kui.komp) {
-    case KP_CZUJNIKI: {
-      kmp.ile = komp_czujniki(kmp.kaf);
-      kmp.dht = 0;
-      const int rz = (kmp.ile + 1) / 2, h = rz > 2 ? 65 : rz == 2 ? 99 : 126;
-      for (int i = 0; i < kmp.ile; i++) {
-        const int x = kx(i % 2 * 2), y = 32 + i / 2 * (h + 4), w = ksz(i == kmp.ile - 1 && i % 2 == 0 ? 4 : 2);
-        if (kmp.kaf[i] < pogoda::CZUJNIKI && i < 4) utworz_dht(s, kui.dht[kmp.dht++], x, y, w, h, 1 + i);
-        else komp_pole_xy(s, i, x, y, w, h);
-      }
-      break;
+  const KompKaf &c = komp_e.k[i];
+  KompUI &u = kmp.ui[i];
+  lv_obj_t *o;
+  if (c.typ < pogoda::CZUJNIKI && c.roz != KR_11) {
+    u.rys = u.DHT;
+    utworz_dht(s, u.d, x, y, w, h, 1 + i);
+    o = lv_obj_get_parent(u.d.n);
+  } else if (c.typ == KK_WYKRES) {
+    u.rys = u.WYKRES;
+    o = kui.doby = u_kafel(s, x, y, w, h, A_SPALANIE);
+    kui.doby_suma = 0;
+    lv_obj_add_event_cb(o, doby_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
+  } else if (c.roz == KR_21 || c.roz == KR_41) {
+    u.rys = u.ZWYKLY;
+    utworz_kafel(s, u.k, x, y, w, h, 1 + i);
+    o = lv_obj_get_parent(u.k.n);
+    if (c.typ == KK_ZASOBNIK) lv_obj_align(u.pas = u_pasek(o, 5), LV_ALIGN_BOTTOM_MID, 0, 0);
+  } else {
+    o = u_kafel(s, x, y, w, h, A_NIC);
+    lv_obj_remove_event_cb(o, akcja_cb);
+    lv_obj_add_event_cb(o, akcja_nr_cb, LV_EVENT_CLICKED, (void *) (intptr_t) (1 + i));
+    const bool maly = c.roz == KR_11;
+    u.rys = maly ? u.MALY : c.typ == KF_DWOR ? u.POGODA : u.DUZY;
+    u.k.n = u_napis_xy(o, maly ? 0 : 2, 0, "", F12, 0x8FD3FF);
+    u.k.w = u_napis(o, "--", maly ? &lv_font_montserrat_20 : &pogoda::cyfry_48, 0xFFFFFF);
+    lv_obj_set_width(u.k.n, maly ? w - 12 : u.rys == u.POGODA ? 88 : w - 14);
+    lv_label_set_long_mode(u.k.n, LV_LABEL_LONG_CLIP);
+    if (maly) {
+      lv_obj_set_style_text_align(u.k.n, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_set_style_text_align(u.k.w, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_align(u.k.w, LV_ALIGN_BOTTOM_MID, 0, -4);
+    } else {
+      lv_obj_align(u.k.w, LV_ALIGN_LEFT_MID, 2, 2);
+      u.k.o = u_napis(o, "", F12, 0xC8D0D8);
+      lv_obj_align(u.k.o, LV_ALIGN_BOTTOM_LEFT, 2, 0);
     }
-    case KP_PIEC: {
-      komp_pole(s, 0, 0, 0, 2), komp_pole(s, 1, 2, 0, 2), komp_pole(s, 2, 0, 1, 4);
-      kmp.pas = u_pasek(lv_obj_get_parent(kui.kp[2].n), 5);
-      lv_obj_align(kmp.pas, LV_ALIGN_BOTTOM_MID, 0, 0);
-      komp_doby(s, 2);
-      break;
-    }
-    case KP_WENT: {
-      komp_pole(s, 0, 0, 0, 2), komp_pole(s, 1, 2, 0, 2), komp_pole(s, 2, 0, 2, 2), komp_pole(s, 3, 2, 2, 2);
-      static const uint32_t K[REK_PUNKTOW] = {0x8FD3FF, 0x8FD3FF, 0xFF9F80, 0xFF9F80};
-      for (int i = 0; i < REK_PUNKTOW; i++) {
-        lv_obj_t *k = u_kafel(s, kx(i), ky(1), ksz(1), 65, A_AKW0 + i);
-        lv_obj_align(u_napis(k, PUNKT_TXT[i], F12, K[i]), LV_ALIGN_TOP_MID, 0, 0);
-        kmp.pt[i] = u_napis(k, "--", &lv_font_montserrat_20, 0xFFFFFF);
-        lv_obj_align(kmp.pt[i], LV_ALIGN_BOTTOM_MID, 0, -4);
-      }
-      break;
-    }
-    case KP_POGODA: {
-      lv_obj_t *k = u_kafel(s, kx(0), ky(0), ksz(2), 134, A_PROGNOZA);
-      u_napis_xy(k, 2, 0, "Na dworze", F12, 0x8FD3FF);
-      kmp.ikona = u_pole(k, &st_pusty);
+    if (u.rys == u.POGODA) {
+      kmp.ikona = u_pole(o, &st_pusty);
       lv_obj_set_pos(kmp.ikona, 92, 2);
       lv_obj_set_size(kmp.ikona, 50, 50);
       lv_obj_remove_flag(kmp.ikona, LV_OBJ_FLAG_CLICKABLE);
       lv_obj_add_event_cb(kmp.ikona, komp_ikona_rysuj, LV_EVENT_DRAW_MAIN, nullptr);
-      kmp.duze = u_napis_xy(k, 2, 46, "--", &pogoda::cyfry_48, 0xFFFFFF);
-      kmp.opis = u_napis_xy(k, 2, 94, "", F12, 0xC8D0D8);
-      kmp.wiatr = u_napis_xy(k, 2, 109, "", F12, 0xC8D0D8);
-      for (int i = 0; i < 2; i++) komp_pole(s, i, 2, i, 2), komp_pole(s, 2 + i, i * 2, 2, 2);
-      break;
     }
-    default: break;
+  }
+  pogoda::klawisz(o);  // każdy kafel coś otwiera, więc wystaje jak klawisz
+  for (auto k : {LV_EVENT_PRESSED, LV_EVENT_LONG_PRESSED}) lv_obj_add_event_cb(o, komp_kafel_cb, k, (void *) (intptr_t) i);
+}
+inline void utworz_edycje(lv_obj_t *s);
+inline void utworz_kompozycje(lv_obj_t *s) {
+  kui.nl = kui.np = kui.ncz = 0;
+  kui.dol = D_LINIA;
+  if (!komp_ed || komp_e_nr != kui.komp) {
+    if (komp_u.tryb[kui.komp] == KT_AUTO || !komp_wczytaj_uklad(kui.komp, komp_e)) komp_samo(kui.komp, komp_e);
+    komp_e_nr = kui.komp;
+  }
+  if (komp_ed) return utworz_edycje(s);
+  naglowek(s, true);
+  uint8_t pola[KompEkran::ILE] = {};
+  uint16_t wolne = 0;
+  komp_e.uloz(pola, &wolne);
+  // mało kafelków w jednym rozmiarze: wyższe, żeby dół nie był pusty
+  int rz = 0, h = 65;
+  bool niskie = true;
+  for (int i = 0; i < komp_e.ile; i++) rz = std::max(rz, pola[i] / 4 + KR_WYS[komp_e.k[i].roz]), niskie &= KR_WYS[komp_e.k[i].roz] == 1 && komp_e.k[i].roz != KR_11;
+  if (niskie && rz < 3) h = rz == 2 ? 99 : 126;
+  if (!(kmp.ui = (KompUI *) calloc(std::max<int>(1, komp_e.ile), sizeof(KompUI)))) return;
+  for (int i = 0; i < komp_e.ile; i++) {
+    const int kw = KR_SZER[komp_e.k[i].roz], kh = KR_WYS[komp_e.k[i].roz];
+    komp_buduj_kafel(s, i, kx(pola[i] % 4), 32 + pola[i] / 4 * (h + 4), ksz(kw), kh * (h + 4) - 4);
   }
 }
-inline void odswiez_kompozycje() {
-  Strona s;
-  std::string tytul, pod;  // nagłówek: co to za ekran, a pod spodem jego stan
-  switch (kui.komp) {
-    case KP_CZUJNIKI: {
-      uint8_t t[KP_KAFLI];
-      const int n = komp_czujniki(t);
-      if (n != kmp.ile || memcmp(t, kmp.kaf, n)) {  // czujnik albo moduł przybył lub zniknął
-        komp_nowa = n ? KP_CZUJNIKI : KP_GLOWNA;
-        lv_async_call(komp_otworz, nullptr);
-        return;
-      }
-      tytul = TL("Czujniki"), pod = uklad.u.nazwa;
-      for (int i = 0, d = 0; i < n; i++) {
-        if (t[i] < pogoda::CZUJNIKI && i < 4) {
-          odswiez_dht(kui.dht[d++], t[i], 1 + i);
-          continue;
-        }
-        Karta k;
-        if (t[i] >= KP_MODUL) karta_modulu(k, t[i] - KP_MODUL), k.akcja = A_MODULY;
-        else karta_kafla(k, t[i]);
-        komp_wpisz(i, k);
-      }
-      break;
-    }
-    case KP_PIEC: {
-      dane_kociol(s);
-      Karta w = s.l[1], t = s.l[0], z;
-      if (!std::isnan(kui.o.powrot) && !std::isnan(kui.o.spaliny)) w.o = TL("powrot ") + esphome::str_sprintf("%.0f°", kui.o.powrot);  // spaliny są w nagłówku
-      tytul = s.nazwa;
-      if (!std::isnan(kui.o.spaliny)) pod = TL("spaliny ") + esphome::str_sprintf("%.0f°", kui.o.spaliny);
-      t.akcja = t.akcja == A_PODLACZ ? A_PODLACZ : A_KOMP_PELNY;
-      z = {TL("Zasobnik"), s.stan, s.duze == "--" ? s.duze : s.duze + " kg", s.kd};
-      z.akcja = A_ZASYP;
-      komp_wpisz(0, w), komp_wpisz(1, t), komp_wpisz(2, z);
-      u_kolor(kui.kp[2].o, s.ks);
-      const float p = s.duze == "--" ? NAN : proc_zasobnika();
-      u_bar(kmp.pas, p, kolor_zasobnika(p));
-      odswiez_doby();
-      break;
-    }
-    case KP_WENT: {
-      const bool ok = sync_modul.swieze(M_REKUPERACJA);
-      const RekDane &d = rek.d;
-      const RekOt &o = rek.ot;
-      const bool ot = ok && rek.ot_jest(esphome::millis());
-      podpisz(s, M_REKUPERACJA, TL("Rekuperacja"));
-      const char *opor = ot ? rek_ot_opor() : "";
-      tytul = s.nazwa;
-      pod = !ok ? TL("lacze...") : d.obl ? TL("OBLODZENIE!") : *opor ? TL("duzy opor!") : ot && o.stan != 255 && o.stan & 0x20 ? TL("filtr do wymiany") : harm_opis();
-      Karta a, b, c, e;
-      karta_kafla(b, KF_BIEG);
-      b.akcja = A_KOMP_PELNY;
-      if (ok && rek.co2()) {
-        karta_kafla(a, KF_CO2);
-        a.akcja = A_KOMP_PELNY;
-      } else {
-        const float h = d.p[PR_WYCIAG].h;
-        a = {TL("Wilgotnosc"), TL("z domu"), ok && !std::isnan(h) ? esphome::str_sprintf("%.0f%%", h) : std::string("--")};
-        a.akcja = A_AKW0 + PR_WYCIAG;
-      }
-      c = {TL("Odzysk"), ok ? esphome::str_sprintf("%.0f W", rek.moc()) : std::string(""), !ok || std::isnan(d.sprawnosc) ? std::string("--") : esphome::str_sprintf("%.0f%%", d.sprawnosc)};
-      c.akcja = A_AKW_WYKRES;
-      const int m3 = ot && o.nawiew >= 0 ? o.nawiew : rek.przeplyw();
-      e = {TL("Przeplyw"), ot && o.wywiew >= 0 ? TL("wywiew ") + std::to_string(o.wywiew) : std::string("m3/h"), ok ? std::to_string(m3) : std::string("--")};
-      e.akcja = ot ? A_REK_OT : A_KOMP_PELNY;
-      komp_wpisz(0, a), komp_wpisz(1, b), komp_wpisz(2, c), komp_wpisz(3, e);
-      for (int i = 0; i < REK_PUNKTOW; i++) {
-        u_txt(kmp.pt[i], ok ? stopnie(d.p[i].t) : std::string("--"));
-        u_kolor(kmp.pt[i], i == PR_WYRZUT && d.obl ? 0xFF5050 : 0xFFFFFF);
-      }
-      break;
-    }
-    case KP_POGODA: {
-      const PogodaNet &p = internet.p;
-      const bool jest = internet.jest();
-      tytul = TL("Pogoda"), pod = uklad.u.miasto;
-      u_txt(kmp.duze, jest ? esphome::str_sprintf("%.0f°", p.teraz + 0.0f) : std::string("--"));
-      u_txt(kmp.opis, jest ? pogoda_opis(p.kod) : "");
-      u_txt(kmp.wiatr, jest ? TL("wiatr ") + esphome::str_sprintf("%.0f km/h", p.wiatr) : std::string(""));
-      if (kmp.ikona_kod != (int8_t) p.kod) lv_obj_invalidate(kmp.ikona);
-      kmp.ikona_kod = p.kod;
-      for (int i = 0; i < 3; i++) {
-        Karta k;
-        karta_pogody(k, i + 1);
-        komp_wpisz(i == 2 ? 2 : i, k);
-      }
-      Karta k;
-      #ifdef Z_BME
-      if (bme.jest()) karta_cisnienia(k);
-      else
-      #endif
-        k = {TL("Opady"), TL("dzis"), esphome::str_sprintf("%d%%", p.opad[0])}, k.akcja = A_PROGNOZA;
-      komp_wpisz(3, k);
-      break;
-    }
-    default: break;
+
+// ---- dane kafelków ----
+struct KompTlo {  // liczone raz na odświeżenie, a nie dla każdego kafelka
+  Strona piec;
+  bool rek_ok = false, ot = false;
+};
+inline std::string komp_nazwa(const KompKaf &c) {
+  if (c.nazwa[0]) return c.nazwa;
+  if (c.typ < KF_ILE) return kafel_nazwa(c.typ);
+  if (c.typ >= KK_KAN0 && c.typ <= KK_KAN3) return TL(PUNKT_TXT[c.typ - KK_KAN0]);
+  if (c.typ == KK_MODUL) {
+    const int m = komp_miejsce(c.kto);
+    return m < 0 ? std::string(TL("Modul")) : nazwa_modulu(sync_modul.moduly[m]);
   }
-  u_txt(kui.nazwa, tytul);
+  static const char *const N[] = {"Woda", "Stan pieca", "Zasobnik", "Wykres spalania", "Spaliny", "Wegiel dzis"};
+  static const char *const R[] = {"Wilgotnosc", "Odzysk", "Przeplyw", "Pojutrze", "Opady"};
+  return TL(c.typ <= KK_WEGIEL ? N[c.typ - KK_WODA] : R[c.typ - KK_WILG]);
+}
+inline void komp_karta(Karta &k, const KompKaf &c, const KompTlo &t) {
+  const RekDane &d = rek.d;
+  const auto procent = [&](float v) { return t.rek_ok && !std::isnan(v) ? esphome::str_sprintf("%.0f%%", v) : std::string("--"); };
+  const Strona &p = t.piec;
+  k = {"", "", "--"};
+  switch (c.typ) {
+    case KK_WODA:
+      k = p.l[1];
+      if (!std::isnan(kui.o.powrot) && !std::isnan(kui.o.spaliny)) k.o = TL("powrot ") + esphome::str_sprintf("%.0f°", kui.o.powrot);  // spaliny są w nagłówku i na swoim kafelku
+      break;
+    case KK_STAN:
+      k = p.l[0];
+      k.akcja = k.akcja == A_PODLACZ ? A_PODLACZ : A_KOMP_PELNY;
+      if (c.nazwa[0]) k.n = c.nazwa;
+      return;  // nazwa to stan: PALI, STOI
+    case KK_ZASOBNIK:
+      k = {"", p.stan, p.duze == "--" ? p.duze : p.duze + " kg", p.kd};
+      k.akcja = A_ZASYP;
+      break;
+    case KK_SPALINY: k = {"", "", stopnie(kui.o.spaliny)}, k.akcja = A_KOMP_PELNY; break;
+    case KK_WEGIEL: k = p.p[0]; break;
+    case KK_KAN0: case KK_KAN0 + 1: case KK_KAN0 + 2: case KK_KAN3: {
+      const int i = c.typ - KK_KAN0;
+      k = {"", t.rek_ok && !std::isnan(d.p[i].h) && d.p[i].h > 0 ? esphome::str_sprintf("wilg. %.0f%%", d.p[i].h) : std::string(""), t.rek_ok ? stopnie(d.p[i].t) : std::string("--"), i == PR_WYRZUT && d.obl ? 0xFF5050u : 0xFFFFFFu};
+      if (i >= PR_WYCIAG) k.kn = 0xFF9F80;
+      k.akcja = A_AKW0 + i;
+      break;
+    }
+    case KK_WILG: k = {"", TL("z domu"), procent(d.p[PR_WYCIAG].h)}, k.akcja = A_AKW0 + PR_WYCIAG; break;
+    case KK_ODZYSK: k = {"", t.rek_ok ? esphome::str_sprintf("%.0f W", rek.moc()) : std::string(""), procent(d.sprawnosc)}, k.akcja = A_AKW_WYKRES; break;
+    case KK_PRZEPLYW:
+      k = {"", t.ot && rek.ot.wywiew >= 0 ? TL("wywiew ") + std::to_string(rek.ot.wywiew) : std::string("m3/h"),
+           t.rek_ok ? std::to_string(t.ot && rek.ot.nawiew >= 0 ? (int) rek.ot.nawiew : (int) rek.przeplyw()) : std::string("--")};
+      k.akcja = t.ot ? A_REK_OT : A_KOMP_PELNY;
+      break;
+    case KK_POJUTRZE:
+      if (internet.jest()) karta_pogody(k, 3);
+      k.akcja = A_PROGNOZA;
+      if (!c.nazwa[0] && internet.jest()) return;  // nazwa = dzień tygodnia
+      break;
+    case KK_OPADY: k = {"", TL("dzis"), internet.jest() ? esphome::str_sprintf("%d%%", internet.p.opad[0]) : std::string("--")}, k.akcja = A_PROGNOZA; break;
+    case KK_MODUL: {
+      const int m = komp_miejsce(c.kto);
+      if (m >= 0 && sync_modul.obecny(sync_modul.moduly[m])) karta_modulu(k, m);
+      else k.o = TL("brak w sieci"), k.kw = 0x8A949E;
+      k.akcja = A_MODULY;
+      break;
+    }
+    default:
+      karta_kafla(k, c.typ);
+      if (c.typ == KF_BIEG || (c.typ == KF_CO2 && t.rek_ok)) k.akcja = A_KOMP_PELNY;
+      return;
+  }
+  k.n = komp_nazwa(c);
+}
+// największa czcionka, w której napis się mieści; duże cyfry nie mają liter
+inline void komp_czcionka(lv_obj_t *l, const std::string &t, int szer, bool maly) {
+  static const lv_font_t *const F[] = {&pogoda::cyfry_48, &pogoda::cyfry_28, &lv_font_montserrat_20, &lv_font_montserrat_16, &lv_font_montserrat_14, &lv_font_montserrat_12};
+  const bool cyfry = t.find_first_not_of("0123456789-.,%°/ ") == std::string::npos;
+  int i = t.find('\n') != std::string::npos ? 5 : maly || !cyfry ? 2 : 0;
+  while (i < 5 && szer_tekstu(F[i], t) > szer) i++;
+  if (lv_obj_get_style_text_font(l, LV_PART_MAIN) != F[i]) lv_obj_set_style_text_font(l, F[i], 0);
+}
+inline void odswiez_kompozycje() {
+  if (komp_ed || !kmp.ui) return;
+  if (komp_u.tryb[kui.komp] == KT_AUTO) {  // czujnik albo moduł przybył lub zniknął
+    KompEkran e;
+    komp_samo(kui.komp, e);
+    if (!e.te_same(komp_e)) {
+      komp_nowa = e.ile ? kui.komp : (int) KP_GLOWNA;
+      lv_async_call(komp_otworz, nullptr);
+      return;
+    }
+  }
+  KompTlo t;
+  if (kui.komp == KP_PIEC || komp_chce(komp_piec)) dane_kociol(t.piec);
+  t.rek_ok = sync_modul.swieze(M_REKUPERACJA);
+  t.ot = t.rek_ok && rek.ot_jest(esphome::millis());
+  for (int i = 0; i < komp_e.ile; i++) {
+    const KompKaf &c = komp_e.k[i];
+    KompUI &u = kmp.ui[i];
+    if (u.rys == u.DHT) {
+      odswiez_dht(u.d, c.typ, 1 + i);
+      continue;
+    }
+    if (u.rys == u.WYKRES) {
+      odswiez_doby();
+      continue;
+    }
+    Karta k;
+    komp_karta(k, c, t);
+    if (u.rys == u.ZWYKLY) {
+      odswiez_kafel(u.k, k, 1 + i);
+      if (c.typ != KK_ZASOBNIK) continue;
+      u_kolor(u.k.o, t.piec.ks);
+      const float p = t.piec.duze == "--" ? NAN : proc_zasobnika();
+      u_bar(u.pas, p, kolor_zasobnika(p));
+      continue;
+    }
+    kui.akc[1 + i] = k.akcja;
+    if (u.rys == u.POGODA && internet.jest()) {
+      k.w = esphome::str_sprintf("%.0f°", internet.p.teraz + 0.0f);
+      k.o += std::string("\n") + TL("wiatr ") + esphome::str_sprintf("%.0f km/h", internet.p.wiatr);
+      if (kmp.ikona_kod != (int8_t) internet.p.kod) lv_obj_invalidate(kmp.ikona);
+      kmp.ikona_kod = internet.p.kod;
+    }
+    komp_czcionka(u.k.w, k.w, lv_obj_get_style_width(lv_obj_get_parent(u.k.w), LV_PART_MAIN) - 12, u.rys == u.MALY);
+    u_txt(u.k.n, k.n), u_txt(u.k.w, k.w);
+    u_kolor(u.k.n, k.kn), u_kolor(u.k.w, k.kw);
+    if (u.k.o) u_txt(u.k.o, k.o);
+  }
+  // nagłówek: co to za ekran, a pod spodem jego stan
+  std::string pod = uklad.u.nazwa;
+  if (kui.komp == KP_PIEC) pod = std::isnan(kui.o.spaliny) ? std::string("") : TL("spaliny ") + esphome::str_sprintf("%.0f°", kui.o.spaliny);
+  if (kui.komp == KP_POGODA) pod = uklad.u.miasto;
+  if (kui.komp == KP_WENT) {
+    const char *opor = t.ot ? rek_ot_opor() : "";
+    pod = !t.rek_ok ? std::string(TL("lacze...")) : rek.d.obl ? std::string(TL("OBLODZENIE!")) : *opor ? std::string(TL("duzy opor!")) : t.ot && rek.ot.stan != 255 && rek.ot.stan & 0x20 ? std::string(TL("filtr do wymiany")) : std::string(harm_opis());
+  }
+  u_txt(kui.nazwa, komp_tytul(kui.komp));
   u_txt(kui.podnazwa, pod);
 }

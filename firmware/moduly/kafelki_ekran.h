@@ -247,5 +247,8 @@ inline void kafle_klawisze(lv_obj_t *l) {
   lv_obj_t *k = u_kafel_opis(r, 149, 42, TL("Praca czujnikow"), praca_podpis(), A_PRACA, false);
   u_przycisk_kolor(k, 0x37474F);
   if (m || s) lv_obj_set_style_text_color(lv_obj_get_child(k, 1), barwa(0xFFD166), 0);
+  int e = 0;
+  for (int i = 1; i < KP_ILE; i++) e += komp_jest(i);
+  u_przycisk_kolor(u_kafel_opis(u_rzad(l, 42), 302, 42, TL("Ekrany przesuwane palcem"), TL("widoczne: ") + std::to_string(e), A_EKRANY, false), 0x37474F);
 }
 #endif

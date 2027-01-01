@@ -1,5 +1,11 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v1.00
+  - Arrange the swipe screens yourself, right on the display: hold a tile. Swap, Size, Name, Delete and "Add tile"; changes are saved at once and the other tiles move up by themselves.
+  - A fifth screen, "My screen": empty, to fill with anything, including boiler, ventilation, weather and other modules together.
+  - Settings -> Module -> Swipe screens: choose which ones to show, change tiles or go back to the automatic layout.
+  - When the module finds something new (boiler, ventilation, sensors), it offers ready-made screens once.
+
 v0.99
   - New screens beside the main one: swipe sideways, like Home Assistant dashboards. Sensors, Boiler, Ventilation and Weather appear when the module has something to show. Dashes at the bottom show how many there are and where you are.
   - Tap a tile for its chart or the full boiler and ventilation view. After 90 seconds without touch the main screen returns.

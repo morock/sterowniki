@@ -28,7 +28,7 @@
 substitutions:
   device_name: kociol28
   friendly_name: Kocioł
-  wersja: "0.99"
+  wersja: "1.00"
   program: "Modul 2.8"
   tytul: "Pogoda"
   dawna_nazwa: ""   # zapisana w module nazwa, która ma się zmienić na friendly_name
@@ -143,7 +143,9 @@ esphome:
     - ekrany.h
     - kafelki_ekran.h
     - zegar_ekran.h
+    - kompozycje_dane.h
     - kompozycje.h
+    - kompozycje_edycja.h
     - can_dane.h
     - can_sluch.h
     - can_ekran.h
@@ -462,6 +464,7 @@ esphome:
               uklad.nazwy_czujnikow();
               #ifdef Z_REK_OT
               kafle.wczytaj();
+              komp_wczytaj();
               praca.zapisz = [](uint8_t z) {
                 nvs_handle_t h;
                 if (pogoda::pamiec.otworz("kolaj_ekr", NVS_READWRITE, &h) != ESP_OK) return;
@@ -1662,7 +1665,12 @@ interval:
           // wybrany moduł pojawił się albo zmienił funkcję - inny rodzaj ekranu
           if (uklad.u.glowny == G_ODCZYT && id(ekran) == 0 && millis() / 1000 % 5 == 0 && !kui.komp && kui.co != widok_glowny() && (kui.co == V_ZDALNE || widok_glowny() == V_ZDALNE))
             id(pokaz_modul).execute(widok_glowny());
-          sync_modul.chce_kociol = sync_modul.podglad && kui.co == V_KOCIOL;
+          #ifdef Z_REK_OT
+          const bool kafel_piec = id(ekran) == 0 && komp_chce(komp_piec), kafel_rek = id(ekran) == 0 && komp_chce(komp_rek);
+          #else
+          const bool kafel_piec = false;
+          #endif
+          sync_modul.chce_kociol = sync_modul.podglad && (kui.co == V_KOCIOL || kafel_piec);
           sync_modul.chce_rola = kui.co == V_KOCIOL ? (uint8_t) M_ROL : rola_widoku();
           // otwarte ustawienia rekuperatora w sieci: potrzebne świeże dane (podpis poleceń)
           if (id(ekran) == E_USTAWIENIA && kui.grupa >= 0 && kui.grupa < kui.spis() && strcmp(kui.poz[kui.grupa].nazwa, "REKUPERATOR W SIECI") == 0)
@@ -1670,7 +1678,7 @@ interval:
           #ifdef Z_REK_OT
           // kafelki Bieg rek. i CO2 obok zegara (v0.83)
           if (sync_modul.chce_rola == M_ROL && id(backlight).remote_values.is_on() &&
-              (id(ekran) == E_KAFLE || id(ekran) == E_REK_OT || (id(ekran) == 0 && kui.co == V_ZEGAR && (kafle.widac(kafle.gdzie(KF_BIEG)) || kafle.widac(kafle.gdzie(KF_CO2))))))
+              (kafel_rek || id(ekran) == E_KAFLE || id(ekran) == E_REK_OT || (id(ekran) == 0 && kui.co == V_ZEGAR && (kafle.widac(kafle.gdzie(KF_BIEG)) || kafle.widac(kafle.gdzie(KF_CO2))))))
             sync_modul.chce_rola = M_REKUPERACJA;
           #endif
           sync_modul.wykres_czujnik = id(ekran) == E_AKW || (id(ekran) == 0 && id(widok) == 0 && kui.co == V_AKWARIUM) ? kui.akw_cz : -1;
@@ -1703,6 +1711,13 @@ interval:
             if (!pogoda::zostan) { if (id(ekran) != 0) id(wroc).execute(); }
             else if (id(ekran) != E_MONITOR) id(koc_otworz).execute(E_MONITOR);
           }
+          #ifdef Z_REK_OT
+          if (id(ekran) == 0 && id(widok) == 0 && komp_pora()) {  // wykryto coś nowego: raz pytamy, które ekrany pokazywać
+            komp_poznane();
+            komp_prop = true;
+            id(koc_otworz).execute(E_EKRANY);
+          }
+          #endif
           // mało pamięci = brak nowych połączeń: najpierw zamykamy ekran, a gdy to nie pomoże - restart (liczniki są zapisywane)
           static int malo_s = 0;
           const unsigned wolne = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
@@ -2007,6 +2022,11 @@ script:
           if (a >= A_LICZNIKI && a <= A_LIC_OST)
             return lic_akcja(a, [](int nr) { id(koc_otworz).execute(nr); }, [](const char *t) { lv_label_set_text(id(koc_tytul), t); }, id(ekran) == 0);
           #endif
+          if (a == A_KOMP_NAZWA) {
+            wpis_otworz(W_KOMP);
+            return id(koc_otworz).execute(E_WPIS);
+          }
+          if (a >= A_EKRANY && a <= A_KOMP_OST) return ekr_akcja(a, [](int nr) { if (nr) id(koc_otworz).execute(nr); else id(wroc).execute(); });
           if (a >= A_KAFLE && a <= A_PRACA_OST) {  // kafelki_ekran.h
             if (a == A_KAFLE) return id(koc_otworz).execute(E_KAFLE);
             if (a == A_PRACA) return id(koc_otworz).execute(E_PRACA);
@@ -2567,6 +2587,10 @@ script:
                 return otworz(poprzedni());
               }
               #endif
+              if (wpis.co == W_KOMP) {
+                komp_nazwij(wpis.t);
+                return id(wroc).execute();
+              }
               if (wpis.co == W_CZUJNIK && wpis.nr >= pogoda::CZUJNIKI) {
                 kafel_nazwij(wpis.nr, wpis.t);
                 return otworz(poprzedni());

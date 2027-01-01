@@ -65,6 +65,12 @@ interval:
             } else if (sscanf(p.c_str(), "I %d %d", &a, &b) == 2) {  // klawisz pod punktem zostaje wciśnięty
               lv_point_t pkt = {a, b};
               if (lv_obj_t *o = lv_indev_search_obj(lv_screen_active(), &pkt)) lv_obj_add_state(o, LV_STATE_PRESSED), lv_obj_send_event(o, LV_EVENT_PRESSED, nullptr);
+            } else if (p == "Q") {  // propozycja ekranów po wykryciu (w Pokazie sama nie wychodzi)
+              kolaj::komp_poznane();
+              kolaj::komp_prop = true;
+              id(koc_otworz).execute(kolaj::E_EKRANY);
+            } else if (sscanf(p.c_str(), "Y %d %d", &a, &b) == 2) {  // przytrzymanie palca: edycja kompozycji
+              pokaz_www::przesun(a, 0, b, 900);
             } else if (sscanf(p.c_str(), "M %d %d", &a, &b) == 2) {  // przesunięcie palcem z punktu a o b punktów w bok (kompozycje.h)
               pokaz_www::przesun(a, b);
             } else if (p == "B") {  // piec, rekuperator i akwarium w sieci
