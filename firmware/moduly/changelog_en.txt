@@ -1,5 +1,8 @@
 Short English descriptions of the latest versions (shown before an update). Same layout as changelog.txt.
 
+v0.97
+  - New "Tile look" setting: text tiles can be flat, metallic, glossy, with an edge, with a rim, glossy with an edge, or sunken. Chosen separately from the keys.
+
 v0.96
   - New "Keys" setting below the theme: flat, metallic, glossy, with an edge, with a rim, or glossy with an edge. Works with every theme; nothing changes until you choose.
   - Keys with an edge sink when touched.

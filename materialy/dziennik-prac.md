@@ -330,3 +330,8 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - `klawisze.h`: siedem pozycji (Według motywu + sześć rodzajów), lista „Klawisze” pod „Motyw”. Rysowanie w klasie obiektu, bez dodatkowych stylów na klawisz; przyciski dostają ją przez nakładkę na motyw LVGL, kafelki przez `u_kafel`, klawiatura przez zdarzenie rysowania.
 - Przy okazji: w jasnych motywach biały napis na kafelkach działów ustawień i czytelna wilgotność na zegarze.
 - Emulator: wszystkie rodzaje, motywy jasne i ciemne, wciśnięcie, klawiatura. Skompilowane 2,8" i 4,3". Na płytce jeszcze niesprawdzone.
+- 0.96 na module z pracy: 23 ustawienia bez zmian, wolne 56 kB, najmniej 25 kB, bez błędów ekranu.
+
+### 1.01.2027 wieczorem: 0.97, wygląd kafelków z tekstem
+- Osobna lista „Wygląd kafelków” (`kafelki_wybor`): te same rodzaje co klawisze i dodatkowo Wklęsłe, przejścia pod tekstem łagodniejsze. Klasa `kl_karta` dla `u_pole` ze stylem karty albo wiersza oraz kafelków z YAML.
+- Koszt: ok. 100 B stałego RAM i 0,6 kB programu (pomiar z kompilacji 2,8"). Emulator dobry, na płytce niesprawdzone. Następne próby na module w piwnicy, bez kompilacji na inne moduły do słowa właściciela.

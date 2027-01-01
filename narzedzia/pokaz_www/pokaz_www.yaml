@@ -57,6 +57,8 @@ interval:
               id(odswiez_ekran).execute();
               kolaj::odswiez_glowna();
               kolaj::odswiez_ikony(true, true, true, b);
+            } else if (sscanf(p.c_str(), "T %d", &a) == 1) {  // kafelki z tekstem
+              id(kafelki_wybor).make_call().set_index(a).perform();
             } else if (sscanf(p.c_str(), "V %d %d", &a, &b) == 2) {  // klawisze (klawisze.h), motyw
               id(motyw_wybor).make_call().set_index(b).perform(), id(klawisze_wybor).make_call().set_index(a).perform();
             } else if (sscanf(p.c_str(), "I %d %d", &a, &b) == 2) {  // klawisz pod punktem zostaje wciśnięty

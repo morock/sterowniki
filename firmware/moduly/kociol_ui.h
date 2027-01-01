@@ -304,6 +304,7 @@ inline lv_obj_t *u_pole(lv_obj_t *r, lv_style_t *st) {
   lv_obj_t *o = lv_obj_create(r);
   lv_obj_add_style(o, st, 0);
   lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+  if (st == &st_karta || st == &st_wiersz) pogoda::karta_tekst(o);
   return o;
 }
 inline void akcja_cb(lv_event_t *e) {

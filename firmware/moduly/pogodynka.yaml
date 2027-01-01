@@ -691,7 +691,8 @@ script:
           if (pogoda::motyw_pokaz >= 0) nowy = pogoda::motyw_pokaz;
           lv_label_set_text(id(lbl_u_motyw), (std::string(TL("Motyw: ")) + TL(pogoda::MOTYW_TXT[nowy])).c_str());
           pogoda::motyw = nowy;
-          pogoda::klawisze = std::min<int>(id(klawisze_wybor).active_index().value_or(0), pogoda::KL_ILE - 1);
+          pogoda::klawisze = std::min<int>(id(klawisze_wybor).active_index().value_or(0), pogoda::KL_POLYSK_KR);
+          pogoda::kafelki = std::min<int>(id(kafelki_wybor).active_index().value_or(0), pogoda::KL_ILE - 1);
           pogoda::motyw_styl(id(tile), 0x1E2630);
           pogoda::motyw_styl(id(karta), 0x1E2630);
           pogoda::motyw_styl(id(wiersz), 0x1E2630);
@@ -1830,6 +1831,27 @@ select:
       - "Z krawedzia"
       - "Z obwodka"
       - "Polysk z krawedzia"
+    initial_option: "Wedlug motywu"
+    optimistic: true
+    restore_value: true
+    on_value: { then: [script.execute: motyw_zastosuj] }
+    web_server: { sorting_group_id: grp_ekran }
+
+  - platform: template
+    id: kafelki_wybor
+    name: "Wyglad kafelkow"
+    icon: mdi:card-text-outline
+    entity_category: config
+    # kolejność jak w klawisze.h (KL_TXT)
+    options:
+      - "Wedlug motywu"
+      - "Plaskie"
+      - "Metaliczne"
+      - "Polysk"
+      - "Z krawedzia"
+      - "Z obwodka"
+      - "Polysk z krawedzia"
+      - "Wklesle"
     initial_option: "Wedlug motywu"
     optimistic: true
     restore_value: true
