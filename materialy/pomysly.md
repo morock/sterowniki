@@ -453,6 +453,13 @@ Kolejność prac:
 
 - **Wykres trzech dni spalania na ekranie głównym** ma wypełnić cały kafelek (poprawka jest we wspólnym kodzie od 0.94.9, zrobiona dla 7"). Po wgraniu na 3,5" (oba rodzaje) i 4,3" obejrzeć na ekranie: szerokość trzech dni, napis z datą w jednej linii, słupki nie nachodzą na napis. To samo dla małego wykresu 24 h (akwarium, czujniki).
 
+## Rodzaje klawiszy (1.01.2027, uzgodnione jako wybor pod motywem)
+
+- Ustawienie "Klawisze" zaraz pod "Motyw", osobne dla kazdego modulu, dziala z kazdym motywem.
+- Szesc rodzajow: Plaskie, Metaliczne (gora 100 %, dol 60 %), Polysk, Z krawedzia, Z obwodka, Polysk z krawedzia.
+- Przejscie tonalne dzis liczy `MOTYW_CIEN` w `motywy.h` (Metaliczny, Srebrny, Srebro noc); jasna kreska i krawedz dojda w stylu przyciskow.
+- Najpierw proba na jednym module 2,8" (ekran pokazuje mniej kolorow niz makieta).
+
 ## Nowe ekrany główne (1.01.2027, zatwierdzony układ A)
 1. **0.95:** zegar z dużymi kaflami czujników, max i min z 24 h i od resetu, ikony stanu, strzałki. Działa przy prawej stronie „auto” i bez własnych kafelków; reszta ma dotychczasowy układ.
 2. Kilka kompozycji (3-5) przesuwanych palcem jak panele Home Assistanta. Siatka 4 x 3 na 320x240: kafel 74x62, odstęp 4, pola 1x1, 2x1, 2x2, 4x1, 4x2. W RAM tylko ta, którą widać.
