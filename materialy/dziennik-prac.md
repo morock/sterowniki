@@ -343,3 +343,4 @@ próg 3,2 V na Mobilna1, obrót ekranu i pamięć na 7".
 - 0.98 także na obu 3,5" pojemn. i 7" (7": najmniej 10 kB, gdy właściciel biegał po menu i motywach, potem 60 kB).
 - **Fałszywy alarm o historii:** „DHT 102/168” w logu to dwa czujniki (DHT1 i DHT2), a nie 102 ze 168 godzin. Okno liczy się od ostatniego pomiaru, więc czujnik, który wrócił po 66 godzinach przerwy, pokazuje mniej.
 - **1.01.2027 późny wieczór, 1.00:** edycja kafelków wprost na ekranie (przytrzymanie: Zamień, Rozmiar, Nazwa, Usuń, Dodaj), piąty „Mój ekran”, lista ekranów w Ustawieniach i jednorazowa propozycja po wykryciu czegoś nowego. Test logiki (200 tys. losowych zmian), emulator pl/en i kompilacje 2,8" oraz 4,3" w porządku; wgrane na PogPiwnicę: ustawienia bez zmian, wolne 59-65 kB, najmniej 37 kB, log bez błędów. Edycję dotykiem i samą propozycję sprawdza właściciel.
+- **2.01.2027 po północy:** 1.00 na słowo właściciela do kanału testowego (2,8" i 4,3") oraz na panel 4,3" i moduł z pracy.
